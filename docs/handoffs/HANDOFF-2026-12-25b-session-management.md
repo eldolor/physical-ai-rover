@@ -29,6 +29,14 @@ to M63.
   At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
   here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
   3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 26, 9:15 PM:** 3.399.Q is on `dev` and deployed; 3.399.T runs until R can start (after 3.443.A and 5h).
+  3.374.C: F2 was the harness's end thread, F3 not settled; blocks 6 and 7 run tonight, then a new step judges the same fix on
+  unused missions (N1 to N3, proposal read and approved with conditions), its written bars come here by sha. **Ask the user for
+  a Cloud session for body-agnostic** when `HANDOFF-2026-12-27b-body-agnostic-orchestrator.md` is on `dev` (M87). Week 23%.
+* **State, December 26, 8:00 PM:** 3.434.F is on `dev` (`a76ba0a4f`); 3.443.A (5g) runs its bars (M85), then 5h (M86: the start's reads off the
+  event loop), then tell twin-ux to start 3.399.R's code. The nightly triage is Desktop's now; December 27's result comes here even if it passes. body-agnostic is
+  at lineage 7 of 8: its next successor needs the user to start a cloud session; ask when it says so. The old missions
+  session `local_2408d715-…` would not archive (the app: live work or a remote client); the user was told. Week 22%.
 * **State, December 26, 6:50 PM:** missions' successor is `local_80cda37a-6e25-40fb-9c56-207810ffa5f9`, started from here on the
   user's yes (check that it took over from `local_2408d715-…`). 3.374.C: F2 and F3 FAILED in block 5; an uncounted
   diagnosis goes first, blocks 6 to 10 wait, a changed fix gets its own bars. 3.439 and 3.441 are on `dev`; 3.442.B
@@ -173,5 +181,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M85. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M88. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.

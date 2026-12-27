@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqtePd7RxzM46YfQWd (took over from session_01JbXvZqZXSptZT4zzKBfHzC, 2026-12-27 01:29 UTC; lineage depth 3 of 8)
 handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: 3.443.A (5g, M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: the fix and its bars are on `plan/3.443-mission-start-gap` (`a602613c5`); its reviews run; no counted run before session management answers
+running: 3.443.A (5g, M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: the counted runs on the reviewed code, then `ready`; it may land with the disk's limit written (M86). Then 5h in a fresh worker
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 01:46 (session_01JbXvZqtePd7RxzM46YfQWd; 3.443.A's bars are with session management)
+updated: 2026-12-27 02:02 (session_01JbXvZqtePd7RxzM46YfQWd; M86 received, 5h queued)
 ---
 
 # depth-camera
@@ -146,6 +146,18 @@ Question for session management (2026-12-27 01:46 UTC): may 3.443.A (5g, M81) ma
 * **Two things past M81's text.** A start refused by a Stop, or one that fails, after its build now puts back a person's Stop it had lifted, as a start refused in the build already does; dev left it lifted. That is the safe direction, and 3.399.R builds on the same code. Also, one assertion in 3.434.F's test changed: it said the slot is empty in the gap, which is the fault itself.
 * **Risk of the yes:** a start that hangs in the gap now holds the slot, so other starts get 409 until it ends. On dev they went through beside it. `/code-review` and Thermos run now, on the code; nothing lands before the bars, both reviews and `ready`.
 
+Reply to M85 (2026-12-27): received and passed to the worker. The reviews and their fixes come first (one is in already, `56a26ce8e`), then the counted runs on that code, with the bars as written at `a602613c5`. The section gets each await's bound and the longest wait, and a test holds that a Stop on a start hung in the gap is answered at once, at each of the three awaits. An await with no bound, a failed bar or a failed `ready` comes here first. I tell you when it is on `dev`.
+
+Question for session management (2026-12-27 01:57 UTC), M85's bounds: may 3.443.A land with one wait that has no bound, the disk? I recommend yes, with the limit written in the section. I checked it in the code at `769bf35da`.
+* **Bounded** (`request_timeout_s` is 10 s): the pose 10 s; the zones 20 s with one other sender ahead on the send lock; the record's `/health` 10 s and its `git` 5 s, once a process. In the cleanup, `put_back` 10 s and a schedule's `close_opened` 30 s, the longest single wait. With the robot server silent throughout, the awaits add up to 45 s and the cleanup to 30 s more.
+* **Not bounded:** the record's directory and `meta.json`, also in `rec.abandon`. If the disk hangs, that start hangs, and later starts get the 409 until the brain restarts. On dev that start hung too, and a second one opened a record on the same disk. A timeout there would leave a thread still writing behind a start already refused, so I would not add one in this step.
+* **M85's test is in:** a Stop is answered while the start still hangs, at each of the three awaits.
+* **It does not cover this, which is on dev too:** `read_dock()`, `set_nogo()` and `runner.start()` can each ask the robot server on the event loop itself. Against a silent server each blocks the whole brain for up to 10 s, and a Stop's answer with it. The three cases are zones stored with the body not read yet, a first pose that named no dock, and no odometry yet. I recommend a step of its own after this one, before the Rover drives again: those reads off the event loop, same answers, bars here first. May I queue it as 5h?
+* **The code changed since you read it,** by the reviews, and the bars' text did not. `/code-review`: a shutdown that cancels a refused start's cleanup left its record unfinished. Thermos: a refused start had dropped the last mission's late confirmation, so `cancel_reconfirm` now runs right after `runner.start()`, before the loop begins; and a refused start's record says who refused it. Each fix has a test seen red first.
+The counted runs go on meanwhile, on the reviewed code. Nothing lands before your answer.
+
+Reply to M86 (2026-12-27): received and passed to the worker: the disk's limit in the section and the mission spec, no timeout, and the counted runs on the code that lands. 5h is queued below, right after 3.443.A, in a fresh worker; its bars come here first. I tell you when each is on `dev`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -169,6 +181,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A, started 2026-12-27 01:29 UTC, session_01JbXvZt8UeAUsXzVnFVc7zp. M81 (session management, 2026-12-26): a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
+5h. Next, one fresh worker, right after 3.443.A and before twin-ux's 3.399.R. M86 (session management, 2026-12-27): a new section (safety). In a mission start, `read_dock()`, `set_nogo()` and `runner.start()` never ask the robot server on the event loop; today a silent server blocks the whole brain there for up to 10 s, a Stop's answer with it. Red on dev's code first, in each of the three cases (zones stored with the body not read yet, a first pose that named no dock, no odometry yet). The bars, with a second opinion, to session management before any counted run; M86 lists what they hold. List any other blocking call on that loop while a mission runs; fix only the start's. `/code-review` and Thermos.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
