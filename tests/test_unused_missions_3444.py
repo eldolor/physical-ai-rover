@@ -7,6 +7,7 @@ import importlib.util
 import json
 import math
 import os
+import random
 import signal
 import subprocess
 import sys
@@ -687,32 +688,98 @@ def test_the_hold_is_on_for_every_mission_and_a_charged_held_turn_is_counted(mon
     assert said["trace"].tick(None, None, None, None) is None      # no per-tick walk of events
 
 
+def trace_of(folder, name, ticks):
+    (folder / name).write_text("".join(json.dumps(x) + "\n" for x in [*ticks, {"end": 1}]))
+    return folder / name
+
+
 def test_the_end_thread_check_compares_every_traced_tick(tmp_path):
-    def trace(name, ticks):
-        (tmp_path / name).write_text("".join(json.dumps(x) + "\n" for x in [*ticks, {"end": 1}]))
-        return tmp_path / name
     a = [{"tick": 1, "pose": [1]}, {"tick": 2, "pose": [2]}]
-    assert u.same_before_end(trace("a", a), trace("b", a))
-    assert not u.same_before_end(trace("a", a), trace("c", a[:1]))
-    assert not u.same_before_end(trace("a", a), trace("d", [a[0], {"tick": 2, "pose": [3]}]))
-    assert not u.same_before_end(trace("e", []), trace("f", []))
+    one = trace_of(tmp_path, "a", a)
+    assert u.same_before_end(one, trace_of(tmp_path, "b", a))
+    assert not u.same_before_end(one, trace_of(tmp_path, "c", a[:1]))
+    assert not u.same_before_end(one, trace_of(tmp_path, "d", [a[0], {"tick": 2, "pose": [3]}]))
+    assert not u.same_before_end(trace_of(tmp_path, "e", []), trace_of(tmp_path, "f", []))
 
 
-def test_the_end_thread_check_needs_a_thread_that_moved():
-    def six(as_is=20, still=0, same=True, error=None):
-        return [{"same": same, "error": [error, None], "held_turns": int(i < 3),
-                 "end_thread_steps": [still, as_is if i == 4 else 0]} for i in range(6)]
-    assert u.endcheck_passed(six())
-    assert not u.endcheck_passed(six(as_is=0))
-    assert not u.endcheck_passed(six(still=1))
-    assert not u.endcheck_passed(six(same=False))
-    assert not u.endcheck_passed(six(error="x"))
+def event(ms=1.0, goal=2, **more):
+    return {"tick": 1, "pose": [1], "verbs": [{"action": "LEFT"}],
+            "events": [{"event": "goal", "goal": goal, "choice_ms": ms, **more}]}
 
 
-def test_the_six_of_the_end_thread_check_are_used_missions_three_with_a_held_turn():
+def test_the_end_thread_check_leaves_out_choice_ms_in_events_and_nothing_else(tmp_path):
+    def same(a, b):
+        return u.same_before_end(trace_of(tmp_path, "a", [a]), trace_of(tmp_path, "b", [b]))
+    assert same(event(ms=1.0), event(ms=9.9))
+    assert not same(event(goal=2), event(goal=3))
+    assert not same(event(), event(extra=1))
+    assert not same(event(info={"choice_ms": 1}), event(info={"choice_ms": 2}))
+    assert not same({**event(), "choice_ms": 1}, {**event(), "choice_ms": 2})
+    assert not same({**event(), "verbs": [{"choice_ms": 1}]}, {**event(), "verbs": [{"choice_ms": 2}]})
+
+
+def test_a_second_end_thread_check_does_not_write_over_the_first(tmp_path):
+    (tmp_path / "endcheck.json").write_text('{"passed": false}')
+    with pytest.raises(SystemExit, match="never written over"):
+        u.endcheck(tmp_path, out=tmp_path)
+    assert (tmp_path / "endcheck.json").read_text() == '{"passed": false}'
+
+
+@pytest.mark.parametrize("fails,spoiled", [(1, False), (2, True)])
+def test_a_failing_check_of_the_code_is_tried_once_more(monkeypatch, fails, spoiled):
+    waits, calls = [], []
+    monkeypatch.setattr(u.time, "sleep", waits.append)
+
+    def now():
+        calls.append(1)
+        if len(calls) <= fails:
+            raise subprocess.CalledProcessError(128, "git")
+        return "c"
+    assert u.unchanged(now, "c") is not spoiled
+    assert len(calls) == 2 and waits == [1]
+
+
+def test_a_dirty_tree_is_not_tried_again():
+    calls = []
+
+    def now():
+        calls.append(1)
+        raise SystemExit("uncommitted changes")
+    assert not u.unchanged(now, "c") and len(calls) == 1
+
+
+def test_the_end_thread_check_needs_a_thread_that_moved_in_both_sixes():
+    def twelve(moved=(4, 9), still=0, same=True, error=None, held=6):
+        return [{"same": same, "error": [error, None], "held_turns": int(i < held),
+                 "end_thread_steps": [still, 20 if i in moved else 0]} for i in range(12)]
+    assert u.endcheck_passed(twelve())
+    assert not u.endcheck_passed(twelve(moved=()))
+    assert not u.endcheck_passed(twelve(moved=(4,)))
+    assert not u.endcheck_passed(twelve(moved=(9,)))
+    assert not u.endcheck_passed(twelve(still=1))
+    assert not u.endcheck_passed(twelve(same=False))
+    assert not u.endcheck_passed(twelve(error="x"))
+    assert not u.endcheck_passed(twelve(held=5))
+    assert not u.endcheck_passed(twelve()[:11])
+
+
+def test_the_twelve_of_the_end_thread_check_are_the_named_six_and_the_seeded_six():
     rows = u.rows_in(HERE / "results/pair/base", u.ARM)
-    assert [rows[k]["outcome"] for k in u.ENDCHECK] == ["found"] * 6
-    assert [rows[k]["held_turns"] > 0 for k in u.ENDCHECK] == [True] * 3 + [False] * 3
+    assert len(set(u.ENDCHECK)) == 12
+    assert [rows[k]["outcome"] for k in u.ENDCHECK] == ["found"] * 12
+    assert not any(rows[k]["capped"] for k in u.ENDCHECK)
+    held = [rows[k]["held_turns"] > 0 for k in u.ENDCHECK]
+    assert held == [True] * 3 + [False] * 3 + [True] * 3 + [False] * 3
+    assert sum(held) == u.ENDCHECK_HELD
+    picked = []
+    for side in (True, False):
+        pool = sorted(k for k, r in rows.items()
+                      if r["outcome"] == "found" and not r["capped"] and not u.pair.errored(r)
+                      and (r["held_turns"] >= 1) is side and k not in u.ENDCHECK[:6])
+        picked += random.Random(u.ENDCHECK_SEED).sample(pool, 3)
+    assert u.ENDCHECK[6:] == picked
+    section = (HERE.parents[1] / "docs/plans/ros-alignment/3.444-held-turn-unused.md").read_text()
+    assert u.ENDCHECK_SEED in section
 
 
 def test_judge_reads_rows_alone(study):

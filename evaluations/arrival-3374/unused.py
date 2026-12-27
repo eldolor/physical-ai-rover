@@ -72,12 +72,19 @@ MAX_FIRST_ERRORS = 5            # first errors a phase may have, and errored bas
 LOST_S = 3600                   # no row for this long: a mission hung or its worker died
 # The committed list's hash (`starts`); the section file names the same.
 LIST_SHA = "884f08456e4278f5"
-# Six used missions of results/pair/base/A2-graze.jsonl, all `found`, so the
-# end thread has a live arrival to end: three with a held turn, three without.
+# Used missions of results/pair/base/A2-graze.jsonl, all `found`, so the end
+# thread has a live arrival to end. The first six were named by hand (three with
+# a held turn, three without); the next six are the section's seeded pick.
 ENDCHECK = [f"A2 graze {m} False" for m in (
     "procthor:val:4 21.5 15.5 210", "procthor:val:5 3.5 15.5 240",
     "complex_house_hazards 25.5 6.5 75", "procthor:val:4 4.5 13.5 240",
-    "procthor:val:4 23.5 16.5 225", "procthor:val:5 12.5 21.5 120")]
+    "procthor:val:4 23.5 16.5 225", "procthor:val:5 12.5 21.5 120",
+    "procthor:val:11 34.5 41.5 60", "procthor:val:13 21.5 10.5 0",
+    "procthor:val:5 17.5 10.5 45", "procthor:val:5 3.5 14.5 240",
+    "procthor:val:0 13.5 20.5 210", "procthor:val:13 8.5 32.5 240")]
+FIRST_SIX = 6                   # the end thread must move in these and in the rest
+ENDCHECK_HELD = 6               # how many of ENDCHECK have a held turn
+ENDCHECK_SEED = "3444-endcheck-2"
 # phase: (folder of its rows, set, the commit it runs)
 PHASES = {"base": ("base", ARM, BASE), "repeat": ("again", ARM, BASE), "fix": ("fix", ARM, FIX),
           "surveys-base": ("surveys-base", "surveys", BASE),
@@ -536,6 +543,21 @@ def job(task):
                 "error": f"{type(e).__name__}: {e}"[:600]}
 
 
+def unchanged(still_now, now):
+    """Whether the code is still `now`. A dirty tree (`pair.code()`'s
+    SystemExit) says no at once; any other failure, a failing git too, is tried
+    once more after a second and then says no."""
+    for attempt in (1, 2):
+        try:
+            return still_now() == now
+        except SystemExit:
+            return False
+        except Exception:  # noqa: BLE001 -- one retry, then the mark is spoiled
+            if attempt == 1:
+                time.sleep(1)
+    return False
+
+
 def run_set(folder, name, tasks, now, until=math.inf, find_stop=False, keys=None,
             workers=4, mission=job, still_now=None):
     """Missions in list order, going on from the rows there. `find_stop`: hand
@@ -603,11 +625,7 @@ def run_set(folder, name, tasks, now, until=math.inf, find_stop=False, keys=None
                 finally:
                     stop.set()
                     if still_now is not None:
-                        try:
-                            same = still_now() == now
-                        except (Exception, SystemExit):     # a dirty tree, a failing git
-                            same = False
-                        if not same:
+                        if not unchanged(still_now, now):
                             (folder / f"{name}.code").write_text(json.dumps({"mixed": now}) + "\n")
                             raise Refused(f"the code changed while {path} was written: move it")
             if not lost:
@@ -701,23 +719,40 @@ def spawn(root, *words, lock_in=None):
 
 # ---------- the end-thread check ----------
 
+def without_choice_ms(tick):
+    """A traced tick less `choice_ms` in explore's events, by that name and
+    there only: the wall time explore took to choose."""
+    if "events" not in tick:
+        return tick
+    return {**tick, "events": [{k: v for k, v in e.items() if k != "choice_ms"}
+                               for e in tick["events"]]}
+
+
 def same_before_end(still, as_is):
-    """Two traces of one mission: every traced tick alike, none extra."""
-    ticks = [[x for x in diagnose.lines(p) if "tick" in x] for p in (still, as_is)]
+    """Two traces of one mission: every traced tick alike, none extra, but for
+    `choice_ms` in explore's events."""
+    ticks = [[without_choice_ms(x) for x in diagnose.lines(p) if "tick" in x]
+             for p in (still, as_is)]
     return bool(ticks[0]) and ticks[0] == ticks[1]
 
 
 def endcheck_passed(said):
     """Every mission alike before its end, none errored, the held side's end
-    thread takes no step, three had a held turn -- and on the other side it did
-    step at least once, or the check compared nothing."""
-    return (all(s["same"] and not any(s["error"]) and s["end_thread_steps"][0] == 0 for s in said)
-            and sum(s["held_turns"] > 0 for s in said) == 3
-            and any(s["end_thread_steps"][1] > 0 for s in said))
+    thread takes no step, ENDCHECK_HELD had a held turn -- and on the other side
+    it did step at least once in the first six and once in the rest, or a half
+    compared nothing. `said` is in ENDCHECK's order."""
+    return (len(said) == len(ENDCHECK)
+            and all(s["same"] and not any(s["error"]) and s["end_thread_steps"][0] == 0
+                    for s in said)
+            and sum(s["held_turns"] > 0 for s in said) == ENDCHECK_HELD
+            and all(any(s["end_thread_steps"][1] > 0 for s in half)
+                    for half in (said[:FIRST_SIX], said[FIRST_SIX:])))
 
 
 def endcheck(root, out=OUT, workers=4):
     from concurrent.futures import ThreadPoolExecutor
+    if (out / "endcheck.json").exists():
+        raise Refused(f"{out / 'endcheck.json'} exists: a run is never written over")
     listed(out)
     code = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True,
                           capture_output=True, text=True).stdout.strip()
