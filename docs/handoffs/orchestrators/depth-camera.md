@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqZXSptZT4zzKBfHzC (took over from session_01JbXvZqHLN4eizLMxEuiUgw, 2026-12-26 22:21 UTC; lineage depth 2 of 8)
-handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md (handing over 2026-12-27 01:28 UTC at 215K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZqtePd7RxzM46YfQWd (took over from session_01JbXvZqZXSptZT4zzKBfHzC, 2026-12-27 01:29 UTC; lineage depth 3 of 8)
+handoff: HANDOFF-2026-12-27-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: none; 5g (M81) next, in a fresh worker
+running: 5g (M81), session_01JbXvZt8UeAUsXzVnFVc7zp, started 2026-12-27 01:29 UTC, 3 h estimate: the red test and the bars first; no counted run before session management answers
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 01:28 (session_01JbXvZqZXSptZT4zzKBfHzC, 3.434.F landed; handing over)
+updated: 2026-12-27 01:30 (session_01JbXvZqtePd7RxzM46YfQWd; took over, 5g started)
 ---
 
 # depth-camera
@@ -160,7 +160,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5d. 3.252.N (amendment 7, the user's; M55): done, on dev at `c99f418d8` (2026-12-26), synthetic frames only. F7 to F11 wait for the Rover.
 5e. 3.434.A, C and D: done, on dev at `6cf82b45a` (2026-12-26). 3.434.B and E: done, on dev at `4e3a00b51` (2026-12-26).
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
-5g. Next, one fresh worker. M81 (session management, 2026-12-26): a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
+5g. Started 2026-12-27 01:29 UTC, session_01JbXvZt8UeAUsXzVnFVc7zp. M81 (session management, 2026-12-26): a new section (safety), brain only. In `control/brain_server.py`'s mission start the build slot is freed before the new runner is installed, so a second start passes the 409 and a `/mission/stop` misses the new mission. A test red on dev's code first, then the bars with a second opinion to session management before any counted run (M81 lists them). It also closes the instant between `building = None` and `nogo_starting += 1`, where a signal skips F's direct `/stop` (F's second reviewer). `/code-review` and Thermos. twin-ux's 3.399.R waits for it.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
