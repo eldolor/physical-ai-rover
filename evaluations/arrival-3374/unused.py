@@ -21,9 +21,11 @@ definitions are in `docs/plans/ros-alignment/3.444-held-turn-unused.md`.
 A run goes on from its rows, starts no mission after M minutes, keeps every
 finished row on SIGTERM to the pid in the folder's run.pid, and exits 3 while
 missions are left, 4 when the list ran out short of 100 (N1 is not judged), 5
-when N2's repeat differs; a refusal or a crash is 1. An errored mission is run
-once more, alone: its first row goes to <set>.errored.jsonl, the second
-stands. Rows are in `results/unused/`. Records only.
+when N2's repeat differs, 6 once more than 5 of a phase's missions have errored
+a first time (over restarts too); a refusal or a crash is 1. An errored mission
+is run once more, alone: its first row goes to <set>.errored.jsonl, the second
+stands. A mission with no row after LOST_S gets an errored row. Rows are in
+`results/unused/`. Records only.
 """
 
 import fcntl
@@ -39,6 +41,7 @@ import sys
 import threading
 import time
 from multiprocessing import Pool
+from multiprocessing import TimeoutError as NoRow
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -64,7 +67,9 @@ ROOM_GOOD = pair.ROOM_GOOD      # 0.95, 3.70 S2's bar, as F3 counted rooms
 COVERAGE_LOSS = 0.01
 N1_LIMIT = 0.10
 NOT_IDENTICAL = 5               # exit code: N2's repeat differs
-LOST_S = 3600                   # no row for this long: a worker died without one
+TOO_MANY_ERRORS = 6             # exit code: the phase stops
+MAX_FIRST_ERRORS = 5            # first errors a phase may have, and errored base surveys
+LOST_S = 3600                   # no row for this long: a mission hung or its worker died
 # The committed list's hash (`starts`); the section file names the same.
 LIST_SHA = "884f08456e4278f5"
 # Six used missions of results/pair/base/A2-graze.jsonl, all `found`, so the
@@ -328,8 +333,16 @@ def n3(keys, base, fix):
     if any(k not in base for k in keys):
         return None
     held = held_surveys(keys, base)
+    errored = [k for k in keys if pair.errored(base[k])]
+    why = None
+    if len(errored) > MAX_FIRST_ERRORS:
+        why = f"{len(errored)} base surveys errored twice"
+    elif all(base[k]["capped"] for k in held):
+        why = "no uncapped base survey had a held turn"
     if any(k not in fix for k in held):
-        return None
+        return None if why is None else {"surveys": len(keys), "held": len(held),
+                                         "errored_on_base": errored, "not_judged": why,
+                                         "met": False}
     ends, coverage, lost, gained, caps, capped = [], [], [], [], [], []
     judged = [k for k in held if not base[k]["capped"]]
     for k in judged:
@@ -351,11 +364,12 @@ def n3(keys, base, fix):
                                                ("outcome", "coverage", "capped", "held_turns",
                                                 "per_room", "error")}
                                         for side, r in (("base", base[k]), ("fix", fix[k]))}})
-    return {"surveys": len(keys), "held": len(held), "judged": len(judged),
-            "errored_on_base": [k for k in keys if pair.errored(base[k])],
+    said = {"surveys": len(keys), "held": len(held), "judged": len(judged),
+            "errored_on_base": errored,
             "ends_other": ends, "coverage_lost": coverage, "rooms_lost": lost,
             "rooms_gained": gained, "fix_capped": caps, "capped_on_base": capped,
             "met": not (ends or coverage or caps) and len(lost) - len(gained) <= 1}
+    return said if why is None else {**said, "not_judged": why, "met": False}
 
 
 # ---------- rows, marks and the refusals ----------
@@ -406,7 +420,9 @@ def committed(path):
 
 
 def need_committed(is_committed, *paths):
-    for p in paths:
+    """Each path, and beside a set's rows the first rows of its errored ones."""
+    aside = [p.with_name(f"{p.stem}.errored.jsonl") for p in paths if p.suffix == ".jsonl"]
+    for p in [*paths, *(p for p in aside if p.exists())]:
         if not is_committed(p):
             raise Refused(f"{p} is not committed and pushed")
 
@@ -549,39 +565,57 @@ def run_set(folder, name, tasks, now, until=math.inf, find_stop=False, keys=None
         if find_stop and qualifies(row):
             good.append(at[key])
 
-    def pooled(these, n):
-        if not these or time.time() >= until:
-            return
-        room, stop = threading.Semaphore(n), threading.Event()
+    def too_many():
+        return len(firsts) > MAX_FIRST_ERRORS       # counted over restarts too
 
-        def handed_out():
-            for t in these:
-                while not room.acquire(timeout=0.5):
-                    if stop.is_set():
+    def pooled(these, n):
+        left = list(these)
+        while left and time.time() < until and not too_many():
+            room, stop = threading.Semaphore(n), threading.Event()
+            handed, out = set(), {}                 # `out`: handed out, no row yet
+
+            def handed_out():
+                for t in left:
+                    while not room.acquire(timeout=0.5):
+                        if stop.is_set():
+                            return
+                    if stop.is_set() or time.time() >= until or too_many() or not needed(t):
                         return
-                if stop.is_set() or time.time() >= until or not needed(t):
-                    return
-                yield t
-        with Pool(n, signal.signal, (signal.SIGTERM, signal.SIG_DFL), 1) as pool:
-            try:
-                coming = pool.imap_unordered(mission, handed_out())
-                while True:
-                    try:
-                        row = coming.next(timeout=LOST_S)
-                    except StopIteration:
-                        break
-                    take(row)
-                    room.release()
-            finally:
-                stop.set()
-                if still_now is not None:
-                    try:
-                        same = still_now() == now
-                    except SystemExit:          # `pair.code()`: the tree is dirty
-                        same = False
-                    if not same:
-                        (folder / f"{name}.code").write_text(json.dumps({"mixed": now}) + "\n")
-                        raise Refused(f"the code changed while {path} was written: move it")
+                    key = pair.key_of(t)
+                    handed.add(key)
+                    out[key] = t
+                    yield t
+            lost = []
+            with Pool(n, signal.signal, (signal.SIGTERM, signal.SIG_DFL), 1) as pool:
+                try:
+                    coming = pool.imap_unordered(mission, handed_out())
+                    while True:
+                        try:
+                            row = coming.next(timeout=LOST_S)
+                        except StopIteration:
+                            break
+                        except NoRow:               # leaving the block ends its workers
+                            lost = list(out)
+                            break
+                        out.pop(row["key"], None)
+                        take(row)
+                        room.release()
+                finally:
+                    stop.set()
+                    if still_now is not None:
+                        try:
+                            same = still_now() == now
+                        except (Exception, SystemExit):     # a dirty tree, a failing git
+                            same = False
+                        if not same:
+                            (folder / f"{name}.code").write_text(json.dumps({"mixed": now}) + "\n")
+                            raise Refused(f"the code changed while {path} was written: move it")
+            if not lost:
+                return
+            for key in lost:
+                take({"key": key, "outcome": "exception",
+                      "error": f"no row in {LOST_S / 60:g} min"})
+            left = [t for t in left if pair.key_of(t) not in handed]
 
     def run_again():
         for t in tasks:
@@ -592,6 +626,11 @@ def run_set(folder, name, tasks, now, until=math.inf, find_stop=False, keys=None
     pooled([t for t in tasks if pair.key_of(t) not in rows and pair.key_of(t) not in firsts],
            workers)
     run_again()
+    if too_many():
+        print(f"{folder.name}: {len(firsts)} missions errored a first time, more than "
+              f"{MAX_FIRST_ERRORS}: the phase stops. Session management says what next.",
+              file=sys.stderr, flush=True)
+        raise SystemExit(TOO_MANY_ERRORS)
     return rows
 
 

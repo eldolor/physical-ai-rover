@@ -186,23 +186,36 @@ def test_beside_n1_the_houses_and_the_fixs_new_caps():
     assert said["fix_capped_base_not_found"] == ["k2"]
 
 
-def chance(flip, loss):
-    """N1's exact pass chance: each of 100 missions is lost with
-    (flip + loss) / 2 and gained with (flip - loss) / 2."""
+def chance(flip, loss, paired=0):
+    """N1's exact pass chance: each unit is lost with (flip + loss) / 2 and
+    gained with (flip - loss) / 2. `paired` of the 100 missions come in pairs
+    that always flip together."""
     lost, gained = (flip + loss) / 2, (flip - loss) / 2
+
+    def units(n, size):
+        return {(a * size, b * size): math.comb(n, a) * math.comb(n - a, b) * lost ** a
+                * gained ** b * (1 - flip) ** (n - a - b)
+                for a in range(n + 1) for b in range(n + 1 - a)}
     total = 0.0
-    for a in range(101):
-        for b in range(101 - a):
-            d = (a - b) / 100
-            if d + 1.96 * math.sqrt(max((a + b) / 100 - d * d, 0) / 100) < u.N1_LIMIT:
-                total += (math.comb(100, a) * math.comb(100 - a, b) * lost ** a * gained ** b
-                          * (1 - flip) ** (100 - a - b))
+    pairs = units(paired // 2, 2)
+    for (a, b), p in units(100 - paired, 1).items():
+        for (c, e), q in pairs.items():
+            x, y = a + c, b + e
+            d = (x - y) / 100
+            if d + 1.96 * math.sqrt(max((x + y) / 100 - d * d, 0) / 100) < u.N1_LIMIT:
+                total += p * q
     return round(100 * total, 1)
 
 
 def test_the_pass_chances_beside_n1():
     table = {f: [chance(f, x) for x in (0.0, 0.05, 0.10)] for f in (0.10, 0.12, 0.20)}
     assert table == {0.10: [86.8, 37.6, 5.8], 0.12: [81.3, 32.4, 4.2], 0.20: [62.7, 22.4, 3.2]}
+
+
+@pytest.mark.parametrize("paired,said", [(10, [80.3, 33.5, 5.0]), (20, [79.5, 34.4, 5.8]),
+                                         (100, [75.5, 40.4, 12.4])])
+def test_the_pass_chances_with_pairs_that_flip_together(paired, said):
+    assert [chance(0.12, x, paired) for x in (0.0, 0.05, 0.10)] == said
 
 
 # ---------- N2 and N3 ----------
@@ -237,9 +250,25 @@ def test_n3_bars():
 
 
 def test_n3_lists_a_capped_base_survey_and_judges_it_nowhere():
-    said = n3_of(survey("s0", capped=True, outcome="running", a=0.99),
-                 survey("s0", coverage=0.2, a=0.1))
-    assert said["met"] and said["judged"] == 0 and said["capped_on_base"][0]["key"] == "s0"
+    base = {"s0": survey("s0", capped=True, outcome="running", a=0.99), "s1": survey("s1")}
+    said = u.n3(["s0", "s1"], base, {"s0": survey("s0", coverage=0.2, a=0.1), "s1": survey("s1")})
+    assert said["met"] and said["judged"] == 1 and said["capped_on_base"][0]["key"] == "s0"
+
+
+def test_n3_is_not_judged_without_an_uncapped_held_survey():
+    said = n3_of(survey("s0", capped=True), survey("s0"))
+    assert not said["met"] and "no uncapped" in said["not_judged"]
+    said = n3_of(survey("s0", held=0), survey("s0"))
+    assert not said["met"] and "no uncapped" in said["not_judged"]
+
+
+@pytest.mark.parametrize("errored,judged", [(5, True), (6, False), (8, False)])
+def test_n3_is_not_judged_with_more_than_five_base_surveys_errored(errored, judged):
+    k = keys(8)
+    base = {x: {"key": x, "error": "x"} if i < errored else survey(x) for i, x in enumerate(k)}
+    fix = {x: survey(x) for x in k[errored:]}
+    said = u.n3(k, base, fix)
+    assert said["met"] is judged and ("not_judged" not in said) is judged
 
 
 def test_n3_a_survey_errored_twice():
@@ -351,6 +380,16 @@ def test_a_repeat_that_differs_exits_with_its_own_code(study):
     assert u.finish("base", rows, tasks, keys=k, out=out) == 0
     assert u.finish("base", {}, tasks, keys=k, out=out) == 3
     assert u.finish("base", {x: row(x) for x in k}, tasks, keys=k, out=out) == 4
+
+
+def test_the_first_rows_of_errored_missions_must_be_committed_too(study):
+    out, data, k, rows = study
+    (out / "pick.json").write_text(json.dumps(u.picked(k, rows)))
+    aside = out / "base" / f"{u.ARM}.errored.jsonl"
+    aside.write_text("")
+    with pytest.raises(SystemExit, match="errored.jsonl is not committed"):
+        u.plan("repeat", out, lambda p: Path(p) != aside)
+    assert u.plan("repeat", out, lambda p: True)
 
 
 def test_committed_means_tracked_unchanged_and_pushed(tmp_path):
@@ -495,17 +534,74 @@ def test_a_stopped_run_still_owes_the_second_try(tmp_path, keyed):
     assert len(lines_of(tmp_path / f"{u.ARM}.errored.jsonl")) == 1
 
 
-@pytest.mark.parametrize("dirty", [False, True])
-def test_code_that_changed_while_rows_were_written_spoils_the_mark(tmp_path, keyed, dirty):
+@pytest.mark.parametrize("raised", [None, SystemExit("the tree has uncommitted changes"),
+                                    subprocess.CalledProcessError(128, "git")])
+def test_code_that_changed_while_rows_were_written_spoils_the_mark(tmp_path, keyed, raised):
     tasks, k = fake_tasks([row()] * 2)
 
     def now():
-        if dirty:
-            raise SystemExit("the tree has uncommitted changes")
+        if raised is not None:
+            raise raised
         return {"commit": "d"}
     with pytest.raises(SystemExit, match="changed while"):
         go(tmp_path, tasks, k, still_now=now)
     assert json.loads((tmp_path / f"{u.ARM}.code").read_text()) == {"mixed": {"commit": "c"}}
+
+
+def test_more_than_five_first_errors_stop_the_phase_and_stay_stopped(tmp_path, keyed):
+    tasks, k = fake_tasks([row(), *[row(error="boom")] * 10, row()])
+    with pytest.raises(SystemExit) as stopped:
+        go(tmp_path, tasks, k)
+    assert stopped.value.code == u.TOO_MANY_ERRORS == 6
+    rows = lines_of(tmp_path / f"{u.ARM}.jsonl")
+    aside = lines_of(tmp_path / f"{u.ARM}.errored.jsonl")
+    assert [r["key"] for r in rows] == ["m 0"] and len(aside) == 6    # finished rows stay
+    with pytest.raises(SystemExit) as again:
+        go(tmp_path, tasks, k)
+    assert again.value.code == 6
+    assert lines_of(tmp_path / f"{u.ARM}.jsonl") == rows
+    assert lines_of(tmp_path / f"{u.ARM}.errored.jsonl") == aside
+
+
+def test_five_first_errors_do_not_stop_it_and_they_are_counted_over_restarts(tmp_path, keyed):
+    tasks, k = fake_tasks([*[row(error="boom")] * 5, row(), row(error="boom")])
+    assert len(go(tmp_path, tasks[:6], k)) == 6
+    with pytest.raises(SystemExit) as stopped:
+        go(tmp_path, tasks, k)                      # the sixth, in a later run
+    assert stopped.value.code == 6
+
+
+def hangs(task):
+    """Never returns, or kills its worker, while its marker is absent (or
+    always, with no marker)."""
+    r = dict(task[1][-1])
+    how, marker = r.pop("how", None), r.pop("marker", None)
+    if how and not (marker and Path(marker).exists()):
+        if marker:
+            Path(marker).write_text("")
+        if how == "kill":
+            os.kill(os.getpid(), signal.SIGKILL)
+        time.sleep(600)
+    return fake((task[0], (r,)))
+
+
+@pytest.mark.parametrize("how", ["hang", "kill"])
+def test_a_mission_with_no_row_is_errored_and_runs_once_more(tmp_path, keyed, monkeypatch, how):
+    monkeypatch.setattr(u, "LOST_S", 6)
+    tasks, k = fake_tasks([row(how=how, marker=str(tmp_path / "once")), row(), row()])
+    ran = u.run_set(tmp_path, u.ARM, tasks, {"commit": "c"}, keys=k, mission=hangs, workers=1)
+    assert len(ran) == 3 and not any(u.pair.errored(r) for r in ran.values())
+    (first,) = lines_of(tmp_path / f"{u.ARM}.errored.jsonl")
+    assert first == {"key": "m 0", "outcome": "exception", "error": "no row in 0.1 min"}
+
+
+def test_a_mission_that_hangs_twice_stands_errored_after_two_limits(tmp_path, keyed, monkeypatch):
+    monkeypatch.setattr(u, "LOST_S", 6)
+    tasks, k = fake_tasks([row(how="hang"), row()])
+    start = time.time()
+    ran = u.run_set(tmp_path, u.ARM, tasks, {"commit": "c"}, keys=k, mission=hangs, workers=2)
+    assert u.pair.errored(ran["m 0"]) and not u.pair.errored(ran["m 1"])
+    assert 12 <= time.time() - start < 60
 
 
 def test_an_exception_out_of_the_job_is_an_errored_row(monkeypatch):
