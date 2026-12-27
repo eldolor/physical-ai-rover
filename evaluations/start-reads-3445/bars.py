@@ -81,6 +81,9 @@ def judge(rows, dev_rows):
     codes = {r.get("code") for r in rows}
     if len(codes) != 1 or any(str(c).endswith("+") for c in codes):
         out.append(f"not one committed version of control/: {sorted(map(str, codes))}")
+    was = {r.get("code") for r in dev_rows}
+    if len(was) != 1 or was & codes or any(str(c).endswith("+") for c in was):
+        out.append(f"dev's rows are not of one other committed version: {sorted(map(str, was))}")
     return out + [f"{k}: {seen[k]} runs, not {COUNTS.get(k)}" for k in {*seen, *COUNTS} if seen[k] != COUNTS.get(k)]
 
 

@@ -73,10 +73,11 @@ class Reads:
         if case == "body":
             monkeypatch.setattr(robot, "base_url", "http://127.0.0.1:9", raising=False)
             monkeypatch.setattr(bs, "_return_navigator", lambda *_a: None)
-            monkeypatch.setattr(bs.nogo_store_mod.NoGoStore, "zones", lambda _s, _f: self.stored)
+            monkeypatch.setattr(bs.nogo_store_mod.NoGoStore, "load",
+                                lambda _s, f: {"frame_id": f, "rev": 1, "zones": self.stored, **self.damage})
             monkeypatch.setattr(bs.nogo_store_mod, "push",
                                 lambda _b, _s, _f, zones, **_k: (self.sent.append(zones), {"accepted": True})[1])
-            self.stored = [ZONE]
+            self.stored, self.damage = [ZONE], {}
         if case == "odometry":
             monkeypatch.setattr(bs, "_return_navigator", lambda *_a: MagicMock())
 
@@ -190,6 +191,22 @@ def test_a_zone_drawn_during_the_last_reads_reaches_the_mission(record_config, m
         assert client.post("/mission/start", json=START).status_code == 200
         assert [z["id"] for z in app.state.brain_state["runner"].nogo_zones] == ["z1", "z2"]
         assert _until(lambda: [[z["id"] for z in s] for s in reads.sent][:2] == [["z1"], ["z1", "z2"]])
+        client.post("/mission/stop")
+
+
+def test_a_zones_file_unreadable_the_second_time_empties_nothing(record_config, monkeypatch):  # noqa: F811
+    """Both reviews: the store answers `[]` for a file it cannot read."""
+    app, robot = _app(record_config)
+    with TestClient(app) as client:
+        reads = Reads(monkeypatch, robot, "body")
+        reads.go.set()
+
+        def damaged(_self):
+            reads.stored, reads.damage = [], {"unreadable": "damaged"}
+        monkeypatch.setattr(MissionRunner, "read_for_start",
+                            lambda self, real=MissionRunner.read_for_start: (real(self), damaged(self)))
+        assert client.post("/mission/start", json=START).status_code == 200
+        assert [z["id"] for z in app.state.brain_state["runner"].nogo_zones] == ["z1"]
         client.post("/mission/stop")
 
 
