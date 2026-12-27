@@ -191,15 +191,130 @@ import { createReading, readingView } from "./js/reading.js";
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
     return res.json();
   }
+
+  // ---------- 3.399.R: which Stops a Start has seen ----------
+  // The robot server counts each tap on a Stop and names the run it counts in:
+  // its Stop mark. A Start carries the mark this page held at the tap, and the
+  // IDs of this page's own Stops tapped before it. The robot server refuses it
+  // if any other Stop was counted since, so a Stop tapped after a Start holds
+  // however late that Start arrives.
+  //
+  // `since`: requests sent up to there went out before this run's mark was
+  // taken, so an answer of theirs from another run may be of an older one.
+  let stopMark = { url: null, mark: null, since: 0 };
+  let markAsks = 0;
+  function askMark() { return { url: state.serverUrl, n: ++markAsks }; }
+  // `mark`: what the answer carried; absent from a /health, that robot server
+  // keeps none (it is older).
+  function hearMark(ask, mark, isHealth) {
+    if (ask.url !== state.serverUrl) return;
+    const have = stopMark.url === ask.url ? stopMark.mark : null;
+    const known = !!mark && typeof mark.run === "string" && typeof mark.count === "number";
+    if (!known) {
+      if (isHealth && have && ask.n > stopMark.since) stopMark = { url: ask.url, mark: null, since: markAsks };
+      return;
+    }
+    if (have && have.run === mark.run) {
+      if (mark.count > have.count) have.count = mark.count;
+    } else if (!have || ask.n > stopMark.since) {
+      stopMark = { url: ask.url, mark: { run: mark.run, count: mark.count }, since: markAsks };
+    }
+  }
+  function hearHealth(ask, health) {
+    hearMark(ask, health.stop_mark, true);
+    if (ask.url === state.serverUrl) state.robotLatch = health.autonomy_latch || null;
+  }
+  function presentMark() { return stopMark.url === state.serverUrl ? stopMark.mark : null; }
+
+  // One entry for each tap on a Stop, newest last. A tap is one Stop, whatever
+  // requests it sends: a chasing second stop carries the same ID.
+  const OWN_STOPS_KEPT = 32;
+  const ownStops = [];
+  function stopTap() {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    const tap = { id: Array.from(bytes, function (b) { return ("0" + b.toString(16)).slice(-2); }).join(""),
+                  url: state.serverUrl, out: 0 };
+    ownStops.push(tap);
+    if (ownStops.length > OWN_STOPS_KEPT) ownStops.shift();
+    return tap;
+  }
+  // `search`: the same tap also stops the search at the autopilot.
+  async function sendStop(tap, search) {
+    const headers = { "x-driver": DRIVER_DPAD, "x-stop-tap": tap.id };
+    if (search) headers["x-stop-ends"] = "search";
+    const ask = askMark();
+    tap.out++;
+    try {
+      const reply = await apiPost("/stop", {}, headers);
+      hearMark(ask, reply.stop_mark, false);
+      return reply;
+    } finally { tap.out--; }
+  }
+  // A tap on a Stop that ends the search at the autopilot: the robot hears it
+  // too, and at once, so a Start still on its way cannot run after it. Neither
+  // request waits for the other.
+  function stopRobotToo() {
+    sendStop(stopTap(), true).catch(function (e) {
+      const answered = typeof e.status === "number";
+      showToast(t(answered ? "drive.refused" : "drive.stopLost",
+                  {action: actionWords("STOP"), status: e.status, why: e.message || e}), "err");
+    });
+  }
+
+  // What a Start knows, fixed at its tap: before its first await.
+  function startTap() {
+    const mark = presentMark(), url = state.serverUrl;
+    return { url: url, at: performance.now(), mark: mark && { run: mark.run, count: mark.count },
+             stops: ownStops.slice() };
+  }
+  // The page's own Stops tapped before this Start are answered first: one still
+  // on its way would end the search it is meant to come before. False if one is
+  // still out OWN_STOP_WAIT_MS after the tap; true at once if `off()`.
+  const OWN_STOP_WAIT_MS = 4000;
+  async function ownStopsAnswered(tap, off) {
+    const out = function () {
+      return tap.stops.some(function (s) { return s.out > 0 && s.url === tap.url; });
+    };
+    while (out() && !off()) {
+      if (performance.now() - tap.at > OWN_STOP_WAIT_MS) return false;
+      await new Promise(function (r) { setTimeout(r, 50); });
+    }
+    return true;
+  }
+  // A person's Stop holds, the robot server keeps marks, and the autopilot
+  // cannot carry one: no Start could go. Asked again first, since it may have
+  // been updated under this page.
+  async function autopilotTooOld(to) {
+    const holds = function () {
+      return !!presentMark() && !state.brainKnowsMark && !!state.robotLatch && !state.robotLatch.lapsed;
+    };
+    if (!holds()) return false;
+    try {
+      const health = await brainApi("GET", "/health", undefined, undefined, to);
+      if (to.url === state.brainUrl) state.brainKnowsMark = health.stop_mark === true;
+    } catch (e) { return false; }          // the Start itself says what is wrong
+    return holds();
+  }
+  // The autopilot's answer to a refused Start, in this page's words, or null.
+  const START_REFUSED = ["stopped_since", "restarted", "no_mark", "no_answer", "waiting"];
+  function startRefusedWords(e) {
+    if (e && e.words) return e.words;
+    if (e && START_REFUSED.indexOf(e.refused) >= 0) return t("mission.refused." + e.refused);
+    return batteryStartWords(e);
+  }
+
   // `ctl` (an AbortController) lets the caller give it up; `ms` does after that long.
   async function apiGet(path, ms, ctl) {
     if (ms && !ctl) ctl = new AbortController();
     const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    const ask = path === "/health" ? askMark() : null;
     try {
       const res = await fetch(state.serverUrl + path,
                               { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
       if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
-      return await res.json();
+      const body = await res.json();
+      if (ask) hearHealth(ask, body);
+      return body;
     } finally { clearTimeout(timer); }
   }
 
@@ -335,7 +450,7 @@ import { createReading, readingView } from "./js/reading.js";
   // exactly what this function always sent.
   async function sendAction(action, driver, extra) {
     const headers = { "x-driver": driver || DRIVER_DPAD };
-    if (action === "STOP") return apiPost("/stop", {}, headers);
+    if (action === "STOP") return sendStop((extra && extra.stopTap) || stopTap());
     return apiPost("/action", Object.assign({ action: action }, extra || {}), headers);
   }
   let frameAsked = 0, frameShown = 0;
@@ -2068,8 +2183,9 @@ import { createReading, readingView } from "./js/reading.js";
     // STOP cancels a Start that is waiting.
     // A STOP claims nothing (it ends autonomy), so it is no hold to wait out.
     const holds = action !== "STOP";
+    if (!holds) extra = { stopTap: stopTap() };        // 3.399.R: one tap, whatever it sends
     // 3.219: STOP ends a held press first, so no drive post follows it.
-    if (!holds) holdEnd("stop");
+    if (!holds) holdEnd("stop", extra.stopTap);
     if (!holds) state.personStops++;
     if (holds) state.dpadInFlight++;
     try {
@@ -2307,7 +2423,7 @@ import { createReading, readingView } from "./js/reading.js";
 
   // Ends a press, held or not. `why`: release, cancel, leave, hidden, blur,
   // pagehide, turned, stop, refused, failed, replaced, disconnected.
-  function holdEnd(why) {
+  function holdEnd(why, tap) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
     if (!hold.driving) {
@@ -2346,8 +2462,9 @@ import { createReading, readingView } from "./js/reading.js";
       // STOP's own /stop goes out at once. A drive post already in flight
       // can land after it: chase it with a second stop.
       if (hold.inFlight > 0) {
+        tap.out++;                       // 3.399.R: a Start waits for this one too
         holdEnqueue(function () {
-          return apiPost("/stop", {}, { "x-driver": DRIVER_DPAD }).catch(function () {});
+          return sendStop(tap).catch(function () {}).finally(function () { tap.out--; });
         });
       }
     } else {
@@ -3058,6 +3175,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (state.refusalBase) { state.refusalBase.total = null; state.refusalBase.scope = "page"; }
     state.vetoAt = 0;
     state.lastVeto = null;
+    state.robotLatch = null;           // 3.399.R: that robot's, unread
     // 3.390 (review): another server's record mode is its own; no "ended"
     // toast for the switch.
     state.tiltStatus = null;
@@ -4677,6 +4795,8 @@ import { createReading, readingView } from "./js/reading.js";
       // Kept so a caller can tell "the brain answered with an error" from
       // "nothing answered" -- see brainGone().
       err.status = res.status;
+      err.refused = data.refused;        // 3.399.R: a Start's refusal, and the robot's mark with it
+      err.stopMark = data.stop_mark;
       throw err;
     }
     return data;
@@ -6312,6 +6432,7 @@ import { createReading, readingView } from "./js/reading.js";
       // Bounded, so one hung request cannot hold the guard for good.
       const ctl = new AbortController();
       const timer = setTimeout(function () { ctl.abort(); }, WATCHDOG_FETCH_TIMEOUT_MS);
+      const ask = askMark();
       let res;
       try {
         res = await fetch(state.serverUrl + "/health",
@@ -6321,6 +6442,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       if (!res.ok) throw new Error("HTTP " + res.status);
       const health = await res.json();
+      hearHealth(ask, health);                    // 3.399.R
       state.stairsUnreachable = false;
       // 3.243 D4: the stairs guard's state rides on this poll.
       state.stairsStatus = health.stairs || null;
@@ -6969,10 +7091,21 @@ import { createReading, readingView } from "./js/reading.js";
   const LATE_STATUS_WAIT_MS = 500;
   let startSeq = 0;
   const lastTaken = {};              // address -> the newest start it took from this page
-  function postStart(body) {
+  // `tap` (3.399.R): startTap()'s, sent only where both servers know the mark.
+  function postStart(body, tap) {
     const seq = ++startSeq, to = brainNow(), stops = state.personStops, robot = state.serverUrl;
+    if (tap.mark && tap.url === robot && state.brainKnowsMark) {
+      body = Object.assign({}, body, { stop_mark: tap.mark,
+        own_stops: tap.stops.map(function (s) { return s.id; }) });
+    }
+    const ask = askMark();
     const out = brainStartOut = brainApi("POST", "/mission/start", body);
-    out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function () {});
+    out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function (e) {
+      if (!e.refused || robot !== state.serverUrl) return;
+      // 3.399.R: the next tap goes with the mark as it is now.
+      hearMark(ask, e.stopMark, false);
+      apiGet("/health").catch(function () { /* the 2 s read has it */ });
+    });
     return {
       out: out, to: to,
       here: function () { return to.url === state.brainUrl; },
@@ -7123,7 +7256,7 @@ import { createReading, readingView } from "./js/reading.js";
     }, function (e) {
       // Only an autopilot that answered can say that nothing started.
       if (!startLost(e)) {
-        say(function () { return batteryStartWords(e) || t("mission.startFailed", {why: e.message}); });
+        say(function () { return startRefusedWords(e) || t("mission.startFailed", {why: e.message}); });
       }
       if (walk) walk.onFailed();
     });
@@ -7414,7 +7547,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!survey && !fields) { updateBrainControls(); return; }
     findStarting = true;
     const turn = brainTurn;      // 3.399.P
-    try { await startBrainMissionWith(survey, typed, fields); } finally {
+    try { await startBrainMissionWith(survey, typed, fields, startTap()); } finally {
       if (turn === brainTurn) findStarting = false;
       renderFindBox();
     }
@@ -7444,7 +7577,7 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  async function startBrainMissionWith(survey, typed, fields) {
+  async function startBrainMissionWith(survey, typed, fields, tap) {
     const target = survey ? null : fields.target_object;
     // A survey sends no drill: its picker is hidden, and may still hold one.
     // 3.132: drills are Engineer mode's; a person's Start is never one (review).
@@ -7461,14 +7594,15 @@ import { createReading, readingView } from "./js/reading.js";
       // over". Wait the claim out, saying so; a STOP or a second tap
       // meanwhile cancels the Start, and a claim that outlasts the wait
       // starts nothing.
-      waited = await waitForPersonHold(btn);
+      waited = await waitForPersonHold(btn, tap);
     } finally {
       if (turn === brainTurn) brainStartStopBusy = false;
     }
     if (waited !== "free") {
       freeHomeButton(turn);
-      const why = waited === "held" ? "mission.stillHeld" : "mission.startCancelled";
-      showToast(t(why), "info");
+      const why = waited === "held" ? "mission.stillHeld"
+        : waited === "unheard" ? "mission.stopNotHeard" : "mission.startCancelled";
+      showToast(t(why), waited === "unheard" ? "err" : "info");
       return;
     }
     // The thing, not the sentence: the Guide's boxes share this history and
@@ -7478,7 +7612,13 @@ import { createReading, readingView } from "./js/reading.js";
     brainStartStopBusy = true;
     const stops = state.personStops;
     const policy = survey ? "explore" : await findPolicy();
-    if (state.personStops !== stops || turn !== brainTurn) {
+    const off = function () { return state.personStops !== stops || turn !== brainTurn; };
+    if (!off() && await autopilotTooOld(brainNow()) && !off()) {       // 3.399.R
+      freeHomeButton(turn);
+      showToast(t("mission.autopilotOld"), "err");
+      return;
+    }
+    if (off()) {
       // A STOP while the robot was asked: the start is canceled (F2's rule).
       // 3.399.M: so is one whose autopilot this page has turned from since the
       // tap. No await may come between this check and the POST.
@@ -7506,7 +7646,7 @@ import { createReading, readingView } from "./js/reading.js";
       // before it (null: one with no id), undefined when no status was seen.
       state.preStartRefusals = state.refusalTotal == null ? null : { total: state.refusalTotal,
         after: state.lastBrainStatus ? state.lastBrainStatus.mission_id || null : undefined };
-      start = postStart(body);
+      start = postStart(body, tap);
       if (!await answeredInTime(start.out)) {      // 3.399.T: Start is given back below
         if (turn === brainTurn) {        // as after a refusal: a search shown from here on is any phone's
           brainRunIsOurs = false;
@@ -7559,7 +7699,7 @@ import { createReading, readingView } from "./js/reading.js";
         state.preStartRefusals = null;   // 3.399.D
       }
       if (start && startLost(e)) sayStartLost(start, startLines.home);
-      else showToast(batteryStartWords(e) || t("mission.startFailed", {why: e.message}), "err");
+      else showToast(startRefusedWords(e) || t("mission.startFailed", {why: e.message}), "err");
     } finally {
       if (start && brainStartOut === start.out) brainStartOut = null;
       freeHomeButton(turn);
@@ -7601,14 +7741,19 @@ import { createReading, readingView } from "./js/reading.js";
   var startWaiting = false, startWaitCancelled = false;
   // "free" once no person holds the robot (at once if none does),
   // "cancelled" on a STOP, a second tap or another autopilot's address
-  // (3.399.M), "held" if the claim outlasts the wait.
-  async function waitForPersonHold(btn) {
+  // (3.399.M), "held" if the claim outlasts the wait. 3.399.R: "unheard" if a
+  // Stop this page sent before `tap` has no answer in time. Asked first, for a
+  // robot that hangs answers /health no sooner.
+  async function waitForPersonHold(btn, tap) {
     const stops = state.personStops, turn = brainTurn, until = performance.now() + HOLD_WAIT_MAX_MS;
     const off = function () { return state.personStops !== stops || startWaitCancelled || turn !== brainTurn; };
     startWaiting = true;
     startWaitCancelled = false;
     let said = false;
     try {
+      const heard = await ownStopsAnswered(tap, off);
+      if (off()) return "cancelled";
+      if (!heard) return "unheard";
       for (;;) {
         const held = dpadLapseLeftMs() > 0 || (await personHolder()) !== null;
         if (off()) return "cancelled";
@@ -7661,8 +7806,10 @@ import { createReading, readingView } from "./js/reading.js";
 
   document.getElementById("btn-brain-mission").onclick = function () {
     if (startWaiting) { startWaitCancelled = true; return; }
-    if (state.brainMissionRunning) stopBrainMission();
-    else startBrainMission();
+    if (state.brainMissionRunning) {
+      if (state.connected) stopRobotToo();       // 3.399.R
+      stopBrainMission();
+    } else startBrainMission();
   };
 
   document.getElementById("brain-policy").addEventListener("change", function () {
@@ -7723,6 +7870,7 @@ import { createReading, readingView } from "./js/reading.js";
       setSearchEnded(false);           // 3.399.E (review)
       updateBrainControls();           // 3.399.P: the button is live, so it says what its tap does
     }
+    if (url !== state.brainUrl) state.brainKnowsMark = false;      // 3.399.R: until it says so
     state.brainUrl = url;
     redrawStartLines();                // 3.399.T
     if (!retry) {
@@ -7749,6 +7897,7 @@ import { createReading, readingView } from "./js/reading.js";
       // null means "this brain pins nothing, so the vision service's own
       // default applies" -- resolved for display in brainModelLabel().
       state.brainNavigateModelId = health.navigate_model_id || null;
+      state.brainKnowsMark = health.stop_mark === true;      // 3.399.R
       state.brainNavigatePromptVariant = health.navigate_prompt_variant || null;
       // 3.70 S5: null is "no cap"; undefined, a brain too old to say.
       // Only a positive number is a cap: it is drawn into the hint's markup.
@@ -8812,6 +8961,7 @@ import { createReading, readingView } from "./js/reading.js";
       // stop mechanism; "Resume searching" starts a fresh call loop, not a
       // fresh mission, so this stays a dead end until Stop/Start.
       stopFramePush();   // 3.90 E: nothing reads the frames now
+      walkSearchOver = true;             // 3.399.R
       pauseGuidanceSearch();
       watchLateConfirmation(status);
       const ended = missionStatusToRobotResult(status);
@@ -10106,6 +10256,8 @@ import { createReading, readingView } from "./js/reading.js";
   }
 
   let guidanceBrain = null;          // the autopilot of this walk's start; its stop goes there
+  let guidanceRobot = 0;             // 3.399.R: robotTurn at this walk's start
+  let walkSearchOver = false;        // 3.399.R: its search has ended by itself
   let guidanceStartOut = false;      // 3.399.T: Drive via brain's start is out, not yet answered
 
   async function startGuidanceInner() {
@@ -10114,6 +10266,9 @@ import { createReading, readingView } from "./js/reading.js";
     // the last check there is no await before the POST.
     const tapVia = driveViaBrainActive();
     const turn = brainTurn, robot = robotTurn, stops = state.personStops;
+    const tap = startTap();                      // 3.399.R
+    guidanceRobot = robot;
+    walkSearchOver = false;
     const turned = function () {
       return turn !== brainTurn || robot !== robotTurn || stops !== state.personStops;
     };
@@ -10319,6 +10474,16 @@ import { createReading, readingView } from "./js/reading.js";
         if (state.drivePolicy === "tiered" && state.frameVote && state.frameVote !== "off") {
           streamExtras.frame_vote = state.frameVote;
         }
+        // 3.399.R. A STOP or a Close meanwhile ends these waits.
+        const off = function () { return closed() || turned(); };
+        const heard = await ownStopsAnswered(tap, off);
+        const tooOld = heard && !off() && await autopilotTooOld(guidanceBrain);
+        if (closed()) return;
+        if (turned()) throw new Error("canceled");        // said below
+        if (!heard || tooOld) {
+          throw Object.assign(new Error("not started"),
+                              { words: t(heard ? "mission.autopilotOld" : "mission.stopNotHeard"), status: 409 });
+        }
         start = postStart(Object.assign({
           target_object: state.guidanceTarget,
           // The walk's own policy, not the Sim tab's. "tiered" runs
@@ -10332,7 +10497,7 @@ import { createReading, readingView } from "./js/reading.js";
           policy: state.drivePolicy,
           model_id: state.navigateModelId || null,
           prompt_variant: state.navigatePromptVariant || null,
-        }, streamExtras));
+        }, streamExtras), tap);
         guidanceStartOut = true;
         const inTime = await answeredInTime(start.out).finally(function () {
           guidanceStartOut = false;
@@ -10371,7 +10536,7 @@ import { createReading, readingView } from "./js/reading.js";
           stopGuidance();
           sayStartLost(start, startLines.record);
         } else if (start || !viaBrainOff()) {
-          showGuideStartError(batteryStartWords(e)
+          showGuideStartError(startRefusedWords(e)
             || "Could not start the brain-driven mission: " + e.message);
           state.guidanceViaBrain = false;
           stopGuidance();
@@ -10650,13 +10815,20 @@ import { createReading, readingView } from "./js/reading.js";
     showGuidanceOnboarding(true);
   };
 
+  // 3.399.R: a tap on Record's Stop or Close. The page's own calls of
+  // stopGuidance() are no tap, and send the robot nothing. Nor does a Close
+  // once the walk's search is over, or with the page on another robot.
+  function stopWalkTapped() {
+    if (state.guidanceViaBrain && !walkSearchOver && guidanceRobot === robotTurn) stopRobotToo();
+    stopGuidance();
+  }
   document.getElementById("btn-guidance").onclick = function () {
-    if (state.guidanceRunning) { stopGuidance(); return; }
+    if (state.guidanceRunning) { stopWalkTapped(); return; }
     if (guidanceOnboardingShown) startGuidance();
     else showGuidanceOnboarding();
   };
   document.getElementById("btn-onboarding-start").onclick = dismissGuidanceOnboarding;
-  document.getElementById("btn-guidance-close").onclick = function () { stopGuidance(); };
+  document.getElementById("btn-guidance-close").onclick = stopWalkTapped;
   document.getElementById("btn-guidance-mute").onclick = function () {
     state.guidanceMuted = !state.guidanceMuted;
     prefSet(PREF.muted, state.guidanceMuted ? "1" : "0");
