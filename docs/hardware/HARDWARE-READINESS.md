@@ -459,9 +459,9 @@ board, section 6 for power) and `PLAN-ros-alignment.md` 3.16.
   to 1500 ms (`HEARTBEAT_MS`, `T=136`), above the robot server's 1.0 s
   watchdog so that the watchdog normally acts first. Pull the serial cable
   with the wheels spinning (wheels off the ground) and time the stop.
-- **Measure `safety.sensor_to_bumper_cm`** (`config/robot.yaml`, shipped as
-  0.0). It is the lidar-to-bumper offset subtracted from every reading, and
-  0.0 is wrong the day a deck-centre lidar is fitted (`robot/safety.py`).
+- **Leave `safety.sensor_to_bumper_cm` at 0.0** (`config/robot.yaml`; 3.442).
+  Neither the lidar nor the OAK-D uses it. The lidar's distance to the bumper
+  comes from its mount in `bodies/rover/body.yaml`, which `laser_x` checks.
 - **Measure the xacro's `[PLACEHOLDER]` block** in
   `service/slam/src/picar_description/urdf/picar.urdf.xacro`:
   `wheel_separation` (track width, 0.172 m, also in `sim/mock_robot.py`,

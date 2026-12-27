@@ -12,8 +12,9 @@ ignored and the 20 cm code default ran. Now:
 
 * an unknown key in ANY block, or at the top level, raises at load, naming
   the key (`ConfigError`, a `ValueError`);
-* every value is type-checked, and the two safety numbers the plan names are
-  range-checked (bounds below, written into the section file first);
+* every value is type-checked, and three safety numbers are range-checked (the
+  two the plan names, and 3.442's; bounds below, written into the section
+  files first);
 * the blocks read typed (`mode`, `drive`, `world`, `safety`, `server`) have
   their defaults HERE and nowhere else; the blocks their consumers still
   read as dicts (`sim`, `teleop`, `hardware`, `battery`, `sim_map`) are
@@ -60,6 +61,7 @@ class ConfigError(ValueError):
 # --- criterion b's bounds (3.269's section file, written before the code) ---
 MIN_DISTANCE_CM_BOUNDS = (5.0, 100.0)        # [5, 100]
 WATCHDOG_TIMEOUT_S_BOUNDS = (0.0, 5.0)       # (0, 5]
+SENSOR_TO_BUMPER_CM_MIN = 0.0                # 3.442: under 0 adds room to a reading
 
 # The brain's `tick_timeout_s` default, which the robot server reads for its
 # 3.164 trip (TRIP_FRACTION of it). The robot server may not import control/,
@@ -280,6 +282,10 @@ def _check_bounds(safety: SafetyConfig, where: str) -> None:
     if not lo < safety.watchdog_timeout_s <= hi:
         raise ConfigError(f"{where}: `safety.watchdog_timeout_s` must be in ({lo:g}, {hi:g}] s, "
                           f"got {safety.watchdog_timeout_s!r}")
+    if safety.sensor_to_bumper_cm < SENSOR_TO_BUMPER_CM_MIN:
+        raise ConfigError(f"{where}: `safety.sensor_to_bumper_cm` must be {SENSOR_TO_BUMPER_CM_MIN:g} "
+                          "cm or more (a negative one adds room to a safety reading; every body "
+                          f"today needs 0.0), got {safety.sensor_to_bumper_cm!r}")
 
 
 def allowed_origins(data: Optional[Mapping], *, path: Optional[Path] = None) -> list:

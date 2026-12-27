@@ -1140,7 +1140,7 @@ robot, so `/health` also carries:
 | `safety.min_distance_cm` | 5 since 2026-12-10 (3.370, the user's call after the Rover's runs; was 20; the tests measured at 20 were re-measured at 5 in 3.422, 3.423, 3.427 and 3.413.A, their misses recorded in place, except 3.423's 16 small-room cases: they run at a 20 cm stop set by name and were not measured at 5, where the small-room goal is off) (accepted [5, 100]; `config/schema.py` refuses the start outside it, 3.269) | cm | `robot/server.py` | The stopping floor. 20 on both server and brain since S5: 3.3 sigma clear of one cell under sensor noise; 30 vetoed ~45% of legal moves |
 | `brain.min_distance_cm` | see mission | cm | `control/brain_config.py` -> `brain/agent.py` | The brain's early out. Value and code default: [mission engineering](../mission/ENGINEERING.md), the canonical home |
 | `safety.watchdog_timeout_s` | 1.0 (accepted (0, 5]; refused at start outside it, 3.269) | s | `robot/server.py` | Watchdog and authority lapse |
-| `safety.sensor_to_bumper_cm` | 0.0 | cm | `robot/server.py` | Subtracted from cone ranges. To measure on the car |
+| `safety.sensor_to_bumper_cm` | 0.0 (accepted 0 or more; refused at start under it, 3.442) | cm | `robot/server.py` | Subtracted from the level row and the scalar. Leave it at 0.0: every body reports from its front, and the lidar and the OAK-D carry their own places (3.442) |
 | `safety.blind_strip_memory`, `ROBOT_BLIND_STRIP_MEMORY` (env), `SafetyController(blind_strip_memory=)` | false (off); the env `1` or `0` overrides the file; anything else refused at start; the argument: a `BlindStripMemory` (shared), True, False or None (the env) | -- | `config/schema.py`, `robot/server.py`, `robot/blind_strip.py` `setting()`/`resolved()` | 3.431: the blind-strip memory (above). Off until its bars are met |
 | `CELL_CM`, `RECORD_CM`, `CONFIRM_IMAGES`, `CONFIRM_SPAN_CM`, `CLEAR_TOL_CM`, `CLEAR_TIMES`, `CLEAR_EDGE_CM`, `KEEP_CM`, `MAX_CELLS`, `RECENT_IMAGES`, `POSE_HISTORY_S`, `RESET_CM`, `RESET_DEG` | 2 cm, 60 cm, 3 images, 5 cm, 3 cm, 2, 0.5 cm, 70 cm, 2048, 8 images, 1.0 s, 20 cm, 45 deg | mixed | `robot/blind_strip.py` | 3.431. `CONFIRM_SPAN_CM` is over the simulator's phantom spread (3.5 cm); `KEEP_CM` is over `RECORD_CM` plus the lens offset, so a cell is never made and dropped in one image (3.431 D7) |
 | `ROBOT_BAND_HOLD` (env), `SafetyController(band_hold=)` | unset (off); `1` on, `0` off, anything else refused at start | -- | `robot/safety_hold.py` `band_hold_setting()` | 3.252.H: the band hold (above). Off until 3.252.I sets the tolerance from the Rover's phantoms (B) |
@@ -1482,8 +1482,10 @@ order; record the table in the plan entry.
 - **The cone's width (`cone_width_cm`) is 16.5** (the PiCar-X), so the cone errs narrow
   against the Rover's 23.1 cm. The corridor check covers the difference.
   Re-measure on the car.
-- **`sensor_to_bumper_cm` is 0.0** and applies to the cone only; the
-  corridor and rear checks place returns with the body's lidar offset instead.
+- **`sensor_to_bumper_cm` is 0.0 and stays there** (3.442). It applies to the
+  depth grid's level row and the scalar; the scan's checks place returns with
+  the body's lidar offset, and the floor and drop blocks with their own
+  origin. On the real Rover nothing reads it.
 - **Closed 2026-10-05 (handoff 3a):** unnamed, `teleop` and
   `teleop-operator` drivers under ROS drive used to be refused
   `ros_unavailable` (`docs-review/REPORT.md` V10); `robot/ros_drive.py`'s

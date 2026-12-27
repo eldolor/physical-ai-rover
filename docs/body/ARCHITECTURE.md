@@ -285,10 +285,13 @@ Both wrappers are in it, the ROS drive wrapper since 2026-10-03.
 - **Where the depth camera's driver lives.** The floor band reaches the body
   as an optional block inside the depth grid, not as a second grid (3.74;
   `PLAN-ros-alignment.md` 6, question 8). No driver feeds it on the car yet.
-- **A per-sensor mounting offset on the grid.** Today one sensor-to-bumper
-  offset serves both the grid and the scalar. A car with a deck lidar and a
-  front depth sensor needs the offset to travel with each reading, as the
-  field of view already does. Settled on hardware day, when both are fitted.
+- **A per-sensor mounting offset on the grid: settled 2026-12-27 (3.442).** A
+  reading's origin travels with it, as the field of view does. The depth
+  camera's floor and drop blocks do this, and the lidar's place is its mount
+  in the body's description. The one sensor-to-bumper offset stays at zero:
+  every backend that fills the level row or the scalar reports from the
+  body's front. A driver that gives the car a level row does the same, or
+  publishes its origin.
 - **The stop race inside the shared verb loop** (`docs-review/SPEC-REVIEW.md`
   fix-list 7) is closed: the loop re-checks after commanding (handoff 2c,
   2026-10-03), pinned by a test. Listed only so the old finding is not

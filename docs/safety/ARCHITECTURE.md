@@ -640,9 +640,9 @@ are commitments, not tuning.
   is measured on the car, and raising the planner's speed also waits on
   the relayed scan's time stamp (`PLAN-ros-alignment.md` 6.9). Owner: the
   user, on hardware data.
-- **Calibration on the real chassis.** The cone's chassis width, the
-  sensor-to-bumper offset and the corridor's side margin are hardware-day
-  measurements (R8).
+- **Calibration on the real chassis.** The cone's chassis width and the
+  corridor's side margin are hardware-day measurements (R8). The
+  sensor-to-bumper offset is not one: it stays at zero (3.442).
 - **Closed 2026-10-05: driver names under ROS drive.** The server maps
   drivers to ROS inputs by rank (a person on the people's input), so every
   driver it accepts can drive under ROS. Decided by the user on the
