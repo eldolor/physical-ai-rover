@@ -92,7 +92,7 @@ from brain import room_names
 from brain import room_labels as room_labels_mod
 from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
-from control.remote_robot import RobotUnreachable
+from control.remote_robot import MissionHalted, RobotUnreachable
 from control.remote_world import WorldUnreachable
 from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
@@ -348,6 +348,10 @@ def read_outcome(outcome: Optional[str],
 # "X is driving" (arbitration) or "X took over" (a verb cut off under
 # drive: ros, 3.76 T1): X is who holds the robot now.
 _PREEMPTED_BY = re.compile(r"^(\S+) (?:is driving|took over)\b")
+# 3.434.F (M80): the robot server's own stop as it goes down latches autonomy
+# as a person's Stop does (3.268), under this name (its DRIVER_SHUTDOWN).
+SERVER_SHUTDOWN = "server-shutdown"
+_STOPPED_BY = re.compile(r"(\S+) pressed Stop\b")
 
 
 # 3.99: the intervention line's pose read waits this long, then the line is
@@ -532,13 +536,6 @@ class LinkLost(RuntimeError):
     never_sent = True
 
 
-class MissionHalted(RuntimeError):
-    """Raised by _HaltGate when the agent tries to move a robot whose
-    mission has already ended. Expected, not exceptional."""
-
-
-
-
 # 3.136.B amendment 6: how many of the brain's own goal cancels status keeps.
 CANCELS_KEPT = 64
 
@@ -603,6 +600,7 @@ class _GatedNavigator:
         self._in_flight = 0
         self._ending = False
         self._closed = False
+        self.done = threading.Event()           # 3.434.F: `_close_if_done` is through
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
         if self._link_check is not None and self._is_running():
@@ -794,6 +792,7 @@ class _GatedNavigator:
                 closer()
             except Exception as e:  # noqa: BLE001
                 logger.warning("closing the navigator failed: %s", e)
+        self.done.set()
 
 
 class _HaltGate(RobotInterface):
@@ -2811,6 +2810,8 @@ class MissionRunner:
             # one tick could reach B3.3's tick timeout. The next episode's
             # backs out from the heading this one left.
             self.agent.safety.check_and_execute("REVERSE")
+        except MissionHalted:
+            return          # 3.434.F: the door shut on it; the brain's stop ends the mission
         except SafetyViolation as e:
             self._log_line(f"back-off refused: {e}")
         except Preempted as e:
@@ -2886,8 +2887,7 @@ class MissionRunner:
         if isinstance(error, StoppedByPerson):
             # 3.84: the brain was refused because a person pressed Stop (the
             # D-pad's, not only the brain panel's): ended by that Stop.
-            self._finish(CANCELLED, f"stopped by a person: {detail}", cancelled_by="stop",
-                         via=VIA_ROBOT_STOP)
+            self._finish(CANCELLED, **self._stopped_by(detail))
             return
         holder = _PREEMPTED_BY.match(detail)
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
@@ -3112,6 +3112,17 @@ class MissionRunner:
 
     def is_running(self) -> bool:
         return self._running
+
+    @property
+    def paused(self) -> bool:
+        """3.288.B: a person's hand is on the robot and the mission waits."""
+        return self._held is not None
+
+    @property
+    def goal_done(self) -> Optional[threading.Event]:
+        """3.434.F: set once an ended mission's own nav2 goal is canceled, one
+        still on its way included; None for a mission with no navigator."""
+        return getattr(self._navigator, "done", None)
 
     # ---------- reporting ----------
 
@@ -4233,8 +4244,7 @@ class MissionRunner:
         if isinstance(e, AutonomyLapsed):
             return (docking.FAILED, f"autonomy_lapsed: {e}"), None
         if isinstance(e, StoppedByPerson):
-            return (docking.CANCELLED, f"stop: {e}"), {
-                "note": f"stopped by a person: {e}", "cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+            return (docking.CANCELLED, f"stop: {e}"), self._stopped_by(str(e))
         holder = _PREEMPTED_BY.match(str(e))
         if holder and driver_priority(holder.group(1)) != DRIVER_MANUAL:
             # An autonomous holder took over: a fault, as _finish_preempted reads it.
@@ -4242,6 +4252,17 @@ class MissionRunner:
         return (docking.CANCELLED, f"preempted: {e}"), {
             "note": str(e), "cancelled_by": "dpad", "via": VIA_PREEMPTED,
             "by": holder.group(1) if holder else None}
+
+    @staticmethod
+    def _stopped_by(detail: str) -> dict:
+        """The end a latched Stop's refusal makes: a person's, or (M80) the
+        robot server's own, which is no intervention (`_intervention_line`)."""
+        who = _STOPPED_BY.match(detail)
+        server = who is not None and who.group(1) == SERVER_SHUTDOWN
+        end = {"cancelled_by": "stop", "via": VIA_ROBOT_STOP}
+        if server:
+            return {**end, "note": f"the robot server is shutting down: {detail}", "by": SERVER_SHUTDOWN}
+        return {**end, "note": f"stopped by a person: {detail}"}
 
     def _new_return_trip(self) -> docking.ReturnTrip:
         return docking.ReturnTrip(
@@ -4826,9 +4847,12 @@ class MissionRunner:
         # 3.99: on a thread of its own, like the report below: the pose is an
         # HTTP read, and a Stop runs this on the brain's event loop.
         if line is not None and self.intervention_log is not None:
-            # Not a daemon: the interpreter waits for it at exit, so a restart
-            # straight after a Stop still writes the line (review round 1) --
-            # at most POSE_READ_S, the pose read's own deadline (round 2).
+            # A restart straight after a Stop still writes the line (review
+            # round 1): the brain's shutdown waits for `intervention_done`
+            # (3.434.B), at most POSE_READ_S, the pose read's own deadline
+            # (round 2). Not being a daemon does not do it: uvicorn raises a
+            # SIGTERM again after its shutdown, and the process dies there. It
+            # holds only for an exit through the interpreter (a SIGINT).
             self._intervention_writer = threading.Thread(
                 target=self._log_intervention, args=(line,), daemon=False,
                 name="mission-intervention")
@@ -4866,8 +4890,10 @@ class MissionRunner:
         # 3.359: after the saw's save is queued, so the debrief lands in its
         # directory; on a thread: it waits on the report's map read.
         if self._db is not None:
-            # Not a daemon: a restart straight after an end still saves it
-            # (at most DEBRIEF_REPORT_WAIT_S and a build), as the saw's.
+            # A restart straight after an end still saves it (at most
+            # DEBRIEF_REPORT_WAIT_S and a build): the brain's shutdown waits
+            # for `debrief_done` (3.434.B). For a SIGTERM that wait is all
+            # there is; see `mission-intervention` above.
             threading.Thread(target=self._debrief_in_background, args=(outcome, note),
                              daemon=False, name="mission-debrief").start()
         else:
@@ -4889,7 +4915,8 @@ class MissionRunner:
         autonomous = max(0.0, elapsed - self._paused_s())
         ended_at = time.time()
         intervention = None
-        if outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED:
+        if (outcome == CANCELLED and cancelled_by is not None and via != VIA_LOOP_CANCELLED
+                and by != SERVER_SHUTDOWN):
             intervention = {
                 "kind": cancelled_by, "via": via, "by": by, "detail": note,
                 "at_s": round(autonomous, 2), "step": len(self.agent.history),

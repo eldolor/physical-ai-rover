@@ -22,7 +22,7 @@ from typing import Optional
 
 import httpx
 
-from control.remote_robot import DEFAULT_DRIVER
+from control.remote_robot import DEFAULT_DRIVER, MissionHalted, MoveDoor
 from world.bridge_faults import fault_from_headers, response_detail, setup_fault_message
 from robot.identity import mission_headers  # Y18 (3.309): x-mission-id
 
@@ -46,8 +46,11 @@ class RemoteNavigator:
     def __init__(self, base_url: str, secret: Optional[str] = None,
                  timeout: float = DEFAULT_TIMEOUT_S,
                  client: Optional[httpx.Client] = None, driver: str = DEFAULT_DRIVER,
-                 heartbeat_s: Optional[float] = HEARTBEAT_S):
+                 heartbeat_s: Optional[float] = HEARTBEAT_S,
+                 door: Optional[MoveDoor] = None):
         self.base_url = base_url.rstrip("/")
+        # 3.434.F: the robot's own door, so a brain shutting down sends no goal.
+        self._door = door if door is not None else MoveDoor()
         self.heartbeat_s = heartbeat_s
         self._beats_stop = threading.Event()
         self._beats: Optional[threading.Thread] = None
@@ -141,6 +144,13 @@ class RemoteNavigator:
             pass        # the lease then lapses; its goal was the mission's to end
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
+        try:
+            with self._door.passing("a nav2 goal"):
+                return self._send_goal(x_m, y_m)
+        except MissionHalted:
+            return {"accepted": False, "reason": "mission_ended"}   # the gate's own answer
+
+    def _send_goal(self, x_m: float, y_m: float) -> dict:
         self.start_heartbeat()
         r = self._call("POST", {"x_m": x_m, "y_m": y_m})
         if r.status_code == 501:
