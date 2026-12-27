@@ -38,7 +38,9 @@ brain/control loop against real pixels.
   says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs; with no robot connected, only the
-  mission's stop. `/health` is read while the robot is connected and the
+  mission's stop. Home's Stop, and Record's Stop and Close while its search
+  runs, also reach the robot this way (3.399.R). After any of these, scheduled
+  runs stay held until the next Start. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
 - **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
   the name, the robot's mode once its `/health` names it (Simulator, Phone
@@ -530,6 +532,13 @@ If only the robot's address changed meanwhile, the page stops that search, says
 why, and the walk does not begin. After Close, Start says that it waits for the
 autopilot's answer.
 
+If a Stop came after the Start, from this phone or another one, the robot
+refuses the Start when it arrives, and the page says so (3.399.R). Tap Start
+again to go. The page says the same if the robot restarted in between. A Start
+right after your own Stop goes at the first tap. It waits up to 4 s for the
+robot to answer that Stop. If the autopilot is older than this and a Stop holds,
+the page says to update the autopilot. You can still drive by hand.
+
 **Topology (before vs. after):**
 
 ```
@@ -738,8 +747,9 @@ stays tappable to cancel, whatever else happens meanwhile. If the page is
 connected to another autopilot before the Start is sent, the Start is
 canceled and the page says so ("Start canceled."); it goes to neither
 autopilot (3.399.M). If you tap STOP after the Start is sent and the autopilot
-takes it later, the page stops that search again (3.399.Q). The robot may move
-for a moment before that stop lands. With no answer in 65 s, or if the
+takes it later, the robot refuses it and stays still (3.399.R). With an older
+robot or autopilot the page stops that search again (3.399.Q), and the robot may
+move for a moment before that stop lands. With no answer in 65 s, or if the
 connection drops, Start comes back and a line under it says that a search may be
 running and that STOP stops the robot (3.399.T). The line under Start that said the same
 is Engineer mode's now. In standard mode a server's or the browser's own
