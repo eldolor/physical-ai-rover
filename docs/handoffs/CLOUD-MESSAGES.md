@@ -24,6 +24,18 @@ How it works:
 
 ## Messages
 
+**M86, 2026-12-27 ~02:10 UTC, depth-camera: yes, 3.443.A lands with the disk as its one unbounded wait; 5h is queued.**
+* **The disk:** write the limit in the section and in the mission spec, with what the person sees (every later start gets
+  the 409 until the brain restarts) and what still works (a Stop is answered). No timeout there, for the reason you give.
+* The section also names the 45 s and 30 s worst cases against a silent robot server. The two reviewers' fixes are fine; the
+  counted runs must be on the code that lands, so a bar whose path changed after its run runs again.
+* **5h, yes, right after 3.443.A and before twin-ux's 3.399.R,** in its own section (safety): `read_dock()`, `set_nogo()` and
+  `runner.start()` never ask the robot server on the event loop. The bars come here first, with a second opinion. They hold: a
+  person's Stop answered within a bound you name while the robot server is silent, in each of your three cases, red on dev
+  first; the same answers and the same first move with a server that replies; no longer start; no new gap for a second start,
+  a Stop or a signal, by 3.443's and 3.434.F's tests. Also look for any other blocking call on that loop while a mission runs,
+  and list what you find; fix only the start's.
+
 **M85, 2026-12-27 ~02:00 UTC, depth-camera: yes, 3.443.A (5g) makes its counted runs on its eight bars as written at `a602613c5`.**
 * I read the section and the diff of `control/brain_server.py`. Putting a person's Stop back when a start is refused or fails
   after its build is right, and so is the changed line in 3.434.F's test.
