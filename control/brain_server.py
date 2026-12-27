@@ -2151,6 +2151,15 @@ def create_app(
         # finally (review: a start that raises must not hold it).
         state["nogo_starting"] = state.get("nogo_starting", 0) + 1
         previous_rec = state["mission_recorder"]
+
+        def refuse_the_built():
+            """The brain is shutting down (3.434.F), or a Stop landed in an
+            await since the build (3.443), as one during the build does."""
+            refuse_if_stopping()
+            if build["stopped"]:
+                raise HTTPException(status_code=409,
+                                    detail="Stopped while the mission was being set up.")
+
         try:
             state["generation"] += 1
             state["tick_timeout_s"] = getattr(runner, "tick_timeout_s", state["tick_timeout_s"])
@@ -2165,10 +2174,15 @@ def create_app(
                 logger.warning("no-go zones: the pose could not be read at start: %s", e)
                 pose, frame_id = None, None
             if pose and hasattr(runner, "read_dock"):
-                runner.read_dock(pose)          # the same read: no second await (review)
+                runner.read_dock(pose)          # the same read (review): it asks nothing
             if frame_id:
+                # 3.445: the body, for the zones over the dock, asked off this
+                # event loop (a silent robot server held a Stop with it), and
+                # before the store is read: an edit meanwhile is in the set sent.
+                await asyncio.to_thread(runner._dock_clear_m)
+                refuse_the_built()
                 zones = nogo_store_mod.default_store().zones(frame_id)
-                runner.set_nogo(frame_id, zones)
+                runner.set_nogo(frame_id, zones, ask=False)
                 state["nogo_sent"] = await asyncio.to_thread(_nogo_send, frame_id,
                                                              list(runner.nogo_zones))
             # Review: a pose not usable at the start (a SLAM restart's first
@@ -2180,18 +2194,14 @@ def create_app(
             if getattr(runner, "explore_held_keep", "off") == "on":
                 runner.agent.held_sink = functools.partial(_held_sink, pose)    # 3.230.D
 
-            def refuse_the_built():
-                """The brain is shutting down (3.434.F), or a Stop landed in
-                the awaits above (3.443), as one during the build does."""
-                refuse_if_stopping()
-                if build["stopped"]:
-                    raise HTTPException(status_code=409,
-                                        detail="Stopped while the mission was being set up.")
-
             refuse_the_built()                  # before a record is opened for it
             if previous_rec is not None:
                 previous_rec.stop()             # finishes once its runner has stopped
             state["mission_recorder"] = await _open_mission_record(req, runner)
+            read_for_start = getattr(runner, "read_for_start", None)
+            if read_for_start is not None:
+                refuse_the_built()          # no reads for a start already refused
+                await asyncio.to_thread(read_for_start)     # `start()` asks nothing (3.445)
             refuse_the_built()              # no await from here until the runner is in
             runner.start()
             # 3.53: a new mission drops the last one's late confirmation -- only

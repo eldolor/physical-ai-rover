@@ -1195,6 +1195,7 @@ class MissionRunner:
         self._dock_clear: Optional[float] = None     # 3.312: the body's, once read
         self._dock_clear_retry_at = 0.0               # 3.312: a failed read is retried after
         self._dock_read: Optional[tuple] = None      # (dock, frame_id, saved) once `read_dock()` ran
+        self._start_read: Optional[dict] = None      # 3.445: once `read_for_start()` ran
         self._dock_frame: Optional[str] = None       # the saved map `_dock` was read on
         self._dock_saved: Optional[dict] = None      # that saved map's own dock, if it names one
         # Review: where a frame's zones come from (the brain's store) and
@@ -1983,12 +1984,32 @@ class MissionRunner:
             if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
                 self.nogo_sink(self.nogo_frame, list(self.nogo_zones))
 
-    def start(self) -> None:
+    def read_for_start(self) -> None:
+        """3.445: everything `start()` still needs from the robot server, asked
+        here: the pose when none named a dock yet, the body when zones wait for
+        it, the odometry when the dock is still unknown. The brain calls it off
+        its event loop, and `start()` then asks nothing: a read that failed or
+        timed out stays unread, for the ticks to try again. A caller without
+        an event loop need not call it."""
         before = [z["id"] for z in self.nogo_zones]
         read = self._dock_read
         if (self.return_to_dock and (read is None or read[0] is None)) or (
                 read is None and self._nogo_all):
             self.read_dock()            # not read, or read unusable: once more
+        elif self._nogo_all:
+            self._dock_clear_m()        # `read_dock()` asks for it too
+        dock = (self._dock_read or (None,))[0]
+        self._start_read = {"before": before,
+                            "odometry": self._odometry() if self._dock_is_late(dock) else None}
+
+    def _dock_is_late(self, dock: Optional[dict]) -> bool:
+        """3.194: a trip home is wanted and can be driven, its dock unknown."""
+        return self.return_to_dock and dock is None and self._navigator is not None
+
+    def start(self) -> None:
+        if self._start_read is None:
+            self.read_for_start()
+        before = self._start_read["before"]
         dock, frame, saved = self._dock_read or (None, None, None)
         with self._lock:
             if self._running:
@@ -2020,15 +2041,13 @@ class MissionRunner:
             self._home = (docking.HomeBudget(dock, pass_m=self._pass_m)
                           if dock is not None else None)
             self._log_line(f"mission started: {self.memory.mission} ({', '.join(limits)})")
-            late = self.return_to_dock and dock is None and self._navigator is not None
-            if late:
+            if self._dock_is_late(dock):
+                self._dock_odom0 = self._start_read["odometry"]
                 self._dock_late_at = self.clock()
                 self._log_line("dock not known at the start (no usable pose): "
                                "read again while the search runs")
-        if late:
-            self._dock_odom0 = self._odometry()     # off the lock: an HTTP read
         if self._nogo_all:
-            self._apply_nogo()          # E4: the dock is known now
+            self._apply_nogo(ask=False)     # E4: the dock is known now
             if self.nogo_sink is not None and [z["id"] for z in self.nogo_zones] != before:
                 self.nogo_sink(self.nogo_frame, list(self.nogo_zones))   # the robot server too
 
@@ -3339,18 +3358,19 @@ class MissionRunner:
     def last_frame_seq(self) -> Optional[int]:
         return self._last_frame_seq
 
-    def set_nogo(self, frame_id: Optional[str], zones) -> None:
+    def set_nogo(self, frame_id: Optional[str], zones, ask: bool = True) -> None:
         """3.161 (D2, D3): a person's zones for the saved map `frame_id`, at
         the start and on each edit. Explore reads them for its goal choice;
         the report's coverage counts floor outside them. 3.161.B part 2 (E4):
         a zone covering this mission's dock is left out (`nogo_zones` holds
-        the ones in force) and reported."""
+        the ones in force) and reported. `ask=False`: `_apply_nogo()`'s."""
         with self._lock:
             self.nogo_frame, self._nogo_all = frame_id, list(zones or ())
-        self._apply_nogo()
+        self._apply_nogo(ask)
 
-    def _apply_nogo(self) -> None:
-        clear_m = self._dock_clear_m()
+    def _apply_nogo(self, ask: bool = True) -> None:
+        """`ask=False` (3.445): the body's clearance as read so far, no request."""
+        clear_m = self._dock_clear_m() if ask else self._dock_clear
         with self._lock:
             dock = self._nogo_dock() if clear_m is not None else None
             zones, refused = nogo_store.split_for_dock(self._nogo_all, dock, clear_m)
