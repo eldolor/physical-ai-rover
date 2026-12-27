@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.445's bars 1 to 5 on run.py's rows: `python bars.py AFTER.json... --dev DEV_SAME.json`.
+"""3.445's bars 1 to 6 on run.py's rows: `python bars.py AFTER.json... --dev DEV_SAME.json`.
 Every condition of the section's table; prints each miss, exits 1 on any."""
 import collections
 import json
@@ -11,18 +11,24 @@ PERSON = "twin-dpad"
 CASES, SAME_CASES = ("body", "dock", "odometry"), ("plain", "body", "dock", "second", "odometry")
 COUNTS = {**{("stop", c, m): 10 for c in CASES for m in ("reads", "all")},
           **{("signal", c, m): 5 for c in CASES for m in ("reads", "all")},
+          **{("through", c, "reads"): 5 for c in (*CASES, "both")},
           **{("same", c, None): 5 for c in SAME_CASES},
-          **{("time", c, None): 1 for c in ("plain", "odometry")}}
+          **{("time", c, None): 1 for c in ("plain", "body", "odometry")}}
 SOON_S = 0.5            # the brain's own part of a Stop, a second start, a signal
 REQUEST_S = 10.0        # request_timeout_s: what a Stop's own unanswered `/stop` costs
 EXIT_S = 7.5
-VOLATILE = ("mission_id", "seconds_since_last_tick")
+VOLATILE = ("mission_id", "seconds_since_last_tick", "elapsed_s")
+
+
+def steady(x):
+    """An answer without what a clock or a counter puts in it."""
+    return {k: steady(v) for k, v in x.items() if k not in VOLATILE} if isinstance(x, dict) else x
 
 
 def known(row):
     """What a `same` run must share with dev's: the answer, what the runner knew, the commands."""
     return {"first": row["first"], "kept": row["kept"], "moves": row["moves"], "zones_sent": row["zones_sent"],
-            "answer": {k: v for k, v in row["answer"].items() if k not in VOLATILE}}
+            "answer": steady(row["answer"])}
 
 
 def misses(r, dev=None):
@@ -39,6 +45,9 @@ def misses(r, dev=None):
     elif cell == "signal":
         want = {"moves": 0, "missions": 0, **({"latch": PERSON} if reads else {})}
         most = {"stop_sent_s": SOON_S, "exit_s": EXIT_S}
+    elif cell == "through":
+        want = {"first": 200, "on_loop": [], "moved": True}
+        most = {"worst_status_s": SOON_S}
     elif cell == "same":
         want = {"on_loop": []}
     out = [f"{k}: {r.get(k)!r}, not {v!r}" for k, v in want.items() if r.get(k) != v]
@@ -69,6 +78,9 @@ def judge(rows, dev_rows):
         pair = dev[r["case"]][seen[key]:][:1] if r["cell"] == "same" else []
         seen[key] += 1
         out += [f"{key}: {m}" for m in misses(r, *pair)]
+    codes = {r.get("code") for r in rows}
+    if len(codes) != 1 or any(str(c).endswith("+") for c in codes):
+        out.append(f"not one committed version of control/: {sorted(map(str, codes))}")
     return out + [f"{k}: {seen[k]} runs, not {COUNTS.get(k)}" for k in {*seen, *COUNTS} if seen[k] != COUNTS.get(k)]
 
 

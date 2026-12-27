@@ -1989,8 +1989,9 @@ class MissionRunner:
         here: the pose when none named a dock yet, the body when zones wait for
         it, the odometry when the dock is still unknown. The brain calls it off
         its event loop, and `start()` then asks nothing: a read that failed or
-        timed out stays unread, for the ticks to try again. A caller without
-        an event loop need not call it."""
+        timed out stays unread (the ticks ask for the pose and the body again;
+        an odometry unread here leaves only a saved map's dock to be read
+        late). A caller without an event loop need not call it."""
         before = [z["id"] for z in self.nogo_zones]
         read = self._dock_read
         if (self.return_to_dock and (read is None or read[0] is None)) or (

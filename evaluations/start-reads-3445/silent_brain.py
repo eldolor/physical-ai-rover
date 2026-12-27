@@ -5,7 +5,7 @@
 CASE `body`: the pose names a saved map and its dock, zones are stored for it, and
 the no-go keeper, which would have read the body before the start, could not.
 `dock`: every pose is unusable. `odometry`: the same, with a goal route, so the
-start wants the odometry. `second`: the start's first pose is unusable, its
+start wants the odometry. `both`: `odometry`, silent from the second pose on. `second`: the start's first pose is unusable, its
 second is not, with a goal route. `plain`: nothing changed. RUN_DIR/arm (`all` or
 `reads`): the robot server falls silent as the start's own read goes out.
 Every request the brain sends is a row in RUN_DIR/asks: the thread it left
@@ -76,13 +76,13 @@ _pose, _describe, _odometry = RemoteWorld.get_pose, RemoteRobot.describe, Remote
 
 
 def get_pose(self):
-    if CASE == "dock":
+    if CASE in ("dock", "both"):
         _silence()
     got = _pose(self)
     if CASE == "body":
         at = {k: got[k] for k in ("x_m", "y_m", "heading_deg")}
         return {**got, "usable": True, "frame_id": "a-saved-map", "dock": at}
-    if CASE in ("dock", "odometry") or (
+    if CASE in ("dock", "odometry", "both") or (
             CASE == "second" and sys._getframe(1).f_code.co_name == "_pose_and_frame"):
         return {"usable": False, "reason": "no pose yet"}
     return got
@@ -103,7 +103,7 @@ def get_odometry(self):
 
 
 RemoteWorld.get_pose, RemoteRobot.describe, RemoteRobot.get_odometry = get_pose, describe, get_odometry
-if CASE in ("odometry", "second"):
+if CASE in ("odometry", "both", "second"):
     bs.RemoteNavigator.available = lambda self: True
 
 _tick = MissionRunner.tick

@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 import control.brain_server as bs
 from control.mission_runner import MissionRunner
+from control.stream_recorder import MissionRecorder
 from tests.conftest import fresh_mock_robot, mock_world_for
 from tests.test_mission_record_3373 import record_config  # noqa: F401
 from tests.test_restart_mid_mission_3434 import MOVES, START, _app
@@ -200,3 +201,19 @@ def test_a_read_that_failed_is_not_asked_again_by_start(monkeypatch):
     assert runner.is_running() and runner._dock is None and runner._dock_odom0 is None
     assert [z["id"] for z in runner.nogo_zones] == ["z1"]       # in force, the body unread
     runner.stop()
+
+
+def test_a_start_stopped_while_its_record_opens_makes_no_last_reads(record_config, monkeypatch):  # noqa: F811
+    """They could hold the slot for 30 s more."""
+    app, robot = _app(record_config)
+    here, go, read, real = threading.Event(), threading.Event(), [], MissionRecorder.open
+    monkeypatch.setattr(MissionRecorder, "open", lambda self: (here.set(), go.wait(HELD_S), real(self))[2])
+    monkeypatch.setattr(MissionRunner, "read_for_start", lambda self: read.append(self))
+    with TestClient(app) as client:
+        start = {}
+        s = _post(client, "/mission/start", start, json=START)
+        assert here.wait(HELD_S)
+        client.post("/mission/stop")
+        go.set()
+        s.join(HELD_S)
+    assert start["r"].status_code == 409 and read == []

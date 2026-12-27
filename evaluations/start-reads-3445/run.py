@@ -7,12 +7,15 @@ own reads goes out, through a real uvicorn brain over a real robot server
     python evaluations/start-reads-3445/run.py OUT.json --cells stop,signal,same
         [--n 10] [--cases body] [--modes reads] [--lanes 3] [--repo TREE]
 
-Cases (silent_brain.py): `body`, `dock`, `odometry`; for `same` also `plain` and
-`second`. Modes: `reads`, every GET unanswered and every POST answered; `all`,
+Cases (silent_brain.py): `body`, `dock`, `odometry`; for `through` also `both`, for
+`same` `plain` and `second`. Modes: `reads`, every GET unanswered and every POST answered; `all`,
 nothing answered.
 `stop`: a person's Stop latched, a start, the silence, a Stop 50 ms into it, a
 second start, then the server back, the first start's answer and a fresh start.
-`signal`: SIGTERM 50 ms into the silence. `same`: no silence; what the runner knew
+`signal`: SIGTERM 50 ms into the silence. `through`: nobody stops
+the start and every read of it goes unanswered; the brain's `/mission/status` asked
+every 0.1 s until the start is answered, then the server back and the first move.
+`same`: no silence; what the runner knew
 at its first tick, the start's answer and its first eight commands.
 Every run has two processes of its own.
 `--time DEV_TREE`: 3.443's timing (its `timed()`: pairs of starts, dev's brain and
@@ -90,6 +93,13 @@ class Stack(gap.Stack):
         """When each of the brain's `/stop` reached the robot server, answered or not."""
         return sorted([p["t"] for p in self.posts() if p["path"] == "/stop" and p["t"] >= since]
                       + [p["t"] for p in self.rows("unanswered") if p["path"] == "/stop" and p["t"] >= since])
+
+
+def code_of(tree):
+    """The judged brain's code: git's hash of its `control/`, `+` if edited since."""
+    git = lambda *a: gap.subprocess.run(["git", "-C", str(tree), *a], capture_output=True, text=True,  # noqa: E731
+                                        check=True).stdout.strip()
+    return git("rev-parse", "HEAD:control")[:12] + ("+" if git("status", "--porcelain", "control") else "")
 
 
 def client(stack):
@@ -173,6 +183,33 @@ def signal_run(tree, case, mode, pool):
         stack.close()
 
 
+def through_run(tree, case, mode, pool):
+    stack = Stack(tree, case, mode)
+    try:
+        with client(stack) as c, client(stack) as c2:
+            t0 = time.time()
+            stack.arm()
+            first = pool.submit(stack.start, c)
+            stack.fell_silent()
+            worst = 0.0
+            while not first.done():
+                t = time.time()
+                c2.get("/mission/status").raise_for_status()
+                worst = max(worst, time.time() - t)
+                time.sleep(0.1)
+            until = time.time()
+            stack.back()
+            out = {"first": first.result().status_code, "start_s": round(until - t0, 2),
+                   "worst_status_s": round(worst, 3), "on_loop": asked(stack, t0, until),
+                   "unanswered": [p["path"] for p in stack.rows("unanswered") if p["t"] <= until]}
+            gap.until(lambda: stack.moves(t0), gap.MOVES_S, "it never moved")
+            out["moved"] = True
+            stack.end(c2)
+            return out
+    finally:
+        stack.close()
+
+
 def same_run(tree, case, _mode, _pool):
     stack = Stack(tree, case)
     try:
@@ -199,7 +236,7 @@ def time_row(dev_tree, tree, case, n):
     return {**gap.timed(dev_tree, tree, n), "case": case}
 
 
-CELLS = {"stop": stop_run, "signal": signal_run, "same": same_run}
+CELLS = {"stop": stop_run, "signal": signal_run, "through": through_run, "same": same_run}
 
 
 def main():
@@ -213,8 +250,9 @@ def main():
     ap.add_argument("--lanes", type=int, default=3)
     ap.add_argument("--time", metavar="DEV_TREE")
     a = ap.parse_args()
+    code = code_of(a.repo)
     if a.time:
-        timed = [time_row(a.time, a.repo, case, a.n) for case in a.cases.split(",")]
+        timed = [{**time_row(a.time, a.repo, case, a.n), "code": code} for case in a.cases.split(",")]
         for row in timed:
             print(json.dumps({k: v for k, v in row.items() if not k.endswith("_ms")}), flush=True)
         Path(a.out).write_text("[\n" + ",\n".join(json.dumps(r) for r in timed) + "\n]\n")
@@ -230,7 +268,7 @@ def main():
                 row = CELLS[cell](a.repo, case, mode, pool)
             except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
                 row = {"error": repr(e)}
-        row = {"cell": cell, "case": case, "mode": mode, **row}
+        row = {"cell": cell, "case": case, "mode": mode, "code": code, **row}
         with lock:
             got.append(row)
             print(json.dumps({k: v for k, v in row.items() if k not in ("answer", "kept")}), flush=True)
