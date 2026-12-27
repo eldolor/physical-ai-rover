@@ -350,3 +350,452 @@ def test_a_stop_holds_over_a_start_whose_answer_was_lost(home, servers, via):  #
     search(s.page, s.brain, False)
     stays_still(s.page, s.robot, truth(s.robot))
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+
+
+# ---------- bar 3: a restart of the robot server ----------
+
+class Restartable:
+    """A robot server that can be ended and begun again at its own address."""
+
+    def __init__(self, cwd, models):
+        self.port, bp = free_port(), free_port()
+        self.cwd, self.up = cwd, contextlib.ExitStack()
+        self.env = {**_env(cwd, self.port), "VISION_URL": f"http://127.0.0.1:{models.server_port}"}
+        self.robot = self.up.enter_context(_live("robot.server:app", self.port, self.env, cwd))
+        self.end_brain = contextlib.ExitStack()
+        self.brain = self.end_brain.enter_context(_live("control.brain_server:app", bp, self.env, cwd))
+
+    def restart(self):
+        self.up.close()
+        self.up.enter_context(_live("robot.server:app", self.port, self.env, self.cwd))
+
+    def __iter__(self):
+        return iter((self.robot, self.brain, {"brain": self.end_brain.close}))
+
+    def close(self):
+        self.end_brain.close()
+        self.up.close()
+
+
+@pytest.fixture
+def restartable(tmp_path, models):
+    stack = Restartable(tmp_path, models)
+    yield stack
+    stack.close()
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_a_start_tapped_before_a_restart_is_refused_and_the_next_goes(home, restartable, models, via):  # noqa: F811
+    s = Scene(home, restartable, via)
+    another_phone_stops(s.robot)                   # counts 1; the new run's count is lower
+    s.page.wait_for_timeout(3000)                  # the page has read it
+    s.tap_start()
+    old = json.loads(s.start.kept[0][0].request.post_data)["stop_mark"]
+    assert old["count"] == 1
+    restartable.restart()
+    s.refused(s.let_go(), models)
+    assert s.answers[-1][1]["refused"] == "restarted"
+    assert "robot restarted" in s.words("restarted")
+    s.page.route(s.brain + "/mission/start", quiet(s._pass))
+    s.page.wait_for_timeout(500)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert s.bodies[-1]["stop_mark"]["run"] != old["run"]
+
+
+class Marks:
+    """The robot's /health, with the mark a test says; one can be held back."""
+
+    def __init__(self, page, robot):
+        self.run, self.count, self.hold, self.kept = "r1", 3, False, []
+        self.latch = None
+        page.route(robot + "/health", quiet(self._answer))
+        self.page = page
+
+    def _answer(self, route):
+        body = route.fetch().json()
+        body["autonomy_latch"] = self.latch
+        body["stop_mark"] = None if self.run is None else {"run": self.run, "count": self.count}
+        if self.hold:
+            self.hold = False
+            self.kept.append((route, body))
+        else:
+            route.fulfill(json=body, headers={"access-control-allow-origin": "*"})
+
+    def say(self, run, count, wait=True):
+        self.run, self.count = run, count
+        if wait:
+            self.read()
+
+    def read(self, n=2):
+        """Two reads begun after now have been answered."""
+        for _ in range(n):
+            with self.page.expect_response("**/health", timeout=15000):
+                pass
+        self.page.wait_for_timeout(100)
+
+    def hold_one(self):
+        self.hold = True
+        end = time.monotonic() + 15
+        while not self.kept:
+            assert time.monotonic() < end, "no /health to hold"
+            self.page.wait_for_timeout(20)
+
+    def let_go(self):
+        [(route, body)] = self.kept
+        route.fulfill(json=body, headers={"access-control-allow-origin": "*"})
+        self.page.wait_for_timeout(300)
+
+
+def sent_mark(s):
+    """What the page's Start carries now; the Start itself is refused here."""
+    s.start.on = True
+    s.tap_start()
+    body = json.loads(s.start.kept[0][0].request.post_data)
+    s.start._end(lambda route: route.fulfill(status=409, json={"detail": "a test"}))
+    s.page.wait_for_timeout(300)
+    return body.get("stop_mark")
+
+
+@pytest.fixture
+def marks(home, servers):  # noqa: F811
+    """The scene, its robot's marks said by the test."""
+    s = Scene(home, servers)
+    m = Marks(s.page, s.robot)
+    m.read()
+    yield s, m
+
+
+def test_an_older_answer_never_lowers_the_mark(marks):
+    s, m = marks
+    # The page's own reads are one at a time, so the late one is cut off by its
+    # 3 s limit; a Start's own read (no limit) is the one that can come late.
+    s.page.evaluate("() => { window.__late = null; }")
+    m.say("r2", 0)                                 # the robot restarted
+    assert sent_mark(s) == {"run": "r2", "count": 0}
+    m.say("r2", 5)
+    assert sent_mark(s) == {"run": "r2", "count": 5}
+    m.say("r2", 4)                                 # an older answer of the same run
+    assert sent_mark(s) == {"run": "r2", "count": 5}
+
+
+def test_a_late_answer_of_an_earlier_run_never_replaces_the_new_one(marks):
+    """A6: the Start's own read of /health, out since before the restart."""
+    s, m = marks
+    m.hold = True                                  # the Start's read, or the page's own
+    s.page.fill("#brain-target", "unicorn")
+    expect(s.page.locator(START)).to_be_enabled(timeout=15000)
+    s.start.on = False
+    s.page.route(s.brain + "/mission/start", quiet(lambda r: r.fulfill(status=409, json={"detail": "a test"})))
+    m.hold_one()
+    route, body = m.kept[0]
+    assert body["stop_mark"]["run"] == "r1"
+    m.say("r2", 1, wait=False)
+    s.page.wait_for_timeout(4000)                  # the held one's limit, and a new read
+    m.read()
+    with contextlib.suppress(sync_api.Error):
+        m.let_go()
+    s.page.unroute(s.brain + "/mission/start")
+    s.page.route(s.brain + "/mission/start", quiet(s.start._meet))
+    assert sent_mark(s) == {"run": "r2", "count": 1}
+
+
+# ---------- bar 5: a true first tap starts ----------
+
+@pytest.mark.parametrize("control", CONTROLS)
+def test_the_first_start_after_ones_own_stop_goes(home, servers, control):  # noqa: F811
+    s = scene_for(home, servers, control)
+    tap_control(s, control)
+    search(s.page, s.brain, False)
+    s.back()
+    if s.via == "drive":
+        expect(s.page.locator(RECORD)).to_have_text("Start", timeout=10000)
+        expect(s.page.locator(RECORD)).to_be_enabled(timeout=10000)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert s.answers[-1][0] == 200 and len(s.answers) == 2, s.answers
+    assert latch(s.robot) is None
+
+
+@pytest.mark.parametrize("via", ["find", "survey", "drive"])
+def test_with_no_stop_the_first_tap_starts(home, servers, via):  # noqa: F811
+    s = Scene(home, servers, via, hold=False)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert [a[0] for a in s.answers] == [200] and s.bodies[0]["stop_mark"] == mark(s.robot)
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_a_start_waits_for_the_answer_to_ones_own_stop(home, servers, via):  # noqa: F811
+    s = Scene(home, servers, via, hold=False)
+    stop = Held(s.page, s.robot + "/stop")
+    s.drive_tab_stop()
+    stop.wait()
+    s.back()
+    s.tap_start(wait=False)
+    s.page.wait_for_timeout(1500)
+    assert s.answers == [], "it did not wait for its own Stop"
+    stop.release()
+    runs_on(s.page, s.brain)
+    assert [a[0] for a in s.answers] == [200] and len(s.bodies[0]["own_stops"]) == 1
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_a_stop_with_no_answer_in_4_s_cancels_the_start(home, servers, via):  # noqa: F811
+    s = Scene(home, servers, via, hold=False)
+    stop = Held(s.page, s.robot + "/stop")
+    s.drive_tab_stop()
+    stop.wait()
+    s.back()
+    t0 = time.monotonic()
+    s.tap_start(wait=False)
+    s.words("hasn't answered your Stop", timeout=10000)
+    assert 3.5 < time.monotonic() - t0 < 8.0
+    stop.release()
+    s.page.wait_for_timeout(1500)
+    assert s.answers == [] and _status(s.brain)["running"] is False
+    s.shows_no_search()
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+
+
+@pytest.mark.parametrize("first", ["answered", "lost"])
+def test_a_start_after_the_stop_of_a_held_drive_goes(home, servers, first):  # noqa: F811
+    """STOP with a drive post still out sends a second stop behind it. A5: both
+    carry the tap's one ID, so they count once, also with the first one lost."""
+    s = Scene(home, servers, hold=False)
+    page = s.page
+    page.click("#tab-btn-drive")
+    wheels = Held(page, s.robot + "/wheels", on=False)
+    page.route(s.robot + "/wheels", quiet(lambda r: r.fallback() if r.request.method == "POST" else r.fulfill(
+        status=404, json={"detail": "Not Found"})))        # the buttons view, as an older robot's
+    page.reload(wait_until="load")
+    _connected_to(page, s.brain)
+    page.click("#tab-btn-drive")
+    held = mark(s.robot)
+    box = page.locator("#btn-forward").bounding_box()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    wheels.on = True
+    page.mouse.down()
+    wheels.wait()
+    ids, lost = [], []
+
+    def stop(route):
+        ids.append(route.request.headers.get("x-stop-tap"))
+        if first == "lost" and len(ids) == 1:
+            route.fetch()
+            route.abort()
+        else:
+            route.continue_()
+    page.route(s.robot + "/stop", quiet(stop))
+    page.evaluate("() => document.getElementById('btn-stop').click()")
+    page.wait_for_timeout(300)
+    s.back()
+    page.fill("#brain-target", "unicorn")
+    wheels.release()
+    page.mouse.up()
+    s.tap_start(wait=False)
+    runs_on(page, s.brain)
+    assert len(ids) == 2 and ids[0] == ids[1], ids
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert [a[0] for a in s.answers] == [200], (s.answers, lost)
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_a_stop_this_page_has_not_heard_of_refuses_the_first_tap_only(home, servers, models, via):  # noqa: F811
+    s = Scene(home, servers, via)
+    seen = Marks(s.page, s.robot) if via == "find" else None
+    if seen:                                       # the page's reads stand still at what it knew
+        m = mark(s.robot)
+        seen.say(m["run"], m["count"])
+    s.tap_start()
+    another_phone_stops(s.robot)
+    s.refused(s.let_go(), models)
+    s.words(STOP_AFTER)
+    if seen:
+        s.page.unroute(s.robot + "/health")
+    s.page.route(s.brain + "/mission/start", quiet(s._pass))
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert latch(s.robot) is None
+
+
+# ---------- bar 6: fixed at the tap ----------
+
+def test_a_stop_after_the_tap_counts_however_long_the_page_waits(home, servers, models):  # noqa: F811
+    """The page reads a new mark between the tap and its request, and does not send it."""
+    s = Scene(home, servers, hold=False)
+    goal = Held(s.page, s.robot + "/world/goal", ask=False)
+    at_tap = mark(s.robot)
+    s.tap_start(wait=False)
+    goal.wait()
+    another_phone_stops(s.robot)
+    s.page.wait_for_timeout(1500)                  # under the 2 s this read may take
+    goal._end(lambda route: route.fulfill(status=501, json={"detail": "no goals"}))
+    end = time.monotonic() + 10
+    while not s.answers:
+        assert time.monotonic() < end
+        s.page.wait_for_timeout(50)
+    s.refused(s.answers[-1], models)
+    assert s.bodies[-1]["stop_mark"] == at_tap
+
+
+# ---------- bars 7 and 8: a page, an autopilot or a robot that is older ----------
+
+def test_a_start_with_no_mark_says_what_to_do_and_the_next_goes(home, servers, models):  # noqa: F811
+    s = Scene(home, servers)
+    m = Marks(s.page, s.robot)
+    m.say(None, 0)                                 # the page holds no mark
+    another_phone_stops(s.robot)
+    s.tap_start()
+    assert "stop_mark" not in json.loads(s.start.kept[0][0].request.post_data)
+    s.refused(s.let_go(), models)
+    assert s.answers[-1][1]["refused"] == "no_mark"
+    assert "reload the page" in s.words("Someone pressed Stop")
+    s.page.unroute(s.robot + "/health")
+    s.page.route(s.brain + "/mission/start", quiet(s._pass))
+    s.page.wait_for_timeout(2500)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+
+
+def older_brain(s):
+    """The autopilot's /health without the field, as an older one's is."""
+    def answer(route):
+        body = route.fetch().json()
+        body.pop("stop_mark", None)
+        if s.via == "drive":
+            body.update(records_streams=True, recording_allowed=True)
+        route.fulfill(json=body, headers={"access-control-allow-origin": "*"})
+    s.old = quiet(answer)
+    s.page.route(s.brain + "/health", s.old)
+    s.page.reload(wait_until="load")
+    _connected_to(s.page, s.brain)
+    s.back()
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_an_older_autopilot_under_a_stop_is_named_and_works_once_updated(home, servers, via):  # noqa: F811
+    s = Scene(home, servers, via, hold=False)
+    older_brain(s)
+    another_phone_stops(s.robot)
+    s.page.wait_for_timeout(2500)
+    s.tap_start(wait=False)
+    text = s.words("too old")
+    assert "Update the autopilot" in text and "by hand" in text
+    assert s.sent(s.brain + "/mission/start") == [] and _status(s.brain)["running"] is False
+    assert latch(s.robot)["by"] == "twin-dpad"
+    r = httpx.post(s.robot + "/action", json={"action": "LEFT", "angle": 15}, timeout=10,
+                   headers={**HDR, "x-driver": "twin-dpad"})
+    assert r.json()["executed"] is True            # by hand it still drives
+    s.page.wait_for_timeout(1500)                  # that press's hold runs out
+    s.page.unroute(s.brain + "/health", s.old)     # updated under the page
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+
+
+def test_an_older_autopilot_with_no_stop_starts_as_today(home, servers):  # noqa: F811
+    s = Scene(home, servers, hold=False)
+    older_brain(s)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert "stop_mark" not in s.bodies[0] and "own_stops" not in s.bodies[0]
+    expect(s.page.locator(".toast", has_text="too old")).to_have_count(0)
+
+
+def test_a_robot_server_with_no_mark_starts_as_today(home, servers):  # noqa: F811
+    s = Scene(home, servers, hold=False)
+    Marks(s.page, s.robot).say(None, 0)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    assert "stop_mark" not in s.bodies[0]
+
+
+# ---------- A1, bar 9: the page's words ----------
+
+REFUSALS = {"stopped_since": "Stop came after", "restarted": "robot restarted", "no_mark": "pressed Stop",
+            "no_answer": "didn't answer the autopilot", "waiting": "waiting for the robot"}
+
+
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_each_refusal_is_said_in_plain_words(home, servers, via):  # noqa: F811
+    s = Scene(home, servers, via)
+    for refused, rx in REFUSALS.items():
+        s.start.on = True
+        s.tap_start()
+        s.start._end(lambda route, r=refused: route.fulfill(
+            status=503 if r in ("no_answer", "waiting") else 409,
+            json={"detail": "RAW detail_" + r, "refused": r, "stop_mark": None}))
+        text = s.words(rx)
+        assert "tap Start again" in text.replace("Tap", "tap") and "RAW" not in text, text
+        s.shows_no_search()
+
+
+# ---------- A3: Home's Stop, Record's Stop and Close reach both ----------
+
+BOTH = ["home stop", "record stop", "close"]
+
+
+@pytest.mark.parametrize("control", BOTH)
+@pytest.mark.parametrize("side", ["robot", "brain"])
+@pytest.mark.parametrize("how", ["held", "fails"])
+def test_neither_request_of_a_stop_waits_for_the_other(home, servers, control, side, how):  # noqa: F811
+    s = scene_for(home, servers, control)
+    url = s.robot + "/stop" if side == "robot" else s.brain + "/mission/stop"
+    other = s.brain + "/mission/stop" if side == "robot" else s.robot + "/stop"
+    stuck = Held(s.page, url, ask=False)
+    t0 = time.monotonic()
+    tap_control(s, control)
+    if how == "fails":
+        stuck.wait()
+        stuck.drop()
+    s.wait_for(other, t0, timeout=2)
+    search(s.page, s.brain, False, timeout=5)      # the other one ends it
+    if how == "held":
+        stuck.wait()
+    s.page.wait_for_timeout(500)
+    if side == "robot":
+        assert latch(s.robot) is None              # this Stop never got there
+        if how == "fails":
+            text = s.words("didn't reach the robot")
+            assert "switch it off" in text
+    else:
+        assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+        assert _status(s.brain)["end_via"] == "brain_stop"
+    if how == "held":
+        stuck.release()
+    assert len(s.sent(s.robot + "/stop", t0)) == 1
+
+
+@pytest.mark.parametrize("first", ["robot", "brain"])
+def test_the_card_reads_the_same_whichever_side_the_stop_reached_first(home, servers, first):  # noqa: F811
+    s = scene_for(home, servers, "home stop")
+    late = Held(s.page, s.brain + "/mission/stop" if first == "robot" else s.robot + "/stop", ask=False)
+    tap_control(s, "home stop")
+    late.wait()
+    search(s.page, s.brain, False, timeout=5)
+    late._end(lambda route: route.continue_())
+    expect(s.page.locator(START)).to_have_text("Start", timeout=10000)
+    st = _status(s.brain)
+    assert (st["outcome"], st["end_via"], st["end_reason"]) == ("cancelled", "brain_stop", "mission loop cancelled")
+    assert "stopped" in s.page.locator("#mission-card").inner_text().lower()
+
+
+@pytest.mark.parametrize("how", ["no search", "search over"])
+def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F811
+    s = Scene(home, servers, "drive", hold=False)
+    if how == "no search":                         # Robot view, not driven by the autopilot
+        s.page.evaluate("() => { const b = document.getElementById('cfg-drive-via-brain');"
+                        " if (b.checked) b.click(); }")
+        s.page.click(RECORD)
+        expect(s.page.locator("#guide-fullscreen")).to_have_class(re.compile("active"), timeout=15000)
+    else:
+        s.tap_start(wait=False)
+        runs_on(s.page, s.brain, 0.5)
+        httpx.post(s.brain + "/mission/stop", headers=HDR, timeout=10)      # ended elsewhere
+        expect(s.page.locator("#btn-guidance-resume")).to_have_class(re.compile("visible"), timeout=15000)
+    held = mark(s.robot)
+    s.page.click("#btn-guidance-close")
+    s.page.wait_for_timeout(1000)
+    assert latch(s.robot) is None and mark(s.robot) == held
+    assert s.sent(s.robot + "/stop") == []
