@@ -5,6 +5,7 @@ today's readings and with the candidate's, on the same poses. Simulator, in proc
 """
 import logging
 import math
+import random
 import sys
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
@@ -31,7 +32,8 @@ def one(job):
     w = build_world(house)
     w.x, w.y = x, y
     out = []
-    for h in range(0, 360, 15):
+    off = random.Random(f"{x}-{y}").uniform(0, 15)       # not only the house's own angles
+    for h in (off + 15 * k for k in range(24)):
         w.theta = math.radians(h)
         row = []
         for grid, dist in (OLD, NEW):
@@ -50,6 +52,10 @@ if __name__ == "__main__":
     print(f"parts {PARTS}, seed {seed}, {len(rows)} poses; forward_clearance() by source: "
           f"today {dict(Counter(r[2] for r in rows))}, candidate {dict(Counter(r[5] for r in rows))}")
     near = [r for r in rows if r[0] < 74.0]
+    for name, k in (("today", 1), ("candidate", 4)):
+        c = [r for r in near if r[0] <= 40.0]
+        print(f"  {name}: true room to 40 cm in {len(c)}; veto above it by more than 0.1 cm in "
+              f"{sum(r[k] > r[0] + 0.1 for r in c)}, worst {max(r[k] - r[0] for r in c):+.2f}")
     for name, k in (("today", 1), ("candidate", 4)):
         print(f"  {name}: true room under 74 cm in {len(near)}; veto above it by more than 0.6 cm in "
               f"{sum(r[k] > r[0] + 0.6 for r in near)}, worst {max(r[k] - r[0] for r in near):+.2f}")

@@ -10,7 +10,9 @@ time. No product code. Simulator, in process.
   c  the scalar is the exact ray on the camera's axis, less half the length, in cm,
      capped at 300 as today; not rounded to cells
   f  (instead of c) the scalar stays a whole number of 30 cm cells, rounded DOWN from
-     the exact ray less half a cell
+     the exact ray less half a cell (or half the body's length, if that is more)
+  s  (with b and p) a zone is the least room over SLICE_RAYS rays across its slice, its
+     two edges included, not its center ray alone (the second opinion's corner)
 Rounding is down, to 0.1 cm. Unset or empty: nothing is patched.
 
 As a pytest plugin:
@@ -25,6 +27,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from robot import interface  # noqa: E402
 from sim import mock_robot, renderer  # noqa: E402
 
+SLICE_RAYS = int(os.environ.get("PICAR_3446_RAYS", "5"))
 CAP_CELLS = 10                       # distance_ahead()'s max_range
 
 
@@ -58,15 +61,22 @@ def install(parts):
         zero = half_cm(self) if "a" in parts else mock_robot.ROBOT_HALF_CELL * cell
         zones = []
         for i in range(cols):
-            rel = -renderer.FPV_FOV / 2 + renderer.FPV_FOV * (i + 0.5) / cols
             cast = renderer.cast_ray_exact if "b" in parts else renderer.cast_ray
-            d = cast(w.layout, w.x, w.y, w.view_angle() + rel, solid=w.camera_level_cells)
-            far = d >= renderer.FPV_MAX_DIST
-            if "b" not in parts:
-                d -= renderer.FPV_STEP
-            nose = renderer.normalize_angle(w.view_angle() + rel - w.theta)
-            along = nose if abs(nose) <= renderer.FPV_FOV / 2 else rel
-            room = max(0.0, d * cell * (math.cos(along) if "p" in parts else 1.0) - zero)
+            places = ([(i + j / (SLICE_RAYS - 1)) / cols for j in range(SLICE_RAYS)] if "s" in parts
+                      else [(i + 0.5) / cols])
+            room, far = math.inf, True
+            # the axis is the ZONE's, by its center: one zone never mixes two
+            mid = -renderer.FPV_FOV / 2 + renderer.FPV_FOV * (i + 0.5) / cols
+            by_nose = abs(renderer.normalize_angle(w.view_angle() + mid - w.theta)) <= renderer.FPV_FOV / 2
+            for t in places:
+                rel = -renderer.FPV_FOV / 2 + renderer.FPV_FOV * t
+                d = cast(w.layout, w.x, w.y, w.view_angle() + rel, solid=w.camera_level_cells)
+                far = far and d >= renderer.FPV_MAX_DIST
+                if "b" not in parts:
+                    d -= renderer.FPV_STEP
+                nose = renderer.normalize_angle(w.view_angle() + rel - w.theta)
+                along = nose if by_nose else rel
+                room = min(room, max(0.0, d * cell * (math.cos(along) if "p" in parts else 1.0) - zero))
             reading = floor01(room) if sensor is None else sensor.read_zone_cm(room)
             zones.append({"status": interface.ZONE_UNUSABLE, "distance_cm": None} if reading is None
                          else {"status": interface.ZONE_NO_TARGET, "distance_cm": None} if far
@@ -79,7 +89,8 @@ def install(parts):
         cell = self.sensor.cell_cm if self.sensor else mock_robot.DEFAULT_CELL_CM
         d = renderer.cast_ray_exact(w.layout, w.x, w.y, w.view_angle(), solid=w.camera_level_cells)
         if "f" in parts:
-            free = max(0, min(CAP_CELLS, math.floor(d - mock_robot.ROBOT_HALF_CELL + 1e-9)))
+            free = max(0, min(CAP_CELLS, math.floor(
+                d - max(mock_robot.ROBOT_HALF_CELL, half_cm(self) / cell) + 1e-9)))
             return round(free * cell, 1) if self.sensor is None else self.sensor.read(free)
         room = min(CAP_CELLS * cell, max(0.0, d * cell - half_cm(self)))
         if self.sensor is None:
