@@ -34,7 +34,8 @@ brain/control loop against real pixels.
 **On every tab (3.132 Stage 3):**
 - **The STOP bar** sits above the tab bar while anything moves: a mission,
   Drive via brain, or anyone holding the robot by the robot server's
-  `/health` (`authority_holder`). One tap sends the robot's `/stop`, as the
+  `/health` (`authority_holder`). It also shows while the line under a Start
+  says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs; with no robot connected, only the
   mission's stop. `/health` is read while the robot is connected and the

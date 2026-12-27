@@ -708,3 +708,79 @@ def test_an_old_starts_late_answer_does_not_bring_its_line_back(home, servers): 
     first[0].fulfill(status=409, json={"detail": "the robot is busy"})
     late.page.wait_for_timeout(1000)
     expect(late.line).to_be_hidden()
+
+
+# ---------- 3.399.T: the line says "Tap STOP", so a STOP is there ----------
+
+BAR = "#btn-stop-bar"
+
+
+def clear_of_the_bar(late):
+    """No scroll of the test's own: the line and Start, as the page stands."""
+    bar = late.page.locator("#stop-bar").bounding_box()
+    for part in (late.line, late.page.locator(RECORD if late.via == "drive" else START)):
+        box = part.bounding_box()
+        assert box["y"] >= 0 and box["y"] + box["height"] <= bar["y"], (box, bar)
+
+
+def unanswered(home, servers, via, height=844):  # noqa: F811
+    """A start with no answer: its line, and no robot held by anyone."""
+    late = Late(home, servers, via)
+    late.page.set_viewport_size({"width": 390, "height": height})
+    expect(late.page.locator(BAR)).to_be_hidden()
+    late.tap_start()
+    late.start.drop()
+    expect(late.line).to_contain_text("Tap STOP to stop the robot", timeout=5000)
+    return late
+
+
+@pytest.mark.parametrize("height", [844, 664])
+@pytest.mark.parametrize("via", ["home", "drive"])
+def test_the_stop_the_line_names_is_on_the_screen(home, servers, via, height):  # noqa: F811
+    late = unanswered(home, servers, via, height)
+    bar = late.page.locator(BAR)
+    expect(bar).to_be_visible(timeout=2000)
+    clear_of_the_bar(late)
+    at = time.monotonic()
+    bar.click()
+    late.wait_for(late.robot + "/stop", at)
+    late.page.wait_for_timeout(3000)               # past the person's hold on the robot
+    expect(bar).to_be_visible()                    # the start may still be taken
+    expect(bar).to_be_enabled()
+    assert late.sent(late.brain + "/mission/stop") == []
+
+
+@pytest.mark.parametrize("gone", ["refused late", "another robot", "the next Start"])
+@pytest.mark.parametrize("via", ["home", "drive"])
+def test_the_stop_bar_goes_with_the_line(home, servers, via, gone):  # noqa: F811
+    late = Late(home, servers, via)
+    shorten(late.page, START_LIMIT_MS)
+    late.tap_start()
+    expect(late.line).to_be_visible(timeout=6000)
+    bar = late.page.locator(BAR)
+    expect(bar).to_be_visible(timeout=2000)
+    if gone == "refused late":
+        late.start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+        expect(late.line).to_contain_text("robot is busy")
+    elif gone == "another robot":
+        if late.rec is None:
+            late.rec = Record.__new__(Record)      # for another robot's address only
+            late.rec.robot, late.rec.brain, late.rec.page, late.rec.holder = late.robot, late.brain, late.page, None
+        late.another_robot()
+        expect(late.line).to_contain_text("now goes to another robot")
+    else:
+        kept = late.start.kept.pop()               # noqa: F841: the first one stays out
+        late.page.click(RECORD if via == "drive" else START)
+        late.start.wait()
+        expect(late.line).to_be_hidden()
+    expect(bar).to_be_hidden(timeout=3000)
+
+
+@pytest.mark.parametrize("via", ["home", "drive"])
+def test_a_refused_start_shows_no_stop_bar(home, servers, via):  # noqa: F811
+    late = Late(home, servers, via)
+    late.tap_start()
+    late.start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    told = late.line if via == "drive" else late.page.locator(".toast", has_text="robot is busy")
+    expect(told).to_contain_text("robot is busy")
+    expect(late.page.locator(BAR)).to_be_hidden()

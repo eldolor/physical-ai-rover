@@ -7059,11 +7059,23 @@ import { createReading, readingView } from "./js/reading.js";
     home: { id: "brain-start-error", start: null, busy: function () { return brainStartStopBusy; } },
   };
   function writeStartLine(line, words, start) {
-    const el = document.getElementById(line.id);
-    el.textContent = line.text = words ? words() : "";
-    el.style.display = words ? "" : "none";
+    document.getElementById(line.id).style.display = words ? "" : "none";
     line.start = start || null;
     line.words = words;
+    drawStartLine(line);
+  }
+  // The one place a start's words go on their line, and where it is worked out
+  // whether they tell the person that STOP on this page stops the robot: the
+  // words for a search that may be running, on the robot of the tap. If so,
+  // the STOP bar shows with them.
+  function drawStartLine(line) {
+    line.text = line.words ? line.words() : "";
+    document.getElementById(line.id).textContent = line.text;
+    line.saysStop = !!line.start && line.text.indexOf(t("mission.stopHere")) >= 0;
+    updateStopBar();
+    // The bar takes the foot of the screen: the line is not left under it.
+    const el = document.getElementById(line.id);
+    if (line.saysStop && el.offsetParent) el.scrollIntoView({ block: "nearest" });
   }
   // Does the line still say what `start` wrote there?
   function lineIsOf(line, start) {
@@ -7071,7 +7083,7 @@ import { createReading, readingView } from "./js/reading.js";
   }
   function redrawStartLines() {
     [startLines.record, startLines.home].forEach(function (line) {
-      if (lineIsOf(line, line.start)) document.getElementById(line.id).textContent = line.text = line.words();
+      if (lineIsOf(line, line.start)) drawStartLine(line);
     });
   }
   // 3.399.T: no answer, or none that is the autopilot's own. It may have taken
@@ -7172,10 +7184,17 @@ import { createReading, readingView } from "./js/reading.js";
       && state.lastAuthorityHealth.authority_holder);
     return !!(state.brainMissionRunning || held || driveViaBrainMoving());
   }
+  // A start's line that is up, still as its start wrote it, and says to tap STOP.
+  function aLineSaysStop() {
+    return [startLines.record, startLines.home].some(function (line) {
+      return line.saysStop && lineIsOf(line, line.start)
+        && document.getElementById(line.id).style.display !== "none";
+    });
+  }
   function updateStopBar() {
     const bar = document.getElementById("stop-bar");
     if (!bar) return;
-    const on = somethingMoves();
+    const on = somethingMoves() || aLineSaysStop();
     bar.hidden = !on;
     document.body.classList.toggle("stop-bar-on", on);
   }
@@ -9932,6 +9951,7 @@ import { createReading, readingView } from "./js/reading.js";
     const el = document.getElementById("guide-start-error");
     el.textContent = message;
     el.style.display = "";
+    updateStopBar();                   // no longer a start's line (3.399.T)
   }
 
   // ---- fast-pan detection ----
@@ -10592,6 +10612,7 @@ import { createReading, readingView } from "./js/reading.js";
     // shared element, so without this it kept showing after switching to
     // the other mode, where it no longer meant anything.
     document.getElementById("guide-start-error").style.display = "none";
+    updateStopBar();                   // and the STOP bar it kept up (3.399.T)
     const isRobot = mode === "robot";
     const guideBtn = document.getElementById("btn-mode-guide");
     const robotBtn = document.getElementById("btn-mode-robot");

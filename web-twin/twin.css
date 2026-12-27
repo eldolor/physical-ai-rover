@@ -1292,6 +1292,9 @@ body.stop-bar-on .wrap { padding-bottom: 152px; }
 /* 3.399.O: what the bars cover, for the question that opens under Shut down. */
 #shutdown-confirm { scroll-margin-bottom: var(--tab-bar-h, calc(62px + env(safe-area-inset-bottom))); }
 body.stop-bar-on #shutdown-confirm { scroll-margin-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
+/* 3.399.T: and for a start's line, which brings the STOP bar up with it. */
+body.stop-bar-on #guide-start-error, body.stop-bar-on #brain-start-error {
+  scroll-margin-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
 /* Over Guide's fullscreen (z 200), where Robot view and Drive via brain run
    (review): there the tab bar is covered, so the bar sits at the bottom and
    the fullscreen's own bottom bar moves up above it. */
