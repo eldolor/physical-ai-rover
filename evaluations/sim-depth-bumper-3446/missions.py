@@ -56,6 +56,7 @@ def main():
             from sim.maps.procthor import usable
             from tests.procthor_sweep import run_house
             rs = list(pool.map(run_house, usable()[int(sys.argv[2]):int(sys.argv[3])]))
+            candidate.keep(f"explore-{sys.argv[2]}-{sys.argv[3]}", rs)
             print(f"parts {parts}, explore: {dict(Counter(r['outcome'] for r in rs))}, "
                   f"goals {sum(r.get('goals') or 0 for r in rs)}, ticks {sum(r.get('ticks', 0) for r in rs)}")
             return
@@ -63,6 +64,7 @@ def main():
         rng = random.Random(seed)
         jobs = [(h, x, y, rng.randrange(0, 360, 15), stop) for h in HOUSES for x, y in fs.starts(h, n, seed)]
         rs = list(pool.map(rule, jobs, chunksize=2))
+        candidate.keep(f"missions-{stop:g}cm-{seed}", [{"job": j, **r} for j, r in zip(jobs, rs)])
         print("finds", "".join("1" if r["found"] else "0" for r in rs))    # by start: pair the arms
     for h in HOUSES + ("all",):
         r = [v for v in rs if h in (v["house"], "all")]
