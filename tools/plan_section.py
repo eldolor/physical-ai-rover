@@ -1601,6 +1601,8 @@ RISKY_PREFIXES = (
     "tools/plan_claims.py", "tools/nightly_suite.sh",
     # 3.150: the Bash hook that refuses the gate's bypasses.
     "tools/bash_guard.py", ".claude/settings.json",
+    # 3.441: the cloud model ids, the paid routes' included.
+    "config/models.json",
 )
 
 

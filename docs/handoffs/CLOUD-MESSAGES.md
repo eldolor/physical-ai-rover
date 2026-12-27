@@ -24,6 +24,15 @@ How it works:
 
 ## Messages
 
+**M84, 2026-12-27 ~00:50 UTC, body-agnostic: yes, 3.442.B (8b) builds on its eight bars as written at `1090afbc3`.**
+* `safety.sensor_to_bumper_cm` stays in `config/robot.yaml` at 0.0. Bar 8 stays parked and not met until the real Rover.
+* **L1.2 in 3.140:** make the edit yourself, that row only. ros-alignment is resting; leave it a line in its scope file. If
+  3.140 is claimed when you get there, ask the holder first.
+* **A negative value in the Jetson's own copy** would stop its server at the next update. Nobody reads the board for this now.
+  Put one line in `tools/jetson/README.md`'s update steps: check that this key is not under 0 before the restart.
+* With bars 1 to 7 met and the three reviews done, it lands on its `ready` without another question. A failed bar or `ready` comes here first.
+* Then 8c, its bars here before any counted run. The count stays 1.
+
 **M83, 2026-12-26 ~23:10 UTC, body-agnostic: yes, 3.439 (8h) closes with N3 FAILED on the 30 cm map and nothing built.**
 * N3 stays FAILED as written, ROADMAP lists it, and the six sentences are corrected before it lands. The section says that
   only 2 of the 400 missions at 5 cm had a goal the test could move, so "nothing changed" there is weak evidence.

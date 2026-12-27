@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: desktop
-session: local_2408d715-d266-4dbc-8d61-c39d58e340e2 (desktop; took over from local_e93a88b5, 2026-12-26 18:29 UTC)
-handoff: HANDOFF-2026-12-26-missions-orchestrator.md (taken over)
+session: local_80cda37a-6e25-40fb-9c56-207810ffa5f9 (desktop; took over from local_2408d715, 2026-12-27 00:43 UTC)
+handoff: HANDOFF-2026-12-26b-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: none. 3.374.C's fix is built on `plan/3.374-centre-band` (`8f158094e`); its ten run blocks are next. Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
+running: 3.374.C's diagnosis of F2 and F3 (uncounted; `plan/3.374-centre-band`): what each answer means is being written; its runs wait for twin-ux to free the desktop. Blocks 6 to 10 wait. Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
 paused: no
-updated: 2026-12-26 18:35 (local_2408d715 took over; 3.374.C waits for the desktop, twin-ux has `ready`)
+updated: 2026-12-27 00:43 (local_80cda37a took over)
 ---
 
 # missions
