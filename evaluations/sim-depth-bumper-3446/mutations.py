@@ -27,7 +27,7 @@ def one(item):
     name, (path, old, new) = item
     with tempfile.TemporaryDirectory() as d:
         tar = subprocess.run(["git", "archive", REV, "sim", "robot", "world", "brain", "control", "config", "bodies",
-                              "tests", "pytest.ini"], check=True, capture_output=True).stdout
+                              "tests", "tools", "service", "pytest.ini"], check=True, capture_output=True).stdout
         subprocess.run(["tar", "x", "-C", d], input=tar, check=True)
         text = (Path(d) / path).read_text()
         assert text.count(old) == 1, (name, text.count(old))

@@ -379,7 +379,7 @@ before it last checked a person's Stop, 3.84), reads the encoders, asks
 | | sim | remote | replay | teleop | hardware | ROS wrapper |
 |---|---|---|---|---|---|---|
 | pixels | rendered JPEG | server's | file | pushed | `camera` stream, else `sensors`, else raises | wrapped |
-| `get_distance()` | free cells x 30 cm (or sensor model) | server's | `NO_SENSOR_CM` | `NO_SENSOR_CM` | `sensors` or 0.0 | wrapped |
+| `get_distance()` | free cells, rounded down, x 30 cm (or sensor model) | server's | `NO_SENSOR_CM` | `NO_SENSOR_CM` | `sensors` or 0.0 | wrapped |
 | depth grid | 1 x 8, 60 deg, `pan_deg`, plus `floor` and `drop` | `/depth` (404 -> unusable) | default | default | `sensors` or default, plus the OAK-D's `floor` and `drop` with `depth` | wrapped |
 | odometry / wheels | integrated | `/odometry`, `/wheels` (404 -> unusable) | default | default | board feedback | wrapped |
 | scan | 360 x 1 deg, 12 m | `/scan` (404 -> unusable) | default | default | `lidar`, else `sensors`, else default | wrapped |
