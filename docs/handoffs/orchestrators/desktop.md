@@ -32,6 +32,13 @@ For body-agnostic, 3.260.K (M51's list, from `run-20261225-122218`, survey 1 of 
 
 Landed 2026-12-26 at `30796287a` on one `ready` (fast 10,830, UI 906, timing 231, no failures): the privacy text (what the board's backup and the collector copy), 3.387's `timing` mark, 3.335's recorder test, 3.424's lip and pivot records. 3.396.I (the nightly's guards) landed before it, at `4955e14c1`. 3.380.E's IfMatch line waits for the user's first real forget.
 
+Daily nightly triage (this scope's from December 27, 2026; handed over by the nightly triage session on December 26). Once a day at about 6:15 AM Central:
+
+* Read `~/.local/state/vision-picar/nightly-latest.txt`. A PASS needs nothing. December 27's result goes to session management either way (3.396.J needs it); after that only a FAIL or a missing report does. Nothing goes to the user (M76).
+* For each new failure: claim the owning section and write the method there first. Then 10 runs alone and its file once, under `desktop_lock.py exclusive --priority normal`, at `origin/dev`. Record the overshoot or the failing value beside earlier nights, push, release the claim. Label every number desktop simulator.
+* Already owned, not triaged again: the slow-bridge test and `test_debrief_3359`'s d7 (3.421); `test_silent_stop_trace_3396`'s order and `test_ros_silent_stop` (this scope); the stuck-card test and `test_debug_info_has_no_code_map_or_picture` (3.399.L); the joystick wiggle test (3.399.K).
+* The reminder lives in the orchestrator's session only and ends with it, or after 30 days: a successor sets it again.
+
 Next: (1) after the nightly of December 27: read its log, probe and failures files as 3.396.J lists, then merge dev into `plan/3.396-nightly-guards`, `ready`, dev. E4 (test_tier_tree 2a) under the exclusive lock only if that file does not explain it. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.

@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZrH23ZAkUB4zNnAtsn, 2026-12-27): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.441-models-json-risky`, `plan/3.439-approach-goal-clearance` and the released claims `claim/3.441`, `claim/3.439`. All is on `dev` at `4bd9c5703`.
+
 **(cloud body-agnostic orchestrator session_01JbXvZpvffGy23zvL7AM8tP, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.413-land-records`, `plan/3.413-land-records-r2`, `plan/3.260-l-record`, `plan/3.260-l-record-r2`, `plan/3.413-survey-pins-5cm`, `plan/3.436-boxed-in-longer-line`, `plan/3.436-boxed-in-longer-line-2` and the released claims `claim/3.260`, `claim/3.260.K`, `claim/3.260.L`, `claim/3.413.A`, `claim/3.436`. All is on `dev` at `c31428a9f`; `plan/3.260-l-record` and `plan/3.436-boxed-in-longer-line` hold earlier copies. Keep `plan/3.260-k-lip-escape`: its code is not on `dev`.
 
 **(cloud depth-camera orchestrator session_01JbXvZsrSk7nX5cwyvSU9qr, 2026-12-26): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.252-near-field-phantoms-n` and `claim/3.252.N` (released); 3.252.N is on `dev` at `c99f418d8`. `plan/3.434-spoken-test-hang-a`, `-a-r1`, `-a-r2`, `-a-r3`, `-a-r4` and `claim/3.434.A` (released); 3.434.A, C and D are on `dev` at `6cf82b45a`. The branches hold earlier copies. Also `plan/3.434-restart-after-end`, `claim/3.434.B` and `claim/3.434.E` (released): 3.434.B and E are on `dev` at `4e3a00b51` (added 21:55 UTC; the line that asked to keep them is gone).

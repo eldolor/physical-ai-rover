@@ -29,6 +29,10 @@ to M63.
   At 5:05 PM: F's bars approved (M79, M80, M82), it lands without another question; the gap is depth-camera's 5g, its bars come
   here. R's bars are approved (`7b8add6a4`), its code waits for F, 5g and Q; tell twin-ux when F and 5g are on `dev`.
   3.399.P is on `dev`; missions runs 3.374.C's blocks until 12:45 AM, the rest December 27. Week 19%, 0.5% an hour: on pace.
+* **State, December 26, 6:50 PM:** missions' successor is `local_80cda37a-6e25-40fb-9c56-207810ffa5f9`, started from here on the
+  user's yes (check that it took over from `local_2408d715-…`). 3.374.C: F2 and F3 FAILED in block 5; an uncounted
+  diagnosis goes first, blocks 6 to 10 wait, a changed fix gets its own bars. 3.439 and 3.441 are on `dev`; 3.442.B
+  builds (M84). Desktop released 3.396 and claims it again after the nightly is read. Week 21%.
 * **State, December 26, 1:05 PM:** missions is local_2408d715-d266-4dbc-8d61-c39d58e340e2 (the user started it). 3.438 is on
   `dev` (`a329b11da`). The desktop's `ready` turn is twin-ux's, then missions' 3.374.C blocks (stop 12:45 AM), then the nightly.
   The nightly triage (local_3b3eede6-8726-4bd7-b5b8-8c1cdd01db0d) reports to session management and Desktop. Quota 16% of the
@@ -169,5 +173,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M84. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M85. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
