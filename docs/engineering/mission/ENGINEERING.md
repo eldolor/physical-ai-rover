@@ -1387,7 +1387,8 @@ handled first or is in that queue too. None of these moves the robot.
 
 * `RemoteRobot` gives each start an ID of its own (`start_id`), set before the
   request leaves. A refusal is `StartRefused`. No answer, a 5xx or a body that
-  is no JSON is `StartUnanswered`. A 4xx was not run, so it is neither.
+  is no JSON is `StartUnanswered`. A 4xx was not run, so it is neither: the start
+  is refused with a 503 that carries its words, and nothing is voided.
 * Nothing starts then. The answer is `{detail, refused, stop_mark}`
   (`StartNotMade`): 409 for `stopped_since`, `restarted` and `no_mark`, 503 for
   `no_answer` and `waiting`. `detail` is a sentence that an older page can show.
