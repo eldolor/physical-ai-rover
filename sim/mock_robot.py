@@ -246,9 +246,8 @@ WHEEL_MAX_RAD_S = (
 # could not have expressed 45 degrees anyway.
 # `ROBOT_HALF_CELL` is imported from sim/grid_world.py as of R0 -- the
 # footprint is a fact about the thing in the world, and the mover
-# (`GridWorld.translate()`) and this reported clearance must agree about it.
-# Re-exported here because `get_depth_grid()` below reads it and a reader
-# looking for the constant will look in this file.
+# (`GridWorld.translate()`) and `get_distance()` below must agree about it.
+# The depth row starts at the described body's bumper instead (3.446).
 
 
 RENDER_MIN_PX, RENDER_MAX_PX = 64, 1920
@@ -1144,16 +1143,18 @@ class MockRobot(RobotInterface):
           straight move meets the thing; for the others (a peek) it is on
           the camera's axis, the room there would be after facing that way.
 
-        What it promises, and `tests/test_sim_depth_to_bumper_3446.py` pins:
+        What it promises with no sensor model (one adds its noise and a 2 cm
+        floor), and `tests/test_sim_depth_to_bumper_3446.py` pins:
 
         1. Neither this nor `get_distance()` is above the room to the bumper
            along its own ray. A zone is ONE ray, so it can miss a corner
            between two; the lidar's swept corridor covers that (3.18).
-        2. The zones that land on one axis-aligned wall ahead agree within
-           0.1 cm.
-        3. `get_distance()`, whole cells rounded down, is at most the centre
-           zones there and, inside its 300 cm cap, never more than 32.4 cm
-           under them.
+        2. With the camera centred, the zones that land on one wall square
+           to the nose agree within 0.1 cm.
+        3. There, `get_distance()`, whole cells rounded down, is at most the
+           centre zones and, inside its 300 cm cap, never more than 32.4 cm
+           under them. Swung, it is the room along the camera's axis, and
+           may be on either side of a zone projected on the nose.
 
         A ray that reaches `FPV_MAX_DIST` without meeting a wall is
         `ZONE_NO_TARGET` -- nothing within range, which is information, and

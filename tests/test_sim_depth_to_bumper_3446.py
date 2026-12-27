@@ -100,24 +100,35 @@ def test_the_row_starts_at_the_bumper_and_not_at_half_a_cell(rover_errors):
 
 def test_a_longer_body_moves_both_readings():
     """The bumper is the described body's, not a constant."""
-    body = nominal()
-    long = dataclasses.replace(body, footprint=dataclasses.replace(body.footprint, length_m=0.40))
-
-    class Long(MockRobot):
-        def describe(self):
-            return long
-
-    e = _errors(20.0, lambda w: Long(w, render=False))
+    long = _with_length(0.40)
+    e = _errors(20.0, lambda w: long(w, render=False))
     assert max(r[2] for r in e) <= 0.05
     assert min(r[2] for r in e if r[0] == "row") >= -0.15
+
+
+def _with_length(length_m):
+    body = nominal()
+    other = dataclasses.replace(body, footprint=dataclasses.replace(body.footprint, length_m=length_m))
+    return type("Other", (MockRobot,), {"describe": lambda self: other})
+
+
+def test_the_scalar_starts_at_the_half_cell_or_the_bumper_whichever_is_further():
+    """And in the sensor model's own cells, when they are not 30 cm."""
+    w = build_world("scaled_house")
+    w.x, w.y, w.theta = 2.45, 4.5, math.pi       # the wall is 1.45 cells ahead
+    assert _with_length(0.10)(w, render=False).get_distance() == 0.0     # not 1.45 - 0.17
+    small = MockRobot(w, render=False, sensor=DistanceSensorModel(cell_cm=20.0))
+    w.x = 2.55                                   # 1.55 less 12.65 / 20: under one cell
+    assert small.get_distance() == 2.0           # the model's floor
+    w.x = 2.65
+    assert small.get_distance() == 20.0
 
 
 def test_promises_2_and_3_on_one_wall_ahead():
     """Every zone on the wall reads the same room, and the scalar is at most
     that and within a cell and 2.35 cm of it."""
     w = build_world("scaled_house")
-    # An open row of the living room, the wall behind it 1 cell wide in x: the
-    # west wall, seen facing west from every distance to it.
+    # The living room's west wall, seen facing west from every distance to it.
     robot, seen = MockRobot(w, render=False), 0
     for k in range(60):
         w.x, w.y, w.theta = 1.6 + 0.05 * k, 4.5, math.pi
