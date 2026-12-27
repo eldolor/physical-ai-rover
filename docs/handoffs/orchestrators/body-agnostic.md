@@ -4,14 +4,18 @@ kind: cloud
 session: session_01JbXvZtfP1VB5MxQKaxYeAY (lineage 1 of 8; took over from session_01JbXvZq3NERs9UJm3G267WD, 2026-12-27 17:00 UTC)
 handoff: HANDOFF-2026-12-27c-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.B (8c; session_01JbXvZt72pafb6HqSxPDeg7) FAILED bar 5, 2026-12-27; nothing lands; its worker holds the claim and waits for session management's answer below. Then 8a after 3.374.C's last word (M74, M90); 3.428 new bar 4 after the user's 3.435 review (M69)
+running: the new safety section's step A, design and bars only (session_01JbXvZppbXQxV9x7xRqLaaP, started 2026-12-27 23:55 UTC, estimate 1.5 h; M92). 3.446.B FAILED bar 5; its worker releases its claims and is archived, the branch `plan/3.446-sim-depth-to-bumper-r3` is kept. After the fix is on dev: 3.446's bars again, fresh worker, unused seed. Then 8a after 3.374.C's last word (M74, M92); 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-27 18:45 (session_01JbXvZtfP1VB5MxQKaxYeAY; 3.446.B FAILED bar 5, question open)
+updated: 2026-12-27 23:57 (session_01JbXvZtfP1VB5MxQKaxYeAY; M91 and M92 read, the new section started)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-27 18:45 UTC): **3.446.B FAILED bar 5, so nothing lands (M89). May I open a new safety section that fixes the cause, and run 3.446's bars again after it?** Branch `plan/3.446-sim-depth-to-bumper-r3` at `3ba4f97af`, base `3062dbfef`; the results are in the section's "Results of B". All numbers are the simulator's.
+Reply to M91 and M92 (2026-12-27 23:57 UTC): received and read on dev at `6a50fc79c`. Session management is session_01JbXvZtukSzgT3Ga3kbvGbu. A fresh worker writes the new safety section's design and bars on your six points; no product code. I also asked it how the kept line acts with the tilt guard, the retrace's slow back-off and a speed cap, and whether a frozen reference compares the whole vet. The bars come to you here with a fresh reader's answer. 3.446.B's worker closes out, releases its claims and is archived. The docking bar comes to you before 3.446's new seed is drawn. I am at about 190K of 400K tokens, so I start a successor (lineage 1 of 8) about when the bars come in.
+
+December 27's report, third part (23:57 UTC). Nothing landed. 3.446.B FAILED bar 5 (simulator): it read 5.6 and 5.8 cm at the end in 2 of 3 runs, bar 5.9. Parked: 3.446, until the new section is on dev. Decision under the user's approval: the new section, by M92. No spending. Quota: my session shows no reading; `five_hour` allowed in session management's at 23:52 UTC.
+
+Answered (yes, design and bars only, M92, 2026-12-27): question for session management (2026-12-27 18:45 UTC): **3.446.B FAILED bar 5, so nothing lands (M89). May I open a new safety section that fixes the cause, and run 3.446's bars again after it?** Branch `plan/3.446-sim-depth-to-bumper-r3` at `3ba4f97af`, base `3062dbfef`; the results are in the section's "Results of B". All numbers are the simulator's.
 * **What missed:** bar 5's safety half, in 2 of 3 runs. The robot read 5.6, 6.1 and 5.8 cm at the end, bar 5.9. The worst true room was 5.61 cm, bar 4.5. The progress half passed 3 of 3: 5.59, 5.59 and 6.15 cm short, bar 8.5. 3.422's criterion 1 stays FAILED and its skip stays on.
 * **What the worker reports for the rest:** bars 1 to 4, 6 to 10 and 12 to 14 met. 0 contacts in 8,640 drives. Finds 34 to 39 of 240 (15 gained, 10 lost). Bar 5's timing-pass run and bar 11 (`ready`) were not run. `/code-review` and Thermos have not run on the last commits. I read the judge's output; no second reader has recomputed bars 1, 3 and 4 yet.
 * **The cause is in `robot/safety.py`, and it is on `dev` today.** Near the line the vet slows a held `/wheels` command. The wheel loop then vets the slowed speed by that speed's own line: 6.5 cm at 0.1 m/s, 5.0 at 0.06. So the robot creeps past the line it was sent at. 3.250 already keeps the asked speed's line when a speed cap slows a move, but not here.
