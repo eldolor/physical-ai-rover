@@ -265,6 +265,7 @@ def test_the_recorded_runs_meet_the_bars():
     # The judge itself: one run gone, or one word changed in a good row, is a miss.
     assert bars.judge(after[1:], dev_same)
     assert bars.judge(after, [r for r in after if r["cell"] == "same"])     # the branch against itself
+    assert bars.judge([{k: v for k, v in r.items() if k != "code"} for r in after], dev_same)
     good = {(r["cell"], r["mode"] if "mode" in r else None): r for r in after}
     for key, wrong in ((("stop", "reads"), {"stop_answered_s": 0.6}), (("stop", "all"), {"stop_sent_s": 9.96}),
                        (("stop", "reads"), {"latch": None}), (("stop", "all"), {"on_loop": ["GET /body"]}),
