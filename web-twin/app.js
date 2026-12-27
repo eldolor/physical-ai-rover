@@ -7108,8 +7108,12 @@ import { createReading, readingView } from "./js/reading.js";
     const out = brainStartOut = brainApi("POST", "/mission/start", body);
     out.then(function () { lastTaken[to.url] = Math.max(seq, lastTaken[to.url] || 0); }, function (e) {
       // An autopilot put back to an older version under this page refuses the
-      // mark's fields: the next tap goes without them (review).
-      if (e.status === 422 && body.stop_mark && to.url === state.brainUrl) state.brainKnowsMark = false;
+      // mark's fields. Asked again, so the next tap goes without them (review).
+      if (e.status === 422 && body.stop_mark) {
+        brainApi("GET", "/health", undefined, undefined, to).then(function (h) {
+          if (to.url === state.brainUrl) state.brainKnowsMark = h.stop_mark === true;
+        }, function () { /* the next connect asks */ });
+      }
       if (!e.refused || robot !== state.serverUrl) return;
       // 3.399.R: the next tap goes with the mark as it is now.
       hearMark(ask, e.stopMark, false);
