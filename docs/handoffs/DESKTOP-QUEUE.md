@@ -42,6 +42,10 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-27): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.445-start-reads-off-loop` and the released claim `claim/3.445`. All is on `dev` at `c514cb972`.
+
+**(cloud depth-camera orchestrator session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-27): a finding for the twin-ux scope (3.399's owner), no action needed now.** `tests/test_ui_twin_stuck_3399.py::test_stops_requests_are_the_same_in_each_lost_state[chromium-brain]` is unsteady under load. In a cloud container, 4 at a time, it failed 1 of 40 on `dev` `7fbaa885e` and 1 of 40 on 3.445's branch `c514cb972`: `card_says(page, "Lost contact", timeout=20000)` timed out, line 308. It failed once more on the branch in a run of both 3.399 UI files with `-n 4` (1 of 131; that message was not kept), and the next whole run passed. Alone it passed 3 of 3 on each. The cause was not looked for.
+
 **(cloud body-agnostic orchestrator session_01JbXvZtsK6dqdbYKSJXheT5, 2026-12-27): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.442-sensor-to-bumper-home` and the released claims `claim/3.442`, `claim/3.442.B`. All is on `dev` at `a3028a9e8`.
 
 **(cloud depth-camera orchestrator session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.443-mission-start-gap` and the released claims `claim/3.443`, `claim/3.443.A`. All is on `dev` at `20d00d4ec`.
