@@ -174,7 +174,7 @@ class Trace:
         labeller = getattr(self.runner, "room_labeller", None)
         line = {"tick": self.tick_n, **before, "action": out[0], "done": bool(out[1]),
                 "detail": str(out[2])[:160], "verbs": self.verbs,
-                "held": getattr(agent, "_turn_held", None),
+                "held": getattr(agent, "_turn_held", False),     # the base has none
                 "close_in_refused": getattr(agent, "_close_in_refused", None),
                 "pending": repr(getattr(agent, "_pending", None)),
                 "arrival": {k: arrival.get(k) for k in ("state", "streak", "reason", "range_m",
