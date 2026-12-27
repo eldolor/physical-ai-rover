@@ -374,7 +374,8 @@ toast; a brain already connected at the same address and code is left alone.
   * `sayStartLost()` adds a toast when the line is not in sight. After a turn to
     another autopilot the words name the last one
     (`mission.startNoAnswerElsewhere`), and while the next one's Start is out
-    they are a toast alone. Home's line goes at the next tap, or once the page
+    Home's are a toast alone. A line still up is worded again when either address
+    changes (`redrawStartLines()`), so it is true about what STOP reaches. Home's line goes at the next tap, or once the page
     shows that autopilot's search running (`updateBrainControls()`).
   * After Close with the start still out, Record's Start says
     `mission.waitAnswer` until the answer or the limit (`guidanceStartOut`).

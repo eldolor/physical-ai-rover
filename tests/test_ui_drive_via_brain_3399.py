@@ -636,3 +636,54 @@ def test_a_stop_refused_for_its_code_goes_once_more_with_the_taps(home, servers,
     late.page.wait_for_timeout(1000)
     assert codes == [first, CODE] * 2
     assert url == late.brain or late.sent(url + "/mission/stop") == []
+
+
+@pytest.mark.parametrize("how", ["limit", "network"])
+def test_records_line_says_a_lost_start_after_another_autopilot(home, servers, how):  # noqa: F811
+    """The page has turned meanwhile: the line names the last autopilot, and
+    the late yes is still told (review)."""
+    late = Late(home, servers)
+    if how == "limit":
+        shorten(late.page, START_LIMIT_MS, 6000)
+    late.tap_start()
+    late.another()
+    if how == "network":
+        late.start.drop()
+    expect(late.line).to_contain_text("connected to before didn't answer", timeout=10000)
+    text = late.line.text_content()
+    assert "may be running there" in text and "stop the robot" in text, text
+    if how == "limit":
+        late.take()
+        expect(late.line).to_contain_text("The search started on the autopilot this page was connected to before")
+
+
+def test_the_line_says_what_stop_reaches_after_the_address_changes(home, servers):  # noqa: F811
+    """The line stays up, so its words follow the page to another robot (review)."""
+    late = Late(home, servers, "home")
+    late.rec = Record.__new__(Record)              # for another robot's address only
+    late.rec.robot, late.rec.brain, late.rec.page, late.rec.holder = late.robot, late.brain, late.page, None
+    late.tap_start()
+    late.start.drop()
+    expect(late.line).to_contain_text("Tap STOP to stop the robot")
+    late.another_robot()
+    expect(late.line).to_contain_text("now goes to another robot")
+    assert "Tap STOP to stop the robot" not in late.line.text_content()
+    _settings_connect(late.page, "robot", late.robot)
+    expect(late.line).to_contain_text("Tap STOP to stop the robot")
+
+
+def test_a_search_from_elsewhere_shows_its_target_after_homes_limit(home, servers):  # noqa: F811
+    """The start this page gave up on is not the search it meets next (review)."""
+    late = Late(home, servers, "home")
+    page = late.page
+    shorten(page, START_LIMIT_MS)
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)                              # nothing typed: typed words are never replaced
+    late.start.wait()
+    expect(late.line).to_be_visible(timeout=6000)
+    late.start._end(lambda route: route.fulfill(status=409, json={"detail": "the robot is busy"}))
+    runs = {**_status(late.brain), "running": True, "outcome": "running", "target_object": "blue mug",
+            "mission_id": "elsewhere", "job": "find"}
+    page.route(late.brain + "/mission/status", lambda route: route.fulfill(json=runs))
+    expect(page.locator(START)).to_have_text("Stop", timeout=15000)
+    expect(page.locator("#brain-target")).to_have_value("blue mug", timeout=5000)
