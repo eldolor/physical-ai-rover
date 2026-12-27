@@ -2143,10 +2143,8 @@ def create_app(
         # 3.443: built, and the slot is kept until the runner is in (the
         # `finally` below): a second start gets the 409, a Stop is seen, and
         # a shutdown signal finds a start in flight.
-        # 3.53: a new mission drops the last one's late confirmation -- only
-        # once it really exists (a refused start leaves the check alone) and
-        # before it can move -- and the generation bump stops an old loop
-        # still finishing from starting one for itself.
+        # 3.53: the generation bump stops an old loop still finishing from
+        # starting a late confirmation for itself.
         # 3.161.B K2: from here until the runner is installed the start sends
         # its own (possibly reduced) set; the keeper holds off. A count, not a
         # time (review: a slow start outlasted a timed hold), dropped in a
@@ -2155,7 +2153,6 @@ def create_app(
         previous_rec = state["mission_recorder"]
         try:
             state["generation"] += 1
-            cancel_reconfirm("a new mission started")
             state["tick_timeout_s"] = getattr(runner, "tick_timeout_s", state["tick_timeout_s"])
             runner.started_by = started_by      # 3.163.B: None for a person's start
             # 3.161 (D2): the saved map's zones, to the mission and the robot
@@ -2197,6 +2194,10 @@ def create_app(
             state["mission_recorder"] = await _open_mission_record(req, runner)
             refuse_the_built()              # no await from here until the runner is in
             runner.start()
+            # 3.53: a new mission drops the last one's late confirmation -- only
+            # once it really exists (a refused start leaves the check alone,
+            # 3.443) and before it can move (its loop is not begun yet).
+            cancel_reconfirm("a new mission started")
             stopping.lift_settled()         # its mission runs: the Stop stays lifted
             if state["mission_recorder"] is not None:
                 state["mission_recorder"].start()
@@ -2214,10 +2215,12 @@ def create_app(
                 # any failed start (3.443), not only a shutdown's.
                 state["mission_recorder"] = previous_rec
             if rec is not None and rec.runner is runner:
-                # 3.373.B: its record says the start failed, never a kill.
+                # 3.373.B: its record says the start failed, or who refused
+                # it (3.443, Thermos), never a kill.
                 # Before the awaits below: a shutdown can cancel any of them
                 # (3.443, review), and a thread begun still finishes.
-                await asyncio.to_thread(rec.abandon, "the start failed")
+                await asyncio.to_thread(rec.abandon, e.detail if isinstance(e, HTTPException)
+                                        else "the start failed")
             # Refused or failed (3.443), as one in the build is: its runner let
             # go of, a person's Stop put back. A canceled start's is the
             # shutdown hook's to put back (3.434.F).

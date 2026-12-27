@@ -177,6 +177,31 @@ def test_a_schedules_start_refused_in_the_gap_closes_the_mission_it_opened(recor
     assert not MOVES & set(robot.calls)
 
 
+@pytest.mark.parametrize("stopped", [True, False])
+def test_only_a_mission_that_runs_drops_the_last_ones_late_confirmation(record_config, monkeypatch, stopped):  # noqa: F811
+    """Thermos: `cancel()` is final, so a refused start must not call it (3.53)."""
+    app, robot = _app(record_config)
+    dropped = []
+
+    class Waiting:
+        def cancel(self, reason):
+            dropped.append((reason, len(robot.calls)))
+    with TestClient(app) as client:
+        held = Held(monkeypatch, robot, "record")
+        app.state.brain_state["reconfirm"] = waiting = Waiting()
+        t, got = _start_held(client, held)
+        if stopped:
+            client.post("/mission/stop")
+        before = len(robot.calls)
+        held.go.set()
+        t.join(HELD_S)
+        kept, app.state.brain_state["reconfirm"] = app.state.brain_state["reconfirm"], None
+        client.post("/mission/stop")
+    assert got["r"].status_code == (409 if stopped else 200)
+    assert kept is (waiting if stopped else None)
+    assert dropped == ([] if stopped else [("a new mission started", before)])
+
+
 def test_a_start_canceled_in_its_cleanup_has_closed_its_record(record_config, monkeypatch):  # noqa: F811
     """`/code-review`: uvicorn cancels a refused start at its limit, with the
     models' close or the relatch still out. The record says the start failed."""
@@ -199,7 +224,7 @@ def test_a_start_canceled_in_its_cleanup_has_closed_its_record(record_config, mo
         assert state["mission_recorder"] is None
         assert opened[0].finished.is_set()
         meta = json.loads((Path(opened[0].store.root) / opened[0].walk / "meta.json").read_text())
-    assert meta["start_failed"] == "the start failed" and meta["unfinished"] is False
+    assert meta["start_failed"] == "Stopped while the mission was being set up." and meta["unfinished"] is False
 
 
 def test_a_signal_at_any_line_of_a_start_finds_it_in_flight(record_config):  # noqa: F811
