@@ -361,6 +361,38 @@ def test_a_stop_holds_over_a_start_whose_answer_was_lost(home, servers, via):  #
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
 
 
+@pytest.mark.parametrize("via", ["find", "drive"])
+def test_a_start_taken_before_the_stop_and_heard_after_it_is_stopped_again(home, servers, via):  # noqa: F811
+    """3.399.Q's criterion 7, on servers that keep the mark: the autopilot took
+    this start before the STOP, and only its answer is late. The STOP ends the
+    search at the robot. The page still sends its own stop within 1 s of the
+    answer, and the body stays where the STOP left it."""
+    s = Scene(home, servers, via)
+    late = []
+
+    def take(route):                               # run by the autopilot; its answer kept
+        late.append((route, route.fetch(post_data=s.free_search(route), timeout=60000)))
+    s.page.unroute(s.brain + "/mission/start")
+    s.page.route(s.brain + "/mission/start", quiet(take))
+    s.start.wait = lambda: until(s.page, lambda: late)
+    s.tap_start()
+    assert late[0][1].status == 200
+    runs_on(s.page, s.brain, 0.5)
+    s.stop("this")
+    search(s.page, s.brain, False)
+    at = truth(s.robot)
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    before = s.sent(s.brain + "/mission/stop")     # the STOP bar's own, if it showed a search
+    t0 = time.monotonic()
+    late[0][0].fulfill(response=late[0][1])
+    s.wait_for(s.brain + "/mission/stop", t0, timeout=1)
+    s.words("^Stopped")
+    stays_still(s.page, s.robot, at)
+    assert len(s.sent(s.brain + "/mission/stop")) == len(before) + 1
+    assert _status(s.brain)["running"] is False and latch(s.robot)["by"] == "twin-dpad"
+    s.shows_no_search()
+
+
 # ---------- bar 3: a restart of the robot server ----------
 
 class Restartable:

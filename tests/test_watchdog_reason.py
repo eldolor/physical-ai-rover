@@ -85,7 +85,8 @@ def _wd(url):
 def _start(url, **mark):
     """A mission's Start, as the brain sends it, with nobody holding the robot.
     3.399.R: `mark=` is the test's own read of the Stop mark, when a person's
-    Stop came before it."""
+    Stop is latched. The server is the module's, so that Stop may be an
+    earlier test's: each such test says whose it is."""
     time.sleep(WATCHDOG_S + SLACK_S)
     assert httpx.post(f"{url}/autonomy/resume", headers=BRAIN, json=mark).status_code == 200
 
@@ -172,6 +173,8 @@ def test_the_watchdog_records_one_firing_per_silence(url):
 def test_a_trip_outlives_the_quiet_record_after_it_and_goes_at_the_next_start(url):
     """B3.3 ends a hung tick with the brain's own /stop; the watchdog then
     fires again over a mission that is over. That must not erase the hang."""
+    # The person's Stop latched here is the test before's:
+    # test_the_watchdog_records_one_firing_per_silence ends with one.
     _start(url, mark=_health(url)["stop_mark"])
     _move(url)
     time.sleep(TRIP_AFTER_S + SLACK_S)
@@ -257,6 +260,8 @@ def test_a_persons_stop_is_kept_beside_the_watchdogs_record(url):
 
 
 def test_a_refusal_is_kept_beside_the_watchdogs_record(url):
+    # The person's Stop latched here is the test before's:
+    # test_a_persons_stop_is_kept_beside_the_watchdogs_record presses it.
     _start(url, mark=_health(url)["stop_mark"])
     _move(url, PERSON)
     refused = _move(url)
@@ -315,7 +320,7 @@ def test_health_describes_the_new_fields_and_never_judges_them(url):
     # Its own precondition (3.321): a trip does not set `last_stop_reason`, so
     # a person's Stop gives it something to describe instead of relying on an
     # earlier test; `_start`'s resume lifts the Stop's latch.
-    _stop(url, PERSON)
+    _stop(url, PERSON)            # the person's Stop that the mark below covers
     _start(url, mark=_health(url)["stop_mark"])
     _move(url)
     # Wait on the trip itself, not a fixed sleep: under load (the xdist fast
