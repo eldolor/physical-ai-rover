@@ -10082,7 +10082,7 @@ import { createReading, readingView } from "./js/reading.js";
     const turned = function () {
       return turn !== brainTurn || robot !== robotTurn || stops !== state.personStops;
     };
-    document.getElementById("guide-start-error").style.display = "none";
+    writeStartLine(startLines.record, null);     // an older start's late answer has no line now
     if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       showGuideStartError(
         "Camera access requires this page to be loaded over https:// or localhost -- " +

@@ -687,3 +687,24 @@ def test_a_search_from_elsewhere_shows_its_target_after_homes_limit(home, server
     page.route(late.brain + "/mission/status", lambda route: route.fulfill(json=runs))
     expect(page.locator(START)).to_have_text("Stop", timeout=15000)
     expect(page.locator("#brain-target")).to_have_value("blue mug", timeout=5000)
+
+
+def test_an_old_starts_late_answer_does_not_bring_its_line_back(home, servers):  # noqa: F811
+    """The first start got no answer, and the second one's walk is over. The
+    first one's late refusal is not said over it (review)."""
+    late = Late(home, servers)
+    shorten(late.page, START_LIMIT_MS, 6000)
+    late.tap_start()
+    expect(late.line).to_be_visible(timeout=10000)
+    first = late.start.kept.pop()
+    runs = {**_status(late.brain), "running": True, "outcome": "running"}
+    late.page.route(late.brain + "/mission/status", lambda route: route.fulfill(json=runs))
+    late.page.click(RECORD)
+    late.start.wait()
+    late.take()
+    expect(late.page.locator(RECORD)).to_have_text("Stop", timeout=5000)
+    late.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
+    expect(late.page.locator(RECORD)).to_have_text("Start")
+    first[0].fulfill(status=409, json={"detail": "the robot is busy"})
+    late.page.wait_for_timeout(1000)
+    expect(late.line).to_be_hidden()
