@@ -262,11 +262,10 @@ SETTLE_PASSES = 3
 # `get_distance()`, so `min_distance_cm` means room ahead of the bumper.
 #
 # **0.0 is right for every body today; leave it there (3.442).**
-# * The simulators' level row starts at the body's front, or up to 3.85 cm
-#   nearer (the grid house, 3.442 evidence 2): the safe side.
-# * The grid house's scalar is rounded to whole 30 cm cells, so it can read
-#   too far (12.6 cm at worst in 2,181 poses, same place). No value here
-#   corrects a rounding. It is read only with no usable zone and no scan.
+# * The simulators' level row and scalar have the body taken off already:
+#   their zero is the body's front, or up to 2.35 cm ahead of it (the grid
+#   house's half cell). How exact a reading is, near or far, is another
+#   matter, and no value here corrects it (3.442 evidence 2).
 # * The real Rover has no level row, and its scalar is a constant 0.0 (no
 #   sensor), which stays 0.0 for any value of 0 or more.
 # * The lidar does not use it: `Geometry` takes its place from
