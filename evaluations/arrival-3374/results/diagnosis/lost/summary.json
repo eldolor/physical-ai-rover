@@ -1,0 +1,301 @@
+[
+ {
+  "key": "A2 graze procthor:val:4 21.5 15.5 210 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [],
+   "error": null
+  },
+  "base_to_fix": {
+   "arrival_lines": [
+    295,
+    888
+   ],
+   "arrivals_judged": [
+    1,
+    0
+   ],
+   "arrived_from": [
+    {
+     "lidar+floor": 1
+    },
+    {}
+   ],
+   "end_target_m": [
+    0.228,
+    4.647
+   ],
+   "first_arrived_s": [
+    304.75,
+    null
+   ],
+   "first_near_s": [
+    220.25,
+    281.92
+   ],
+   "frames_arrived": [
+    1,
+    0
+   ],
+   "frames_centred": [
+    7,
+    6
+   ],
+   "frames_detected": [
+    129,
+    122
+   ],
+   "frames_judged": [
+    295,
+    888
+   ],
+   "frames_near": [
+    3,
+    2
+   ],
+   "held_turns": [
+    1,
+    4
+   ],
+   "low_contacts": [
+    3,
+    16
+   ],
+   "near_reasons": [
+    {
+     "not yet within the radius": 1,
+     "target centred at 0.224 m, 1 frame(s) running": 1
+    },
+    {
+     "not yet within the radius": 2
+    }
+   ],
+   "other_contacts": [
+    9,
+    8
+   ],
+   "outcome": [
+    "found",
+    "exhausted"
+   ],
+   "path": [
+    "49bc4f8b58edf0e8",
+    "fda52bf2fa578286"
+   ],
+   "path_ticks": [
+    295,
+    888
+   ],
+   "sim_s": [
+    304.8,
+    684.2
+   ],
+   "target_contacts": [
+    9,
+    8
+   ],
+   "ticks": [
+    294,
+    887
+   ],
+   "verdicts": [
+    [
+     {
+      "tier": "sim",
+      "confirmed": true
+     }
+    ],
+    []
+   ]
+  },
+  "parted": {
+   "ticks": [
+    295,
+    888
+   ],
+   "moved": 206,
+   "any": {
+    "tick": 206,
+    "fields": [
+     "detail",
+     "done",
+     "held",
+     "pending"
+    ]
+   }
+  }
+ },
+ {
+  "key": "A2 graze procthor:val:5 3.5 15.5 240 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [],
+   "error": null
+  },
+  "base_to_fix": {
+   "arrival_lines": [
+    167,
+    861
+   ],
+   "arrivals_judged": [
+    1,
+    0
+   ],
+   "arrived_from": [
+    {
+     "lidar+floor": 1
+    },
+    {}
+   ],
+   "end_target_m": [
+    0.13,
+    0.151
+   ],
+   "first_arrived_s": [
+    170.13,
+    null
+   ],
+   "first_near_s": [
+    169.88,
+    393.34
+   ],
+   "frames_arrived": [
+    1,
+    0
+   ],
+   "frames_centred": [
+    3,
+    4
+   ],
+   "frames_detected": [
+    70,
+    242
+   ],
+   "frames_judged": [
+    167,
+    861
+   ],
+   "frames_near": [
+    2,
+    1
+   ],
+   "held_turns": [
+    6,
+    5
+   ],
+   "low_contacts": [
+    2,
+    6
+   ],
+   "near_reasons": [
+    {
+     "target centred at 0.145 m, 1 frame(s) running": 1
+    },
+    {
+     "target centred at 0.295 m, 1 frame(s) running": 1
+    }
+   ],
+   "other_contacts": [
+    5,
+    11
+   ],
+   "outcome": [
+    "found",
+    "exhausted"
+   ],
+   "path": [
+    "c5cebacfbfa8e412",
+    "e5dca0ee40f98e35"
+   ],
+   "path_ticks": [
+    167,
+    861
+   ],
+   "sim_s": [
+    170.1,
+    626.7
+   ],
+   "target_contacts": [
+    5,
+    11
+   ],
+   "ticks": [
+    166,
+    860
+   ],
+   "verdicts": [
+    [
+     {
+      "tier": "sim",
+      "confirmed": true
+     }
+    ],
+    []
+   ]
+  },
+  "parted": {
+   "ticks": [
+    167,
+    861
+   ],
+   "moved": 100,
+   "any": {
+    "tick": 100,
+    "fields": [
+     "detail",
+     "done",
+     "held"
+    ]
+   }
+  }
+ },
+ {
+  "key": "A2 low procthor:val:12 16.5 19.5 345 False",
+  "base": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "fix": {
+   "traced_differs_from_untraced": [],
+   "repeats_alike": true,
+   "differs_from_committed": [
+    "end_target_m",
+    "sim_s"
+   ],
+   "error": null
+  },
+  "base_to_fix": {},
+  "parted": {
+   "ticks": [
+    1074,
+    1074
+   ],
+   "moved": null,
+   "any": null
+  }
+ }
+]

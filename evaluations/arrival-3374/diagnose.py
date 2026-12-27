@@ -13,6 +13,7 @@ sensor, so it moves no seeded draw.
         --base TREE --fix TREE [--workers N]
     python evaluations/arrival-3374/diagnose.py diff DIR_A DIR_B SET
     python evaluations/arrival-3374/diagnose.py part FILE_A FILE_B
+    python evaluations/arrival-3374/diagnose.py cited DIR FILE:LO-HI... --out FILE
 
 `one` runs one mission in this process. FILE gets a line per tick (none once
 the body has stood STAND_TICKS ticks), the state as `_finish` was entered, and
@@ -59,6 +60,7 @@ class Trace:
         self.tick_n, self.stood, self.pose, self.verbs = 0, 0, None, []
         self.world = self.runner = self.cells = self.contacts = self.judge = None
         self.end, self.end_steps = None, 0
+        self.event = None               # the last of explore's events written
 
     def write(self, line):
         self.out.write(json.dumps(line, default=str) + "\n")
@@ -168,6 +170,14 @@ class Trace:
             if self.stood > STAND_TICKS and self.traced:
                 self.write({"stand_over": self.tick_n, "stood": self.stood})
             self.stood, self.pose = 0, before["pose"]
+        events = getattr(agent, "events", ())
+        new = []
+        for e in reversed(events):
+            if e is self.event:
+                break
+            new.insert(0, e)
+        if events:
+            self.event = events[-1]
         if not self.traced or self.stood > STAND_TICKS:
             return
         arrival = scene.get("_arrival") or {}
@@ -178,7 +188,13 @@ class Trace:
                 "close_in_refused": getattr(agent, "_close_in_refused", None),
                 "pending": repr(getattr(agent, "_pending", None)),
                 "arrival": {k: arrival.get(k) for k in ("state", "streak", "reason", "range_m",
-                                                        "bearing_deg")} if arrival else None}
+                                                        "bearing_deg")} if arrival else None,
+                # explore's own record: what it sent and gave up, and the
+                # places it has charged (x, y in metres, failures, when).
+                "events": new, "last_seen": getattr(agent, "_last_seen", None),
+                "backed_off": list(getattr(agent, "_backed_off", ())),
+                "retry": [[round(e.x_m, 2), round(e.y_m, 2), e.failures, round(e.last_t, 2)]
+                          for e in getattr(getattr(agent, "retry", None), "entries", ())]}
         if labeller is not None:
             line["label_calls"] = labeller.calls
         self.write(line)
@@ -245,6 +261,18 @@ def part(a, b):
         x, y = (t[n] if len(t) > n else None for t in (ticks_a, ticks_b))
         out["moved"] = {"tick": (x or y)["tick"], "a": x, "b": y}
     return out
+
+
+def cited(folder, spans, out):
+    """The ticks a finding cites, from traces too large to keep: `spans` is
+    FILE:LO-HI, the file under `folder`."""
+    with Path(out).open("w") as f:
+        for span in spans:
+            name, _, ticks = span.partition(":")
+            lo, hi = map(int, ticks.split("-"))
+            for x in lines(Path(folder) / name):
+                if lo <= x.get("tick", -1) <= hi:
+                    f.write(json.dumps({"file": name, **x}) + "\n")
 
 
 def committed(side, name, key):
@@ -323,6 +351,8 @@ def main(argv):
                     int(flags.get("--workers", 4)))
     if words[:1] == ["diff"] and len(words) == 4:
         return print(json.dumps(diff(*words[1:]), indent=1))
+    if words[:1] == ["cited"] and len(words) > 2:
+        return cited(words[1], words[2:], flags["--out"])
     if words[:1] == ["part"] and len(words) == 3:
         return print(json.dumps(part(words[1], words[2]), indent=1))
     raise SystemExit(__doc__)
