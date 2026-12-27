@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqtePd7RxzM46YfQWd (took over from session_01JbXvZqZXSptZT4zzKBfHzC, 2026-12-27 01:29 UTC; lineage depth 3 of 8)
-handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md (handing over 2026-12-27 04:40 UTC at 217K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZt34U1fsRwzMjKz2Md (took over from session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27 04:38 UTC; lineage depth 4 of 8)
+handoff: HANDOFF-2026-12-27b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M77 and M78, 2026-12-26)
-running: none; 5h (M86) next, in a fresh worker
+running: 5h (M86), a new section, in session_01JbXvZsi2UbVcMweGELFEkP (opus, estimate 3 h, started 2026-12-27 04:39 UTC)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-27 04:40 (session_01JbXvZqtePd7RxzM46YfQWd, 3.443 landed; handing over)
+updated: 2026-12-27 04:40 (session_01JbXvZt34U1fsRwzMjKz2Md, took over; 5h started)
 ---
 
 # depth-camera
