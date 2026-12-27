@@ -263,9 +263,9 @@ SETTLE_PASSES = 3
 #
 # **0.0 is right for every body today; leave it there (3.442).**
 # * The simulators' level row and scalar have the body taken off already:
-#   their zero is the body's front, or up to 2.35 cm ahead of it (the grid
-#   house's half cell). How exact a reading is, near or far, is another
-#   matter, and no value here corrects it (3.442 evidence 2).
+#   the row's zero is the body's front (the grid house's since 3.446). The
+#   grid house's scalar is whole 30 cm cells rounded down, up to 32.4 cm
+#   near and never far; no value here corrects that.
 # * The real Rover has no level row, and its scalar is a constant 0.0 (no
 #   sensor), which stays 0.0 for any value of 0 or more.
 # * The lidar does not use it: `Geometry` takes its place from
