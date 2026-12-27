@@ -19,6 +19,7 @@ MUTATIONS = {
     "the projection out": (ROBOT, ALONG, "along = 0.0"),
     "the projection always on the nose": (ROBOT, ALONG, "along = off_nose"),
     "round() back in the scalar": (GRID, "math.floor(raw - front_cells + 1e-9)", "int(round(raw - front_cells))"),
+    "no half cell under the scalar": (ROBOT, "max(ROBOT_HALF_CELL, self._half_length_cm / cell_cm)", "self._half_length_cm / cell_cm"),
     "a 12.65 constant": (ROBOT, HALF, "self._half_length_cm = 12.65"),
 }
 

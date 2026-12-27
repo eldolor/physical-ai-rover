@@ -129,10 +129,10 @@ CELL_DROP = "v"
 
 # How far the robot's own body reaches ahead of its centre, in cells. The
 # grid world's robot occupies its cell, so a move is capped where the
-# FRONT of the robot meets the wall rather than where its centre does --
-# the same correction `MockRobot.get_depth_grid()` applies to a reported
-# clearance, which is why the constant lives here (the footprint is a fact
-# about the thing in the world) and is imported there rather than restated.
+# FRONT of the robot meets the wall rather than where its centre does. The
+# scalar distance starts there too (`distance_ahead()`), for a body no
+# longer than a cell; the depth row starts at the described body's bumper,
+# 2.35 cm nearer the centre on the Rover (3.446).
 ROBOT_HALF_CELL = 0.5
 
 # The chassis as the thing that COLLIDES, since 3.18 (PLAN-ros-alignment):
@@ -881,12 +881,10 @@ class GridWorld:
         discrete version it replaces had a different failure mode. The old
         one asked "is the next CELL passable", so it could not represent
         being 4cm from a wall at all -- the robot was either in a cell or
-        not in it. This one is continuous, and it is deliberately NOT
-        `get_depth_grid()`'s conservative reduction (which subtracts a
-        further `FPV_STEP` because it is feeding a safety veto and must
-        never overstate clearance). Here the same subtraction would leave
+        not in it. This one is continuous. It keeps the marched ray, which
+        overshoots by up to one `FPV_STEP`; taking that step off would leave
         every ordinary one-cell step 1.5cm short of the cell it was aiming
-        for and log a collision that did not happen, so instead the
+        for and log a collision that did not happen, so the
         `TRAVEL_EPS` slack absorbs the ray's overshoot. The robot's CENTRE
         still stops half a cell from the wall face either way, which is the
         invariant that matters: `floor(x), floor(y)` is never a wall.
