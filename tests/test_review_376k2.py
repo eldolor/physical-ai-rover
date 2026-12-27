@@ -95,14 +95,16 @@ def test_a_refused_start_leaves_a_persons_stop_latched(plain, tmp_path, request_
     config = tmp_path / "robot.yaml"
     config.write_text(brain_yaml)
     plain.post("/stop", headers={"x-driver": "twin-dpad"})
+    mark = plain.get("/health").json()["stop_mark"]
     with TestClient(_brain_over(plain, config_path=str(config))) as brain:
-        r = brain.post("/mission/start", json=request_body)
+        r = brain.post("/mission/start", json={**request_body, "stop_mark": mark})
     assert r.status_code == status, r.text
     assert _brain_refused(plain), "a refused start lifted the person's Stop"
 
 
 def test_a_start_stopped_during_its_build_leaves_a_persons_stop_latched(plain):  # noqa: F811
     plain.post("/stop", headers={"x-driver": "twin-dpad"})
+    mark = plain.get("/health").json()["stop_mark"]
     inner = slow_runner_factory(delay=0.1)
     building = threading.Event()
 
@@ -114,7 +116,7 @@ def test_a_start_stopped_during_its_build_leaves_a_persons_stop_latched(plain): 
     with TestClient(_brain_over(plain, runner_factory=slow)) as brain:
         reply = {}
         t = threading.Thread(target=lambda: reply.setdefault(
-            "r", brain.post("/mission/start", json={"target_object": "red backpack"})))
+            "r", brain.post("/mission/start", json={"target_object": "red backpack", "stop_mark": mark})))
         t.start()
         # Inside the build, not a fixed sleep: under the full suite's load a
         # Stop at 0.2 s landed before the start reached it (the gate, M2).
@@ -127,8 +129,9 @@ def test_a_start_stopped_during_its_build_leaves_a_persons_stop_latched(plain): 
 
 def test_a_started_mission_still_lifts_it(plain):  # noqa: F811
     plain.post("/stop", headers={"x-driver": "twin-dpad"})
+    mark = plain.get("/health").json()["stop_mark"]
     with TestClient(_brain_over(plain, runner_factory=slow_runner_factory(delay=0.1))) as brain:
-        r = brain.post("/mission/start", json={"target_object": "red backpack"})
+        r = brain.post("/mission/start", json={"target_object": "red backpack", "stop_mark": mark})
         assert r.status_code == 200, r.text
         assert not _brain_refused(plain)
         brain.post("/mission/stop")
