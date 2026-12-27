@@ -38,7 +38,7 @@ END_THREAD = "mission-goal-end"         # tests/test_explore.py's name for it
 STAND_TICKS = 200
 COMMITTED = HERE / "results/pair"       # block 5's rows: base/ and fix/
 _A2 = "A2 graze procthor:val:"
-# case: (traced runs a side, extra flags, [(set, key)])
+# case: (traced runs a side, extra flags for the base alone, [(set, key)])
 CASES = {
     "eight": (1, [], [("A2-graze", _A2 + k + " False") for k in (
         "0 10.5 25.5 180", "11 40.5 23.5 135", "12 16.5 19.5 345", "4 19.5 13.5 60",
@@ -229,16 +229,21 @@ def differing(a, b):
 
 
 def part(a, b):
-    """The first tick where the pose or what explore did differs, and the
-    first where anything a tick records does."""
+    """The first tick where the tick's number, the pose or what explore did
+    differs, and the first where anything a tick records does. A trace that
+    only goes on further parts where the other ends."""
     ticks_a, ticks_b = ([x for x in lines(p) if "tick" in x] for p in (a, b))
     out = {"ticks": [len(ticks_a), len(ticks_b)], "moved": None, "any": None}
     for x, y in zip(ticks_a, ticks_b):
         if out["any"] is None and x != y:
             out["any"] = {"tick": x["tick"], "fields": differing(x, y)}
-        if any(x[k] != y[k] for k in ("pose", "action", "done")):
+        if any(x[k] != y[k] for k in ("tick", "pose", "action", "done")):
             out["moved"] = {"tick": x["tick"], "a": x, "b": y}
             break
+    n = min(len(ticks_a), len(ticks_b))
+    if out["moved"] is None and len(ticks_a) != len(ticks_b):
+        x, y = (t[n] if len(t) > n else None for t in (ticks_a, ticks_b))
+        out["moved"] = {"tick": (x or y)["tick"], "a": x, "b": y}
     return out
 
 
@@ -257,7 +262,8 @@ def many(case, out, base, fix, workers=4):
                 path = out / f"{i}-{side}-{run}.jsonl"
                 if path.exists():
                     raise SystemExit(f"{path} exists; give a new folder")
-                flags = extra + (["--no-trace"] if run == "untraced" else [])
+                flags = ((extra if side == "base" else [])
+                         + (["--no-trace"] if run == "untraced" else []))
                 jobs.append([sys.executable, __file__, "one", name, key, "--root", str(tree),
                              "--out", str(path), *flags])
     with ThreadPoolExecutor(workers) as pool:
