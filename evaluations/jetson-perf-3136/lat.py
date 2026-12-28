@@ -158,6 +158,7 @@ class Lat(Soak):
         self.person = None
         self.xlog: Optional[ExploreLog] = None
         self.target = ""
+        self.stop_mark = None
 
     # ---------------------------------------------------------------- setup
 
@@ -207,6 +208,7 @@ class Lat(Soak):
             env.pop("LOCAL_VLM_SECRET", None)
         st = self.stack = LatStack(d, house=house, vision_url=f"http://127.0.0.1:{soak.STUB_PORT}",
                                    extra_env=env)
+        self.stop_mark = None           # 3.399.R: another robot server counts its own Stops
         st.started = time.time()
         st.start()
         if not self.desktop:
@@ -287,7 +289,9 @@ class Lat(Soak):
         self.target = target
         self.xlog.new_mission()
         code, body = self.stack.brain("POST", "/mission/start",
-                                      {"target_object": target, "policy": "tiered"}, timeout=600)
+                                      {"target_object": target, "policy": "tiered",
+                                       **({"stop_mark": self.stop_mark} if self.stop_mark else {})},
+                                      timeout=600)
         if code != 200:
             raise StackError(f"mission start: {code} {str(body)[:300]}")
 
@@ -446,11 +450,18 @@ class Lat(Soak):
         tm, tw = tm or time.monotonic(), time.time()
         self.act("stop")
         try:
-            code, _ = self.stack.robot("POST", "/stop", {}, timeout=10)
+            code, said = self.stack.robot("POST", "/stop", {}, timeout=10)
         except TRIAL_ERRORS as e:
-            code = f"error: {e}"
-        return {"t_stop_m": round(tm, 4), "t_stop_w": round(tw, 4),
-                "stop_reply_s": round(time.monotonic() - tm, 4), "stop_status": code}
+            code, said = f"error: {e}", None
+        row = {"t_stop_m": round(tm, 4), "t_stop_w": round(tw, 4),
+               "stop_reply_s": round(time.monotonic() - tm, 4), "stop_status": code}
+        # 3.399.R: the mark this Stop left, for the next start (a lost reply: asked for).
+        try:
+            said = said if said is not None else self.stack.robot("GET", "/health", timeout=3)[1]
+        except TRIAL_ERRORS:
+            pass
+        self.stop_mark = said.get("stop_mark") if isinstance(said, dict) else None
+        return row
 
     def p6_goal(self, f, n: int, tag: str) -> int:
         """A person's Stop while the mission's nav2 goal is active and the
