@@ -5115,6 +5115,11 @@ import { createReading, readingView } from "./js/reading.js";
       : { outcome: raw, cancelledBy: (status && status.cancelled_by) || null };
   }
 
+  // 3.399.V: an autopilot shutting down ends its search as a Stop would
+  // (`cancelled_by: "stop"`, no return to the dock); `end_via` says that no
+  // person asked for it.
+  function endedByShutdown(status) { return status.end_via === "loop_cancelled"; }
+
   const CANCELLED_BY_KEYS = { stop: "state.cancelledStop", dpad: "state.cancelledDpad" };
   // 3.70 E6: the end states in words (3.132: strings.js, in either voice).
   // Other outcomes have no end-state sentence (outcomeWords()).
@@ -5126,6 +5131,7 @@ import { createReading, readingView } from "./js/reading.js";
       return status.end_reason ? t("state.outOfBudgetWhy", {why: status.end_reason}) : t("state.outOfBudget");
     }
     if (r.outcome === "cancelled") {
+      if (endedByShutdown(status)) return t("state.cancelledShutdown");
       if (CANCELLED_BY_KEYS[r.cancelledBy]) return t(CANCELLED_BY_KEYS[r.cancelledBy]);
       return t("state.cancelled") + (r.cancelledBy && engineerMode() ? " \u2014 " + r.cancelledBy : "");
     }
@@ -5308,9 +5314,10 @@ import { createReading, readingView } from "./js/reading.js";
         cls: null};
     }
     if (!ret || RETURN_STATES.indexOf(ret.state) < 0) return null;
+    var whyKey = ret.reason === "person" && endedByShutdown(status) ? "shutdown" : returnWhyKey(ret.reason);
     var op = ret.state === "returning" || ret.state === "docked"
       ? t("return." + ret.state)
-      : t("return." + ret.state, {why: t("return.why." + returnWhyKey(ret.reason))});
+      : t("return." + ret.state, {why: t("return.why." + whyKey)});
     var why = ret.reason && ret.state !== "returning" ? ": " + ret.reason : "";
     return {
       kind: ret.state, op: op,

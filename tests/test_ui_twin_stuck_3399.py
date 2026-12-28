@@ -46,15 +46,24 @@ EXCUSED = {
 
 @contextlib.contextmanager
 def _servers(cwd, brain_app="control.brain_server:app", **sim_env):
-    """A robot server and an autopilot of this test's own; `ends["brain"]()`
-    ends the autopilot's process mid-test."""
+    """A robot server and an autopilot of this test's own. Mid-test,
+    `ends["brain"]()` kills the autopilot: it is gone and has said nothing, so
+    the page can only find it lost. `ends["brain_told"]()` tells it to stop, as
+    a restart does: it ends its search first, and a read it is serving then
+    gets that end (3.399.V)."""
     rp, bp = free_port(), free_port()
+    procs = []
+
+    def kill():
+        procs[0].kill()
+        procs[0].wait()
+
     env = {**_env(cwd, rp), **sim_env}
     with _live("robot.server:app", rp, env, cwd) as robot:
         inner = contextlib.ExitStack()
         try:
-            brain = inner.enter_context(_live(brain_app, bp, env, cwd))
-            yield robot, brain, {"brain": inner.close}
+            brain = inner.enter_context(_live(brain_app, bp, env, cwd, procs.append))
+            yield robot, brain, {"brain": kill, "brain_told": inner.close}
             with contextlib.suppress(httpx.HTTPError):
                 httpx.post(brain + "/mission/stop", headers=HDR, timeout=5)
         finally:
@@ -78,6 +87,20 @@ def blocked(tmp_path):
     meets a run of real refusals."""
     with _servers(tmp_path, brain_app="tests.insisting_brain:app", SIM_DEPTH_PHANTOM="1,20,20") as s:
         yield s
+
+
+@pytest.fixture
+def shut_down_in_a_read(tmp_path):
+    """An autopilot that answers a status read made in a search only once the
+    search has ended (`tests/late_status_brain.py`), and `held()`, which waits
+    until it is serving one."""
+    def held():
+        end = time.monotonic() + 15
+        while not (tmp_path / "status-held").exists():
+            assert time.monotonic() < end, "the page read no status"
+            time.sleep(0.02)
+    with _servers(tmp_path, brain_app="tests.late_status_brain:app") as s:
+        yield (*s, held)
 
 
 def drive_into_a_wall(robot):
@@ -240,6 +263,36 @@ def test_the_card_stays_when_the_autopilot_is_lost_mid_search(home, servers):
     _rises(page)
     expect(page.locator("#stop-bar")).to_be_visible()
     plain_home(page)
+
+
+@pytest.mark.parametrize("engineer", [False, True])
+def test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop(
+        home, shut_down_in_a_read, engineer):
+    """3.399.V: told to stop, the autopilot ends its search, and the page's
+    read under way gets that end. It said "you pressed Stop", and nobody had."""
+    robot, brain, ends, held = shut_down_in_a_read
+    page = home((robot, brain), engineer=engineer)
+    start_search(page)
+    held()
+    page.evaluate("""() => {
+      window.__said = [];
+      const see = () => { for (const id of ['mission-card', 'brain-tel-outcome', 'mission-return'])
+        window.__said.push(document.getElementById(id).textContent);
+        for (const el of document.querySelectorAll('.toast')) window.__said.push(el.textContent); };
+      new MutationObserver(see).observe(document.body, {subtree: true, childList: true, characterData: true});
+    }""")
+    ends["brain_told"]()
+    page.wait_for_function("() => window.__said.some((s) => /unreachable/.test(s))", timeout=10000)
+    said = page.evaluate("() => [...new Set(window.__said)]")
+    words = "the brain shut down" if engineer else "the autopilot shut down"
+    assert any(words in s for s in said), said
+    # Its end was read, so the search is over, not lost.
+    assert not [s for s in said if re.search("pressed|you stopped|Lost contact with", s)], said
+    expect(page.locator(START)).to_have_text("Start")
+    if not engineer:
+        for start in ("Stopped", "Didn't go back to the dock"):
+            assert any(s.startswith(start) and s.endswith(words + ".") for s in said), (start, said)
+        plain_home(page)
 
 
 def test_the_card_stays_when_the_robot_is_lost_mid_search(home, servers):

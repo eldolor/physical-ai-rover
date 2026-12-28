@@ -180,10 +180,13 @@ def test_a_saved_robot_or_a_setup_link_never_shows_it(browser, twin_server, how)
 # ---------- the live stack: criteria 6 and 7 ----------
 
 @contextlib.contextmanager
-def _live(module, port, env, cwd):
+def _live(module, port, env, cwd, started=None):
+    """`started(proc)` is handed the process, for a test that kills it."""
     proc = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", module, "--host", "127.0.0.1", "--port", str(port),
          "--log-level", "warning"], cwd=cwd, env=env)
+    if started:
+        started(proc)
     url = f"http://127.0.0.1:{port}"
     try:
         deadline = time.monotonic() + START_TIMEOUT_S
