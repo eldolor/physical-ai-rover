@@ -91,7 +91,9 @@ def digest() -> str:
     out = hashlib.sha256()
     files = _git("ls-files", "--cached", "--others", "--exclude-standard", "--", *SHARED).split("\n")
     for f in [HERE / "common.py", HERE / Path(sys.argv[0]).name, *(ROOT / f for f in sorted(files))]:
-        if f.suffix in (".py", ".yaml", ".json") and f != ROOT / "robot/safety.py" and f.is_file():
+        if f == ROOT / "robot/safety.py" and sha("fix") != "worktree":
+            continue                             # the arms' own, named by commit
+        if f.suffix in (".py", ".yaml", ".json") and f.is_file():
             out.update(f.name.encode() + b"\0" + f.read_bytes())
     return out.hexdigest()[:12]
 
@@ -225,7 +227,9 @@ def sweep(path, seed, jobs, run, workers, arm=None) -> list:
             if moved:
                 raise SystemExit(f"{path}: {j['key']} was run with another {moved}: not the same size")
         # A cut last line must not have the next row written onto it.
-        path.write_text("\n".join([lines[0], *map(json.dumps, rows.values())]) + "\n")
+        whole_ = path.with_name(path.name + ".tmp")
+        whole_.write_text("\n".join([lines[0], *map(json.dumps, rows.values())]) + "\n")
+        whole_.replace(path)
     else:
         path.write_text(json.dumps(head) + "\n")
     left = [j for j in jobs if j["key"] not in rows]
@@ -239,7 +243,9 @@ def sweep(path, seed, jobs, run, workers, arm=None) -> list:
 
 
 def line_cm(stop, v) -> float:
-    return max(stop, 3.0 + 100.0 * (0.25 * abs(v) + v * v))
+    """The line of a move asked at `v`, worked out here and not asked of the
+    controller. To 0.1 cm, as `required_clearance_cm()` rounds it."""
+    return max(stop, round(3.0 + 100.0 * (0.25 * abs(v) + v * v), 1))
 
 
 def whole(rows, expected) -> None:
@@ -250,11 +256,11 @@ def whole(rows, expected) -> None:
 
 
 def size(seed, full) -> None:
-    """The counted seed is run at the counted size only, and only the counted
-    size is judged: a trial's lines say so."""
+    """The counted seed is run at the counted size only, and nothing else is
+    judged: a trial's lines say so, at any size."""
     if seed == COUNTED_SEED and not full:
         raise SystemExit("seed 3447 is run at the counted size only")
-    JUDGED["full"] = full
+    JUDGED["full"] = seed == COUNTED_SEED
 
 
 def verdict(bar, what, ok, detail) -> bool:
