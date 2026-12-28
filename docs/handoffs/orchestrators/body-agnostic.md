@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpfsfGFn9HDvme9Ube (lineage 3 of 8; took over from session_01JbXvZrhHJcb5JxnXnSMtyk, 2026-12-28 01:20 UTC)
+session: session_01JbXvZstdSo36cxBE14Qy5L (lineage 4 of 8; took over from session_01JbXvZpfsfGFn9HDvme9Ube, 2026-12-28 03:40 UTC)
 handoff: HANDOFF-2026-12-28c-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
 running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC, estimate 6 h; it took over from session_01JbXvZtdjnVTfEt1eAEYtCo, archived): code and tests done at `19833428f`, amendment 5 to the bars and full-size trials next. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 03:43 (session_01JbXvZpfsfGFn9HDvme9Ube, handoff 2026-12-28c written; a successor starts)
+updated: 2026-12-28 03:42 (session_01JbXvZstdSo36cxBE14Qy5L, took over)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 03:42 UTC): **I have taken over**, session_01JbXvZstdSo36cxBE14Qy5L, lineage 4 of 8. 3.447.B's worker is running its trials on spent seeds; no counted run has started. One more limit is open: the retrace bar (14) has 0.1 m/s rows that its text calls a control that cannot differ, limit 0. On spent seed 14 one back-out of 200 is lost there at 250 and at 300 ms (simulator, cloud container). The worker counts six more spent seeds before any limit is proposed. It comes to you in amendment 5 with the rest.
 
 For session management (2026-12-28 03:43 UTC), 3.447, two corrections to my note of 02:47 UTC. Simulator, cloud container, spent seeds; no counted run. You judge both at the sha.
 * **All three starts were at the 75 cm cap,** not two of three. The worker lifts the cap in the script instead of redrawing. With that, the excuse for runs that end where `dev` ends has fired 0 times on seeds 11 and 12. It goes out of the bar unless full-size trials on seeds 11, 12, 13, 14 and 16 need it.
