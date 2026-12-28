@@ -1,0 +1,39 @@
+--- a/robot/safety.py
++++ b/robot/safety.py
+@@ -1641,16 +1641,13 @@
+         # command was sent at: a cap slows a move, it never lowers a bar.
+         v_bar = v
+         cap = self._speed_cap()
+-        if v == 0 or (cap is None and not revet):
++        if v == 0:
+             self._cap_bar_v = None
++        if v != 0:
++            v_bar = self._line_v(v, cap is not None, revet and reason is None)
+         if cap is not None and v != 0:
+             from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
+             v, omega = scale_wheels(v, omega, cap)
+-            v_bar = self._capped_bar_v(v_bar, cap, revet)
+-        elif revet and self._cap_bar_v is not None:
+-            # The cap lapsed or was cleared under a standing capped command:
+-            # its re-vets keep the asked bar until a new command (review).
+-            v_bar = self._capped_bar_v(v_bar, math.inf, True)
+         folds = self._drop_guard().folds
+         if v != 0:
+             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
+@@ -1743,6 +1740,16 @@
+         if self._asked_v_m_s is not None:
+             asked = max(asked, abs(self._asked_v_m_s))
+         return math.copysign(asked, v)
++
++    def _line_v(self, v, capped, revet):
++        mem = self._cap_bar_v if revet else None
++        if mem is not None and (mem > 0) != (v > 0):
++            mem = None
++        line = abs(v) if mem is None else max(abs(v), abs(mem))
++        if capped and self._asked_v_m_s is not None:
++            line = max(line, abs(self._asked_v_m_s))
++        self._cap_bar_v = math.copysign(line, v)
++        return self._cap_bar_v
+ 
+     def forget_cap_bar(self) -> None:
+         """3.250: the wheels are at rest (a stop, a verb's end): the next
