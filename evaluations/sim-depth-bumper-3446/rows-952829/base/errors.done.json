@@ -1,0 +1,20 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "base",
+   "errors",
+   "952829",
+   "20"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/errors-952829.jsonl.gz": "cd70f897ad4e157cd5238a67b0a5c72eae2e01599936eb945915164354ddf352"
+ },
+ "container": "7b805a6c",
+ "seconds": 29.8
+}
