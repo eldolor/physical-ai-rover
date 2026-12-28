@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtANzHLwZaCYogAMFL (lineage 5 of 8; took over from session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28 16:55 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-28e-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZrnS7Akp1QfvgqzUkm (lineage 6 of 8; took over from session_01JbXvZtANzHLwZaCYogAMFL, 2026-12-28 19:25 UTC; in the cloud until the user is back at the desktop, M94)
+handoff: `HANDOFF-2026-12-28e-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.V is on `dev` `7cb8d6d62` (2026-12-28). Live page behind `dev` by 3.399.J and V: the question is below. Next 3.399.U in a fresh worker, by the successor
+running: 1; 3.399.U (the Stop words left over, session_01JbXvZqVDFDJXh1NWZUuRQd, started 2026-12-28 19:25 UTC, estimate 4 h). Live page behind `dev` by 3.399.J and V: the question is below
 paused: no
-updated: 2026-12-28 19:28 (session_01JbXvZtANzHLwZaCYogAMFL, 3.399.V landed, handing over at about 200K tokens)
+updated: 2026-12-28 19:26 (session_01JbXvZrnS7Akp1QfvgqzUkm, took over; 3.399.U started)
 ---
 
 # twin-ux
