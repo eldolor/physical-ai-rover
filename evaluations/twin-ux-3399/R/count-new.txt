@@ -1,0 +1,8 @@
+06:03:43 new: sha 8bfed6710230ea4dc3fbe47d27cd3c51b93e58b7, 217 tests, 30 runs, 5 at a time, 4 cores
+06:32:37 round 1 5 side by side; copy alive start True end True, restarted 1; 1-min load 0.3, most 13.8; 1726 s; exits [0, 0, 0, 0, 0]
+07:01:44 round 2 5 side by side; copy alive start True end True, restarted 1; 1-min load 4.6, most 13.9; 1747 s; exits [0, 0, 0, 0, 0]
+07:30:35 round 3 5 side by side; copy alive start True end True, restarted 1; 1-min load 3.9, most 13.9; 1731 s; exits [0, 0, 0, 0, 0]
+07:59:17 round 4 5 side by side; copy alive start True end True, restarted 1; 1-min load 4.4, most 14.0; 1722 s; exits [0, 0, 0, 0, 0]
+08:27:33 round 5 5 side by side; copy alive start True end True, restarted 1; 1-min load 6.1, most 12.0; 1697 s; exits [0, 0, 0, 0, 0]
+08:56:04 round 6 5 side by side; copy alive start True end True, restarted 1; 1-min load 3.9, most 13.8; 1711 s; exits [0, 0, 0, 0, 0]
+08:56:04 whole: 217 of 217 tests passed 30 of 30
