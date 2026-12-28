@@ -288,21 +288,23 @@ import { createReading, readingView } from "./js/reading.js";
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
     const how = tap && await Promise.race([tap.over, late]);
     const robotFailed = function (how) {
-      const both = heard && !part ? " " + t("stop.autopilotToo") : "";
-      return showToast(stopFailedWords(how, !!autopilot) + both, "err");
+      const search = !heard || part && part.spoke ? null : !part ? "stop.autopilotToo"
+        : part.worked || asked ? "mission.searchStopped" : null;
+      return showToast(stopFailedWords(how, !!autopilot) + (search ? " " + t(search) : ""), "err");
     };
-    let told = null;
+    let told = null, asked = false;       // asked: "may still be running" was said
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
       if (part && part.spoke) return;
       told = robotFailed(how);
       let took = false, failed = how;
-      // "May still be running" was said: so is the end of it, and the robot's words
-      // stay without it. Unless the robot's answer came first, which is said below.
-      if (heard && !part) heard.then(function () {
+      // "May still be running" was said: so is the end of it, in the same message
+      // while it shows. Unless the robot's answer came first, which is said below.
+      asked = !!heard && !part;
+      if (asked) heard.then(function () {
         if (took || part.spoke) return;
         if (told && told.isConnected) { told.remove(); told = robotFailed(failed); }
-        showToast(t("mission.searchStopped"), "ok");
+        else showToast(t("mission.searchStopped"), "ok");
       });
       if (how) return;
       const then = await tap.over;
