@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): b's fix, d's test and the last words (M104) on `plan/3.399-R-stop-mark-r3`, from `3a4633ff5`; then one second reader, then the counts
+running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): M104's change is built and reviewed at `plan/3.399-R-stop-mark-r3` `8bfed6710`; the second reader reads it; the counts wait for that reader and for the question below
 paused: no
-updated: 2026-12-28 04:17 (session_01JbXvZtAXvTzSWqrdLdL8Sn, M104 read, 3.399.R's last worker started)
+updated: 2026-12-28 05:09 (session_01JbXvZtAXvTzSWqrdLdL8Sn, a question on `8bfed6710` before the counts)
 ---
 
 # twin-ux
@@ -40,6 +40,13 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-28, 3.399.R, before the counts; `3a4633ff5..8bfed6710`, `web-twin/app.js` `sayStop()`): b went past two limits of M104.
+1. "Its one early return, and no new state": the parts now hand over their toast and reason, and a tap's entry has one flag, `tap.both` (it asked the autopilot too).
+   Without the flag, the first tap's failure is said again after a second tap has ended the search (`/code-review` found it, and a test holds it).
+2. "In one message": the autopilot's failure still shows at once, and the joint message replaces it, at 3.0 s with a silent robot. The two never show side by side.
+Accept both? Recommendation: yes, if my second reader says yes. The early words are true, and waiting for the robot would hold them back up to 3 s. The risk is a
+larger change in the page's words; no request, robot or brain code changed. A no costs another change and its reviews, so no count starts before your answer.
 
 Reply to M104 (2026-12-28): read on `dev`. A fresh worker has it: b in the one early return of `sayStop()` with the three robot cases tested, d under "Not covered"
 with the full-screen test, its screenshot and the `FEATURES.md` words, w1 to w4, and your order. The second reader is mine and reads the change before any count.
