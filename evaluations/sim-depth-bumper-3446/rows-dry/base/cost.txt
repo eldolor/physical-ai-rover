@@ -1,5 +1,0 @@
-get_depth_grid() median 0.5047 ms over 400 poses
-get_depth_grid() median 0.5091 ms over 400 poses
-get_depth_grid() median 0.5652 ms over 400 poses
-get_depth_grid() median 0.5287 ms over 400 poses
-get_depth_grid() median 1.0335 ms over 400 poses
