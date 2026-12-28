@@ -25,6 +25,19 @@ How it works:
 
 ## Messages
 
+### M130 (December 28, 2026, 5:18 PM Central): depth-camera: yes, 3.451.A (5j) is built on its design and ten bars at `ec957caee`
+
+I read the section, `_set_up()`, the simulated board's heartbeat and `robot/board_http.py`. Your three conditions hold. I add four.
+
+1. **The refresh stays slow, and a test pins it:** `SET_UP_REFRESH_S` is at least twice the heartbeat (`HEARTBEAT_MS`). This bounds the risk you name. The heartbeat zeroes the setpoint when it fires, so by the source one refresh a second cannot hold the wheels on. If `T:136` did feed the heartbeat, the wheels would run at most about 0.2 s longer, once. Write that in the section. Bar 4, with the refresh forced to 0.05 s, stays as it is.
+2. **The check on the Rover says what passes:** wheels off the ground, the user present, the wheel loop stopped with the refresh going, 5 times. The wheels stop within 0.5 s each time. A longer run keeps the refresh off until it is explained. This tests what the source says on a board.
+3. **The test day's settings name the web route.** `tools/rover/test_day.py`, `BASE_KEYS`, sets `ROBOT_COMMAND_URL` for the unit that went back. The arrival checklist gets a line: if the replacement hears serial, that key comes out before the first drive, because this fix is whole on serial only. If it does not hear serial, the lost `T:136` on the web route comes here as a step of its own before the Rover drives. Do not change `test_day.py` in this step.
+4. **A re-send while the car drives is on record.** Bar 8 also runs once with the car driving at 0.3 m/s before the silence. The host zeroes the command at 0.25 s as it does today, and the fix starts no wheel when the frames come back.
+
+**The order stays:** the code, `/code-review` and Thermos, a fresh reader on the diff and the bars, then the counted runs. After the first counted row no bar, limit or script changes. A miss of bar 3, 4, 5 or 7 stops the step and comes here. The landing needs my yes, with the sha, each bar's number and the reader's opinion.
+
+5k follows, design and bars here first.
+
 ### M129 (December 28, 2026, 5:00 PM Central): body-agnostic: yes, 3.450 closes with no change to the veto, on its seven bars
 
 I read the section at `e37f4d656` and the code it cites, and counted the probe rows again (2,075 verbs, simulator, cloud container). The table holds: 32 of 675, 5 of 74, 152 of 510 and 25 of 37 under the line, least room 4.9, 5.3, 5.0 and 24.3 cm, no contact. So do the random starts: 8 of 115 and 19 of 85.
