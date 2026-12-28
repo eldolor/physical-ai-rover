@@ -2,8 +2,8 @@
 # Copyright (C) 2026 Anshu Gaind
 """
 Bars 1 and 4's red runs: `tests/test_slowed_line_3447.py` on `dev`'s
-`robot/safety.py`, three times, then on the fix with one rule taken out at a
-time.
+`robot/safety.py`, three times, on the fix as it is (all green), then on the fix with one
+rule taken out at a time.
 
     python evaluations/slowed-line-3447/mutations.py <out.json> [workers]
 
@@ -69,6 +69,8 @@ MUTATIONS = {
 def mutated(name):
     if name.startswith("dev"):
         return common.source("dev")
+    if name == "the-fix":
+        return common.source("fix")
     text = common.source("fix")
     _, old, new = MUTATIONS[name]
     if text.count(old) != 1:
@@ -90,12 +92,16 @@ def run(name):
                            env={**os.environ, "COLUMNS": "400"})      # each failure's message, uncut
     red = [re.sub(rf"^(FAILED|ERROR) {TEST}::", "", x) for x in p.stdout.splitlines()
            if x.startswith(("FAILED", "ERROR"))]
-    return name, {"rule": MUTATIONS[name][0] if name in MUTATIONS else "all: dev's code",
+    if p.returncode not in (0, 1) or any(x.startswith("ERROR") for x in p.stdout.splitlines()):
+        # Not a test turned red: the copy did not run.
+        raise SystemExit(f"{name}: pytest did not run its tests\n{p.stdout[-2000:]}{p.stderr[-2000:]}")
+    rule = {"the-fix": "none: the fix as it is"}.get(name, "all: dev's code")
+    return name, {"rule": MUTATIONS[name][0] if name in MUTATIONS else rule,
                   "red": red, "summary": re.sub(r" in [\d.]+s.*", "", p.stdout.splitlines()[-1])}
 
 
 if __name__ == "__main__":
-    names = ["dev-1", "dev-2", "dev-3", *MUTATIONS]
+    names = ["the-fix", "dev-1", "dev-2", "dev-3", *MUTATIONS]
     for n in names:
         mutated(n)
     with ThreadPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as pool:
@@ -107,6 +113,7 @@ if __name__ == "__main__":
         print(f"{n}: {r['rule']} -- {r['summary']}")
         for x in r["red"]:
             print("   ", x[:230])
-    dead = [n for n, r in got.items() if not r["red"]]
-    print("dev's three runs the same:", same, "| guarded by nothing:", dead or "none")
-    sys.exit(bool(dead) or not same)
+    dead = [n for n, r in got.items() if not r["red"] and n != "the-fix"]
+    green = not got["the-fix"]["red"]
+    print("the fix all green:", green, "| dev's three runs the same:", same, "| guarded by nothing:", dead or "none")
+    sys.exit(bool(dead) or not same or not green)

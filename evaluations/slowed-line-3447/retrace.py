@@ -63,6 +63,7 @@ def jobs(seed, n, rows=ROWS):
 def report(rows, n, only):
     common.whole(rows, 4 * n * len(only))
     full, ok = n == 50 and only == ROWS, []
+    print("the counted size" if full else "a trial, the least counts are not judged")
     for v, e in ROWS:
         rs = [r for r in rows if (r["v"], r["every"]) == (v, e)]
         if not rs:
@@ -100,4 +101,5 @@ if __name__ == "__main__":
     # A trial may run some rows alone; the counted run names none and gets all.
     only = [(float(v), int(e)) for v, e in (a.split(":") for a in sys.argv[5:])] or ROWS
     common.check_arms(seed)
+    common.size(seed, n == 50 and only == ROWS)
     report(common.sweep(path, seed, jobs(seed, n, only), one, workers), n, only)

@@ -6,6 +6,10 @@ Two arms from fixed commits: `dev` is `robot/safety.py` at `common.py`'s `DEV_SH
 run when any other file a run loads differs between them, and refuse the counted seed (3447) unless the fix is a commit. Rows are written as each
 run ends. Start the same command again after a cut: it runs only what is missing.
 
+A rows file is headed by the seed, both commits and a hash of every file the run loads, its script included. Rows of another seed, commit, harness
+or size are refused, and so is a report on two arms whose hashes differ. The counted seed also needs a clean tree and the counted size. At any other
+size a script prints "trial, holds" or "trial, MISSES", never "met".
+
 | Script | Bars | Counted run (each after `export PICAR_3447_FIX=<sha>`, from the root of the tree) |
 |---|---|---|
 | `mutations.py` | 1, 4 | `python evaluations/slowed-line-3447/mutations.py evaluations/slowed-line-3447/mutations.json` |
