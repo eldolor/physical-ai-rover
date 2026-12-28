@@ -1,0 +1,104 @@
+The tests of 3.399.R at 8bfed6710 on the old code, 3 runs each, one after another (cloud container,
+simulator, Chromium, December 28, 2026). F failed on its assertion, P passed. Then the first run's message, cut.
+
+== 0f66fe3e3: 14 cases
+FFF test_a_stop_bar_tap_counts_with_the_robot_link_marked_down[chromium-search] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_a_stop_bar_tap_counts_with_the_robot_link_marked_down[chromium-drive] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_a_stop_bar_tap_counts_with_the_robot_link_marked_down[chromium-line] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-search-silent-silent] | AssertionError: []
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-search-silent-gone] | AssertionError: []
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-search-gone-silent] | AssertionError: [(13.5, "Couldn't stop: no answer came back. The search may still be running. Tap STOP again,
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-search-gone-gone] | AssertionError: [(12, "Couldn't stop: no answer came back. The search may still be running. Tap STOP again, or
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-drive-silent-silent] | AssertionError: []
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-drive-silent-gone] | AssertionError: []
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-drive-gone-silent] | AssertionError: [(13.5, "Couldn't stop the autopilot's search: no answer came back")]
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-drive-gone-gone] | AssertionError: [(12.400000000372529, "Couldn't stop the autopilot's search: no answer came back")]
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-line-not asked-silent] | AssertionError: [(0.40000000037252903, "This phone can't reach the robot or the autopilot, so nothing was stop
+FFF test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s[chromium-line-not asked-gone] | AssertionError: [(0.3999999985098839, "This phone can't reach the robot or the autopilot, so nothing was stopp
+FFF test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it[chromium] | AssertionError: Locator expected to be visible
+== 68361fea0: 1 cases
+FFF test_homes_stop_is_sent_with_the_robot_link_marked_down[chromium] | AssertionError: nothing posted to http://robot/stop
+== 1be10e85d: 7 cases
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-search-silent] | AssertionError: ['Stopped — and so is the robot.']
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-search-gone] | AssertionError: ['Stopped — and so is the robot.']
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-drive-silent] | AssertionError: []
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-drive-gone] | AssertionError: []
+FFF test_a_walk_the_autopilot_does_not_drive_asks_only_the_robot[chromium] | AssertionError: [{'accept': '*/*', 'content-type': 'application/json', 'origin': 'http://robot', 'referer': 'h
+FFF test_records_stop_reaches_the_same_robot_at_a_new_address[chromium] | AssertionError: nothing posted to http://robot/stop
+FFF test_with_no_robot_address_a_start_after_a_stop_says_what_it_needs[chromium] | AssertionError: Locator expected to contain text 'Add it in Settings'
+== 6ae8d46d4: 1 cases
+FFF test_nothing_was_stopped_is_not_said_over_a_walk_the_autopilot_stopped[chromium] | AssertionError: ['0+ frames recorded as red-backpack-20261228-091338 (the rest are saved as the search ends).'
+== 3a4633ff5: 12 cases
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-refuses-home stop] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-refuses-stop bar] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-refuses-close] | AssertionError: (["Couldn't stop the autopilot's search: It broke. If the robot is still moving, go to it and
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-gone-home stop] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-gone-stop bar] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-gone-close] | AssertionError: (["Couldn't stop the autopilot's search: It broke. If the robot is still moving, go to it and
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-silent-home stop] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-silent-stop bar] | AssertionError: (["Couldn't stop: It broke. The search may still be running. Tap STOP again, or go to the robo
+FFF test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message[chromium-silent-close] | AssertionError: (["Couldn't stop the autopilot's search: It broke. If the robot is still moving, go to it and
+FFF test_a_late_robot_leaves_the_autopilots_failure_said[chromium-answer] | AssertionError: [(14.299999998882413, "Couldn't stop: It broke. The search may still be running. Tap STOP agai
+FFF test_a_late_robot_leaves_the_autopilots_failure_said[chromium-refusal] | AssertionError: [(14.300000000745058, "Couldn't stop: It broke. The search may still be running. Tap STOP agai
+PPP test_the_stop_bar_over_a_phones_own_walk_ends_another_pages_search[chromium]
+== 6ddfc7a22: 4 cases
+FFF test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-1000-answer] | AssertionError: [(3001.5, "The robot hasn't answered your Stop, so it may not have arrived. If the robot is st
+PPP test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-3600-answer]
+FFF test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-3600-refusal] | AssertionError: [(3001.199999999255, "The robot hasn't answered your Stop, so it may not have arrived. If the
+FFF test_a_drive_stop_after_it_does_not_silence_the_autopilots_failure[chromium] | AssertionError: Locator expected to be visible
+== 587255f01: 3 cases
+FFF test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-1000-answer] | AssertionError: [(1951.5, "The robot hasn't answered your Stop, so it may not have arrived. If the robot is st
+FFF test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-3600-answer] | AssertionError: [(3001.300000000745, "The robot hasn't answered your Stop, so it may not have arrived. If the
+FFF test_a_second_tap_that_ends_the_search_is_not_talked_over[chromium-3600-refusal] | AssertionError: [(3001.10000000149, "The robot hasn't answered your Stop, so it may not have arrived. If the r
+== dcb754c33: 51 cases
+FFF test_records_stop_counts_once_the_walks_search_ended_elsewhere[chromium] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_a_close_counts_when_only_another_autopilot_has_no_search[chromium] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_a_close_while_the_camera_still_loads_counts[chromium] | AssertionError: the start was accepted: {"started":true,"status":{"running":true,"outcome":"running","end_stat
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-search-silent] | AssertionError: ['Stopped — and so is the robot.']
+FFF test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-search-gone] | AssertionError: ['Stopped — and so is the robot.']
+PPP test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-drive-silent]
+PPP test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back[chromium-drive-gone]
+FFF test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it[chromium] | AssertionError: ["The robot hasn't answered your Stop, so it may not have arrived. If the robot is still movin
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-stop bar] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-buttons] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-joystick] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-drive screen] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-home stop] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-record stop] | AssertionError: []
+FFF test_a_stop_that_neither_answers_is_said_within_4_s[chromium-close] | AssertionError: []
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-stop bar] | AssertionError: []
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-buttons] | AssertionError: []
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-joystick] | AssertionError: []
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-drive screen] | AssertionError: [(3.800000000745058, '0+ frames recorded as red-backpack-20261228-092446 (the rest are saved a
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-home stop] | AssertionError: []
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-record stop] | AssertionError: [(3.400000000372529, '0+ frames recorded as red-backpack-20261228-092503 (the rest are saved a
+FFF test_a_stop_answered_at_5_s_replaces_the_words_and_counts[chromium-close] | AssertionError: [(2.400000000372529, '0+ frames recorded as red-backpack-20261228-092511 (the rest are saved a
+FFF test_so_is_the_robot_is_said_only_once_the_robot_answered[chromium-silent-stop bar] | AssertionError: ['Stopped — and so is the robot.']
+FFF test_so_is_the_robot_is_said_only_once_the_robot_answered[chromium-silent-home stop] | AssertionError: ['Stopped — and so is the robot.']
+FFF test_so_is_the_robot_is_said_only_once_the_robot_answered[chromium-gone-stop bar] | AssertionError: ["Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch
+FFF test_so_is_the_robot_is_said_only_once_the_robot_answered[chromium-gone-home stop] | AssertionError: ["Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch
+FFF test_a_late_failure_leaves_the_advice[chromium-504] | AssertionError: the advice is gone
+FFF test_a_late_failure_leaves_the_advice[chromium-401] | AssertionError: the advice is gone
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-gone-home stop] | AssertionError: [(14.599999999627471, "Stop didn't reach the robot: no answer came back. If it is still moving
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-gone-stop bar] | AssertionError: [(15.900000000372529, "Stop didn't reach the robot: no answer came back. If it is still moving
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-gone-close] | AssertionError: [(2.5, '0+ frames recorded as red-backpack-20261228-092627 (the rest are saved as the search e
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses-home stop] | AssertionError: [(14.599999999627471, 'The robot refused “stop” (HTTP 401): Wrong header.')]
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses-stop bar] | AssertionError: [(15.599999999627471, 'The robot refused “stop” (HTTP 401): Wrong header.')]
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses-close] | AssertionError: [(5, '0+ frames recorded as red-backpack-20261228-092650 (the rest are saved as the search end
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses late-home stop] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses late-stop bar] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-refuses late-close] | AssertionError: [(2.600000001490116, '0+ frames recorded as red-backpack-20261228-092712 (the rest are saved a
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-silent-home stop] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-silent-stop bar] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_failed[chromium-silent-close] | AssertionError: [(5, '0+ frames recorded as red-backpack-20261228-092734 (the rest are saved as the search end
+FFF test_a_late_robot_is_told_apart_from_its_autopilot[chromium-refusal] | AssertionError: [(27.40000000037253, 'Stopped — and so is the robot.')]
+FFF test_a_late_robot_is_told_apart_from_its_autopilot[chromium-answer] | AssertionError: []
+FFF test_a_tunnels_own_answer_is_a_stop_that_was_lost[chromium] | AssertionError: Locator expected to be visible
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_stopped[chromium-stop bar] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_stopped[chromium-home stop] | AssertionError: []
+FFF test_a_silent_autopilot_is_said_over_a_robot_that_stopped[chromium-close] | AssertionError: [(2.900000000372529, '0+ frames recorded as red-backpack-20261228-092821 (the rest are saved a
+FFF test_with_no_robot_address_a_silent_autopilot_is_said[chromium] | AssertionError: Locator expected to contain text 'switch it off'
+FFF test_a_held_drives_second_stop_keeps_the_page_from_saying_it_was_lost[chromium] | AssertionError: ["Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch
+FFF test_with_no_robot_address_homes_stop_speaks_only_of_the_search[chromium] | AssertionError: Locator expected to be visible
+PPP test_a_late_start_stopped_again_says_the_robot_stopped_only_if_it_did[chromium-answers]
+FFF test_a_late_start_stopped_again_says_the_robot_stopped_only_if_it_did[chromium-gone] | AssertionError: Stopped — and so is the robot.
