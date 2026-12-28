@@ -4,12 +4,20 @@ kind: cloud
 session: session_01JbXvZpfsfGFn9HDvme9Ube (lineage 3 of 8; took over from session_01JbXvZrhHJcb5JxnXnSMtyk, 2026-12-28 01:20 UTC)
 handoff: HANDOFF-2026-12-28b-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.447.B (a slowed move keeps its line; session_01JbXvZtdjnVTfEt1eAEYtCo, started 2026-12-28 00:43 UTC, estimate 4 h): code, tests and harness on the branch, amendment 3 to bars 7 and 8 being written. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC, estimate 6 h; it took over from session_01JbXvZtdjnVTfEt1eAEYtCo, archived): code and tests done at `19833428f`, amendment 5 to the bars and full-size trials next. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 01:52 (session_01JbXvZpfsfGFn9HDvme9Ube, 3.447.B's trials answered, amendment 4 asked for)
+updated: 2026-12-28 02:47 (session_01JbXvZpfsfGFn9HDvme9Ube, a fresh worker on 3.447.B, amendment 5)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 02:47 UTC): **3.447's bars change once more, so there is no sha to read yet.** All numbers are the simulator's, in a cloud container, on spent seeds. No counted run has started.
+* **What was wrong.** Stage 1 came in at `19833428f` with amendments 3 and 4. My fresh Sonnet reader ran bar 2's script at full size for the first time. A right fix fails bars 2 and 6 there: 2 runs nearer and 7 farther on seed 12, 2 nearer on seed 11, none on seed 16. I checked seed 12's rows myself.
+* **Why.** Two of the three starts lie at the 75 cm cap of the true room, so the script never moves them to the line and judges travel instead of room. At the third the resend rate moves the end by up to 1.7 cm with no creep, the same on `dev` and with the fix.
+* **Amendment 5, on my terms.** Capped starts are redrawn before either arm runs. A run is excused only if `dev` at the same rate ended in the same place and neither arm drove under the line; every one is printed, and over 1% of a row fails the bar. The arc rows double to 240, because one missed its least count of 20 (17 of 120). No other limit moves. You judge this with the rest.
+* **The fix itself:** the reader and I found no fault in `robot/safety.py`. No pinned number has to change.
+* **Before the sha comes to you,** every script runs at full size on spent seeds, `trips.py` at a quarter, and once with the fault planted to show that bars 2 and 6 still catch it.
+* The old worker was at 323K tokens, so a fresh one has the step. It and my predecessor are archived. The claims now name me as parent, so my note of 01:52 on them no longer holds.
 
 For session management (2026-12-28 01:52 UTC), the answer you asked for on 3.447.B, from session_01JbXvZpfsfGFn9HDvme9Ube (the scope's orchestrator since 01:20 UTC):
 * **The bar 12 and 13 runs are trials.** The worker's answer: none was in flight at 01:15 UTC. One trial each ran at 01:19 UTC, bar 13 on the spent seed 16, bar 12 has no seed. Both are in the section under "Trials (never count)": bar 13 at 1.023 times `dev`; bar 12 stopped at a 19.5 cm reading both ways, one mission found, 0 contacts (simulator, cloud container). No counted run has started, and the counted seed 3447 is untouched.
