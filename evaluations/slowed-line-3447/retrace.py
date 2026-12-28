@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+Bar 14: backing out over the body's own track (3.224), 5 cm stop.
+
+    python evaluations/slowed-line-3447/retrace.py <seed> <out.jsonl> [starts a house] [workers] [v:every ...]
+
+The lidar's rear is hidden (3.224's self box). `dev`'s controller drives one
+straight forward, then each arm's controller takes over with the same track
+and pose and is sent a held reverse. **"A forward of N cm" is the distance
+driven, on the true pose,** never the distance asked.
+"""
+import math
+import random
+import sys
+
+import common
+from common import HOUSES, hold
+
+DEV = common.install("dev")
+FIX = common.load("fix")
+from tests import footprint_sweep as fs                       # noqa: E402
+from sim.maps import build_world                              # noqa: E402
+from sim.mock_robot import MockRobot                          # noqa: E402
+
+BOX = (-7.1, 3.2, -10.7, 8.5)            # 3.224's: the Rover's mast
+WORKS_CM = 15.0                          # 3.224's own bar
+FORWARD_M_S = 0.1
+ROWS = [(v, e) for v in (0.1, 0.3) for e in (50, 250, 300, 0)]
+
+
+def one(job):
+    out = {"key": job["key"]}
+    for arm, module in (("dev", DEV), ("fix", FIX)):
+        world = build_world(job["house"])
+        world.x, world.y, world.theta = job["x"], job["y"], job["theta"]
+        robot = MockRobot(world, render=False)
+        safety = DEV.SafetyController(robot, 5.0, self_box_cm=BOX)
+        hold(robot, safety, FORWARD_M_S, 0.0, 50, 0.0, job["ask"] / 100 / FORWARD_M_S)
+        robot.set_wheel_velocity(0.0, 0.0)
+        safety.forget_cap_bar()
+        driven = math.hypot(world.x - job["x"], world.y - job["y"]) * fs.CELL_CM
+        # The arm takes over: the same controller state, its own rules.
+        safety.__class__ = module.SafetyController
+        room, source = safety.reverse_clearance()
+        x, y = world.x, world.y
+        got = hold(robot, safety, -job["v"], 0.0, job["every"], job["phase"], 7.0, watchdog=True)
+        out[arm] = {"driven": driven, "room": room, "source": source,
+                    "back": math.hypot(world.x - x, world.y - y) * fs.CELL_CM, **got}
+    if out["dev"]["driven"] != out["fix"]["driven"]:
+        raise RuntimeError(f"the arms' forwards differ: {out}")
+    return {**job, **out}
+
+
+def jobs(seed, n, rows=ROWS):
+    rng = random.Random(f"3447-retrace-{seed}")
+    base = [(h, i, x, y, rng.uniform(0, 2 * math.pi), rng.uniform(20, 60), rng.uniform(1, 49))
+            for h in HOUSES for i, (x, y) in enumerate(fs.starts(h, n, f"3447-retrace-{seed}"))]
+    return [dict(key=f"{h}/{i}/{v}/{e}", house=h, x=x, y=y, theta=th, ask=ask, phase=ph, v=v, every=e)
+            for v, e in rows for h, i, x, y, th, ask, ph in base]
+
+
+def report(rows):
+    for v, e in ROWS:
+        rs = [r for r in rows if (r["v"], r["every"]) == (v, e)]
+        if not rs:
+            continue
+        works = {a: {r["key"] for r in rs if r[a]["back"] >= WORKS_CM} for a in ("dev", "fix")}
+        far = {r["key"] for r in rs if r["dev"]["driven"] >= 40.0}
+        lost = works["dev"] - works["fix"]
+        print(f"v {v} every {e:3d}: n {len(rs)}, driven >= 40 cm {len(far)}, >= 34.5 "
+              f"{sum(r['dev']['driven'] >= 34.5 for r in rs)}, not by the track "
+              f"{sum('retrace' not in r['dev']['source'] for r in rs)} | works dev {len(works['dev'])}"
+              f" (>= 40: {len(works['dev'] & far)}) fix {len(works['fix'])} | lost {len(lost)}"
+              f" (>= 40: {len(lost & far)}) gained {len(works['fix'] - works['dev'])} | most ground lost "
+              f"{max(r['dev']['back'] - r['fix']['back'] for r in rs):.2f} cm | acting back-outs "
+              f"{sum(r['fix']['act'] > 0 for r in rs)}, ticks {sum(r['fix']['act'] for r in rs)}", flush=True)
+
+
+if __name__ == "__main__":
+    seed, path = int(sys.argv[1]), sys.argv[2]
+    n = int(sys.argv[3]) if len(sys.argv) > 3 else 50
+    workers = int(sys.argv[4]) if len(sys.argv) > 4 else 4
+    # A trial may run some rows alone; the counted run names none and gets all.
+    only = [(float(v), int(e)) for v, e in (a.split(":") for a in sys.argv[5:])] or ROWS
+    common.check_arms(seed)
+    report(common.sweep(path, seed, jobs(seed, n, only), one, workers))
