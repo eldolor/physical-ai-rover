@@ -796,27 +796,38 @@ def run_phase(phase, roots, minutes=None, out=OUT):
             raise run.fault
 
 
-def keep_failures():
-    """The list that every `failed` end of a mission adds its note and traceback
-    to. `sweep.py`'s row has the outcome alone, and it mutes the log."""
+def keep_faults(sweep):
+    """The list that every fault of the mission adds its text and traceback to:
+    a `failed` end, and an exception out of the mission. `sweep.py`'s row has the
+    outcome or the exception's own words alone, and it mutes the log."""
     from control.mission_runner import FAILED, MissionRunner
-    ends, finish = [], MissionRunner._finish
+    faults, finish = [], MissionRunner._finish
 
     def noted(self, outcome, note, **kw):
         if outcome == FAILED:
-            ends.append((note, traceback.format_exc() if sys.exc_info()[0] else ""))
+            faults.append((note, traceback.format_exc() if sys.exc_info()[0] else ""))
         return finish(self, outcome, note, **kw)
+
+    def watched(fn):
+        def run(*args):
+            try:
+                return fn(*args)
+            except Exception as e:
+                faults.append((f"{type(e).__name__}: {e}", traceback.format_exc()))
+                raise
+        return run
     MissionRunner._finish = noted
-    return ends
+    sweep._run, pair.job = watched(sweep._run), watched(pair.job)   # `sweep.run` and `unused.job` catch
+    return faults
 
 
-def with_why(row, ends):
+def with_why(row, faults):
     """An errored row says why. Never makes a row errored that was not."""
-    if not pair.errored(row) or row.get("error"):
+    if not pair.errored(row):
         return row
     none = f"outcome {row.get('outcome')}, {row.get('path_ticks')} ticks"
-    note, trace = ends[-1] if ends else (none, "")
-    return {**row, "error": note[:300], "trace": trace[-TRACE_CHARS:]}
+    note, trace = faults[-1] if faults else (none, "")
+    return {**row, "error": row.get("error") or note[:300], "trace": trace[-TRACE_CHARS:]}
 
 
 def child_one(arm, start):
@@ -832,8 +843,8 @@ def child_one(arm, start):
         init(frames, *a, **kw)
         kept.append(frames)
     sweep._Frames.__init__ = keep
-    ends = keep_failures()
-    row = with_why(unused.job(task_of(arm, start)), ends)
+    faults = keep_faults(sweep)
+    row = with_why(unused.job(task_of(arm, start)), faults)
     if kept and not pair.errored(row):
         if not kept[0].look_cells:
             row["error"] = "no look-alike in the house"

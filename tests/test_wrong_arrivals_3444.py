@@ -753,28 +753,60 @@ def test_a_process_that_dies_leaves_its_last_words_in_the_row(tmp_path, monkeypa
     assert w.pair.errored(got) and "ValueError: the why" in got["trace"]
 
 
-def test_a_mission_that_fails_in_a_step_says_why():
-    from control.mission_runner import FAILED, FOUND, MissionRunner
-    finish = MissionRunner._finish
-    try:
-        MissionRunner._finish = lambda self, outcome, note, **kw: None
-        ends = w.keep_failures()
-        MissionRunner._finish(None, FOUND, "seen")
-        assert ends == []
+class Swept:
+    """`sweep.py` as far as `keep_faults` touches it: `run` catches what `_run`
+    raises and keeps its words alone."""
+
+    @staticmethod
+    def _run(args):
+        raise KeyError("the why")
+
+    @classmethod
+    def run(cls, args):
         try:
-            raise KeyError("the why")
-        except KeyError as e:
-            MissionRunner._finish(None, FAILED, f"step failed: {e}")
-    finally:
-        MissionRunner._finish = finish
-    got = w.with_why(row(outcome="failed"), ends)
-    assert got["error"] == "step failed: 'the why'" and "KeyError: 'the why'" in got["trace"]
+            return cls._run(args)
+        except Exception as e:  # noqa: BLE001 -- as sweep.py's
+            return {"error": f"{type(e).__name__}: {e}"}
+
+
+@pytest.fixture
+def faults(monkeypatch):
+    """`keep_faults` on stand-ins, all put back after."""
+    from control.mission_runner import MissionRunner
+    monkeypatch.setattr(MissionRunner, "_finish", lambda self, outcome, note, **kw: None)
+    monkeypatch.setattr(w.pair, "job", lambda task: 1 / 0)
+    return type("S", (Swept,), {}), MissionRunner, lambda sweep: w.keep_faults(sweep)
+
+
+def test_a_mission_that_fails_in_a_step_says_why(faults):
+    from control.mission_runner import FAILED, FOUND
+    sweep, runner, keep = faults
+    got = keep(sweep)
+    runner._finish(None, FOUND, "seen")
+    assert got == []
+    try:
+        raise KeyError("the why")
+    except KeyError as e:
+        runner._finish(None, FAILED, f"step failed: {e}")
+    said = w.with_why(row(outcome="failed"), got)
+    assert said["error"] == "step failed: 'the why'" and "KeyError: 'the why'" in said["trace"]
+
+
+def test_an_exception_out_of_the_mission_keeps_its_traceback_too(faults):
+    sweep, _, keep = faults
+    got = keep(sweep)
+    said = w.with_why(sweep.run(()), got)           # caught by `sweep.run`
+    assert said["error"] == "KeyError: 'the why'" and "in _run" in said["trace"]
+    with pytest.raises(ZeroDivisionError):
+        w.pair.job(())                              # raised on, for `unused.job` to catch
+    assert "ZeroDivisionError" in got[-1][0] and "ZeroDivisionError" in got[-1][1]
 
 
 def test_the_why_is_added_to_errored_rows_alone():
-    ends = [("late", "")]
-    clean, said = row(), {**row(), "error": "mine"}
-    assert w.with_why(clean, ends) is clean and w.with_why(said, ends) is said
+    late = [("late", "T")]
+    clean = row()
+    assert w.with_why(clean, late) is clean
+    assert w.with_why({**row(), "error": "mine"}, late) == {**row(), "error": "mine", "trace": "T"}
     assert w.with_why({**row(), "path_ticks": 0}, [])["error"] == "outcome exhausted, 0 ticks"
 
 
@@ -812,8 +844,8 @@ def test_a_clean_row_has_no_new_field_and_an_errored_one_only_its_why(monkeypatc
     harness has always added to a clean one, and nothing else."""
     from control.mission_runner import MissionRunner
     monkeypatch.setattr(MissionRunner, "_finish", MissionRunner._finish)    # put back after
-    monkeypatch.setattr(w.pair, "_sweep", lambda: type("S", (), {"_Frames": type("F", (Frames,), {})}))
-    sweep = w.pair._sweep()
+    monkeypatch.setattr(w.pair, "job", w.pair.job)
+    sweep = type("S", (Swept,), {"_Frames": type("F", (Frames,), {})})
     monkeypatch.setattr(w.pair, "_sweep", lambda: sweep)
     monkeypatch.setattr(w.pair, "ROOT", HERE.parents[1])
     job_row = {"key": "k", **row(), **extra}
