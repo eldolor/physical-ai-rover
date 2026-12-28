@@ -1,0 +1,28 @@
+the counted seed
+480 starts, trips docked: dev 721, fix 721 of 960
+trips home by start: fewer docked with the fix 20, more 19, the same 441; two-sided sign test p = 1.0000
+  lost with the fix: find/complex_house/102/b failed nav2_aborted {'x': 48.152, 'y': 9.56, 'deg': 157.4, 'ahead_cm': 75.0, 'astern_cm': 3.4, 'from_dock_m': 1.161}
+  lost with the fix: find/complex_house/112/b failed nav2_aborted {'x': 19.153, 'y': 31.906, 'deg': 313.8, 'ahead_cm': 12.0, 'astern_cm': 75.0, 'from_dock_m': 2.75}
+  lost with the fix: find/complex_house/126/a failed nav2_aborted {'x': 14.167, 'y': 38.55, 'deg': 358.8, 'ahead_cm': 75.0, 'astern_cm': 52.1, 'from_dock_m': 2.514}
+  lost with the fix: find/complex_house/127/b failed nav2_aborted {'x': 16.895, 'y': 21.975, 'deg': 159.4, 'ahead_cm': 11.7, 'astern_cm': 18.4, 'from_dock_m': 4.455}
+  lost with the fix: find/complex_house/134/a failed nav2_aborted {'x': 58.405, 'y': 7.842, 'deg': 272.3, 'ahead_cm': 75.0, 'astern_cm': 75.0, 'from_dock_m': 1.039}
+  lost with the fix: find/complex_house/152/a failed nav2_aborted {'x': 55.828, 'y': 11.466, 'deg': 179.2, 'ahead_cm': 75.0, 'astern_cm': 75.0, 'from_dock_m': 5.198}
+  lost with the fix: find/complex_house/169/a failed nav2_aborted {'x': 16.567, 'y': 36.294, 'deg': 65.9, 'ahead_cm': 75.0, 'astern_cm': 3.2, 'from_dock_m': 2.701}
+  lost with the fix: find/complex_house/172/b failed no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 5.4 s (scan_footprint)) {'x': 30.882, 'y': 24.263, 'deg': 138.2, 'ahead_cm': 7.6, 'astern_cm': 75.0, 'from_dock_m': 1.337}
+  lost with the fix: find/complex_house/21/a failed nav2_aborted {'x': 47.12, 'y': 9.163, 'deg': 8.1, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 1.033}
+  lost with the fix: find/complex_house/31/a failed nav2_aborted {'x': 32.943, 'y': 21.907, 'deg': 157.7, 'ahead_cm': 13.2, 'astern_cm': 16.9, 'from_dock_m': 1.138}
+  lost with the fix: find/complex_house/31/b failed nav2_aborted {'x': 32.33, 'y': 20.144, 'deg': 85.9, 'ahead_cm': 75.0, 'astern_cm': 75.0, 'from_dock_m': 1.317}
+  lost with the fix: find/complex_house/33/a failed nav2_aborted {'x': 52.162, 'y': 9.575, 'deg': 358.2, 'ahead_cm': 75.0, 'astern_cm': 52.6, 'from_dock_m': 1.602}
+  lost with the fix: find/complex_house/40/b failed nav2_aborted {'x': 52.894, 'y': 13.042, 'deg': 201.2, 'ahead_cm': 11.6, 'astern_cm': 18.5, 'from_dock_m': 2.733}
+  lost with the fix: find/complex_house/52/a failed nav2_aborted {'x': 47.883, 'y': 5.853, 'deg': 188.4, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 2.844}
+  lost with the fix: find/complex_house/54/a failed nav2_aborted {'x': 32.93, 'y': 21.237, 'deg': 207.3, 'ahead_cm': 12.8, 'astern_cm': 17.5, 'from_dock_m': 2.644}
+  lost with the fix: find/complex_house/7/b failed nav2_aborted {'x': 4.576, 'y': 13.335, 'deg': 63.3, 'ahead_cm': 75.0, 'astern_cm': 2.9, 'from_dock_m': 3.262}
+  lost with the fix: find/complex_house/73/a failed nav2_aborted {'x': 53.077, 'y': 13.083, 'deg': 44.9, 'ahead_cm': 14.9, 'astern_cm': 75.0, 'from_dock_m': 1.972}
+  lost with the fix: find/complex_house/82/b failed nav2_aborted {'x': 32.933, 'y': 21.751, 'deg': 152.4, 'ahead_cm': 12.9, 'astern_cm': 17.4, 'from_dock_m': 2.373}
+  lost with the fix: find/complex_house/91/a failed nav2_aborted {'x': 10.11, 'y': 24.9, 'deg': 350.5, 'ahead_cm': 12.5, 'astern_cm': 75.0, 'from_dock_m': 6.238}
+  lost with the fix: find/home_first_floor/22/b failed nav2_aborted {'x': 45.849, 'y': 16.124, 'deg': 134.4, 'ahead_cm': 12.0, 'astern_cm': 67.8, 'from_dock_m': 2.61}
+  lost with the fix: find/home_first_floor/46/b failed nav2_aborted {'x': 23.941, 'y': 33.942, 'deg': 158.8, 'ahead_cm': 13.2, 'astern_cm': 16.9, 'from_dock_m': 3.873}
+  lost with the fix: find/home_first_floor/71/b failed nav2_aborted {'x': 17.613, 'y': 6.768, 'deg': 314.1, 'ahead_cm': 75.0, 'astern_cm': 1.8, 'from_dock_m': 5.093}
+  lost with the fix: find/home_first_floor/74/a failed nav2_aborted {'x': 27.108, 'y': 30.06, 'deg': 338.1, 'ahead_cm': 11.5, 'astern_cm': 75.0, 'from_dock_m': 5.548}
+  lost with the fix: find/home_first_floor/84/a failed nav2_aborted {'x': 25.118, 'y': 31.838, 'deg': 351.9, 'ahead_cm': 12.4, 'astern_cm': 19.6, 'from_dock_m': 3.814}
+trips home: nothing to send
