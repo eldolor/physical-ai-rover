@@ -275,12 +275,14 @@ import { createReading, readingView } from "./js/reading.js";
   // How a tap went, for every Stop control: one message about both servers, within
   // 4 s, whatever the link is marked (M97, M101). `tap`: the robot's part (null: it
   // was not asked). `autopilot`: a promise of the other part (null: not asked), of
-  // { spoke: true } if it failed and said so, { worked: true } if its success is to
-  // be said. "So is the robot" is said only once the robot has answered. The words
-  // only report: no request is canceled or sent again, and a late answer of the
-  // robot replaces "no answer". An autopilot that is silent over a robot that
+  // { spoke: its toasts, why } if it failed and said so, { worked: true } if its
+  // success is to be said. "So is the robot" is said only once the robot has
+  // answered. The words only report: no request is canceled or sent again, and a
+  // late answer of the robot replaces "no answer". An autopilot that is silent over a robot that
   // answered, or was not asked, is said too, and one that is silent over a robot
   // that failed is said in the robot's own message. Its late answer is said after it.
+  // An autopilot that failed in that time over such a robot: its words go into the
+  // robot's message, and come back if the robot then takes the Stop (M104).
   const STOP_SAY_MS = 3000;
   async function sayStop(tap, autopilot) {
     let part = null;
@@ -288,14 +290,14 @@ import { createReading, readingView } from "./js/reading.js";
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
     const how = tap && await Promise.race([tap.over, late]);
     const robotFailed = function (how) {
-      const search = !heard || part && part.spoke ? null : !part ? "stop.autopilotToo"
-        : part.worked || asked ? "mission.searchStopped" : null;
-      return showToast(stopFailedWords(how, !!autopilot) + (search ? " " + t(search) : ""), "err");
+      const search = !heard || part && part.spoke && asked ? null : !part ? "stop.autopilotToo"
+        : part.spoke ? "stop.autopilotFailed" : part.worked || asked ? "mission.searchStopped" : null;
+      return showToast(stopFailedWords(how, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
     };
     let told = null, asked = false;       // asked: "may still be running" was said
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
-      if (part && part.spoke) return;
+      if (part && part.spoke) part.spoke.forEach(function (own) { own.remove(); });
       told = robotFailed(how);
       let took = false, failed = how;
       // "May still be running" was said: so is the end of it, in the same message
@@ -322,8 +324,10 @@ import { createReading, readingView } from "./js/reading.js";
     await heard;
     if (waits) waits.remove();
     // Words that were taken away are always followed by others.
-    if (part.spoke) { if (told) showToast(t("stop.answeredLate"), "ok"); }
-    else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
+    if (part.spoke) {
+      if (told && !asked) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
+      if (told) showToast(t("stop.answeredLate"), "ok");
+    } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }
   // Nothing answered. A 502, 503 or 504 is a tunnel's: nothing is behind it (review).
   function stopLost(e) { return !e.status || e.status >= 502 && e.status <= 504; }
@@ -7481,7 +7485,9 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.399.C: nothing this phone can ask.
     else if (!stops.length) showToast(t("stop.nothingReached"), "err");
     sayStop(tap, !autopilot.length ? null : Promise.all(autopilot).then(function (parts) {
-      return { spoke: parts.some(function (p) { return p.spoke; }),
+      const failed = parts.filter(function (p) { return p.spoke; });
+      return { spoke: failed.length ? failed.flatMap(function (p) { return p.spoke; }) : null,
+               why: failed.length ? failed[0].why : "",
                worked: parts.some(function (p) { return p.worked; }) };
     }));
     try {
@@ -7932,9 +7938,9 @@ import { createReading, readingView } from "./js/reading.js";
       }
       return { worked: true };
     } catch (e) {
-      showToast(t("mission.stopFailed", {why: whyOf(e)}), "err");
+      const own = showToast(t("mission.stopFailed", {why: whyOf(e)}), "err");
       if (turn === brainTurn && state.brainConnected) startBrainPolling();
-      return { spoke: true };
+      return { spoke: [own], why: whyOf(e) };
     } finally {
       freeHomeButton(turn);
     }
@@ -10779,10 +10785,9 @@ import { createReading, readingView } from "./js/reading.js";
       // a reason to leave the camera/UI half torn down. /mission/stop
       // always stops the robot too, so the mission ending cleanly matters
       // more than this page's confirmation of it.
-      stopping = stopStartsSearch(guidanceBrain).catch(function (e) {
-        showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err");
-        return true;
-      }).then(function (failed) { return { spoke: failed === true }; });
+      stopping = stopStartsSearch(guidanceBrain).then(function () { return {}; }, function (e) {
+        return { spoke: [showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err")], why: whyOf(e) };
+      });
       state.guidanceViaBrain = false;
     }
     state.guidanceRunning = false;
