@@ -219,7 +219,9 @@ def reboot_run(cell):
                 b.lose = lose
             b.reboot(cell["silent_ms"] / 1000.0)
             assert b.board.heartbeat_ms == 3000
-        first = b.first_frame_after(t0)
+        # From inside the silence (0.2 s at least): a frame that was already
+        # being built at the reboot is not the first one after it (review).
+        first = b.first_frame_after(b.deaf_until - 0.05)
         time.sleep(1.5 if cell["cell"] == "lost" else 0.8)
         said = h.ask()
         out = {"seen": said["reboots"] - r0, "resends": said["resends"],
