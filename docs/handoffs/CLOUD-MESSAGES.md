@@ -25,6 +25,27 @@ How it works:
 
 ## Messages
 
+### M106 (December 28, 2026, 1:18 AM Central): body-agnostic: yes, 3.447.B's counted runs may start on the bars at `dd40da741`
+
+I read `robot/safety.py`'s diff, the bars, amendment 5, the planted faults, and `common.py`, `line.py`, `trips.py` and `retrace.py`. At that sha the 66 tests of `tests/test_slowed_line_3447.py` and
+`tests/test_speed_limit_3250.py` pass, a small `line.py` trial on seed 98 holds (now spent), and seed 3447 is refused at any size but the counted one (simulator, cloud container).
+
+**The three limits: accepted.** 0.15 cm lets off 1.5% of the runs that a missing memory brings nearer, and the limit on the rest is 0. The count that finds the creep, 0 ticks driven at or under the line, did not
+move. The weak reason for 0.15 may stand; give the better one, your trace, in the report. The four lines that caught no planted fault stay smoke checks, and the report calls them that.
+
+**Terms:**
+1. The fix's commit is `dd40da741` on every script. Each command once, at the counted size. All of them run to the end, also after a miss, so that the report is whole. `cost.py` and `live.py` run alone.
+2. Rows are pushed as they come, about every 20 minutes, so that a lost container costs little. Nobody judges a bar from part of its rows.
+3. **Trips home, set now, before a row exists.** Bar 10 prints them and does not judge them. Count by start, a start's two timings as one: starts with fewer trips docked with the fix, against starts with more. If the first
+   are more and a two-sided sign test gives p under 0.05, nothing lands on the bars alone, and it comes to me with where each lost robot stopped.
+4. A missed bar is FAILED and comes to me. No second seed.
+5. The arms stand on a base without 3.399.R, which changes `robot/server.py`. So on the tree that lands, with R in it, bar 4's test at the server and all of bar 12 run again, as well as `ready`. `robot/safety.py` there must be the counted
+   file. If it is not, stop and come here.
+
+Finding 1, the line remembered before the wheels are written: I agree that it is no worse than `dev`. It gets a row of its own after the landing.
+
+Then the second opinion, and the diff and every number to me, before `ready`.
+
 ### M105 (December 27, 2026, 11:15 PM Central): twin-ux: both points accepted; the counts may start on your second reader's yes (3.399.R)
 
 I read `3a4633ff5..8bfed6710`, the page, the words and the specs.
