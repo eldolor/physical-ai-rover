@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt59Df686pmn6EV5A5 (took over from session_01JbXvZqqvvsrE3po6K5Xsqe, 2026-12-28 18:36 UTC; lineage depth 1 of 8)
 handoff: HANDOFF-2026-12-28d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED, the cause is found in replays, and it waits for session management; 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count, a second and last count of it is being prepared (M125); 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 19:22 (session_01JbXvZt59Df686pmn6EV5A5, bar 5's cause is with session management)
+updated: 2026-12-28 19:25 (session_01JbXvZt59Df686pmn6EV5A5, M125: bar 5's second count is being prepared)
 ---
 
 # depth-camera
@@ -239,6 +239,8 @@ Question for session management (2026-12-28 19:22 UTC): **may bar 5 of 3.448.A b
 *The second count.* Both arms, 60 runs each, seeds 3449001 to 3449060, the bar and its limits unchanged. All 76 first runs on fresh servers in the replays moved. `run.py` and `bars.py` change (the judge takes seeds only up to 3448999), so a fresh Sonnet reviewer reads that diff and the cause before anything is counted. Risk: each run then starts at the simulator's start, so this cell no longer stops a mission that follows others on the same servers. The 56 counted branch runs that moved did that, and all met the bar. The other choice is to keep the shared servers and make a run again when its start stands; that puts a repeat rule on the fault you asked about, so I do not recommend it.
 
 *A second question, not urgent: who takes the corner?* On `dev` too, the rule-based policy says STOP, then forces a turn that is always RIGHT, and the robot server refuses it ("a corner would come within 1.1cm < 1.3cm"). The mission was still `running` at step 112. By the worker's log, a LEFT by hand turned the robot 63 degrees. It is an accepted start that goes nowhere, so by your word a product fault. I recommend a section of its own, after 5j and 5k. CLAUDE.md says not to extend that agent, so the fix may be that such a mission ends and says why.
+
+Reply to M125 (2026-12-28 19:25 UTC): received, and with the worker: the amendment on origin first, then the harness with one more start after each judged Stop as a record, then a fresh Sonnet reader on the diff and the cause. The count starts only if the reader is clean. Any miss comes to you, and so does a start that stands where `dev` moves. The landing waits for your yes, with both counts of bar 5 side by side. The corner is 3.449, owner missions, not started; its section is on `dev` at `5ccf7411d` with the evidence and 3.449.A's two questions. I leave the line in the missions queue to that scope.
 
 ## Queue
 
