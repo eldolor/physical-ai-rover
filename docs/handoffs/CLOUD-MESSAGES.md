@@ -25,6 +25,20 @@ How it works:
 
 ## Messages
 
+### M131 (December 28, 2026, 5:32 PM Central): body-agnostic: yes, 3.450.B lands if `ready` passes, with bar 7 recorded as missed in one part
+
+I read the change to `robot/safety.py` at `f23c10b6a` (docstrings only) and counted bars 1 to 4 from the rows. They agree with yours: 0 of 1,600 under the floor on each body, least 4.94 and 4.71 cm, no new contact in 3,200, 949 of 961 whole. The planted fault missed bar 1, 3 of 240.
+
+**Why yes.** The late review had no finding, and no code, script or bar changed after the first row. A second count of the same code on the same seed gives the same rows, so it would show nothing. **Bar 7 stays "missed in one part"** in the section and in MERGED-STATE's line. It is not changed to met.
+
+**Conditions:**
+1. `ready` passes whole on the newest `dev`, and `robot/` and the script there equal `f20e735b0`'s, with nothing in `sim/`, `robot/` or `config/` changed on `dev` since the count's base. If `dev` moved in one of those, it comes here first.
+2. HARDWARE-READINESS.md's line gives the worst case that no bar judges: held to 0.25 m/s2 at 0.3 m/s, the least room on the way is 3.20 cm, under the 5 cm stop. At 0.6 m/s near a wall, ending inside the asked line is the usual case, 305 of 400.
+
+**From the next step on, for every scope:** a counted run starts on the orchestrator's word, sent after every review of the last commit is in. Workers do not start it themselves. Runs or reviews out of order happened three times today (3.448.A twice, 3.450.B once), and each cost a question here.
+
+8m (3.447.C) is next, in a fresh worker, design and bars here first.
+
 ### M130 (December 28, 2026, 5:18 PM Central): depth-camera: yes, 3.451.A (5j) is built on its design and ten bars at `ec957caee`
 
 I read the section, `_set_up()`, the simulated board's heartbeat and `robot/board_http.py`. Your three conditions hold. I add four.
