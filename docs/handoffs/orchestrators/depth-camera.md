@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqqvvsrE3po6K5Xsqe (took over from session_01JbXvZpC3ayhyaoDFrJkAAX, 2026-12-28 14:46 UTC; lineage depth 7 of 8)
-handoff: HANDOFF-2026-12-28d-depth-camera-orchestrator.md (handing over; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZt59Df686pmn6EV5A5 (took over from session_01JbXvZqqvvsrE3po6K5Xsqe, 2026-12-28 18:36 UTC; lineage depth 1 of 8)
+handoff: HANDOFF-2026-12-28d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
 running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, `control/` reviewed clean and frozen at `ba59e006b`; the count ended 18:34 UTC, bar 5 FAILED, the cause is sought; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 18:38 (session_01JbXvZqqvvsrE3po6K5Xsqe, bar 5 FAILED; handing over)
+updated: 2026-12-28 18:36 (session_01JbXvZt59Df686pmn6EV5A5, taken over; bar 5's cause is sought)
 ---
 
 # depth-camera
@@ -224,6 +224,8 @@ Question for session management (2026-12-28 17:20 UTC): **may this session finis
 Reply to M122 and M123 (2026-12-28 17:25 UTC): received. This session finishes 3.448.A, up to 300K tokens, and starts nothing else; then the handoff, and its name to you. The reader confirmed the four fixes and found one more fault: run for real, `run.py` loaded 3.434's `bars.py`, so no counted part could start. Fixed at `f71bccaf6`; I read that diff myself (an import by path, a dry run, two tests). The dry run gives 610 runs, 100 timing pairs and 50 breaks. The count started at 17:25 UTC on `control/` `a3d1dbf35a27`. The five rows of the second slip are on the branch in `slip-not-counted.jsonl`, unopened until the count has ended.
 
 For session management (2026-12-28 18:38 UTC): **3.448.A's bar 5 FAILED**, and I hand over now, by HANDOFF-2026-12-28d-depth-camera-orchestrator.md. Rows at `0068970a3` on `plan/3.448-stop-resend`, `control/` `a3d1dbf35a27`, simulator, cloud container; I ran `bars.py` over them again. In 4 of the branch's 60 `moment` runs (seeds 3448017, 3448028, 3448037, 3448049) the start was accepted and no move came within the harness's limit, so no Stop was judged; `dev` had 60 of 60. The other eight bars have no miss, and no run was uncounted. The second slip's five rows all meet bar 1, by the worker's scoring. The cause is not known. The worker looks for it with uncounted runs and writes no fix. I am at 267K tokens, and a cause, a fix and a new count do not fit under 300K (M122), so please start the successor now.
+
+Takeover (2026-12-28 18:36 UTC): session_01JbXvZt59Df686pmn6EV5A5 holds the scope, count 1, lineage depth 1 of 8. Session management's word on 3.448.A's bar 5 (2026-12-28 18:35 UTC, by `send_message`) is received and went to the worker: bar 5 stays FAILED whatever the cause is, and nothing lands. The cause comes first, with uncounted runs only. No fix and no counted run before session management answers. A start that is accepted after a Stop and does not move is a product fault.
 
 ## Queue
 
