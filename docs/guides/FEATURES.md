@@ -37,8 +37,8 @@ brain/control loop against real pixels.
   `/health` (`authority_holder`). It also shows while the line under a Start
   says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
-  `POST /mission/stop` if a mission runs; with no robot connected, only the
-  mission's stop. Home's Stop, and Record's Stop and Close while its search
+  `POST /mission/stop` if a mission runs. It tries the robot also when the page
+  shows it as not connected; with no robot address, only the mission's stop goes. Home's Stop, and Record's Stop and Close while its search
   runs, also reach the robot this way (3.399.R). After any of these, scheduled
   runs stay held until the next Start. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
@@ -779,7 +779,7 @@ searching for the unicorn, and the robot may still be moving. Tap STOP to stop
 the robot.", or the same for the robot, or for both, with the seconds
 counting up; the STOP bar stays. A STOP that fails says to go to the robot and
 switch it off if it is still moving, and a STOP bar tap that can reach neither
-says so. What a STOP sends is unchanged. Under it,
+says so within 4 s. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
