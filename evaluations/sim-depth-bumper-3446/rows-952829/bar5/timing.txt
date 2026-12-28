@@ -1,0 +1,117 @@
+................................s....................................... [ 29%]
+.............................................1798479611.334 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: bridge hung
+1798479611.334 WARNING server mission=- stop: could not end the nav2 goal yet, retrying: bridge hung
+........................... [ 59%]
+........................................................................ [ 89%]
+..........................                                               [100%]
+=============================== warnings summary ===============================
+control/brain_server.py:1806: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:1806: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+../../../../../../home/user/physical-ai-rover/.venv/lib/python3.13/site-packages/fastapi/applications.py:5067: 7 warnings
+tests/test_cloud_health.py: 28 warnings
+tests/test_failsafes.py: 14 warnings
+tests/test_restart_after_end_3434.py: 7 warnings
+tests/test_room_prior_start.py: 28 warnings
+  /home/user/physical-ai-rover/.venv/lib/python3.13/site-packages/fastapi/applications.py:5067: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+control/brain_server.py:1815: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:1815: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:1820: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:1820: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:2694: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:2694: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:2702: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:2702: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+control/brain_server.py:3210: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:3210: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("startup")
+
+control/brain_server.py:3214: 1 warning
+tests/test_cloud_health.py: 4 warnings
+tests/test_failsafes.py: 2 warnings
+tests/test_restart_after_end_3434.py: 1 warning
+tests/test_room_prior_start.py: 4 warnings
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/brain_server.py:3214: DeprecationWarning: 
+          on_event is deprecated, use lifespan dependencies instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Dependencies](https://fastapi.tiangolo.com/advanced/lifespan/).
+          
+    @app.on_event("shutdown")
+
+tests/test_ros_fallback.py::test_criterion_1_the_mission_ends_when_ros_dies
+  /tmp/claude-0/s/599767926469/scratchpad/branch/control/remote_robot.py:431: StarletteDeprecationWarning: You should not use the 'timeout' argument with the TestClient. See https://github.com/Kludex/starlette/issues/1108 for more information.
+    response = self._client.request(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+241 passed, 5 skipped, 11248 deselected, 169 warnings in 728.24s (0:12:08)
