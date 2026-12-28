@@ -425,7 +425,8 @@ toast; a brain already connected at the same address and code is left alone.
     the robot answered no Stop since, it is `mission.searchStopped`.
   * The words only report. The request is left to run, so a late one still stops
     and counts. Its answer takes "no answer" away. `stop.answeredLate` follows with
-    no autopilot asked, else the words of a prompt answer. A late refusal replaces
+    no autopilot asked, or one whose own failure was said, else the words of a prompt
+    answer. A late refusal replaces
     them with `stop.refused`. A request lost after that says nothing new. A 502, 503
     or 504 is a tunnel's, so it is a Stop that was lost, not one the robot refused.
   * An autopilot that is silent for `STOP_SAY_MS` over a robot that answered is said
