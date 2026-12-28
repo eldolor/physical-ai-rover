@@ -6846,8 +6846,6 @@ import { createReading, readingView } from "./js/reading.js";
 
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
-    if (!state.brainMissionRunning) searchRobot = null;
-    else if (!searchRobot && state.connected) searchRobot = state.serverUrl;      // another phone's search
     if (state.brainMissionRunning && !wasRunning) boardHealthSoon();
     setBrainAsk(status.running && status.explore ? status.explore.ask : null);
     showRunningTarget(status);
@@ -7369,10 +7367,7 @@ import { createReading, readingView } from "./js/reading.js";
     const stops = [];
     if (state.connected) stops.push(manualAction("STOP"));
     else state.personStops++;      // F2: still cancels a Start that waits
-    if (state.brainConnected && state.brainMissionRunning) {
-      if (!state.connected) stopRobotToo();
-      stops.push(stopBrainMission());
-    }
+    if (state.brainConnected && state.brainMissionRunning) stops.push(stopBrainMission());
     // Drive via brain's own loop: the same Stop as Record's button.
     if (driveViaBrainMoving()) stopGuidance();
     // 3.399.C: nothing this phone can reach (no request is sent, as before).
@@ -7706,7 +7701,6 @@ import { createReading, readingView } from "./js/reading.js";
       state.lastRunStatus = null;      // 3.399.C (review): the last search's words are not this one's
       setSearchEnded(false);           // 3.399.E (review 3): not the old result until the first status
       state.brainMissionRunning = true;
-      searchRobot = tap.url || null;   // 3.399.R (review)
       state.brainTarget = survey ? null : target.toLowerCase();
       brainTargetTyped = false;        // 3.201: the next API find may show itself
       brainRunIsOurs = true;
@@ -7832,14 +7826,10 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
-  // 3.399.R (review): the robot this page was on when it started the running
-  // search or first saw it. With the page on another robot since, Home's Stop is
-  // the autopilot's alone, as Record's is: it would stop the wrong robot.
-  var searchRobot = null;
   document.getElementById("btn-brain-mission").onclick = function () {
     if (startWaiting) { startWaitCancelled = true; return; }
     if (state.brainMissionRunning) {
-      if (!searchRobot || searchRobot === state.serverUrl) stopRobotToo();
+      stopRobotToo();                            // 3.399.R
       stopBrainMission();
     } else startBrainMission();
   };
@@ -7898,7 +7888,6 @@ import { createReading, readingView } from "./js/reading.js";
       // 3.399.C (review): another autopilot's search is not the last one's;
       // its status says whether it runs one.
       state.brainMissionRunning = false;
-      searchRobot = null;              // 3.399.R (review)
       state.lastRunStatus = null;
       setSearchEnded(false);           // 3.399.E (review)
       updateBrainControls();           // 3.399.P: the button is live, so it says what its tap does
