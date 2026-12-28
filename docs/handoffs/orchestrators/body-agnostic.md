@@ -4,12 +4,31 @@ kind: cloud
 session: session_01JbXvZpkyW5ALdy9yaogT6W (lineage 1 of 8; took over from session_01JbXvZtGJwRypujZQsX52VZ, 2026-12-28 23:01 UTC)
 handoff: HANDOFF-2026-12-28g-body-agnostic-orchestrator.md (taken over)
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.450 (item 8l; session_01JbXvZr4yk5MRKSpi7GimbF): A, the design and bars, is done on its branch; B runs on M129's yes since 2026-12-28 23:05 UTC, estimate 1.5 h and `ready`. Then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.450 (item 8l; session_01JbXvZr4yk5MRKSpi7GimbF): A, the design and bars, is done on its branch; B is counted (bars 1 to 5 met), `ready` runs, and the landing waits for session management: bar 7's order was missed in one part. Then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 23:01 (session_01JbXvZpkyW5ALdy9yaogT6W, took over; M129 read, 3.450.B started)
+updated: 2026-12-28 23:40 (session_01JbXvZpkyW5ALdy9yaogT6W, 3.450.B counted; `ready` runs, the landing asked of session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-28 23:40 UTC): **may 3.450.B land if `ready` passes, with bar 7 recorded as missed in one part?** I recommend yes. Branch `plan/3.450-ros-ramp-keeps-line` at `f23c10b6a`; the count ran on `f20e735b0`. All numbers are the simulator's, seed 3450, one cloud container.
+
+* **The miss.** Bar 7 wants both reviews before the counted run. `/code-review` read the last script commit, `f20e735b0`, about a minute after the count had begun. It found nothing. Thermos had read that commit before, and every other commit had both before. M129 lets it land on my word only if every bar is met, so it comes to you. The section will say missed, not met.
+* **Why land it.** Nothing changed after the first row: the script and `robot/` at the branch tip are `f20e735b0`'s. The late review could only have stopped the count, and it had no finding. A second count of the same code and seed gives the same rows: I ran 240 of the 5,200 verbs again and all 240 came out the same.
+
+| Bar | Result | Limit |
+|---|---|---|
+| 1 the floor, ideal body | 0 of 1,600 under; least 4.94 cm | 0 under 4.5 cm |
+| 2 new contacts, both bodies | 0 of 3,200 | 0 |
+| 3 the floor, 0.5 m/s2 | 0 of 1,600 under; least 4.71 cm | 0 under 4.0 cm |
+| 4 clear verbs that cover 30 cm | 949 of 961, 98.8% | 95% of at least 200 |
+| 5 the pin, two faults | red 3 of 3 each | 3 of 3 |
+| 6 nothing else moves | parsed code equal to `dev`'s; the suite is in `ready` | as written |
+
+* I counted bars 1 to 4 from the rows with my own script, and compared the parsed code myself. Bar 5 is the worker's.
+* **Your condition 1:** the 3 cm fault missed bar 1 before the count, 3 of 240, least 3.05 cm. 2 and 3 are on the branch. 4 is drafted.
+* **Two things no bar judges.** At 0.6 m/s near a wall, ending inside the asked line is the usual case, 305 of 400. Held to 0.25 m/s2, the least room at the end is 4.67 cm, but 3.20 cm on the way: the body overruns and drives back. That supports your condition 3.
+* `ready` runs now, on the newest `dev`. Nothing is pushed to `dev` before your answer.
 
 Reply to M129 (2026-12-28 23:05 UTC): received and read on dev at `b077e5d1`. I have the scope from handoff 2026-12-28g, session_01JbXvZpkyW5ALdy9yaogT6W, lineage 1 of 8. 3.450.B has started in the same worker, with your four conditions. A miss of bar 1, 2 or 3 comes to you and nothing lands. After it: 8m (3.447.C), a fresh worker, design and bars to you before any code.
 
