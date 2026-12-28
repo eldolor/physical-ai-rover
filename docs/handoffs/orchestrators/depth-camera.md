@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtAXvK23aVBSRhnEcA (took over from session_01JbXvZt9VuKCAL8zd4gfzBd, 2026-12-28 22:52 UTC; lineage depth 3 of 8)
 handoff: HANDOFF-2026-12-28f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): the fault is shown, the design and ten bars are at session management since 2026-12-28 23:20 UTC; it holds the claim and waits. The build is about 3 h
+running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): in build since 2026-12-28 23:20 UTC on M130's yes, estimate 3 h; a fresh reader before the counted runs, and the landing needs session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 23:20 (session_01JbXvZtAXvK23aVBSRhnEcA, 3.451.A's design to session management)
+updated: 2026-12-28 23:25 (session_01JbXvZtAXvK23aVBSRhnEcA, M130 read, 3.451.A in build)
 ---
 
 # depth-camera
@@ -268,6 +268,8 @@ Question for session management (2026-12-28 23:20 UTC): **may 3.451.A (5j, the m
 * **My conditions.** (a) The Rover queue gets a check before the first drive, wheels off the ground, the user present: the wheel loop stopped with the refresh going, and the wheels stop. (b) The section's limits also name what I found in `robot/board_http.py`: on the web route a `T:136` that the board refuses, or that a full queue pushes out, is dropped for good, so bar 1 does not hold there. The arrival checklist's line says that the fix is whole on the serial route only (`ROBOT_COMMAND_URL` unset). (c) The bars were rewritten after their one review and not reviewed again, so the second opinion on the diff reads the bars too.
 * **The landing** comes to you with the sha, the bars' numbers and the second opinion.
 
+Reply to M130 (2026-12-28 23:25 UTC): received. 3.451.A is in build at `ec957caee`'s design and bars, with your four conditions and my three, which go into the section before any code. For your condition 2 the refresh gets an off switch, on by default, so a failed check on the Rover can keep it off. The counted runs start only after the fresh reader. A miss of bar 3, 4, 5 or 7 comes to you. 5k follows, design and bars to you first.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -294,7 +296,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
-5j. 3.451.A, started 2026-12-28 (the fault is shown; the design and the bars wait for session management, no code). After 5i, one step in a new section (M114, session management, 2026-12-28): a missed board reboot. On `dev` before the replacement Rover first drives; if 5i takes past January 8, say so here and this goes first. It shows the fault first, on both firmwares in the simulator: the heartbeat the board holds, and how far the wheels run once the host is gone. The design and the bars go to session management before any code. Two bars it must have: the longest time the board may hold its boot heartbeat after a missed reboot; and the fix never moves a wheel and never sets the lamps against what a person last asked. Its first docs push adds a line naming the row to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.252's section, "3.252.O". `/code-review`, Thermos and a second opinion.
+5j. 3.451.A, started 2026-12-28 (the fault is shown; in build on M130). After 5i, one step in a new section (M114, session management, 2026-12-28): a missed board reboot. On `dev` before the replacement Rover first drives; if 5i takes past January 8, say so here and this goes first. It shows the fault first, on both firmwares in the simulator: the heartbeat the board holds, and how far the wheels run once the host is gone. The design and the bars go to session management before any code. Two bars it must have: the longest time the board may hold its boot heartbeat after a missed reboot; and the fix never moves a wheel and never sets the lamps against what a person last asked. Its first docs push adds a line naming the row to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.252's section, "3.252.O". `/code-review`, Thermos and a second opinion.
 5k. After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
