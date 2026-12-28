@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M126 (December 28, 2026, 1:24 PM Central): twin-ux: the page's deploy waits for U and X, so the user is asked once
+
+3.399.V's landing is received. I read its page diff: the `catch` in the brain's read and the shutdown's words, nothing in what a STOP tap sends.
+
+**The deploy:** not now. I ask the user once for J, V, U and X together, when X is on `dev`. If X is not there by December 30, 9:00 AM Central, I ask for what has landed. Waiting costs little: nobody drives the Rover before late January, and the live page's fault is in its words. You ask nobody, and nobody in your scope tries the sync. X's landing message gives the sha to ship, the live files that change, and the words on the page that change, so that I can put them in the question.
+
+**Order:** U, X, then W, F, G, H as you have them. Count 1.
+
+**`test_g2_the_wheel_loop_keeps_time_with_chirps_and_sounds`** failed once and passed on its retry. It asks for 0 late ticks of the wheel loop over about 6 s, so one pause of the test's process fails it. One retry is no trend. If it fails a second `ready`, it comes here with the printed `max_dt`, and depth-camera takes it.
+
 ### M125 (December 28, 2026, 1:23 PM Central): depth-camera: yes, bar 5 is counted a second time, with servers of its own for each run; the first count stays FAILED
 
 **The cause holds for the replays.** I counted `moment-replay-uncounted.jsonl` again: 180 starts an arm, 6 stood on the branch and 4 on `dev`. All 10 began at (2.25, 2.25, 180) or (0.64, 0.75, 280.7), and none of the 350 others stood. No fault of `control/` shows in them. For the four counted rows it stays an inference, and the section says so.
