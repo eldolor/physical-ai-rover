@@ -52,7 +52,8 @@ def host(port: str, opts: dict) -> None:
 
     if opts.get("refresh_s") is not None:
         hr.SET_UP_REFRESH_S = opts["refresh_s"]
-    robot = hr.HardwareRobot(port, command_url=opts.get("url"))
+    robot = hr.HardwareRobot(port, command_url=opts.get("url"),
+                             set_up_refresh=opts.get("refresh", True))
     alive = threading.Event()
     alive.set()
 
@@ -180,9 +181,12 @@ def after(ts, t0):
 
 def reboot_run(cell):
     web = cell["route"] == "web"
-    start = cell["cell"] == "start"
+    start = cell["cell"].startswith("start")
     b = Boot(cell["firmware"], web=web, booting=start)
-    h = Host(b.board.path, **({"url": b.face.url} if web else {}))
+    # Bar 1's own cells run part 1 alone. A silence leaves the refresh
+    # overdue, so it would go right after the first frame and hide a part 1
+    # that did nothing (Thermos).
+    h = Host(b.board.path, refresh=cell["refresh"], **({"url": b.face.url} if web else {}))
     try:
         if start:
             # The set-up and the lamps are sent while the board boots.
@@ -525,22 +529,27 @@ def cells(counted):
         for i in range(times):
             out.append({"kind": kind, "cell": cell, "run": i, **kw})
 
-    def reboot(cell, fw, times, route="serial", travel_cm=0, young_ms=None, silent_ms=2000):
+    def reboot(cell, fw, times, route="serial", travel_cm=0, young_ms=None, silent_ms=2000,
+               refresh=False):
         add("reboot", cell, times, firmware=fw, route=route, travel_cm=travel_cm,
-            young_ms=young_ms, silent_ms=silent_ms)
+            young_ms=young_ms, silent_ms=silent_ms, refresh=refresh)
 
     for route in ("serial", "web"):
         for fw in FIRMWARES:
             reboot("missed", fw, n, route, young_ms=1800 if fw == "fork" else None)
             reboot("start", fw, n, route)
-            reboot("seen", fw, n, route, travel_cm=12)
+            reboot("seen", fw, n, route, travel_cm=12, refresh=True)
         for cm in (1, 2, 3, 4, 5, 7, 10):
             reboot("edge", "stock", n, route, travel_cm=cm)
         for young in (1800, 2100, 2600):
             for silent in (1700, 2000, 2400):
                 reboot("edge", "fork", n, route, young_ms=young, silent_ms=silent)
     for fw in FIRMWARES:
-        reboot("lost", fw, 10 if counted else 1, young_ms=1800 if fw == "fork" else None)
+        # As shipped, both parts on: bars 1 and 3 again.
+        reboot("missed-shipped", fw, n, young_ms=1800 if fw == "fork" else None, refresh=True)
+        reboot("start-shipped", fw, n, refresh=True)
+        reboot("lost", fw, 10 if counted else 1, young_ms=1800 if fw == "fork" else None,
+               refresh=True)
         add("loop", "loop-dies", 10 if counted else 1, firmware=fw)
         add("standing", "standing", 1, firmware=fw)
         add("driving", "driving", 1, firmware=fw)
@@ -561,31 +570,47 @@ def one(cell):
 
 
 def judge(rows):
-    """Each bar's verdict. A void run fails the bars it belongs to."""
+    """Each bar's verdict. A void run fails the bars it belongs to, and so
+    does a row that is missing."""
+    counted = bool(rows) and all(r["counted"] for r in rows)
+    plan = cells(counted)
+    print(f"{'COUNTED' if counted else 'NOT COUNTED (a try)'}: {len(rows)} rows of {len(plan)}")
+
     def of(*names, **kw):
         return [r for r in rows if r["cell"] in names and all(r.get(k) == v for k, v in kw.items())]
 
     def bar(name, rs, ok, note):
-        good = sum("void" not in r and bool(ok(r)) for r in rs)
-        print(f"{'MET   ' if rs and good == len(rs) else 'FAILED'} {name}: {good} of {len(rs)}; {note}")
+        def passes(r):
+            try:
+                return "void" not in r and bool(ok(r))
+            except (KeyError, TypeError):       # a number that never came
+                return False
+        good = sum(passes(r) for r in rs)
+        names, routes = {r["cell"] for r in rs}, {r.get("route") for r in rs}
+        due = sum(c["cell"] in names and c.get("route") in routes for c in plan)
+        met = rs and good == len(rs) == due
+        print(f"{'MET   ' if met else 'FAILED'} {name}: {good} of {due}; {note}")
 
     def span(rs, key):
         got = [r[key] for r in rs if r.get(key) is not None]
         return f"{key} {min(got)} to {max(got)}" if got else f"{key} none"
 
-    expect_unseen = of("missed", "start", "lost")
-    bad = [r for r in expect_unseen if r.get("seen") != 0]
-    print(f"missed runs whose reboot was counted after all: {len(bad)} of {len(expect_unseen)}")
-    s, w = of("missed", "start", "edge", route="serial"), of("missed", "start", "edge", route="web")
-    bar("1 serial", s, lambda r: r["hb_after_s"] is not None and r["hb_after_s"] <= 0.10,
+    def unseen(r):          # an edge may be seen; the others must not be
+        return r["cell"] == "edge" or r["seen"] == 0
+
+    names = ("missed", "start", "edge", "missed-shipped", "start-shipped")
+    s, w = of(*names, route="serial"), of(*names, route="web")
+    edges = [r for r in s + w if r["cell"] == "edge"]
+    print(f"edges: seen in {sum(r.get('seen') == 1 for r in edges)} of {len(edges)}")
+    bar("1 serial", s, lambda r: unseen(r) and max(r["hb_after_s"], r["lamps_after_s"]) <= 0.10,
         span(s, "hb_after_s") + ", " + span(s, "lamps_after_s"))
-    bar("1 web", w, lambda r: r["hb_after_s"] is not None and r["hb_after_s"] <= 0.50,
+    bar("1 web", w, lambda r: unseen(r) and max(r["hb_after_s"], r["lamps_after_s"]) <= 0.50,
         span(w, "hb_after_s") + ", " + span(w, "lamps_after_s"))
     x = of("lost")
     bar("2", x, lambda r: r["seen"] == 0 and r["lost_lines"] >= 2 and None not in (r["hb_after_s"], r["lamps_after_s"])
         and max(r["hb_after_s"], r["lamps_after_s"]) <= 1.2,
         span(x, "hb_after_s") + ", " + span(x, "lamps_after_s"))
-    bar("3", s, lambda r: r["driving_at_kill"] and r["run_s"] is not None and r["run_s"] <= 0.25
+    bar("3", s, lambda r: unseen(r) and r["driving_at_kill"] and r["run_s"] is not None and r["run_s"] <= 0.25
         and r["run_cm"] <= 7.5, span(s, "run_s") + ", " + span(s, "run_cm"))
     x = of("loop-dies")
     bar("4", x, lambda r: r["stopped"] and r["refreshes_before_stop"] >= 1 and r["stop_s"] <= 0.25,
@@ -601,7 +626,7 @@ def judge(rows):
     bar("6", x, lambda r: r["requests"] == 1000 and r["wrong_settled"] == 0
         and r["older_after_newer"] == 0, span(x, "refreshes") + ", " + span(x, "values_on_wire"))
     x = of("stop-serial")
-    bar("7 serial", x, lambda r: r["most_ahead"] <= 1,
+    bar("7 serial", x, lambda r: r["most_ahead"] <= 1 and r["refreshes"] >= r["stops"],
         ", ".join(span(x, k) for k in ("stops", "with_one_ahead", "refreshes")))
     x = of("stop-web")
     bar("7 web", x, lambda r: r["stop_was_next"] == r["with_set_up_queued"] == r["stops"]

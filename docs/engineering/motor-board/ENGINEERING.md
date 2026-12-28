@@ -318,6 +318,36 @@ Expected:
   torque and does not latch ([architecture](../../motor-board/ARCHITECTURE.md) D3). A `T:1` of zero
   stops them.
 
+**The refresh does not hold the wheels on** (3.451, before the first drive).
+On the serial route, wheels off the floor, the robot server STOPPED: freezing
+or killing the server would stop the refresh too, and test nothing. This runs
+the driver with no wheel loop, so the one speed is never sent again while the
+reader goes on refreshing. The refresh is forced to every 0.05 s: at its own
+1 s it would mostly miss the 0.2 s that matters. Run on the fake board only.
+
+```python
+import time
+import robot.hardware_robot as hr
+hr.SET_UP_REFRESH_S = 0.05
+robot = hr.HardwareRobot("/dev/picar-motor-board")      # serial: no command_url
+time.sleep(3.0)                          # opening may reset the board
+w = 0.1 / robot.wheel_radius_m
+for run in range(5):
+    robot.set_wheel_velocity(w, w); t0 = time.monotonic(); turned = False
+    while time.monotonic() - t0 < 2.0:
+        time.sleep(0.01)
+        fast = max(abs(v) for v in robot._speed) > 0.01
+        turned = turned or fast
+        if turned and not fast: break
+    print(run, "turned" if turned else "NEVER TURNED: no test", round(time.monotonic() - t0, 2), "s")
+    robot.stop(); time.sleep(1.0)
+robot.close()
+```
+
+It passes if all five turned and stopped within 0.5 s. A run of 2.0 s means
+that `T:136` feeds the heartbeat: set `ROBOT_SET_UP_REFRESH=off` and keep it
+off until that is explained.
+
 **Odometry over a measured metre.** The same session, on the floor, with a
 tape along a straight line and the robot server still stopped. UNCONFIRMED:
 not run.
