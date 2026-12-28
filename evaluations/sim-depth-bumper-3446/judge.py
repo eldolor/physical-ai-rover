@@ -1,8 +1,8 @@
-"""3.446.B: the bars, judged from the rows of the two arms.
+"""3.446: the bars, judged from the rows of the two arms.
 
-    python evaluations/sim-depth-bumper-3446/judge.py <rows>
+    python evaluations/sim-depth-bumper-3446/judge.py <rows> [seed]        (B's seed if none is given)
 
-<rows>/base and <rows>/branch hold what each script kept (`run.sh`). Bars 5, 9, 11 and 12
+<rows>/base and <rows>/branch hold what each script kept (`run.sh` in B, seed 3446; `run.py` in C). Bars 5, 9, 11 and 12
 are commands of their own; every other bar is here. Exit 1 if any misses.
 """
 import gzip
@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path.cwd()))
 from tests import footprint_sweep as fs  # noqa: E402
 
 ROOT = Path(sys.argv[1])
+SEED = (sys.argv[2:] or ["3446"])[0]
 missed = []
 
 
@@ -35,7 +36,7 @@ assert commits[0] != commits[1], "both arms are the same commit"
 print("base", *commits[0], "branch", *commits[1])
 
 # 1, 2: kind, pan, zone, reading less truth, truth, heading
-e = load("branch", "errors-3446")
+e = load("branch", f"errors-{SEED}")
 assert len(e) > 100_000, len(e)
 for kind, near in (("row", 0.15), ("scalar", 32.5)):
     d = [r[3] for r in e if r[0] == kind]
@@ -43,7 +44,7 @@ for kind, near in (("row", 0.15), ("scalar", 32.5)):
     bar(2, min(d) >= -near, f"{kind}: nearest {min(d):+.3f} (bar -{near})")
 
 # 3: true room, forward_clearance (None: nothing in range), source, scalar
-old, new = load("base", "veto-3446"), load("branch", "veto-3446")
+old, new = load("base", f"veto-{SEED}"), load("branch", f"veto-{SEED}")
 assert [r[0] for r in old] == [r[0] for r in new], "the two arms saw other poses"
 assert len(new) == 4 * 60 * 24, len(new)
 inf = float("inf")
@@ -61,7 +62,7 @@ bar(3, max(r[0] for r in disc) <= 1.0 and max(r[1] for r in disc) <= 0.0,
 # 4, 6
 for stop, floor in (("5", 4.5), ("20", 18.0)):
     for speed, lag in (("0.1", 0), ("0.3", 0), ("0.1", 2)):
-        name = f"truth-{stop}cm-{speed}ms-lag{lag}-3446"
+        name = f"truth-{stop}cm-{speed}ms-lag{lag}-{SEED}"
         b, a = load("base", name), load("branch", name)
         assert [r["job"] for r in b] == [r["job"] for r in a] and len(a) == 1440
         touch = sum(r["min_G"] < min(r["G0"], fs.G_BAR_CM) - 1e-6 for r in a)
@@ -72,13 +73,13 @@ for stop, floor in (("5", 4.5), ("20", 18.0)):
             room = [statistics.median(r["last_T"] for r in rows if r["why"] and "T_after_move" in r) for rows in (b, a)]
             bar(6, travel[1] >= travel[0] and room[1] <= room[0], f"{name}: mean travel {travel[0]:.3f} to {travel[1]:.3f}, "
                 f"median room at the stop {room[0]:.2f} to {room[1]:.2f}")
-    b, a = load("base", f"astern-{stop}cm-3446"), load("branch", f"astern-{stop}cm-3446")
+    b, a = load("base", f"astern-{stop}cm-{SEED}"), load("branch", f"astern-{stop}cm-{SEED}")
     bar(4, a == b and len(a) == 1440, f"astern at {stop}: {sum(x != y for x, y in zip(a, b))} of {len(a)} runs differ")
 
 # 7
 pairs = []
 for stop in ("5", "20"):
-    b, a = load("base", f"missions-{stop}cm-3446"), load("branch", f"missions-{stop}cm-3446")
+    b, a = load("base", f"missions-{stop}cm-{SEED}"), load("branch", f"missions-{stop}cm-{SEED}")
     assert [r["job"] for r in b] == [r["job"] for r in a] and len(a) == 120
     pairs += [(x["found"], y["found"]) for x, y in zip(b, a)]
     cells = [statistics.fmean(r["cells"] for r in rows) for rows in (b, a)]
@@ -93,11 +94,11 @@ b, a = ([r["outcome"] for r in load(arm, "explore-300-360")] for arm in ("base",
 bar(7, len(a) == len(b) == 60 and a.count("found") >= b.count("found"), f"explore: found {b.count('found')} to {a.count('found')} of {len(a)}")
 
 # 8, 10
-b, a = load("base", "digest-3446"), load("branch", "digest-3446")
+b, a = load("base", f"digest-{SEED}"), load("branch", f"digest-{SEED}")
 bar(8, a == b and len(a) == 4 and all(r["poses"] == 500 for r in a), f"{sum(x[k] != y[k] for x, y in zip(a, b) for k in x)} of {sum(len(x) - 2 for x in a)} digests differ")
-step = load("step", "digest-3446")
+step = load("step", f"digest-{SEED}")
 bar(8, all(x["jpeg"] != y["jpeg"] for x, y in zip(step, a)), "its own check: another FPV_STEP changes every picture's hash")
-b, a = load("base", "noise-3446"), load("branch", "noise-3446")
+b, a = load("base", f"noise-{SEED}"), load("branch", f"noise-{SEED}")
 bar(10, a == b and len(a) == 800, f"{sum(x != y for x, y in zip(a, b))} of {len(a)} poses drop other readings")
 
 # 13: `same.py cost` in turn, one line a run
