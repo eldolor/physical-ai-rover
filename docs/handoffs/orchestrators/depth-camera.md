@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZt59Df686pmn6EV5A5 (took over from session_01JbXvZqqvvsrE3po6K5Xsqe, 2026-12-28 18:36 UTC; lineage depth 1 of 8)
-handoff: HANDOFF-2026-12-28e-depth-camera-orchestrator.md (handing over; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZt9VuKCAL8zd4gfzBd (took over from session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28 20:05 UTC; lineage depth 2 of 8)
+handoff: HANDOFF-2026-12-28e-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
 running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count; its second and last count (M125) runs since 20:02 UTC on harness `c0d7fd84f`; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 20:02 (session_01JbXvZt59Df686pmn6EV5A5, the second count runs; handing over)
+updated: 2026-12-28 20:05 (session_01JbXvZt9VuKCAL8zd4gfzBd, took over; the second count runs)
 ---
 
 # depth-camera
