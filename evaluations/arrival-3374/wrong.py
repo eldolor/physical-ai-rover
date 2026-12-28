@@ -512,13 +512,18 @@ def missing(keys, store):
     return out
 
 
+def the_yes(out):
+    path = Path(out) / "yes.json"
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
 def need_yes(out, now, is_committed=unused.committed):
     """No counted run without session management's yes to this harness and this
     list: yes.json names both, and is in git and pushed, as the list is. Returns
     its `first_errors`, {phase: n}: how session management lets a phase that
     stopped on errors go on."""
     path = Path(out) / "yes.json"
-    said = json.loads(path.read_text()) if path.exists() else {}
+    said = the_yes(out)
     if not said.get("message") or said.get("harness") != now:
         raise Refused(f"{path} holds no yes to this harness and list")
     for p in (path, Path(out) / "starts.json", *(HERE / f"{n}.py" for n in ("wrong", "unused", "pair",
@@ -674,9 +679,11 @@ class Run:
                     self.do(key, again)
             except BaseException as e:  # noqa: BLE001 -- raised again below; the others start no more
                 self.fault = self.fault or e
-        self.threads = [threading.Thread(target=work, daemon=True) for _ in range(workers)]
-        for t in self.threads:
+        self.threads = []
+        for _ in range(workers):
+            t = threading.Thread(target=work, daemon=True)
             t.start()
+            self.threads.append(t)      # started, so it can be joined after a signal
         for t in self.threads:
             while t.is_alive():         # so that a signal reaches the main thread
                 t.join(0.5)
@@ -757,6 +764,8 @@ def run_phase(phase, roots, minutes=None, out=OUT):
         for t in run.threads if run else ():    # one may hold a finished mission's row
             t.join(30)
         pid.unlink(missing_ok=True)
+        if run and run.fault:           # one that came while stopping, too
+            raise run.fault
 
 
 def child_one(arm, start):
@@ -785,7 +794,7 @@ def child_one(arm, start):
 def status(out=OUT, store=None):
     """How far each phase is. No outcome, no arrival."""
     keys = [key_of(s) for s in listed(out)]
-    store = store or Store(out, repeat_pick(keys))
+    store = store or Store(out, repeat_pick(keys), allowed=the_yes(out).get("first_errors"))
     left = missing(keys, store)
     print(json.dumps({"here": container(), "containers": store.containers(),
                       "rows": {"-".join(n): sum(len(t) for by in store.rows[n].values() for t in by.values())

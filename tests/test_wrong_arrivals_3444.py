@@ -550,6 +550,55 @@ def test_the_section_names_this_list_and_the_yes_may_allow_more_errors(tmp_path)
     assert w.need_yes(tmp_path, now, lambda p: True) == {"a0": 9}
 
 
+@pytest.fixture
+def real(tmp_path, small, monkeypatch):
+    """`run_phase` itself, with made-up missions; the harness's own checks of
+    git, the yes and the list are answered."""
+    sim = Sim(tmp_path, small)
+    monkeypatch.setattr(w, "harness", lambda: NOW)
+    monkeypatch.setattr(w, "listed", lambda out: sim.starts)
+    monkeypatch.setattr(w, "need_yes", lambda *a: {})
+    monkeypatch.setattr(w, "commit_at", lambda root: w.FIX if root == "F" else w.BASE)
+    monkeypatch.setattr(w, "mission", lambda root, arm, start, running, stopping: {
+        "key": w.key_of(start), **row(held=sim.starts.index(start) % 2)})
+    return sim, {"base": "B", "fix": "F"}
+
+
+def test_run_phase_goes_from_the_repeat_to_a0_and_status_knows_the_yes(real, tmp_path, capfd):
+    sim, roots = real
+    assert [w.run_phase(p, roots, out=tmp_path) for p in ("repeat", "pairs", "scope", "a0")] == [0] * 4
+    assert w.status(tmp_path) == {} and not (tmp_path / "run.pid").exists()
+    (tmp_path / "yes.json").write_text(json.dumps({"first_errors": {"pairs": -1}}))
+    assert list(w.status(tmp_path)) == ["pairs"]        # the number is the yes's
+
+
+def test_a_fault_that_comes_while_stopping_is_not_lost(real, tmp_path, monkeypatch):
+    sim, roots = real
+    w.run_phase("repeat", roots, out=tmp_path)
+
+    def stopped(self):
+        self.fault = OSError("disk full")
+        raise KeyboardInterrupt
+    monkeypatch.setattr(w.Run, "go", stopped)
+    with pytest.raises(OSError):
+        w.run_phase("pairs", roots, out=tmp_path)
+    assert not (tmp_path / "run.pid").exists()
+
+
+def test_a_stop_while_the_workers_start_is_a_plain_stop(real, tmp_path, monkeypatch):
+    sim, roots = real
+    w.run_phase("repeat", roots, out=tmp_path)
+    n, start = iter(range(99)), threading.Thread.start
+
+    def third(self):
+        if next(n) == 2:
+            raise KeyboardInterrupt
+        start(self)
+    monkeypatch.setattr(w.threading.Thread, "start", third)
+    assert w.run_phase("pairs", roots, out=tmp_path) == w.LEFT
+    assert not (tmp_path / "run.pid").exists()
+
+
 def test_rows_of_another_harness_are_refused(tmp_path, small):
     sim = Sim(tmp_path, small)
     sim.go("repeat")
