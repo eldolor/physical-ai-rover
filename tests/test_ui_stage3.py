@@ -160,8 +160,13 @@ def test_with_no_robot_the_stop_bar_stops_the_mission(browser, twin_server):  # 
     page.route(twin_server + "/frame", lambda route: route.abort())
     status = {"body": tiered_status(running=True)}
     sent = []
-    page.on("request", lambda r: sent.append(r.url.split("?")[0])
-            if r.method == "POST" and r.url.split("?")[0].endswith("/stop") else None)
+    # Read where the page sends them: the browser reports two requests of one
+    # moment in either order.
+    page.expose_function("sentStop", lambda url: sent.append(url))
+    page.evaluate("""() => { const real = window.fetch.bind(window);
+        window.fetch = (u, o) => { const url = String(u).split("?")[0];
+            if (o && o.method === "POST" && url.endsWith("/stop")) window.sentStop(new URL(url, location.href).href);
+            return real(u, o); }; }""")
     page.route("**/brain-stub/mission/stop", lambda route: (
         status.update(body=ended("cancelled-stop")),
         route.fulfill(status=200, content_type="application/json",
