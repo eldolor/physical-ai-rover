@@ -7361,17 +7361,47 @@ import { createReading, readingView } from "./js/reading.js";
   // The button is given back after STOP_BAR_HOLD_MS whatever is still out,
   // so a hung request never leaves the person without it.
   const STOP_BAR_HOLD_MS = 4000;
+  // 3.399.R (M97): the robot's part of that tap with its link marked down, which
+  // one failed connect does: the Stop may still get through, and then it counts.
+  // `autopilot`: that part, over once the page has heard how it went (null: none).
+  // One message for both, before the button is back: the autopilot's own if it has
+  // one, else this one. The request is left to run: a late Stop still stops.
+  const STOP_SAY_MS = 3000;
+  async function stopUnheardRobot(autopilot) {
+    let heard = false;
+    if (autopilot) autopilot = autopilot.then(function () { heard = true; });
+    const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
+    const words = await Promise.race([
+      sendStop(stopTap(), !!autopilot).then(function () { return null; }, function (e) {
+        if (typeof e.status !== "number" && !state.brainConnected) return t("stop.nothingReached");
+        return t(typeof e.status === "number" ? "drive.refused" : "drive.stopLost",
+                 { action: actionWords("STOP"), status: e.status, why: e.message || e });
+      }),
+      late.then(function () { return t("stop.noAnswer"); }),
+    ]);
+    if (!words) return;
+    if (autopilot) await Promise.race([autopilot, late]);
+    if (!heard) showToast(words, "err");
+  }
   async function stopEverything() {
     const btn = document.getElementById("btn-stop-bar");
     btn.disabled = true;
-    const stops = [];
+    const stops = [], autopilot = [];
+    const mission = state.brainConnected && state.brainMissionRunning, walk = driveViaBrainMoving();
+    let heard;
     if (state.connected) stops.push(manualAction("STOP"));
-    else state.personStops++;      // F2: still cancels a Start that waits
-    if (state.brainConnected && state.brainMissionRunning) stops.push(stopBrainMission());
+    else {
+      state.personStops++;      // F2: still cancels a Start that waits
+      if (state.serverUrl) {
+        stops.push(stopUnheardRobot(mission || walk ? new Promise(function (r) { heard = r; }) : null));
+      }
+    }
+    if (mission) stops.push(autopilot[0] = stopBrainMission());
     // Drive via brain's own loop: the same Stop as Record's button.
-    if (driveViaBrainMoving()) stopGuidance();
-    // 3.399.C: nothing this phone can reach (no request is sent, as before).
+    if (walk) autopilot.push(stopGuidance());
+    // 3.399.C: nothing this phone can ask.
     else if (!stops.length) showToast(t("stop.nothingReached"), "err");
+    if (heard) Promise.allSettled(autopilot).then(heard);
     try {
       await Promise.race([
         Promise.allSettled(stops),
@@ -10648,7 +10678,9 @@ import { createReading, readingView } from "./js/reading.js";
   // Only releases the camera on explicit Stop / page unload -- backgrounding
   // (visibilitychange) pauses the analysis timer below but leaves the
   // camera live, per PLAN-ar-guidance.md.
+  // Returns the autopilot's part, over once it is answered (undefined: none).
   function stopGuidance() {
+    let stopping;
     if (endGuidanceVideoWait) endGuidanceVideoWait();
     stopFramePush();
     state.streamWalkName = null;     // 3.90 E: a start that never began its walk
@@ -10659,7 +10691,7 @@ import { createReading, readingView } from "./js/reading.js";
       // a reason to leave the camera/UI half torn down. /mission/stop
       // always stops the robot too, so the mission ending cleanly matters
       // more than this page's confirmation of it.
-      stopStartsSearch(guidanceBrain).catch(function (e) {
+      stopping = stopStartsSearch(guidanceBrain).catch(function (e) {
         showToast(t("mission.guideStopFailed", {why: e.message}), "err");
       });
       state.guidanceViaBrain = false;
@@ -10703,6 +10735,7 @@ import { createReading, readingView } from "./js/reading.js";
     // 3.399.T: closed with its start still out. Start is off until that is answered.
     if (guidanceStartOut) setButtonBusy(document.getElementById("btn-guidance"), true, t("mission.waitAnswer"));
     if (guidanceAudioCtx && guidanceAudioCtx.state === "running") guidanceAudioCtx.suspend();
+    return stopping;
   }
 
   function updateGuidanceButton() {
