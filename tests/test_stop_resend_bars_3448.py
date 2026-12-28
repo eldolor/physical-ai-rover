@@ -52,7 +52,8 @@ def _row(arm, cell, mode, back):
     if cell == "moment":
         return {"arrived_s": 0.006, "late_moves": [0.01]}
     if cell == "board":
-        return {"watched_s": 10.0, "turning_at_stop": True, "still_at": 0.14 if mode == "frozen" else 1.2}
+        return {"watched_s": 10.0, "turning_at_stop": True, "moved_after": False, "after": [],
+                "still_at": 0.14 if mode == "frozen" else 1.2}
     if cell == "term-putback":
         return {"exit_s": 2.6, "latch": "twin-dpad"}
     if cell == "term-stop":
@@ -189,6 +190,7 @@ WRONG = [
     (6, "a last motion at the return", _put("board", "drop", still_at=18.0)),
     (6, "the wheels never stood", _put("board", still_at=None)),
     (6, "the wheels stood already", _put("board", turning_at_stop=False, still_at=0.0)),
+    (6, "stood at the Stop, and moved later", _put("board", turning_at_stop=False, moved_after=True, still_at=4.0)),
     (6, "dev's wheels stood already", _put("board", arm="dev", turning_at_stop=False, still_at=0.0)),
     (6, "watched too short", _put("board", watched_s=3.0)),
     (6, "dev watched too short", _put("board", arm="dev", watched_s=3.0)), (6, "a run gone", _drop("board")),
@@ -235,6 +237,34 @@ def test_a_run_made_again_is_not_counted():
     rows.append({**_one(rows, "newer-stop"), "cell": "newer-stop-uncounted", "counts": False})
     rows.append({**_one(rows, "board"), "cell": "board-uncounted", "turning_at_stop": False})
     assert bars.judge(rows) == []
+    many, shown = bars.uncounted(rows)
+    assert many == {("branch", "newer-stop", "drop"): 1, ("branch", "board", "drop"): 1} and shown == []
+
+
+@pytest.mark.parametrize("cell, wrong", [
+    ("newer-stop", {"latch": None}), ("newer-stop", {"same_mark": False}), ("newer-dpad", {"verb": CUT}),
+    ("newer-dpad", {"distance_m": 0.2}), ("newer-start", {"newer_running": False}),
+    ("board", {"moved_after": True, "still_at": 4.0}), ("board", {"after": [[1.0, 0.2, 0.2, "T:1"]]}),
+    ("idle", {})])
+def test_what_an_uncounted_run_shows_is_said(cell, wrong):
+    """M121: it is not dropped as one that tests nothing."""
+    row = {**_one(_set(), cell), "cell": f"{cell}-uncounted", "counts": False, "turning_at_stop": False}
+    assert bars.uncounted([row])[1] == ([] if cell != "idle" else ["branch idle drop 6.0 0 "
+                                                                  "a run of idle is never made again"])
+    assert len(bars.uncounted([{**row, **wrong}])[1]) == 1
+
+
+def test_a_move_after_the_stop_makes_a_board_run_count():
+    """M121: standing at the Stop, moving at 1.0 s, still at 4.0. It was thrown away and made again."""
+    wheels = _module("run").wheels
+    first = [[-2.0, 0.2, 0.2, "T:1"], [-0.5, 0.0, 0.0, "T:1"]]
+    got = wheels([*first, [1.0, 0.2, 0.2, "T:1"], [4.0, 0.0, 0.0, "heartbeat"]])
+    assert (got["counts"], got["turning_at_stop"], got["moved_after"], got["still_at"]) == (True, False, True, 4.0)
+    assert wheels([*first, [1.0, 0.2, 0.2, "T:1"]])["still_at"] is None             # it never stood
+    still = wheels([*first, [3.0, 0.0, 0.0, "T:1"]])
+    assert (still["counts"], still["still_at"]) == (False, 0.0)
+    moving = wheels([first[0], [1.2, 0.0, 0.0, "T:1"]])
+    assert (moving["counts"], moving["still_at"]) == (True, 1.2)
 
 
 def test_the_harness_makes_the_set_the_bars_count():
@@ -252,4 +282,5 @@ def test_the_harness_makes_the_set_the_bars_count():
 
 @pytest.mark.skipif(not ROWS, reason="the counted runs are not made yet")
 def test_the_counted_runs_meet_the_bars():
-    assert bars.judge(bars.read(*ROWS)) == []
+    rows = bars.read(*ROWS)
+    assert bars.judge(rows) == [] and bars.uncounted(rows)[1] == []

@@ -417,6 +417,21 @@ def before_run(tree, mode, back_s, _pool, rng):
         stack.close()
 
 
+def wheels(rows):
+    """What the board's wheel commands, s after the Stop, say of it. A run counts if the
+    wheels turned at the Stop or at any time after it (M121): only one whose wheels stood
+    at the Stop and never turned until the watch ended tests nothing."""
+    before = [r for r in rows if r[0] < 0]
+    turning = bool(before and (before[-1][1] or before[-1][2]))
+    moved = any(r[1] or r[2] for r in rows if r[0] >= 0)
+    turns = [i for i, r in enumerate(rows) if r[1] or r[2]]
+    after = rows[turns[-1] + 1:] if turns else []
+    # The last motion's end, whatever came between: 0 when they stood already.
+    still_at, cause = (max(0.0, after[0][0]), after[0][3]) if after else (None, None)
+    return {"turning_at_stop": turning, "moved_after": moved, "counts": turning or moved,
+            "still_at": still_at, "cause": cause, "after": [r for r in rows if r[0] >= 0][:40]}
+
+
 def board_run(tree, mode, back_s, _pool, rng):
     """When the wheels stand with the `/stop` lost: a mission on the fake board, a Stop
     50 ms into the silence, and the board's own wheel commands until 10 s after the return."""
@@ -432,16 +447,8 @@ def board_run(tree, mode, back_s, _pool, rng):
             out = {"stop": answer_of(c.post("/mission/stop")), "stop_s": round(time.time() - t, 3)}
             settle(stack, BOARD_AFTER_S)
             out["watched_s"] = round(time.time() - stack.t_back, 2)
-            rows = stack.setpoints(t)
-            before = [r for r in rows if r[0] < 0]
-            out["turning_at_stop"] = bool(before and (before[-1][1] or before[-1][2]))
-            turns = [i for i, r in enumerate(rows) if r[1] or r[2]]
-            after = rows[turns[-1] + 1:]
-            # The last motion's end, whatever came between: 0 when they stood already.
-            out["still_at"], out["cause"] = (max(0.0, after[0][0]), after[0][3]) if after else (None, None)
-            out["after"] = [r for r in rows if r[0] >= 0][:40]
+            out.update(wheels(stack.setpoints(t)))
             out["back_at"], out["stop_asks"] = round(stack.t_back - t, 2), stack.asks("/stop", t)
-            out["counts"] = out["turning_at_stop"]      # wheels that stand already test nothing
             return out
     finally:
         stack.close()
@@ -602,7 +609,8 @@ def main():
                     row = {"error": repr(e)}
                 if row.get("counts", True):
                     break
-                # A void before the decision (bar 2), wheels that stood (bar 6): kept, and run again.
+                # A void before the decision (bar 2), wheels that never turned (bar 6): kept, and
+                # run again. bars.py says what else such a run shows.
                 note(cell + "-uncounted", mode, back_s, i, seed, {**row, "attempt": attempt})
         note(*job, row)
 

@@ -102,20 +102,46 @@ def idle(r):
 
 
 def newer(r):
-    out = expect(r, lifted=True, counts=True)
     said = [v.get("latched") for v in r["void_said"]]
+    out = expect(r, counts=True) + decision_lost(r["cell"], r)
     if r["cell"] == "newer-stop":
-        out += expect(r, latch=PERSON, same_mark=True, next=200, next_moved=True)
         out += [f"a void latched over it: {said}"] if any(said) or not said else []
-    elif r["cell"] == "newer-dpad":
-        verb = r["verb"].get("result") or {}
-        whole = r["verb"].get("executed") is True and verb.get("moved", 0) >= verb.get("requested", 1)
-        out += [] if whole else [f"the verb was cut: {r['verb']}"]
-        out += [] if r["distance_m"] >= FULL * r["full_m"] > 0 else [f"{r['distance_m']} m of {r['full_m']}"]
-    else:
-        out += expect(r, newer=200, latch=None, moved_after=True, newer_running=True)
+    elif r["cell"] == "newer-start":
         out += [f"a void latched over it: {said}"] if any(said) or not said else []
     return out
+
+
+def decision_lost(cell, r):
+    """Whether the newer decision stood: asked of a run that does not count too. There a
+    void may have latched before it, which is no miss, so `void_said` is not read here."""
+    out = expect(r, lifted=True)
+    if cell == "newer-stop":
+        return out + expect(r, latch=PERSON, same_mark=True, next=200, next_moved=True)
+    if cell == "newer-start":
+        return out + expect(r, newer=200, latch=None, moved_after=True, newer_running=True)
+    verb = r["verb"].get("result") or {}
+    whole = r["verb"].get("executed") is True and verb.get("moved", 0) >= verb.get("requested", 1)
+    out += [] if whole else [f"the verb was cut: {r['verb']}"]
+    return out + ([] if r["distance_m"] >= FULL * r["full_m"] > 0 else [f"{r['distance_m']} m of {r['full_m']}"])
+
+
+def uncounted(rows):
+    """(how many by (arm, cell, mode), what such runs show all the same). M121: a move
+    after a Stop, or a newer decision lost, is not dropped as "tests nothing"."""
+    many, found = collections.Counter(), []
+    for r in rows:
+        if not r["cell"].endswith("-uncounted"):
+            continue
+        cell = r["cell"].removesuffix("-uncounted")
+        many[r["arm"], cell, r["mode"]] += 1
+        what = [f"a run of {cell} is never made again"]
+        if cell in NEWER:
+            what = decision_lost(cell, r)
+        elif cell == "board":
+            moved = r["turning_at_stop"] or r["moved_after"] or any(a[1] or a[2] for a in r["after"])
+            what = [f"the wheels turned, and stood at {r['still_at']} s"] if moved else []
+        found += [f"{r['arm']} {cell} {r['mode']} {r['back_s']} {r['i']} {w}" for w in what]
+    return many, found
 
 
 def misses(r):
@@ -150,7 +176,8 @@ def misses(r):
 
 def board(r):
     return ([] if r["watched_s"] >= WATCHED_S else [f"watched {r['watched_s']} s"]) + (
-        [] if r["still_at"] is not None else ["the wheels never stood"]) + expect(r, turning_at_stop=True)
+        [] if r["still_at"] is not None else ["the wheels never stood"]) + (
+        [] if r["turning_at_stop"] or r["moved_after"] else ["the wheels never turned: it tests nothing"])
 
 
 def answered_put_back(r):
@@ -160,7 +187,7 @@ def answered_put_back(r):
 def judge(rows):
     """[(bar, miss)]: every miss, a run missing or too many among them."""
     out, seen = [], collections.Counter()
-    rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # bar 2's, made again
+    rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # `uncounted()` reads those
     add = lambda bar, *what: out.append((bar, " ".join(map(str, what))))  # noqa: E731
     codes = {arm: {r.get("code", "?+") for r in rows if r["arm"] == arm} for arm in ("dev", "branch")}
     for arm, got in codes.items():
@@ -250,8 +277,15 @@ def read(*paths):
 
 
 if __name__ == "__main__":
-    found = judge(read(*sys.argv[1:]))
+    counted = read(*sys.argv[1:])
+    found = judge(counted)
     for bar, miss in found:
         print(f"bar {bar}: {miss}")
     print(f"{len(found)} misses" if found else "every bar is met")
-    sys.exit(bool(found))
+    many, shown = uncounted(counted)
+    for (arm, cell, mode), n in sorted(many.items()):
+        print(f"uncounted, made again: {arm} {cell} {mode}: {n}")
+    print(f"uncounted in all: {sum(many.values())}")
+    for what in shown:
+        print("AN UNCOUNTED RUN SHOWS, for session management:", what)
+    sys.exit(bool(found or shown))
