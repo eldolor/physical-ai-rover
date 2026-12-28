@@ -1,0 +1,30 @@
+the counted size
+v 0.1 every  50: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 125 (>= 40: 52) fix 125 | the arms differ in 0 | lost 0 (>= 40: 0) gained 0 | most ground lost 0.00 cm | acting back-outs 34, ticks 101
+bar 14 met    v 0.1 every 50, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.1 every 50, lost in all: 0
+v 0.1 every 250: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 126 (>= 40: 52) fix 125 | the arms differ in 28 | lost 1 (>= 40: 0) gained 0 | most ground lost 1.20 cm | acting back-outs 34, ticks 104
+bar 14 met    v 0.1 every 250, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.1 every 250, lost in all: 1, at most 2 of 200
+bar 14 met    v 0.1 every 250, ground lost in one: 1.20 cm, at most 2.0
+v 0.1 every 300: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 126 (>= 40: 52) fix 125 | the arms differ in 30 | lost 1 (>= 40: 0) gained 0 | most ground lost 1.20 cm | acting back-outs 33, ticks 105
+bar 14 met    v 0.1 every 300, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.1 every 300, lost in all: 1, at most 2 of 200
+bar 14 met    v 0.1 every 300, ground lost in one: 1.20 cm, at most 2.0
+v 0.1 every   0: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 0 (>= 40: 0) fix 0 | the arms differ in 7 | lost 0 (>= 40: 0) gained 0 | most ground lost 1.40 cm | acting back-outs 10, ticks 23
+bar 14 met    v 0.1 every 0, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.1 every 0, lost in all: 0
+v 0.3 every  50: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 68 (>= 40: 52) fix 68 | the arms differ in 0 | lost 0 (>= 40: 0) gained 0 | most ground lost 0.00 cm | acting back-outs 134, ticks 4538
+bar 14 met    v 0.3 every 50, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.3 every 50, lost in all: 0
+v 0.3 every 250: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 70 (>= 40: 52) fix 68 | the arms differ in 113 | lost 2 (>= 40: 0) gained 0 | most ground lost 2.00 cm | acting back-outs 134, ticks 4650
+bar 14 met    v 0.3 every 250, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.3 every 250, lost in all: 2, at most 5 of 200
+bar 14 met    v 0.3 every 250, ground lost in one: 2.00 cm, at most 3.5
+bar 14 met    v 0.3 every 250, least counts: works on dev 70 (35), after 40 cm 52 (25), acts 134 (65)
+v 0.3 every 300: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 70 (>= 40: 52) fix 68 | the arms differ in 120 | lost 2 (>= 40: 0) gained 0 | most ground lost 2.50 cm | acting back-outs 134, ticks 4653
+bar 14 met    v 0.3 every 300, lost after a forward of 40 cm or more: 0
+bar 14 met    v 0.3 every 300, lost in all: 2, at most 5 of 200
+bar 14 met    v 0.3 every 300, ground lost in one: 2.50 cm, at most 3.5
+bar 14 met    v 0.3 every 300, least counts: works on dev 70 (35), after 40 cm 52 (25), acts 134 (65)
+v 0.3 every   0: n 200, driven >= 40 cm 52, >= 34.5 66, not by the track 15 | works dev 0 (>= 40: 0) fix 0 | the arms differ in 37 | lost 0 (>= 40: 0) gained 0 | most ground lost 9.00 cm | acting back-outs 134, ticks 2214
+bar 14 met    v 0.3 every 0, lost after a forward of 40 cm or more: 0

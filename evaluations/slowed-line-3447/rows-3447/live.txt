@@ -1,0 +1,90 @@
+1798442650.611 WARNING identity mission=- vision-picar robot server starting -- version=2026.12.0 git=dd40da741 executable=/home/user/physical-ai-rover/.venv/bin/python config=(default)
+1798442651.652 WARNING identity mission=- vision-picar brain server starting -- version=2026.12.0 git=dd40da741 executable=/home/user/physical-ai-rover/.venv/bin/python config=(default)
+1798442651.842 INFO brain_server mission=20261228T072411.841672Z-red_backpack mission '20261228T072411.841672Z-red backpack' starting as 20261228T072411.841672Z-red_backpack: policy=frontier
+1798442651.847 INFO server mission=20261228T072411.841672Z-red_backpack robot mission 1 opened by brain is brain mission 20261228T072411.841672Z-red_backpack
+1798442651.898 INFO mission_runner mission=20261228T072411.841672Z-red_backpack mission started: Find the red backpack. (time limit 240 s, step backstop 150, battery floor 10.5 V)
+1798442651.950 INFO mission_runner mission=20261228T072411.841672Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798442651.967 INFO agent mission=20261228T072411.841672Z-red_backpack First visit to living room -- starting look-around scan
+1798442651.970 INFO agent mission=20261228T072411.841672Z-red_backpack step=0 room=living room action=LOOK_LEFT executed=True
+1798442651.989 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442652.267 INFO agent mission=20261228T072411.841672Z-red_backpack step=1 room=living room action=LOOK_RIGHT executed=True
+1798442652.270 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 1: LOOK_RIGHT (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442652.549 INFO agent mission=20261228T072411.841672Z-red_backpack step=2 room=living room action=LOOK_CENTER executed=True
+1798442652.552 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 2: LOOK_CENTER (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442652.916 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442652.918 INFO agent mission=20261228T072411.841672Z-red_backpack step=3 room=living room action=FORWARD executed=True
+1798442652.920 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 3: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442653.291 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442653.293 INFO agent mission=20261228T072411.841672Z-red_backpack step=4 room=living room action=FORWARD executed=True
+1798442653.297 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 4: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442653.659 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442653.660 INFO agent mission=20261228T072411.841672Z-red_backpack step=5 room=living room action=FORWARD executed=True
+1798442653.663 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 5: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442654.117 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442654.119 INFO agent mission=20261228T072411.841672Z-red_backpack step=6 room=living room action=FORWARD executed=True
+1798442654.122 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 6: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442654.475 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442654.476 INFO agent mission=20261228T072411.841672Z-red_backpack step=7 room=living room action=FORWARD executed=True
+1798442654.480 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 7: FORWARD (ok) -- living room, facing ?, free space clear, sees nothing of note
+1798442654.834 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442654.835 INFO agent mission=20261228T072411.841672Z-red_backpack step=8 room=unknown action=FORWARD executed=True
+1798442654.838 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 8: FORWARD (ok) -- unknown, facing ?, free space clear, sees nothing of note
+1798442655.121 INFO agent mission=20261228T072411.841672Z-red_backpack First visit to hallway -- starting look-around scan
+1798442655.123 INFO agent mission=20261228T072411.841672Z-red_backpack step=9 room=hallway action=LOOK_LEFT executed=True
+1798442655.126 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 9: LOOK_LEFT (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442655.403 INFO agent mission=20261228T072411.841672Z-red_backpack step=10 room=hallway action=LOOK_RIGHT executed=True
+1798442655.407 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 10: LOOK_RIGHT (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442655.697 INFO agent mission=20261228T072411.841672Z-red_backpack step=11 room=hallway action=LOOK_CENTER executed=True
+1798442655.700 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 11: LOOK_CENTER (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442656.057 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442656.058 INFO agent mission=20261228T072411.841672Z-red_backpack step=12 room=hallway action=FORWARD executed=True
+1798442656.062 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 12: FORWARD (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442656.433 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442656.435 INFO agent mission=20261228T072411.841672Z-red_backpack step=13 room=hallway action=FORWARD executed=True
+1798442656.438 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 13: FORWARD (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442656.803 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442656.805 INFO agent mission=20261228T072411.841672Z-red_backpack step=14 room=hallway action=FORWARD executed=True
+1798442656.809 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 14: FORWARD (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442657.164 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442657.165 INFO agent mission=20261228T072411.841672Z-red_backpack step=15 room=hallway action=FORWARD executed=True
+1798442657.169 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 15: FORWARD (ok) -- hallway, facing ?, free space clear, sees nothing of note
+1798442657.527 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442657.528 INFO agent mission=20261228T072411.841672Z-red_backpack step=16 room=unknown action=FORWARD executed=True
+1798442657.531 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 16: FORWARD (ok) -- unknown, facing ?, free space clear, sees nothing of note
+1798442657.817 INFO agent mission=20261228T072411.841672Z-red_backpack First visit to kitchen -- starting look-around scan
+1798442657.819 INFO agent mission=20261228T072411.841672Z-red_backpack step=17 room=kitchen action=LOOK_LEFT executed=True
+1798442657.822 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 17: LOOK_LEFT (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442658.101 INFO agent mission=20261228T072411.841672Z-red_backpack step=18 room=kitchen action=LOOK_RIGHT executed=True
+1798442658.104 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 18: LOOK_RIGHT (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442658.388 INFO agent mission=20261228T072411.841672Z-red_backpack step=19 room=kitchen action=LOOK_CENTER executed=True
+1798442658.391 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 19: LOOK_CENTER (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442658.742 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442658.743 INFO agent mission=20261228T072411.841672Z-red_backpack step=20 room=kitchen action=FORWARD executed=True
+1798442658.746 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 20: FORWARD (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442659.094 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442659.095 INFO agent mission=20261228T072411.841672Z-red_backpack step=21 room=kitchen action=FORWARD executed=True
+1798442659.099 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 21: FORWARD (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442659.453 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442659.454 INFO agent mission=20261228T072411.841672Z-red_backpack step=22 room=kitchen action=FORWARD executed=True
+1798442659.457 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 22: FORWARD (ok) -- kitchen, facing ?, free space clear, sees nothing of note
+1798442659.805 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442659.807 INFO agent mission=20261228T072411.841672Z-red_backpack step=23 room=kitchen action=FORWARD executed=True
+1798442659.810 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 23: FORWARD (ok) -- kitchen, facing ?, free space some, sees nothing of note
+1798442660.156 INFO server mission=20261228T072411.841672Z-red_backpack FORWARD for brain answered in 0.03s
+1798442660.157 INFO agent mission=20261228T072411.841672Z-red_backpack step=24 room=kitchen action=FORWARD executed=True
+1798442660.161 INFO mission_runner mission=20261228T072411.841672Z-red_backpack step 24: FORWARD (ok) -- kitchen, facing ?, free space clear, sees red backpack
+1798442660.164 INFO mission_runner mission=20261228T072411.841672Z-red_backpack inventory: 2 reported, 0 candidates from 25 frames -- red backpack, refrigerator
+1798442660.164 INFO mission_runner mission=20261228T072411.841672Z-red_backpack mission ended (found): Hallway, kitchen, living room searched. Found.
+1798442660.166 INFO server mission=20261228T072411.841672Z-red_backpack robot mission 1 closed by brain (brain mission 20261228T072411.841672Z-red_backpack)
+1798442660.176 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798442660.312 INFO server mission=- shutdown: the wheels commanded to stop
+1798442660.312 INFO server mission=- shutdown: the lights commanded off
+1798442660.391 INFO shutdown_stop mission=20261228T072411.841672Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798442660.663 WARNING control.stream_recorder mission=20261228T072411.841672Z-red_backpack mission recorder: a map was not saved: GET /world/map failed: [Errno 111] Connection refused
+bar 12 met    held 0.3 m/s ahead: {'d': 1, 'began_cm': 30.0, 'reads_cm': 19.5, 'room_cm': 22.77, 'moved_cm': 9.58, 'slow_moved_cm': 4.48}
+bar 12 met    held 0.3 m/s ahead: {'d': 1, 'began_cm': 30.0, 'reads_cm': 19.5, 'room_cm': 22.87, 'moved_cm': 9.48, 'slow_moved_cm': 4.48}
+bar 12 met    held 0.3 m/s ahead: {'d': 1, 'began_cm': 30.0, 'reads_cm': 19.5, 'room_cm': 22.89, 'moved_cm': 9.46, 'slow_moved_cm': 4.48}
+bar 12 met    held 0.3 m/s astern: {'d': -1, 'began_cm': 32.3, 'reads_cm': 19.5, 'room_cm': 19.46, 'moved_cm': 12.89, 'slow_moved_cm': 4.45}
+bar 12 met    held 0.3 m/s astern: {'d': -1, 'began_cm': 32.3, 'reads_cm': 19.5, 'room_cm': 19.5, 'moved_cm': 12.85, 'slow_moved_cm': 4.44}
+bar 12 met    held 0.3 m/s astern: {'d': -1, 'began_cm': 32.3, 'reads_cm': 19.5, 'room_cm': 19.47, 'moved_cm': 12.88, 'slow_moved_cm': 4.47}
+bar 12 met    one mission through the brain: {'outcome': 'found', 'steps': 25, 'samples': 101, 'contacts': 0, 'min_gap_cm': 4.17, 'moved_m': 4.8}
