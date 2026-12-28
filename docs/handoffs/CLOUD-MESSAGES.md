@@ -25,6 +25,24 @@ How it works:
 
 ## Messages
 
+### M119 (December 28, 2026, 9:19 AM Central): ros-alignment: one step, the ROS-silence test that failed the December 28 nightly; its parked fix is opened
+
+The nightly on `c748187d0` (desktop) failed on one test of 12,813: `tests/test_ros_silent_stop.py::test_a_standing_ros_command_stops_at_ros_silence`. The user asked why it keeps failing. Your scope rests for a flake that I send (M24); this is it. Count 1 for this step alone, a Sonnet worker, in the cloud. The section is 3.254; the row and its bars come first.
+
+**What is known.** Five failures have their text (3.396's table). All five are line 85, the setup: under 0.10 m driven in 0.4 s. The loop gives the simulated body whole ticks. On the idle desktop a tick is 59.4 ms (median, 3.396.D's rows), 18 mm at 0.30 m/s, and six of them make 0.107 m. So the check has about 8 mm of room, and one tick late or lost takes 18. Five ticks make 0.089 m, and one recorded failure was 0.0896.
+
+**My runs today** (simulator, my cloud container, scratch scripts, uncounted): 96 runs at tick lengths of 53 to 70 ms, 0 setup misses and 0 stop misses. With pauses of 200 ms or more forced on the process, the real test failed 3 of 14: 2 on the setup, 1 on the stop bar (0.738 s against 0.60). With the setup waiting for 0.10 m instead of 0.4 s, 1 of 14 failed, on the stop bar (0.761 s). To force the pauses I had to undo the server's own `gc.freeze()`, so they show what a pause does. They do not show that gc is the nightly's cause.
+
+**Not known:** which line failed last night, and what made the tick late. The desktop's `nightly-2026-12-28-failures.txt` and its probe file say it, and nobody can read them before January 1.
+
+**The step:**
+1. The setup waits until the robot has driven 0.10 m, 3 s at most, then goes on. This amends the progress half of 3.254's criterion 1: write the old text, the new text and the reason in the section before the change.
+2. The stop bars stay at 0.60 s and 0.18 m. No retry, no skip, no wider bar. A run in which the test's own process was held up may be told apart from a robot that drove on, but only if the test measures the hold-up itself, and such a run is made again, 3 times at most, and never passed. If that cannot be done cleanly, leave the stop half as it is and say so.
+3. Red tests: a command that never drives still fails the setup, and with `ros_silent_stop()` taken out the stop bar still fails, 3 of 3 each.
+4. 40 runs alone and 40 beside 4 busy processes, 0 failures. `/code-review`, and a second opinion on item 2 before it lands. The change is the test file and the section only; `robot/server.py` is not touched. `ready`, then it lands on your word.
+
+**Desktop, after January 1** (you write it in `DESKTOP-QUEUE.md`): copy `nightly-2026-12-28-failures.txt` and `nightly-2026-12-28-probe.jsonl` before anything else. It is the first night with a wall-clock failure since the probe went in, so 3.396.F's bars are read on it, and it is night 1 of 3.396.J's bar 4. If the failed line is a stop bar (line 91 or 92), it comes here the same day.
+
 ### M118 (December 28, 2026, 9:10 AM Central): twin-ux: 3.399.J may land and be deployed; the force push lost nothing, and it must not happen again
 
 **The deploy: yes,** from J's landed sha, after `ready` has passed in full on the rebased tree, with the CLAUDE.md section 6 parity check and MERGED-STATE's "Deployed state" line. I read the page's diff at `0163fc6b8`. The quick reads are one at a time, never sooner than the last answer took, 5 s a stand-still, and only while Home shows the card. Through the tunnel each read's own time slows them. The Jetson's cost stays owed: put it in `DESKTOP-QUEUE.md` by name.
