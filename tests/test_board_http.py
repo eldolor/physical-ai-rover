@@ -158,9 +158,10 @@ def test_a_speed_the_host_gave_up_on_does_not_outlive_the_stop_after_it(car):
     robot, board, face, _ = car
     def is_stop(cmd):
         return cmd.get("T") == 1 and not cmd.get("L") and not cmd.get("R")
-    # The set-up is in, so the next request is A, and A is at the board
-    # before the stop is issued (else the stop would replace it unsent).
-    assert _wait(lambda: len(face.received) >= 2)
+    # The set-up is in, the first frame's too (3.451), so the next request is
+    # A, and A is at the board before the stop is issued (else the stop would
+    # replace it unsent).
+    assert _wait(lambda: robot.frames >= 2) and robot._http.flush(2.0)
     face.late_next(n=1, behind=is_stop)
     log = board.setpoint_history()
     start = log[-1][0] if log else 0

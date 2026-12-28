@@ -148,6 +148,16 @@ HEARTBEAT_MS = 200
 # first. It watches the board-to-host direction; the board's heartbeat
 # watches host-to-board, so the two are not ordered (3.216).
 FEEDBACK_STALE_S = 0.25
+# 3.451: a reboot the clock and the odometers did not show. The firmware's
+# setup() waits 1.2 s and 0.5 s before its first frame (ROS_Driver.ino at
+# 2e7df97), so every real reboot is at least 1.7 s of silence: a frame after
+# more than this much gets the set-up again (`_restore_set_up()`).
+BOOT_SILENCE_S = 1.0
+# ...and on the serial line, which never answers, the heartbeat and the lamps
+# go again this often. Never faster than twice HEARTBEAT_MS (pinned): slower
+# than the heartbeat, it could not hold the wheels on even if `T:136` fed the
+# heartbeat, which by the source it does not.
+SET_UP_REFRESH_S = 1.0
 # A verb's speed: 2 moves per second at speed 100, as MockRobot's verbs; one
 # move is the body's `verbs.step_m` (`self.move_m`, Y8).
 MOVES_PER_SECOND_AT_FULL_SPEED = 2.0
@@ -236,7 +246,8 @@ class HardwareRobot(RobotInterface):
                  depth=None, command_url: Optional[str] = None, gimbal: bool = False,
                  camera_tilt_deg: Optional[float] = None,
                  body: Optional[BodyDescription] = None,
-                 frame_log: Optional[FrameLog] = None):
+                 frame_log: Optional[FrameLog] = None, set_up_refresh: bool = True):
+        self._set_up_refresh = bool(set_up_refresh)     # 3.451: ROBOT_SET_UP_REFRESH
         # 3.331.B: owned from here on, closed by close() or by a failed start.
         self._frame_log = frame_log
         try:
@@ -383,6 +394,8 @@ class HardwareRobot(RobotInterface):
         self.frames_dropped = 0         # lines that were not a usable frame (3.76 B2)
         self.last_drop = None           # ...and why the last one was not
         self.board_reboots = 0          # odometer jumps taken as a reboot
+        self.set_up_resends = 0         # 3.451: set-ups sent again after a silence
+        self._refresh_at = math.inf     # ...and when the next refresh is due
         self.stale_zeroed = 0           # standing commands zeroed on stale feedback
         self.link_error: Optional[str] = None   # the serial line's last OSError
         self._path_m = 0.0
@@ -395,6 +408,7 @@ class HardwareRobot(RobotInterface):
     def _set_up(self):
         """The heartbeat and continuous feedback -- sent at start, and again
         after the board reboots, which forgets both."""
+        self._refresh_at = time.monotonic() + SET_UP_REFRESH_S
         self._send({"T": 136, "cmd": HEARTBEAT_MS})
         self._send({"T": 131, "cmd": 1})
         if self.gimbal:
@@ -415,6 +429,32 @@ class HardwareRobot(RobotInterface):
                 # an off the line refused, or the web route dropped, is
                 # tried again (review, Thermos).
                 self._lights_ok = self._send(self._lights_cmd(*self._lights))
+
+    def _restore_set_up(self) -> None:
+        """3.451: frames came back after a silence long enough to be a boot,
+        or came for the first time (a set-up sent while the board boots is
+        lost). What the board already holds changes nothing. Never `T:131`
+        (a frame just came), nor the gimbal's centring: a silence that was
+        only lost lines must not undo a look."""
+        self._send_refresh()
+        if self.camera_tilt_deg is not None:
+            self._point_open_loop()
+
+    def _send_refresh(self) -> None:
+        """The heartbeat, which `T:136` sets and does not feed, and the
+        lamps as last asked: under `_lights_lock`, as `set_lights()` sends,
+        so an older value never follows a newer one."""
+        self._refresh_at = time.monotonic() + SET_UP_REFRESH_S
+        self._send({"T": 136, "cmd": HEARTBEAT_MS})
+        with self._lights_lock:
+            self._lights_ok = self._send(self._lights_cmd(*self._lights))
+
+    def _refresh_if_due(self) -> None:
+        """3.451, on the reader: the serial line only. The web route answers
+        or tries again, and a request there could sit in front of a stop."""
+        if (self._set_up_refresh and self._http is None and self._fresh()
+                and time.monotonic() >= self._refresh_at):
+            self._send_refresh()
 
     # ---------- the front lights (3.252.D) ----------
 
@@ -530,6 +570,8 @@ class HardwareRobot(RobotInterface):
             return {"fresh": self._fresh(), "age_s": age,
                     "stale_after_s": FEEDBACK_STALE_S, "frames": self.frames,
                     "board_reboots": self.board_reboots,
+                    "set_up_resends": self.set_up_resends,      # 3.451
+                    "set_up_refresh": self._set_up_refresh and self._http is None,
                     "stale_zeroed": self.stale_zeroed,
                     "frames_dropped": self.frames_dropped,
                     "last_drop": self.last_drop,
@@ -554,6 +596,7 @@ class HardwareRobot(RobotInterface):
         # close -- the first contract-suite run never got past teardown.
         while self._running:
             self._zero_if_stale()
+            self._refresh_if_due()
             try:
                 ready, _, _ = select.select([self._fd], [], [], 0.1)
                 if not ready:
@@ -620,12 +663,14 @@ class HardwareRobot(RobotInterface):
         anchored = all(isinstance(o, int) for o in odo)
         rebooted = False
         resend_module = False
+        restore = False
         carry = list(speed)
         moved = [None, None]
         with self._lock:
             before = self._travel_m()
             board_before = list(self._board_m)
             if self._last_frame_at is None:
+                restore = True
                 if anchored:
                     self._board_m = [_bucket_centre(o, unit) for o in odo]
                     self._origin_m = [-b for b in self._board_m]
@@ -633,6 +678,7 @@ class HardwareRobot(RobotInterface):
                     self._track_board_clock(fork[1], now, first=True)
             else:
                 dt = now - self._last_frame_at
+                restore = dt > BOOT_SILENCE_S       # arrival times (3.451)
                 clock_reset = False
                 if fork is not None:
                     # The board's own clock: the time between the two
@@ -705,6 +751,8 @@ class HardwareRobot(RobotInterface):
                     # not show (near the origin) lost T:4. Say it again.
                     self._module_sent_at = now
                     resend_module = True
+            if restore and not rebooted and self._last_frame_at is not None:
+                self.set_up_resends += 1        # a clean start reads 0
             self._last_frame_at = now
             self.frames += 1
             if fork is not None:
@@ -713,7 +761,10 @@ class HardwareRobot(RobotInterface):
                 self._last_ms = None        # back on stock: no board clock
         if rebooted:
             self._set_up()
-        elif resend_module:
+            return
+        if restore:
+            self._restore_set_up()
+        if resend_module:
             self._send({"T": 4, "cmd": GIMBAL_MODULE})
 
     def _track_board_clock(self, ms: int, now: float, first: bool = False):

@@ -177,6 +177,22 @@ again.
   far from them. A far odometer alone is not enough: lost and bunched frames
   produced that falsely (3.25).
 
+**A reboot that neither shows** (3.451). A standing car on stock firmware
+shows nothing, nor does a board that reboots soon after a boot on the fork,
+nor one still booting when the server starts. The board then kept its 3 s
+boot heartbeat. So the host does not rest on seeing the reboot:
+
+- After any silence long enough to be a boot, it sends the set-up again.
+  What the board already holds changes nothing.
+- On the serial line, which never answers, it also repeats the heartbeat's
+  setting and the lamps, slowly. The web route answers or tries again, and a
+  repeat there could sit in front of a stop.
+
+Neither sends a wheel command, moves the origin or counts as a reboot.
+
+**Rejected:** a better detector. Stock firmware has no clock, and a standing
+car's odometers read the same before and after.
+
 ### D6. Fix the frame, not the host: our firmware fork adds fields only
 
 **Decision** (3.28, amended by 3.29). Two limits are in the stock frame
@@ -308,6 +324,7 @@ on late.
 | The web route stops delivering (D10) | Motion is refused and the standing command zeroed; the board's heartbeat stops the wheels | Refused within 0.35 s; wheels stopped by the board within 200 ms plus one loop of the last delivered command (on the fake board; unproven on the Rover) |
 | Feedback lines are lost or arrive bunched | The odometer clamp corrects the integral | Each wheel within one odometer unit plus one encoder edge of the truth, at every frame (stock: worst 1.02 cm; fork: worst 0.047 cm, 30 s with 5% loss) |
 | The board reboots mid-drive | The origin moves and the set-up is re-sent | Reported travel moves by at most one unit; the heartbeat is restored within 0.5 s (8 of 8 runs on both firmwares) |
+| The board reboots and nothing shows it (3.451) | The set-up is sent again when frames come back, and once a second on serial | The heartbeat's setting is back with the first frames; on serial within about a second even if that line is lost |
 | The board's clock wraps after 49.7 days | Read as a small step forward | No false reboot, no jump |
 | Frames carry only some of the fork's fields | Read as stock | Never a mixed interpretation |
 | A garbled or partial line | Skipped | The next frame is read normally |
