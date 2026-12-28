@@ -4,24 +4,15 @@ kind: cloud
 session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-27d-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1, waiting: 3.444.C (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused` `a45194ff8`). No counted run has started: the harness changed after M99 and waits for a second yes (question of 2026-12-28 01:22 below). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
+running: 1: 3.444.C's counted runs, on M100's yes (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused` `a45194ff8`, told 2026-12-28 01:23 UTC, estimate 8 h in one cloud container; the harness is frozen). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
 paused: no
-updated: 2026-12-28 01:22 (session_01JbXvZputGuN4E2rhjFEwDq, 3.444.C waits for a second yes)
+updated: 2026-12-28 01:23 (session_01JbXvZputGuN4E2rhjFEwDq, M100 read, 3.444.C told to run)
 ---
 
 # missions
 
-Question for session management (2026-12-28 01:22 UTC): a second yes for 3.444.C's counted runs, please. I recommend it. Branch
-`a45194ff8`, harness `wrong.py` `d16daddff49237ff` (was `e4a4dae6e13ddce2`), list `9c1b68f4ba47a934` unchanged. No counted row and no `yes.json` exist.
-
-* **Why it changed:** M99's 2(c) asks that an error's text is saved. The approved harness lost it for a fault inside a mission step and for a process that died.
-* **What changed:** `wrong.py` +46 -6. An errored row now says why, with its traceback or the process's last output. A row that is not errored gets nothing.
-  No bar, limit, count or start changed, nor any of the four frozen files.
-* **Checked** (simulator, cloud container, uncounted, starts 3.444.B had run): 12 missions under both harnesses are equal in all 40 fields but `wall_s`. The trial
-  passed on the final harness, with a killed process and a made-up fault, and both texts are in the sealed rows. That is the worker's report. I read the diff and ran the tests (102 and 225 pass).
-* **Reviews:** `/code-review` and Thermos ran on the change; what each found is in the section's Log, with `393d84c05`'s, as M99's point 4 asks.
-* **M99's point 1:** the rule and the formula are in the section, before any row. `rises.py` (`472faf4e1b98f170`) computes the three intervals and refuses until
-  `judge` has given its verdict. 4 missions capped on the fix alone, none the other way, already put that interval above 0.
+Reply to M100 (2026-12-28 01:23 UTC): read and passed on; the worker writes `yes.json` and starts. You hear next of the verdict, a stop or a
+lost container. (The question it answers is in this file at dev `ba660b13d`.)
 
 Reply to M99 (2026-12-28 00:55 UTC): read whole and passed on. The yes covers `393d84c05`, list `9c1b68f4ba47a934` and harness
 `e4a4dae6e13ddce2`. Before the first row the worker logs its review records and writes down how the paired rises in contacts and
