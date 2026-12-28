@@ -15,6 +15,7 @@ are imported (`git show`), and a clone need not hold either commit. So
 that the sweeps' modules take at import, and any use of one, or of another
 name, raises. The record therefore stays green when `robot/safety.py` changes.
 """
+import hashlib
 import json
 import subprocess
 import sys
@@ -82,6 +83,26 @@ sys.exit(not ok)
 
 def _judged(text):
     return [x for x in text.splitlines() if x.startswith("bar ")]
+
+
+# A report does not read every field of a row, so the files are pinned too.
+SHA256 = {
+    "rows-3447/chain.jsonl.gz": "4b1837c68c8a5602",
+    "rows-3447/find_dev.jsonl.gz": "0e01c4d395a9920b",
+    "rows-3447/find_fix.jsonl.gz": "f0d47e6643233159",
+    "rows-3447/line.jsonl.gz": "72ed365f5de123cf",
+    "rows-3447/nook_dev.jsonl.gz": "7984f0dbe7403887",
+    "rows-3447/nook_fix.jsonl.gz": "42181512bc3e0356",
+    "rows-3447/retrace.jsonl.gz": "09ecdab583df4784",
+    "rows-3448/find_dev.jsonl.gz": "bd4ac230458b4d41",
+    "rows-3448/find_fix.jsonl.gz": "98030d97a271f361",
+}
+
+
+def test_the_recorded_rows_are_the_counted_ones():
+    found = {f"{f.parent.name}/{f.name}": hashlib.sha256(f.read_bytes()).hexdigest()[:16]
+             for d in ("rows-3447", "rows-3448") for f in (HERE / d).glob("*.gz")}
+    assert found == SHA256
 
 
 @pytest.mark.parametrize("what, lines", [("line", 7), ("chain", 16), ("retrace", 21), ("nook", 1), ("find", 3)])
