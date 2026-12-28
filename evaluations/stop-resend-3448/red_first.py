@@ -1,0 +1,331 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.448's bar 9: the code broken one part at a time, each in a copy of the tree, and
+whether the test named for that part then fails.
+
+    python evaluations/stop-resend-3448/red_first.py ROWS.jsonl [--only WORD]
+
+`red` is true only when pytest ran and a test failed. A break whose text is no longer in
+the code is a row with `error`."""
+import argparse
+import concurrent.futures
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+# (name, what of bar 9 it stands for, file, the code, the broken code, the test's file, its -k)
+BREAKS = [('raise sends none',
+  '',
+  'control/brain_server.py',
+  '                robot().stop()\n                sent.settle()\n            except',
+  "                raise OSError('x')\n            except",
+  'tests/test_stop_resend_3448.py',
+  'raises_before'),
+ ('no inline put back',
+  '',
+  'control/shutdown_stop.py',
+  '            return lambda: self.put_back_lifted(max(0.0, by - time.monotonic()))',
+  '            return lambda: False',
+  'tests/test_stop_resend_3448.py',
+  'itself'),
+ ('zones not waited',
+  '',
+  'control/brain_server.py',
+  'and not work.wait(left(END_WRITE_S))',
+  'and False',
+  'tests/test_stop_resend_3448.py',
+  'right_after_a_stop'),
+ ('held no thread',
+  '',
+  'control/shutdown_stop.py',
+  '            self._voiding = None\n            return False\n        self._lifted',
+  '            return False\n        self._lifted',
+  'tests/test_stop_resend_3448.py',
+  'blocks_no_start'),
+ ('fallback waits',
+  '',
+  'control/brain_server.py',
+  '                stop_runner(runner, sent)\n'
+  '                finish_record(runner)\n'
+  '            finally:\n'
+  '                done.set()',
+  '                end()\n            finally:\n                done.set()',
+  'tests/test_stop_resend_3448.py',
+  'no_other_ends'),
+ ('put back first',
+  '',
+  'control/brain_server.py',
+  'put_back = stopping.put_back_beside(left(END_WRITE_S))',
+  'r_ = stopping.put_back_lifted(left(END_WRITE_S)); put_back = lambda: r_',
+  'tests/test_stop_resend_3448.py',
+  'waits_for_the_debrief'),
+ ('handler sends on the loop',
+  'part 3',
+  'control/brain_server.py',
+  '                handed = True\n                end_off_loop(runner)\n',
+  '                runner.stop(LOOP_CANCELLED_NOTE)\n',
+  'tests/test_stop_resend_3448.py',
+  'hold_the_brain or pages_own'),
+ ('every cancel handed off',
+  'M117 1',
+  'control/brain_server.py',
+  '            if getattr(runner, "operator_stopped", False):\n                # 3.448',
+  '            if True:\n                # 3.448',
+  'tests/test_stop_resend_3448.py',
+  'no_stop_keeps'),
+ ('answer not cut',
+  '',
+  'control/brain_server.py',
+  'by = time.monotonic() + STOP_ANSWER_S',
+  'by = time.monotonic() + 15',
+  'tests/test_stop_resend_3448.py',
+  'pages_own'),
+ ('begin after not-running',
+  '',
+  'control/mission_runner.py',
+  '            self.end_stop.begin()       # before a start can see this mission as over\n'
+  '            self._running = False\n',
+  '            self._running = False\n            self.end_stop.begin()\n',
+  'tests/test_stop_resend_3448.py',
+  'reads_as_over'),
+ ('begin only in thread (mission)',
+  'M117 2',
+  'control/brain_server.py',
+  '            sent.begin()                    # out from here',
+  '            pass  # out from here',
+  'tests/test_stop_resend_3448.py',
+  'before_its_thread'),
+ ('registered after thread',
+  'M117 2',
+  'control/brain_server.py',
+  '        stops_out.append(sent)              # before',
+  '        pass  # before',
+  'tests/test_stop_resend_3448.py',
+  'before_its_thread'),
+ ('no launch wait',
+  '',
+  'control/brain_server.py',
+  '            while a_stop_is_out():',
+  '            while False:',
+  'tests/test_stop_resend_3448.py',
+  'no_mission_starts'),
+ ('no stopped check after wait',
+  '',
+  'control/brain_server.py',
+  '            refuse_if_stopping()\n'
+  '            if build["stopped"]:\n'
+  '                raise HTTPException(status_code=409,\n'
+  '                                    detail="Stopped while the mission was being set up.")\n'
+  '            # 3.137',
+  '            # 3.137',
+  'tests/test_stop_resend_3448.py',
+  'ends_a_start_that_waits'),
+ ('failed not resent',
+  '',
+  'control/brain_server.py',
+  'sent = runner.end_stop = send_stop()',
+  'pass',
+  'tests/test_stop_resend_3448.py',
+  'sent_again or unheard_one'),
+ ('pending resent',
+  '',
+  'control/brain_server.py',
+  'elif ended_already and not sent.out:',
+  'elif ended_already:',
+  'tests/test_stop_resend_3448.py',
+  'unheard_one or own_end'),
+ ('heard answered as true',
+  '',
+  'control/brain_server.py',
+  ' or (ended_already and sent.heard):',
+  ':',
+  'tests/test_stop_resend_3448.py',
+  'says_so'),
+ ('always true',
+  'part 4',
+  'control/brain_server.py',
+  '            answered = sent.heard is True\n',
+  '            answered = True\n',
+  'tests/test_stop_resend_3448.py',
+  'refused_stop or hold_the_brain'),
+ ('midmission settles end',
+  '',
+  'control/mission_runner.py',
+  'self._safe_stop(self.end_stop)',
+  'self._safe_stop()',
+  'tests/test_stop_resend_3448.py',
+  'says_so'),
+ ('no-thread fallback',
+  '',
+  'control/brain_server.py',
+  '                stop_runner(runner, sent)\n                finish_record(runner)\n            finally:',
+  '                pass\n            finally:',
+  'tests/test_stop_resend_3448.py',
+  'no_thread_to'),
+ ('no restore generation',
+  'zones over the dock',
+  'control/brain_server.py',
+  '            runner.restore_generation = generation      #',
+  '            pass      #',
+  'tests/test_stop_resend_3448.py',
+  'zones_back'),
+ ('no restore',
+  'zones over the dock',
+  'control/brain_server.py',
+  '                    _nogo_restore(runner, generation)\n'
+  '            except Exception as e:  # noqa: BLE001 -- the store keeps them; the keeper',
+  '                    pass\n            except Exception as e:  # noqa: BLE001 -- the store keeps them; the keeper',
+  'tests/test_stop_resend_3448.py',
+  'zones_back'),
+ ('idle says ok',
+  'part 2',
+  'control/brain_server.py',
+  '            if not await _until_set(sent.done, by) or not sent.heard:',
+  '            await _until_set(sent.done, by)\n            if False:',
+  'tests/test_stop_resend_3448.py',
+  'no_mission_says or refusal_with'),
+ ('words dropped',
+  '',
+  'control/brain_server.py',
+  'did not take the Stop ({sent.error})',
+  'did not take the Stop',
+  'tests/test_stop_resend_3448.py',
+  'refusal_with'),
+ ('relatch not held',
+  'part 1',
+  'control/brain_server.py',
+  'held = stopping.hold_put_back(start_id)',
+  'held = False',
+  'tests/test_stop_resend_3448.py',
+  'put_back_with_no or proxys_404'),
+ ('hook relatch fail not voided',
+  '',
+  'control/shutdown_stop.py',
+  'return can_void and self._void_until(start_id, by)',
+  'return False',
+  'tests/test_stop_resend_3448.py',
+  'tries_again'),
+ ('hook one void',
+  '',
+  'control/shutdown_stop.py',
+  '            if left <= 0:\n                return False\n            time.sleep(min(HOOK',
+  '            return False\n            time.sleep(min(HOOK',
+  'tests/test_stop_resend_3448.py',
+  'tries_again or still_unanswered'),
+ ('valve gone',
+  '',
+  'control/stop_sent.py',
+  'and time.monotonic() - self._began < GIVEN_UP_S',
+  '',
+  'tests/test_stop_resend_3448.py',
+  'for_ever'),
+ ('settle twice',
+  '',
+  'control/stop_sent.py',
+  '        if self.done.is_set():\n            return\n',
+  '',
+  'tests/test_stop_resend_3448.py',
+  'settled_once'),
+ ('record finished never',
+  '',
+  'control/brain_server.py',
+  '                finish_record(runner)\n                generation',
+  '                generation',
+  'tests/test_stop_resend_3448.py',
+  'says_so'),
+ ('claim waited inline',
+  '',
+  'control/brain_server.py',
+  'timeout=max(0.0, by - time.monotonic())))[0]',
+  'timeout=10))[0]',
+  'tests/test_stop_resend_3448.py',
+  'late_checks'),
+ ('generation read late',
+  '',
+  'control/brain_server.py',
+  '            if state["reconfirm"] is _CLAIMED:\n'
+  '                state["reconfirm"] = None\n'
+  '                start_reconfirm(runner, generation)',
+  '            if True:\n'
+  '                state["reconfirm"] = None\n'
+  '                start_reconfirm(runner, state["generation"])',
+  'tests/test_arrival_reconfirm.py',
+  'start_during_a_stop'),
+ ('a 401 read as heard',
+  'a 401 to the /stop',
+  'control/brain_server.py',
+  '            answered = sent.heard is True\n',
+  '            answered = True\n',
+  'tests/test_stop_resend_3448.py',
+  'refused_stop and 401'),
+ ('a 500 read as heard',
+  'a 500 to the /stop',
+  'control/brain_server.py',
+  '            answered = sent.heard is True\n',
+  '            answered = True\n',
+  'tests/test_stop_resend_3448.py',
+  'refused_stop and 500'),
+ ("relatch not held, a proxy's 404",
+  "a proxy's 404 to the relatch",
+  'control/brain_server.py',
+  'held = stopping.hold_put_back(start_id)',
+  'held = False',
+  'tests/test_stop_resend_3448.py',
+  'proxys_404'),
+ ("every /stop taken for the end's",
+  'a mid-mission /stop',
+  'control/mission_runner.py',
+  '            if sent is not None:\n                sent.settle(error)',
+  '            (sent or self.end_stop).settle(error)',
+  'tests/test_stop_resend_3448.py',
+  'mid_mission'),
+ ('the answer waits for the other end',
+  "a mission's own end, the server silent",
+  'control/brain_server.py',
+  'by = time.monotonic() + STOP_ANSWER_S',
+  'by = time.monotonic() + 15',
+  'tests/test_stop_resend_3448.py',
+  'own_end')]
+
+
+def one(row):
+    name, part, file, code, broken, test, k = row
+    got = {"cell": "red", "arm": "branch", "name": name, "part": part, "test": f"{test} -k '{k}'"}
+    with tempfile.TemporaryDirectory(prefix="r3448-") as tmp:
+        root = Path(tmp)
+        for e in REPO.iterdir():
+            if e.name in ("control", "tests"):
+                shutil.copytree(e, root / e.name, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
+            elif e.name not in (".git", ".claude"):
+                (root / e.name).symlink_to(e)
+        text = (root / file).read_text()
+        if text.count(code) != 1:
+            return {**got, "red": False, "error": f"the code is there {text.count(code)} times"}
+        (root / file).write_text(text.replace(code, broken))
+        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:warnings",
+                            test, "-k", k], cwd=root, capture_output=True, text=True, timeout=180,
+                           env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    failed = [ln.split(" ")[1].split("::")[-1] for ln in r.stdout.splitlines() if ln.startswith("FAILED ")]
+    return {**got, "red": r.returncode == 1 and bool(failed), "failed": failed}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--lanes", type=int, default=4)
+    a = ap.parse_args()
+    with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(a.out, "a") as f:
+        for row in pool.map(one, [b for b in BREAKS if a.only in b[0]]):
+            f.write(json.dumps(row) + "\n")
+            print(json.dumps(row), flush=True)
+
+
+if __name__ == "__main__":
+    main()

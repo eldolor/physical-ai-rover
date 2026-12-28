@@ -3,25 +3,43 @@
 """3.448: a Stop, or the put-back of one, whose robot server does not answer, through
 a real uvicorn brain over a real robot server (`mode: sim`), and what a person sees.
 
-    python evaluations/stop-resend-3448/run.py OUT.json --cells relatch,idle,running,board
-        [--modes drop,frozen,slow] [--back 3,13] [--n 2] [--lanes 6] [--repo TREE]
+    python evaluations/stop-resend-3448/run.py ROWS.jsonl --set after|alone --repo TREE --arm dev|branch
+    python evaluations/stop-resend-3448/run.py ROWS.jsonl --cells relatch,idle --modes drop --back 3,13 --n 1
+    python evaluations/stop-resend-3448/run.py ROWS.jsonl --cells time --dev DEV_TREE --n 100
+
+Each run is appended to ROWS.jsonl as it ends. A run already there is not made again, so a
+set that was stopped goes on where it was: the same line again. Every run has processes of its own
+(`moment` and `time` have one pair for all of theirs).
 
 Modes: `drop`, what arrives is never handled (3.445's silent_robot.py: a link that is
 down); `frozen`, the robot server's process is stopped (SIGSTOP) and handles what is
 queued when it goes on; `slow`, every request waits 2 s and is then handled.
 `--back`: seconds from the silence to the end of it.
+
+Side by side (`--lanes`):
 `relatch`: a person's Stop is latched, a start lifts it and fails after its build.
 `idle`: a Stop on a brain that has run no mission. `running`: a Stop 50 ms into the
-silence, on a mission that has moved; a second Stop once the robot server is back.
+silence, at a random moment of a mission that has moved; a second Stop once the robot server is back.
+`zones`: `running` with a zone over the mission's start. `before`: the mission's own `/stop`
+was answered, then the silence and another Stop.
+`newer-stop`, `newer-dpad`, `newer-start`: a put-back is held, and as the server returns a
+person's Stop, a D-pad verb (on the fake board, so it takes its time), a second brain's start.
+`term-putback`, `term-stop`: SIGTERM to the brain with a put-back held (the server returns
+2 s later), and with a Stop unanswered (it stays silent).
+Alone on the machine:
+`moment`: a healthy robot server and a Stop at a random moment.
 `board`: `running` on the fake motor board (sim/fake_esp32.py), whose wheels keep real
-time: when they stand, and what stopped them.
-Every run has two processes of its own.
+time, watched until 10 s after the return.
+`time`: `/mission/start`, the `/stop`'s arrival and the Stop's answer, the dev brain and this one in turn.
 """
 import argparse
 import concurrent.futures
+import functools
 import importlib.util
 import json
+import random
 import signal
+import statistics
 import sys
 import threading
 import time
@@ -37,21 +55,31 @@ _spec.loader.exec_module(reads)
 gap = reads.gap
 
 AFTER_S = 3.0           # watched after the robot server is back
+BOARD_AFTER_S = 10.0    # the same for `board` (M117, condition 3)
+LATCH_S = 5.0           # how long after its return the latch is waited for
+ZONES_S = 12.0          # and the stored zones: past the bar's 10 s, so a miss shows by how much
+RANDOM_S = 10.0         # the random moment: up to this long after the first move, of a mission of some 20 s
+COUNTED = {"seed": 3448001, "back": (6.0, 17.0), "modes": ("drop", "frozen", "slow")}
 SLOW_S = "2"
 
 
 class Stack(gap.Stack):
-    def __init__(self, tree, at, mode):
-        self.mode = mode
-        super().__init__(at, (tree,))
+    def __init__(self, tree, at, mode, *more, zones=False):
+        self.mode, self.zones, self.n = mode, zones, 0
+        super().__init__(at, (tree, *more))
 
     def _serve(self, app, port, tree, env):
         if app == "slow_robot:app":
             app, env = "silent_robot:app", {**env, "SAMPLE": "1", "SLOW_S": SLOW_S if self.mode == "slow" else "0"}
+        elif app == "gap_brain:app":
+            app, env = "stamped_brain:app", {**env, "BRAIN": f"b{self.n}", **({"ZONES": "1"} if self.zones else {})}
+            self.n += 1
+            if self.zones:
+                reads.Stack._zones(self)
         self.procs.append(gap.subprocess.Popen(
             [sys.executable, "-m", "uvicorn", app, "--host", "127.0.0.1", "--port", str(port),
              "--log-level", "warning", *gap.old.run_sh_limit()], cwd=tree,
-            env={**env, "PYTHONPATH": f"{tree}:{reads.HERE}:{gap.HERE}:{gap.OLD}"}, stdout=self.log,
+            env={**env, "PYTHONPATH": f"{tree}:{HERE}:{reads.HERE}:{gap.HERE}:{gap.OLD}"}, stdout=self.log,
             stderr=gap.subprocess.STDOUT))
 
     def silence(self, back_s):
@@ -80,6 +108,18 @@ class Stack(gap.Stack):
         ok = lambda p: p["path"] == path and p["t"] >= since and (until is None or p["t"] < until)  # noqa: E731
         return ([p["t"] for p in self.posts() if ok(p)],
                 [p["t"] for p in gap.old.json_rows(self.root / "unanswered") if ok(p)])
+
+    def asks(self, path, since, brain="b0"):
+        """The brain's own word on its requests: [left, ended, how], s after `since`."""
+        return [[round(a["t"] - since, 3), round(a["done"] - since, 3), a["end"]]
+                for a in gap.old.json_rows(self.root / "asks")
+                if a["path"] == path and a["brain"] == brain and a["t"] >= since]
+
+    def mark(self):
+        return httpx.get(self.robot + "/health", timeout=5).json().get("stop_mark")
+
+    def turned(self):
+        return (gap.old.json_rows(self.root / "motion") or [{}])[-1].get("moving")
 
     def close(self):
         if getattr(self, "timer", None) is not None:
@@ -164,42 +204,137 @@ def rel(ts, t0):
     return [round(t - t0, 3) for t in ts]
 
 
-def settle(stack):
+def settle(stack, after_s=AFTER_S):
     stack.timer.join()
-    time.sleep(AFTER_S)
+    time.sleep(after_s)
 
 
-def relatch_run(tree, mode, back_s, pool):
+def when(what, limit_s):
+    """Seconds until it is so, None if it is not within the limit."""
+    t = time.monotonic()
+    while not what():
+        if time.monotonic() - t > limit_s:
+            return None
+        time.sleep(0.02)
+    return round(time.monotonic() - t, 2)
+
+
+def quiet(what):
+    """A read of a server that may still be busy: False when it is not answered."""
+    try:
+        return what()
+    except httpx.HTTPError:
+        return False
+
+
+def moving_mission(stack, c, rng):
+    """A mission that has moved, at a random moment of it."""
+    stack.start(c).raise_for_status()
+    gap.until(stack.turned, gap.MOVES_S, "it never moved")
+    delay = rng.uniform(0, RANDOM_S)
+    time.sleep(delay)
+    assert c.get("/mission/status").json()["running"], "the mission was over before the Stop"
+    return round(delay, 3)
+
+
+def relatch_run(tree, mode, back_s, pool, _rng):
     stack = Stack(tree, "record", mode)
     try:
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c, \
                 httpx.Client(base_url=stack.brains[0], timeout=60) as c2:
-            stack.person_stop()
-            stack.flag("fail")
-            first = stack.held_start(c, pool)
-            lifted = stack.latch() is None
-            stack.silence(back_s)
-            t = stack.t_silent
-            stack.flag("hold", False)
-            r = first.result(60)
-            out = {"lifted": lifted, "start": r.status_code, "start_s": round(time.time() - t, 2)}
-            settle(stack)
+            out, t = refused_start(stack, c, pool, back_s)
+            stack.timer.join()
+            out["latch_s"] = when(lambda: quiet(stack.latch) == gap.PERSON, LATCH_S)
+            time.sleep(max(0.0, stack.t_back + LATCH_S - time.time()))
             out["latch"], out["back_at"] = stack.latch(), round(stack.t_back - t, 2)
-            for path in ("/autonomy/relatch", "/autonomy/void"):
-                out[path[10:]] = [rel(x, t) for x in stack.came(path, t)]
-            stack.flag("fail", False)
+            out["voids"] = [rel(x, t) for x in stack.came("/autonomy/void", t)]
+            out["relatch_asks"] = stack.asks("/autonomy/relatch", t)
             # A start with no mark, as a script or a schedule sends: a standing Stop refuses it.
             r = c2.post("/mission/start", json=gap.MISSION)
             out["unmarked_start"] = r.status_code
-            stack.end(c2)
-            stack.person_stop()
+            if r.status_code == 200:
+                stack.end(c2)
+            stack.stop_mark = stack.mark()          # what a page holds now; no newer Stop
             out["next"], out["next_moved"] = stack.fresh_start(c2)
             return out
     finally:
         stack.close()
 
 
-def idle_run(tree, mode, back_s, _pool):
+def refused_start(stack, c, pool, back_s):
+    """A person's Stop lifted by a start that fails as the robot server falls silent."""
+    stack.person_stop()
+    stack.flag("fail")
+    first = stack.held_start(c, pool)
+    lifted = stack.latch() is None
+    stack.silence(back_s)
+    t = stack.t_silent
+    stack.flag("hold", False)
+    r = first.result(60)
+    out = {"lifted": lifted, "start": r.status_code, "start_s": round(time.time() - t, 2)}
+    stack.flag("fail", False)
+    return out, t
+
+
+def newer_run(kind, tree, mode, back_s, pool, _rng):
+    """The decision reaches the robot server first, then the void. Else `counts` is false."""
+    stack = (BoardStack(tree, "record", mode) if kind == "dpad"
+             else Stack(tree, "record", mode, *([tree] if kind == "start" else [])))
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as c, \
+                httpx.Client(base_url=stack.brains[-1], timeout=60) as c2, \
+                httpx.Client(base_url=stack.robot, timeout=60, headers={"x-driver": gap.PERSON}) as person:
+            a = person.get("/odometry").json() if kind == "dpad" else None      # it stands until the verb
+            out, t = refused_start(stack, c, pool, back_s)
+            stack.timer.join()
+            t_new = time.time()
+            if kind == "stop":
+                stack.person_stop()
+                mark = stack.stop_mark
+            elif kind == "dpad":
+                verb = person.post("/action", json=VERB)
+                verb_s = round(time.time() - t_new, 2)
+                b = person.get("/odometry").json()
+            else:
+                stack.stop_mark = None
+                r = c2.post("/mission/start", json=gap.MISSION)
+                out["newer"] = r.status_code
+            out["voids_lost"] = len(stack.came("/autonomy/void", t)[1])
+            voided = lambda: stack.came("/autonomy/void", t_new)[0]  # noqa: E731
+            out["void_after_s"] = when(voided, 6.0) and round(voided()[0] - t_new, 3)
+            time.sleep(1.0)
+            out["void_said"] = [json.loads(p["body"]) for p in gap.old.json_rows(stack.root / "posts")
+                                if p["ev"] == "out" and p["path"] == "/autonomy/void"]
+            out["latch"] = stack.latch()
+            decided = [p["t"] for p in gap.old.json_rows(stack.root / "posts") if p["ev"] == "in" and p["t"] >= t_new
+                       and p["path"] == {"stop": "/stop", "dpad": "/action", "start": "/autonomy/resume"}[kind]]
+            voids = stack.came("/autonomy/void", stack.t_back)[0]
+            out["counts"] = bool(decided and voids and decided[0] < voids[0])
+            if kind == "stop":
+                out["same_mark"] = stack.mark() == mark
+                out["next"], out["next_moved"] = stack.fresh_start(c)
+            elif kind == "dpad":
+                out["verb"], out["verb_s"] = verb.json(), verb_s
+                out["distance_m"] = round(b["distance_m"] - a["distance_m"], 4)
+                # The same verb the other way, with nothing else going on: what the full distance is.
+                a = person.get("/odometry").json()
+                person.post("/action", json={**VERB, "action": "REVERSE"})
+                out["full_m"] = round(person.get("/odometry").json()["distance_m"] - a["distance_m"], 4)
+                out["void_in_verb"] = bool(voids and voids[0] - t_new < verb_s)
+            else:
+                t2 = time.time()
+                out["moved_after"] = when(lambda: stack.moves(t2), gap.MOVES_S) is not None
+                out["newer_running"] = c2.get("/mission/status").json()["running"]
+                stack.end(c2)
+            return out
+    finally:
+        stack.close()
+
+
+VERB = {"action": "FORWARD", "speed": 50, "duration": 2.0}
+
+
+def idle_run(tree, mode, back_s, _pool, _rng):
     stack = Stack(tree, None, mode)
     try:
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
@@ -208,122 +343,270 @@ def idle_run(tree, mode, back_s, _pool):
             time.sleep(0.05)
             t = time.time()
             r = c.post("/mission/stop")
-            out = {"stop": answer_of(r), "stop_s": round(time.time() - t, 2)}
+            out = {"stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
             settle(stack)
             out["worst"] = watch.end()
-            out["stops_handled"], out["stops_dropped"] = (rel(x, t) for x in stack.came("/stop", t))
-            out["latch"] = stack.latch()
+            out["stop_asks"] = stack.asks("/stop", t)
             out["next"], out["next_moved"] = stack.fresh_start(c)
             return out
     finally:
         stack.close()
 
 
-def running_run(tree, mode, back_s, _pool):
-    stack = Stack(tree, None, mode)
+def running_run(tree, mode, back_s, _pool, rng, zones=False):
+    stack = Stack(tree, None, mode, zones=zones)
     try:
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
-            moving = lambda: (gap.old.json_rows(stack.root / "motion") or [{}])[-1].get("moving")  # noqa: E731
-            stack.start(c).raise_for_status()
-            gap.until(moving, gap.MOVES_S, "it never moved")
+            delay = moving_mission(stack, c, rng)
+            held = lambda: sorted(z["id"] for z in httpx.get(  # noqa: E731
+                stack.robot + "/world/nogo", timeout=5).json()["zones"])
+            out = {"delay_s": delay, **({"zones_in": held()} if zones else {})}
             watch = Watch(stack.brains[0])
             time.sleep(0.15)
-            gap.until(moving, gap.MOVES_S, "it never moved again")
             stack.silence(back_s)
             time.sleep(0.05)
             t = time.time()
             r = c.post("/mission/stop")
-            answered = time.time()
-            out = {"stop": answer_of(r), "stop_s": round(answered - t, 2)}
+            out.update(stop=answer_of(r), stop_s=round(time.time() - t, 3))
+            if zones:
+                stack.timer.join()
+                out["zones_back_s"] = when(lambda: quiet(held) == ["z1", "z2"], ZONES_S)
             settle(stack)
             out["worst"] = watch.end()
-            handled, dropped = stack.came("/stop", t)
-            out["stops_handled"], out["stops_dropped"] = rel(handled, t), rel(dropped, t)
-            out["back_at"] = round(stack.t_back - t, 2)
-            motion = [m for m in gap.old.json_rows(stack.root / "motion")]
-            out["wheels"] = [[round(m["t"] - t, 2), m["moving"]] for m in motion if m["t"] >= t]
-            before = [m["moving"] for m in motion if m["t"] < t]
-            out["turning_at_stop"] = bool(before and before[-1])
+            out["stop_asks"], out["back_at"] = stack.asks("/stop", t), round(stack.t_back - t, 2)
             out["moves_after"] = rel([m["t"] for m in stack.moves(t)], t)
-            out["latch"] = stack.latch()
             t2 = time.time()
             again = answer_of(c.post("/mission/stop"))
-            out["again"], out["again_sent"] = again["code"], len(stack.came("/stop", t2)[0])
+            out["again"], out["again_sent"] = again["code"], len(stack.asks("/stop", t2))
             out["next"], out["next_moved"] = stack.fresh_start(c)
             return out
     finally:
         stack.close()
 
 
-def board_run(tree, mode, back_s, _pool):
+def before_run(tree, mode, back_s, _pool, rng):
+    """The mission's own `/stop` was answered; the robot server falls silent; a Stop again."""
+    stack = Stack(tree, None, mode)
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
+            delay = moving_mission(stack, c, rng)
+            first = answer_of(c.post("/mission/stop"))
+            stack.silence(back_s)
+            time.sleep(0.05)
+            t = time.time()
+            r = c.post("/mission/stop")
+            out = {"delay_s": delay, "first": first, "stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
+            settle(stack)
+            out["stop_asks"] = stack.asks("/stop", t)
+            out["next"], out["next_moved"] = stack.fresh_start(c)
+            return out
+    finally:
+        stack.close()
+
+
+def board_run(tree, mode, back_s, _pool, rng):
     """When the wheels stand with the `/stop` lost: a mission on the fake board, a Stop
-    50 ms into the silence, and the board's own wheel commands after it."""
+    50 ms into the silence, and the board's own wheel commands until 10 s after the return."""
     stack = BoardStack(tree, None, mode)
     try:
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
             stack.start(c).raise_for_status()
-            time.sleep(3)
+            time.sleep(3 + rng.uniform(0, 1))
             gap.until(stack.turning, gap.MOVES_S, "it never moved")
             stack.silence(back_s)
             time.sleep(0.05)
             t = time.time()
-            out = {"stop": answer_of(c.post("/mission/stop")), "stop_s": round(time.time() - t, 2)}
-            settle(stack)
+            out = {"stop": answer_of(c.post("/mission/stop")), "stop_s": round(time.time() - t, 3)}
+            settle(stack, BOARD_AFTER_S)
+            out["watched_s"] = round(time.time() - stack.t_back, 2)
             rows = stack.setpoints(t)
             before = [r for r in rows if r[0] < 0]
             out["turning_at_stop"] = bool(before and (before[-1][1] or before[-1][2]))
-            out["after"] = [r for r in rows if r[0] >= 0]
-            turns = [r for r in rows if r[1] or r[2]]
-            still = [r for r in rows if r[0] > turns[-1][0]]
-            out["still_at"], out["cause"] = (still[0][0], still[0][3]) if still else (None, None)
-            runs, on = [], None
-            for r in rows:
-                if r[1] or r[2]:
-                    on = r[0] if on is None else on
-                elif on is not None:
-                    runs.append(round(r[0] - on, 2))
-                    on = None
-            out["wheel_runs"] = runs
-            out["back_at"] = round(stack.t_back - t, 2)
-            out["stops_handled"], out["stops_dropped"] = (rel(x, t) for x in stack.came("/stop", t))
+            turns = [i for i, r in enumerate(rows) if r[1] or r[2]]
+            after = rows[turns[-1] + 1:]
+            # The last motion's end, whatever came between: 0 when they stood already.
+            out["still_at"], out["cause"] = (max(0.0, after[0][0]), after[0][3]) if after else (None, None)
+            out["after"] = [r for r in rows if r[0] >= 0][:40]
+            out["back_at"], out["stop_asks"] = round(stack.t_back - t, 2), stack.asks("/stop", t)
             return out
     finally:
         stack.close()
 
 
-CELLS = {"board": board_run, "relatch": relatch_run, "idle": idle_run, "running": running_run}
+def term_run(kind, tree, mode, back_s, pool, rng):
+    stack = Stack(tree, "record" if kind == "putback" else None, mode)
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
+            if kind == "putback":
+                out, t = refused_start(stack, c, pool, 60)
+                gap.until(lambda: stack.came("/autonomy/void", t)[1], 10, "no void was sent")
+            else:
+                out = {"delay_s": moving_mission(stack, c, rng)}
+                stack.silence(60)
+                time.sleep(0.05)
+                out["stop"] = answer_of(c.post("/mission/stop"))
+            stack.timer.cancel()
+            brain, t_sig = stack.procs[1], time.time()
+            brain.send_signal(signal.SIGTERM)
+            if kind == "putback":
+                time.sleep(back_s)
+                stack.back()
+            brain.wait(30)
+            out["exit_s"], out["code_"] = round(time.time() - t_sig, 2), brain.returncode
+            if kind == "stop":
+                stack.back()
+            time.sleep(1.0)
+            out["latch"] = stack.latch()
+            return out
+    finally:
+        stack.close()
+
+
+def moment_runs(tree, seeds, note):
+    """`moment` runs, one after the other over one pair of servers, until one breaks; how many were made."""
+    stack, made = Stack(tree, None, "drop"), 0
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
+            for i, seed in seeds:
+                made += 1
+                delay = moving_mission(stack, c, random.Random(seed))
+                t = time.time()
+                r = c.post("/mission/stop")
+                out = {"delay_s": delay, "stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
+                time.sleep(gap.QUIET_S)
+                stops = [p["t"] for p in stack.posts() if p["path"] == "/stop" and p["t"] >= t]
+                out["arrived_s"] = round(stops[0] - t, 4) if stops else None
+                out["late_moves"] = rel([m["t"] for m in stack.moves(stops[0])], stops[0]) if stops else None
+                note(i, seed, out)
+    except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
+        note(*seeds[made - 1], {"error": repr(e)})
+    finally:
+        stack.close()
+    return made
+
+
+def time_run(dev_tree, tree, n, warm=3):
+    """n pairs over one robot server, the order within a pair alternating."""
+    stack = Stack(dev_tree, None, "drop", tree)
+    took = {k: ([], []) for k in ("start_ms", "stop_arrives_ms", "stop_ms")}
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as dev, \
+                httpx.Client(base_url=stack.brains[1], timeout=60) as branch:
+            for i in range(-warm, n):
+                for which in ((0, 1) if i % 2 else (1, 0)):
+                    c, t = (dev, branch)[which], time.time()
+                    stack.start(c).raise_for_status()
+                    started = time.time()
+                    gap.until(lambda: stack.moves(t), gap.MOVES_S, "it never moved")
+                    t_stop = time.time()
+                    c.post("/mission/stop").raise_for_status()
+                    answered = time.time()
+                    came = next(p["t"] for p in stack.posts() if p["path"] == "/stop" and p["t"] >= t_stop)
+                    gap.until(lambda: not c.get("/mission/status").json()["running"], 20, "it never ended")
+                    if i >= 0:
+                        for k, s in (("start_ms", started - t), ("stop_arrives_ms", came - t_stop),
+                                     ("stop_ms", answered - t_stop)):
+                            took[k][which].append(round(1000 * s, 2))
+    finally:
+        stack.close()
+    return {"pairs": n, **{k: {"dev": d, "branch": b,
+                               "median_diff": round(statistics.median(y - x for x, y in zip(d, b)), 2)}
+                           for k, (d, b) in took.items()}}
+
+
+CELLS = {"relatch": relatch_run, "idle": idle_run, "running": running_run,
+         "zones": functools.partial(running_run, zones=True), "before": before_run,
+         **{f"newer-{k}": functools.partial(newer_run, k) for k in ("stop", "dpad", "start")},
+         **{f"term-{k}": functools.partial(term_run, k) for k in ("putback", "stop")}, "board": board_run}
+# The cells of one mode, and which of the lengths they take: the put-back's own request waits 10 s.
+ONCE = {"zones": max, "before": min, "newer-stop": max, "newer-start": max,
+        # On the board the start fails 3 s later, and a void would leave as the server returns.
+        "newer-dpad": lambda backs: max(backs) + 2,
+        **{f"term-{k}": lambda _backs: 2.0 for k in ("putback", "stop")}}
+# The counted set: cell -> runs of each mode and length. `after` side by side, `alone` one by one.
+SETS = {"after": {"relatch": 10, "idle": 10, "running": 10},
+        "branch-only": {"zones": 10, "before": 10, **{f"newer-{k}": 10 for k in ("stop", "dpad", "start")},
+                        "term-putback": 10, "term-stop": 10},
+        "alone": {"moment": 60, "board": 5}}
+
+
+def jobs_of(cells, modes, backs, seed):
+    """(cell, mode, back, i, seed) of every run: the seeds the same on both arms."""
+    out, k = [], 0
+    for cell, n in cells.items():
+        ms, bs = (("drop",), (ONCE[cell](backs),)) if cell in ONCE else (modes, backs)
+        if cell == "moment":
+            ms = bs = (None,)
+        for i in range(n):
+            for m in ms:
+                for b in bs:
+                    out.append((cell, m, b, i, seed + k))
+                    k += 1
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--cells", default=",".join(CELLS))
+    ap.add_argument("--set", choices=SETS, help="a part of the counted set")
+    ap.add_argument("--cells", default="")
     ap.add_argument("--modes", default="drop,frozen,slow")
     ap.add_argument("--back", default="3,13")
     ap.add_argument("--n", type=int, default=1)
+    ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--lanes", type=int, default=6)
+    ap.add_argument("--arm", default="branch", choices=("dev", "branch"))
+    ap.add_argument("--dev", help="`time`: the dev tree")
     ap.add_argument("--repo", default=str(REPO))
     a = ap.parse_args()
-    code = reads.code_of(a.repo)
-    jobs = [(cell, mode, float(b)) for _ in range(a.n) for cell in a.cells.split(",")
-            for mode in a.modes.split(",") for b in a.back.split(",")]
-    lock, got = threading.Lock(), []
+    out, code = Path(a.out), reads.code_of(a.repo)
+    done = {key(r) for r in gap.old.json_rows(out)}
+    lock = threading.Lock()
+
+    def note(cell, mode, back_s, i, seed, row):
+        row = {"arm": a.arm, "cell": cell, "mode": mode, "back_s": back_s, "i": i, "seed": seed, "code": code, **row}
+        with lock, open(out, "a") as f:
+            f.write(json.dumps(row) + "\n")
+            print(json.dumps({k: v for k, v in row.items() if not k.endswith("_ms")}), flush=True)
+
+    if a.set:
+        assert a.set != "alone" or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
+        assert "+" not in code, "the counted runs are on committed code"
+        jobs = jobs_of(SETS[a.set], COUNTED["modes"], COUNTED["back"], COUNTED["seed"])
+    else:
+        cells = {c: a.n for c in a.cells.split(",") if c and c != "time"}
+        jobs = jobs_of(cells, a.modes.split(","), [float(b) for b in a.back.split(",")], a.seed)
+    jobs = [j for j in jobs if (a.arm, *j[:4]) not in done]
 
     def one(job):
-        cell, mode, back_s = job
+        cell, mode, back_s, i, seed = job
         with concurrent.futures.ThreadPoolExecutor(1) as pool:
-            try:
-                row = CELLS[cell](a.repo, mode, back_s, pool)
-            except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
-                row = {"error": repr(e)}
-        row = {"cell": cell, "mode": mode, "back_s": back_s, "code": code, **row}
-        with lock:
-            got.append(row)
-            print(json.dumps(row), flush=True)
+            for attempt in range(NEWER_TRIES if cell.startswith("newer") else 1):
+                try:
+                    row = CELLS[cell](a.repo, mode, back_s, pool, random.Random(seed))
+                except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
+                    row = {"error": repr(e)}
+                if row.get("counts", True):
+                    break
+                # Bar 2: a void that came before the decision tests nothing. Kept, and run again.
+                note(cell + "-uncounted", mode, back_s, i, seed, {**row, "attempt": attempt})
+        note(*job, row)
 
+    moments = [(i, seed) for cell, _m, _b, i, seed in jobs if cell == "moment"]
+    while moments:
+        made = moment_runs(a.repo, moments, lambda i, seed, row: note("moment", None, None, i, seed, row))
+        moments = moments[made:]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as lanes:
-        list(lanes.map(one, jobs))
-    Path(a.out).write_text("[\n" + ",\n".join(json.dumps(r) for r in got) + "\n]\n")
+        list(lanes.map(one, [j for j in jobs if j[0] != "moment"]))
+    if "time" in a.cells.split(","):
+        note("time", None, None, 0, 0, {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)})
+
+
+NEWER_TRIES = 3
+
+
+def key(row):
+    return (row["arm"], row["cell"], row["mode"], row["back_s"], row["i"])
 
 
 if __name__ == "__main__":

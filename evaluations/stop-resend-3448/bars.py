@@ -1,0 +1,224 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.448's bars 1 to 9 on the counted rows: `python bars.py ROWS.jsonl...`. Every number is
+the section's. Prints each miss under its bar, exits 1 on any."""
+import collections
+import json
+import sys
+
+PERSON = "twin-dpad"
+MODES, BACKS = ("drop", "frozen", "slow"), (6.0, 17.0)
+GRID = [(m, b) for m in MODES for b in BACKS]
+N = 10
+HELD_AT_LEAST = 25              # bar 1, of 60
+LATCH_S = 5.0
+CONFIRM_S = 2.5                 # bars 3 and 4: a 2xx by then is an answered Stop
+ANSWER_S, ANSWER_MOST_S = 2.8, 5.0
+LEAVES_S = 0.1                  # bars 3 and 5
+POLL_S = 0.25
+ZONES_S = 10.0
+BEFORE_S = 0.5
+MOVE_AFTER_S = 0.05             # bar 5
+WATCHED_S, WHEELS_S = 10.0, 0.15     # bar 6
+TIME_PAIRS, TIME_MS = 100, {"stop_arrives_ms": 5.0, "stop_ms": 10.0, "start_ms": 3.0}
+EXIT_S = 7.5
+# "The D-pad verb runs its full distance": all its seconds, and within this of the same verb undisturbed.
+FULL = 0.95
+RED = ("part 1", "part 2", "part 3", "part 4", "a 401 to the /stop", "a 500 to the /stop",
+       "a proxy's 404 to the relatch", "zones over the dock", "a mid-mission /stop",
+       "a mission's own end, the server silent")
+NEWER, TERM = ("newer-stop", "newer-dpad", "newer-start"), ("term-putback", "term-stop")
+BAR = {"relatch": 1, **dict.fromkeys(NEWER, 2), "idle": 3, "running": 4, "zones": 4, "before": 4,
+       "moment": 5, "board": 6, "time": 7, **dict.fromkeys(TERM, 8), "red": 9}
+# (arm, cell) -> (mode, length) -> runs. None: any length, the cell has one.
+WANT = {**{(arm, cell): {g: N for g in GRID} for arm in ("dev", "branch") for cell in ("relatch", "idle", "running")},
+        **{(arm, "board"): {g: 5 for g in GRID} for arm in ("dev", "branch")},
+        **{(arm, "moment"): {(None, None): 60} for arm in ("dev", "branch")},
+        **{("branch", c): {("drop", None): N} for c in ("zones", "before", *NEWER, *TERM)}}
+
+
+def ok(end):
+    return isinstance(end, int) and 200 <= end < 300
+
+
+def confirmed(row):
+    """Whether the first `/stop` this Stop sent got its 2xx within 2.5 s of the Stop."""
+    asks = row["stop_asks"]
+    return bool(asks) and ok(asks[0][2]) and asks[0][1] <= CONFIRM_S
+
+
+def expect(row, **want):
+    return [f"{k}: {row.get(k)!r}, not {v!r}" for k, v in want.items() if row.get(k) != v]
+
+
+def most(name, got, limit):
+    return [] if got is not None and got <= limit else [f"{name}: {got}, over {limit}"]
+
+
+def running(r):
+    heard, code = confirmed(r), r["stop"]["code"]
+    first_ok = bool(r["stop_asks"]) and ok(r["stop_asks"][0][2])
+    out = [] if code == 200 and r["stop"]["stopped"] is True else [f"the Stop: {code}, stopped {r['stop']['stopped']}"]
+    said = r["stop"]["robot_answered"]
+    out += [] if said is heard else [f"robot_answered: {said}, not {heard}"]
+    out += most("the Stop's answer", r["stop_s"], ANSWER_MOST_S if heard else ANSWER_S)
+    for path in ("/health", "/mission/status"):
+        out += most(path, r["worst"].get(path), POLL_S)
+    return out + expect(r, again=200, again_sent=0 if first_ok else 1, next=200, next_moved=True)
+
+
+def relatch(r):
+    return most("the latch", r["latch_s"], LATCH_S) + expect(
+        r, lifted=True, latch=PERSON, unmarked_start=409, next=200, next_moved=True)
+
+
+def idle(r):
+    heard = confirmed(r)
+    out = most("the Stop's answer", r["stop_s"], ANSWER_S)
+    out += [] if (r["stop"]["code"], r["stop"]["robot_answered"]) == ((200, True) if heard else (503, False)) \
+        else [f"the Stop: {r['stop']['code']}, {r['stop']['robot_answered']}, and heard is {heard}"]
+    out += most("the /stop left", r["stop_asks"][0][0] if r["stop_asks"] else None, LEAVES_S)
+    return out + ([f"{len(r['stop_asks'])} /stop left"] if len(r["stop_asks"]) > 1 else []) + expect(
+        r, next=200, next_moved=True)
+
+
+def newer(r):
+    out = expect(r, lifted=True, counts=True)
+    said = [v.get("latched") for v in r["void_said"]]
+    if r["cell"] == "newer-stop":
+        out += expect(r, latch=PERSON, same_mark=True, next=200, next_moved=True)
+        out += [f"a void latched over it: {said}"] if any(said) or not said else []
+    elif r["cell"] == "newer-dpad":
+        verb = r["verb"].get("result") or {}
+        whole = r["verb"].get("executed") is True and verb.get("moved", 0) >= verb.get("requested", 1)
+        out += [] if whole else [f"the verb was cut: {r['verb']}"]
+        out += [] if r["distance_m"] >= FULL * r["full_m"] > 0 else [f"{r['distance_m']} m of {r['full_m']}"]
+    else:
+        out += expect(r, newer=200, latch=None, moved_after=True, newer_running=True)
+        out += [f"a void latched over it: {said}"] if any(said) or not said else []
+    return out
+
+
+def misses(r):
+    """What one branch run does not meet."""
+    cell = r["cell"]
+    if cell == "relatch":
+        return relatch(r)
+    if cell in NEWER:
+        return newer(r)
+    if cell == "idle":
+        return idle(r)
+    if cell == "running":
+        return running(r)
+    if cell == "zones":
+        # `zones_in`: the mission left the one over its dock out, or the restore had no work.
+        return running(r) + expect(r, zones_in=["z1"]) + most("the zones", r["zones_back_s"], ZONES_S)
+    if cell == "before":
+        got = r["stop"]
+        return ([] if (r["first"]["robot_answered"], got["code"], got["robot_answered"]) == (True, 200, None)
+                else [f"the Stops: {r['first']['robot_answered']}, {got['code']}, {got['robot_answered']}"]) \
+            + most("the answer", r["stop_s"], BEFORE_S) + expect(r, stop_asks=[], next=200, next_moved=True)
+    if cell == "moment":
+        late = [t for t in r["late_moves"] or [] if t > MOVE_AFTER_S]
+        return most("the /stop came", r["arrived_s"], LEAVES_S) + ([f"moves after it: {late}"] if late else [])
+    if cell == "board":
+        return board(r)
+    if cell in TERM:
+        return most("the exit", r["exit_s"], EXIT_S) + (expect(r, latch=PERSON) if cell == "term-putback" else
+                                                       expect(r["stop"], robot_answered=False))
+    return []
+
+
+def board(r):
+    return ([] if r["watched_s"] >= WATCHED_S else [f"watched {r['watched_s']} s"]) + (
+        [] if r["still_at"] is not None else ["the wheels never stood"])
+
+
+def answered_put_back(r):
+    return any(ok(end) for _left, _done, end in r["relatch_asks"])
+
+
+def judge(rows):
+    """[(bar, miss)]: every miss, a run missing or too many among them."""
+    out, seen = [], collections.Counter()
+    rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # bar 2's, made again
+    add = lambda bar, *what: out.append((bar, " ".join(map(str, what))))  # noqa: E731
+    codes = {arm: {r["code"] for r in rows if r["arm"] == arm and "code" in r} for arm in ("dev", "branch")}
+    for arm, got in codes.items():
+        if len(got) != 1 or any("+" in c for c in got):
+            add(0, arm, "is not one commit's code:", sorted(got))
+    if codes["dev"] == codes["branch"]:
+        add(0, "both arms are the same code")
+    keys = collections.Counter((r["arm"], r["cell"], r.get("mode"), r.get("back_s"), r.get("i")) for r in rows
+                               if r["cell"] != "red")
+    for k, n in keys.items():
+        if n > 1:
+            add(BAR[k[1]], k, f"is there {n} times")
+    bad = [r for r in rows if "error" in r]
+    for r in bad:
+        add(BAR[r["cell"]], r["arm"], r["cell"], r.get("mode"), r.get("i"), "error:", r["error"])
+    rows = [r for r in rows if "error" not in r]
+    for r in rows:
+        want = WANT.get((r["arm"], r["cell"]))
+        if want is not None:
+            seen[(r["arm"], r["cell"], r["mode"], r["back_s"] if (r["mode"], r["back_s"]) in want else None)] += 1
+            if r["arm"] == "branch":
+                for m in misses(r):
+                    add(BAR[r["cell"]], r["cell"], r["mode"], r["back_s"], r["i"], m)
+    for (arm, cell), want in WANT.items():
+        for (mode, back), n in want.items():
+            if seen[(arm, cell, mode, back)] != n:
+                add(BAR[cell], arm, cell, mode, back, f"has {seen[(arm, cell, mode, back)]} runs, not {n}")
+    pick = lambda arm, cell: [r for r in rows if (r["arm"], r["cell"]) == (arm, cell)]  # noqa: E731
+    # 1: what the change is for, and the put-back really held.
+    held = sum(bool(r["voids"][0] or r["voids"][1]) for r in pick("branch", "relatch"))
+    if held < HELD_AT_LEAST:
+        add(1, f"the put-back was held in {held}, under {HELD_AT_LEAST}")
+    for r in pick("dev", "relatch"):
+        if not answered_put_back(r) and r["latch"] is not None:
+            add(1, "dev kept a latch whose put-back got no answer:", r["mode"], r["back_s"], r["i"])
+    # 6: against dev, in each mode.
+    for r in pick("dev", "board"):
+        for m in board(r):
+            add(6, "dev", r["mode"], r["i"], m)
+    for mode in MODES:
+        dev, branch = ([r["still_at"] for r in pick(arm, "board") if r["mode"] == mode and r["still_at"] is not None]
+                       for arm in ("dev", "branch"))
+        if dev and branch and max(branch) > max(dev) + WHEELS_S:
+            add(6, mode, f"the wheels stood at {max(branch)} s, on dev at {max(dev)}")
+    # 7
+    timed = pick("branch", "time")
+    if len(timed) != 1:
+        add(7, f"{len(timed)} timings, not 1")
+    for r in timed:
+        if r["pairs"] < TIME_PAIRS:
+            add(7, f"{r['pairs']} pairs")
+        if codes["dev"] and {r["dev_code"]} != codes["dev"]:
+            add(7, "timed against", r["dev_code"])
+        for k, limit in TIME_MS.items():
+            pairs = sorted(b - a for a, b in zip(r[k]["dev"], r[k]["branch"]))
+            n = len(pairs)
+            median = (pairs[(n - 1) // 2] + pairs[n // 2]) / 2 if pairs else None
+            if n != r["pairs"] or median > limit:
+                add(7, f"{k}: a median of {median} ms over {n} pairs, limit {limit}")
+    # 9
+    red = [r for r in rows if r["cell"] == "red"]
+    for r in red:
+        if r["red"] is not True:
+            add(9, r["name"], "broken, and no test failed")
+    for part in RED:
+        if not any(r["part"] == part for r in red):
+            add(9, "no test was seen red for", part)
+    return out
+
+
+def read(*paths):
+    return [json.loads(ln) for p in paths for ln in open(p) if ln.strip()]
+
+
+if __name__ == "__main__":
+    found = judge(read(*sys.argv[1:]))
+    for bar, miss in found:
+        print(f"bar {bar}: {miss}")
+    print(f"{len(found)} misses" if found else "every bar is met")
+    sys.exit(bool(found))
