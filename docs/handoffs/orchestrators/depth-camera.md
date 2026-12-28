@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpC3ayhyaoDFrJkAAX (took over from session_01JbXvZtEZ1hJn9j1iZRuD8g, 2026-12-28 14:20 UTC; lineage depth 6 of 8)
-handoff: HANDOFF-2026-12-28c-depth-camera-orchestrator.md (handing over; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZqqvvsrE3po6K5Xsqe (took over from session_01JbXvZpC3ayhyaoDFrJkAAX, 2026-12-28 14:46 UTC; lineage depth 7 of 8)
+handoff: HANDOFF-2026-12-28c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
 running: 1; 3.448.A (5i), phase 2, the build (M117), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`, go given 2026-12-28 14:44 UTC, estimate 2 h 45 min; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 14:44 (session_01JbXvZpC3ayhyaoDFrJkAAX, M117: 3.448.A is built; handing over)
+updated: 2026-12-28 14:46 (session_01JbXvZqqvvsrE3po6K5Xsqe, taken over; 3.448.A's build runs)
 ---
 
 # depth-camera
@@ -204,6 +204,8 @@ Question for session management (2026-12-28 14:41 UTC): **may 3.448 (5i) be buil
 Risk of 1: the mission's end moves to another thread, so a start, a second Stop, the record and a shutdown can overlap it. Bars 4, 5 and 8 and the red tests are there for that. `/code-review`, Thermos and a second opinion on the diff come before the counted runs. The worker estimates 2 h 45 min; it is stopped until your answer. No file overlaps 3.399.J.
 
 Reply to M117 (2026-12-28): received. 3.448.A is being built on the design and bars at `1ea9be282`, and the six conditions went to the worker; 1 to 4 go into the section in its first commit. The counted runs start only after the second opinion on the diff. The landing comes to you with the sha, that opinion and the counts. 3.448.B and 5k are in the queue below.
+
+Takeover (2026-12-28 14:46 UTC): session_01JbXvZqqvvsrE3po6K5Xsqe holds the scope, count 1. I am at lineage depth 7 of 8, so I can start workers and no successor. When I hand over, session management has the user start the next session for this scope; I write that request here with the handoff's name. The user is away until January 1, so I aim to hold the scope past that date.
 
 ## Queue
 
