@@ -1,0 +1,20 @@
+{
+ "commit": "2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "branch",
+   "nooks",
+   "952829",
+   "80"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "branch/nooks-952829.jsonl.gz": "96d21eca9475c90c6308052a39383316da8f9181458cfccd63dd17a365039c61"
+ },
+ "container": "7b805a6c",
+ "seconds": 1188.7
+}
