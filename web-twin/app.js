@@ -660,12 +660,14 @@ import { createReading, readingView } from "./js/reading.js";
   async function refreshOdometry(mine) {
     if (state.odometryUnsupported) return;
     const asked = performance.now();         // 3.399.C
+    let took = null;                         // 3.399.J: null, this read failed
     try {
       const odometry = await mine.get("/odometry");
       if (!mine.current()) return;
       state.lastOdometry = odometry;
       state.lastOdometryAt = Date.now();     // 3.399.C
       state.lastOdometryAskedAt = asked;
+      took = performance.now() - asked;
       trackStill();
       refusalClearedByMotion();
     } catch (e) {
@@ -675,8 +677,11 @@ import { createReading, readingView } from "./js/reading.js";
         state.lastOdometry = null;
       }
     }
+    // 3.399.J: the words go with the reading that ends them, not on the timer.
+    if (state.stuckSaid && !stuckView()) renderMissionCard();
     renderOdometry();
     renderDriveNote();                       // 3.399.C
+    if (took !== null) readWhileStuck(took); // 3.399.J: a failed one waits for the next frame's
   }
 
   function renderOdometry() {
@@ -3262,7 +3267,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++connectGen;
-    if (url !== state.serverUrl) robotTurn++;
+    if (url !== state.serverUrl) { robotTurn++; still.ref = null; }   // 3.399.J: another body
     state.serverUrl = url;
     redrawStartLines();                // 3.399.T
     // 3.132 Stage 3 (review): another server's mode is unknown until its
@@ -4889,7 +4894,12 @@ import { createReading, readingView } from "./js/reading.js";
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
     });
-    const data = await res.json().catch(function () { return {}; });
+    const data = await res.json().catch(function (e) {
+      // 3.399.V: a read whose answer broke off (the brain died sending it) got
+      // no answer. As {} it said that no search runs. Not JSON is an answer.
+      if (method === "GET" && res.ok && !(e instanceof SyntaxError)) throw e;
+      return {};
+    });
     if (!res.ok) {
       const detail = errorDetail(data);
       const err = new Error(detail || ("HTTP " + res.status));
@@ -5110,6 +5120,11 @@ import { createReading, readingView } from "./js/reading.js";
       : { outcome: raw, cancelledBy: (status && status.cancelled_by) || null };
   }
 
+  // 3.399.V: an autopilot shutting down ends its search as a Stop would
+  // (`cancelled_by: "stop"`, no return to the dock); `end_via` says that no
+  // person asked for it.
+  function endedByShutdown(status) { return status.end_via === "loop_cancelled"; }
+
   const CANCELLED_BY_KEYS = { stop: "state.cancelledStop", dpad: "state.cancelledDpad" };
   // 3.70 E6: the end states in words (3.132: strings.js, in either voice).
   // Other outcomes have no end-state sentence (outcomeWords()).
@@ -5121,6 +5136,7 @@ import { createReading, readingView } from "./js/reading.js";
       return status.end_reason ? t("state.outOfBudgetWhy", {why: status.end_reason}) : t("state.outOfBudget");
     }
     if (r.outcome === "cancelled") {
+      if (endedByShutdown(status)) return t("state.cancelledShutdown");
       if (CANCELLED_BY_KEYS[r.cancelledBy]) return t(CANCELLED_BY_KEYS[r.cancelledBy]);
       return t("state.cancelled") + (r.cancelledBy && engineerMode() ? " \u2014 " + r.cancelledBy : "");
     }
@@ -5303,9 +5319,10 @@ import { createReading, readingView } from "./js/reading.js";
         cls: null};
     }
     if (!ret || RETURN_STATES.indexOf(ret.state) < 0) return null;
+    var whyKey = ret.reason === "person" && endedByShutdown(status) ? "shutdown" : returnWhyKey(ret.reason);
     var op = ret.state === "returning" || ret.state === "docked"
       ? t("return." + ret.state)
-      : t("return." + ret.state, {why: t("return.why." + returnWhyKey(ret.reason))});
+      : t("return." + ret.state, {why: t("return.why." + whyKey)});
     var why = ret.reason && ret.state !== "returning" ? ": " + ret.reason : "";
     return {
       kind: ret.state, op: op,
@@ -5761,7 +5778,7 @@ import { createReading, readingView } from "./js/reading.js";
   var STUCK_AFTER_MS = 20000;
   var STILL_M = 0.02, STILL_DEG = 2;
   var ODOMETRY_FRESH_MS = 3000;     // an older reading says nothing about now
-  var still = { ref: null, since: 0, mission: null, episodes: 0 };
+  var still = { ref: null, since: 0, mission: null, episodes: 0, readAt: 0 };
   function stillExcused(status) {
     if (!status || !status.running) return true;
     if (status.paused || navHeld(status)) return true;                 // a person drives; nav2 starts
@@ -5781,8 +5798,15 @@ import { createReading, readingView } from "./js/reading.js";
   function trackStill() {
     const s = state.lastBrainStatus, o = state.lastOdometry;
     const ok = o && o.usable && Number.isFinite(o.distance_m) && Number.isFinite(o.heading_deg);
-    if (!state.brainMissionRunning || stillExcused(s) || !ok) { still.ref = null; return; }
+    if (!state.brainMissionRunning || stillExcused(s)) { still.ref = null; return; }
     const id = s.mission_id || s.target_object || s.job;
+    // 3.399.J: a short gap in the wheels' feedback is no move, in one search.
+    // The quick reads meet gaps the frame's own reads mostly missed.
+    if (!ok) {
+      if (still.mission !== id || Date.now() - still.readAt > ODOMETRY_FRESH_MS) still.ref = null;
+      return;
+    }
+    still.readAt = state.lastOdometryAt || 0;       // the reading's own time: a status calls this too
     const moved = still.ref && (Math.abs(o.distance_m - still.ref.d) >= STILL_M
                                 || headingApart(o.heading_deg, still.ref.h) >= STILL_DEG);
     if (!still.ref || still.mission !== id || moved) {
@@ -5919,6 +5943,9 @@ import { createReading, readingView } from "./js/reading.js";
   function stuckView() {
     if (!still.ref || !state.brainMissionRunning || stillExcused(state.lastBrainStatus)) return null;
     if (Date.now() - (state.lastOdometryAt || 0) > ODOMETRY_FRESH_MS) return null;   // contact's to say
+    // 3.399.J: nor over an old status. The frames stop with it, but
+    // readWhileStuck()'s own reads would keep the odometry young.
+    if (Date.now() - (state.brainHeardAt || 0) > ODOMETRY_FRESH_MS) return null;
     const ms = Date.now() - still.since;
     if (ms < STUCK_AFTER_MS) return null;
     // Refused meanwhile: the robot's veto count rose (a person's or nav2's
@@ -5929,6 +5956,36 @@ import { createReading, readingView } from "./js/reading.js";
     const seen = !!state.vetoAt && state.vetoAt >= still.since - VETO_SLACK_MS;
     const backing = !!(s && (s.cooling_down_s > 0 || (s.stuck_episodes || 0) > still.episodes));
     return { s: Math.round(ms / 1000), seen: seen ? state.lastVeto : null, backing: backing };
+  }
+
+  // 3.399.J: while Home's card says stuck the odometry is read again soon
+  // after each answer, so the words go when the robot moves and not up to
+  // 1.4 s later. One read out at a time (readBeside()), and never sooner than
+  // the last answer took, so a slow robot is not asked without a pause but for
+  // the frame's own read, which may follow at once as it always did.
+  // Quick only for STUCK_QUICK_FOR_MS: from when the autopilot's cooldown is
+  // about to end, or from the words where there is none. In a cooldown it
+  // moves nothing, and a robot still stuck after that may stay so for long.
+  var STUCK_READ_MS = 10, STUCK_READ_SLOW_MS = 250;
+  var STUCK_QUICK_FOR_MS = 5000, STUCK_RETRY_SOON_MS = 500;
+  var stuckReadTimer = null, stuckQuickFrom = null;
+  function stuckReadWanted() {
+    return !!state.stuckSaid && state.connected && state.brainMissionRunning
+      && !document.hidden && document.body.dataset.tab === "home" && !engineerMode();   // the card is seen
+  }
+  function readWhileStuck(tookMs) {
+    clearTimeout(stuckReadTimer);          // the wait counts from the last answer
+    if (!stuckReadWanted()) { stuckQuickFrom = null; return; }
+    const s = state.lastBrainStatus, now = performance.now();
+    const cooling = !!s && s.cooling_down_s > 0
+      && s.cooling_down_s * 1000 - (Date.now() - (state.brainHeardAt || 0)) > STUCK_RETRY_SOON_MS;
+    if (cooling) stuckQuickFrom = null;
+    else if (stuckQuickFrom === null) stuckQuickFrom = now;
+    const quick = !cooling && now - stuckQuickFrom < STUCK_QUICK_FOR_MS;
+    stuckReadTimer = setTimeout(function () {
+      // A read already out (a frame's) brings the next one when it lands.
+      if (stuckReadWanted() && !sideReads.odometry) readBeside("odometry", refreshOdometry);
+    }, Math.max(tookMs, quick ? STUCK_READ_MS : STUCK_READ_SLOW_MS));
   }
 
   // Why a move was refused, for a person; the server's own text in Engineer mode.
@@ -6159,8 +6216,9 @@ import { createReading, readingView } from "./js/reading.js";
       loadSaw(state.lastBrainStatus);      // 3.162: once per ended mission
       loadSchedules(false);                // 3.163.B: at most every 20 s
     }
+    const stuck = el.hidden || block || lost ? null : stuckView();
+    state.stuckSaid = !!stuck;           // 3.399.J: readWhileStuck()
     if (el.hidden) return;
-    const stuck = block || lost ? null : stuckView();
     const card = block ? { text: t(block.key), kind: "blocked" }
       : lost ? { text: t(lost.key, lost), kind: "blocked" }
       : stuck ? { text: stuck.seen || stuck.backing

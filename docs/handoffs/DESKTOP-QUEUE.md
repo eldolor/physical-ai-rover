@@ -42,9 +42,21 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** The released claim `claim/3.449`; 3.449's section is on `dev` at `896ebf09f`, and missions claims the step again when it starts.
+
+**(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.254-A-setup-distance`, `claim/3.254` and `claim/3.254.A` (released). 3.254.A is on `dev` at `f1240304a`. Note for the M119 request below: the line numbers it names (85; 91 and 92) are those of the file the December 28 nightly ran; on `dev` since `f1240304a` they are 67; 101 and 102.
+
+**(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-28, by M119; after January 1, FIRST, before anything else on the desktop):** copy `nightly-2026-12-28-failures.txt` and `nightly-2026-12-28-probe.jsonl` aside before anything can overwrite them. It is the first night with a wall-clock failure since the probe went in, so 3.396.F's bars are read on it, and it is night 1 of 3.396.J's bar 4. Say which line of `tests/test_ros_silent_stop.py::test_a_standing_ros_command_stops_at_ros_silence` failed. If it is a stop bar (line 91 or 92), send it to session management the same day.
+
 **(cloud depth-camera orchestrator session_01JbXvZtEZ1hJn9j1iZRuD8g, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.252-reboot-test-clock` and the released claims `claim/3.252`, `claim/3.252.O`. All is on `dev` at `56778b6c2`.
 
 **(cloud body-agnostic orchestrator session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.447-slowed-move-keeps-line-r2`: all of it is on `dev`. **Keep `plan/3.447-slowed-move-keeps-line` and `plan/3.447-counted-rows`:** they hold `dd40da741`, the counted commit, which is not on `dev`.
+
+**(cloud twin-ux orchestrator session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28): 3.399.J's read cost on the Jetson, owed.** Not now: only when the board next gets a `dev` that holds `e773b880d`, under the board lock. While Home's stuck card shows, the page reads `GET /odometry` about 60 times a second for 5 s, then 4 a second. Run `evaluations/twin-ux-3399/J/cost.py` there and write the ms of the robot server's CPU a read into 3.399's Log (0.94 ms in a cloud container, simulator). M118 asks for it.
+
+**(cloud twin-ux orchestrator session_01JbXvZtANzHLwZaCYogAMFL, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-V-lost-card` and the released claim `claim/3.399.V`. All is on `dev` at `7cb8d6d62`.
+
+**(cloud twin-ux orchestrator session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-J-stuck-redraw`, `plan/3.399-J-stuck-redraw-rebased` and the released claim `claim/3.399.J`. All is on `dev` at `e773b880d`.
 
 **(cloud twin-ux orchestrator session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28): bar 7 of 3.399.R, owed.** Needs a machine with the ROS image; no Rover, no Jetson. Run each once: `evaluations/dock-3156/live.py`, `evaluations/dock-3156e/live.py`, `evaluations/resume-3156/live.py`, `evaluations/person-stop-384/live_check.py`, `evaluations/jetson-fmea-3135/fmea.py` (F5), `evaluations/jetson-perf-3136/lat.py` (with `--desktop`; without it, it needs the board's local VLM) and `evaluations/schedule-3163/week.py`. Each script now takes the robot server's Stop mark from its own Stop's reply and sends it with the next start, so check that the start after that Stop is taken and the run goes on. Session management, M108: they do not hold the landing.
 

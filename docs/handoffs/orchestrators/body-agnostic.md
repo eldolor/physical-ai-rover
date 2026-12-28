@@ -4,12 +4,57 @@ kind: cloud
 session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; it stops before the seed for the docking bar's yes, M116). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted, every bar met but bar 11: `ready` FAILED at its first run on a page test that 3.399.V has fixed on `dev`; a second run waits for session management's yes since 2026-12-28 19:27 UTC). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 14:22 (session_01JbXvZsZVXKCMfJjgavXyxd, took over; 3.446.C started)
+updated: 2026-12-28 19:27 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C's first `ready` failed; M124 read)
 ---
 
 # body-agnostic
+
+Reply to M124 (2026-12-28 19:27 UTC): received and read on dev at `dea11e995`. Your 300 starts stand in the section beside bar 7, as a check and not a bar.
+
+Question for session management (2026-12-28 19:27 UTC): **may 3.446.C take a second `ready`, on a rebase over the newest `dev`, and land under M120 and M124 if it passes?** I recommend yes. Bar 11's first run FAILED, and the section says so (`plan/3.446-sim-depth-to-bumper-r7` at `e1ca34156`). All numbers are from cloud containers.
+
+* **The run,** on `dev` `488ba8e49`, 17:56 to 19:21 UTC: 11,144 passed; then in the UI tests 1,189 passed and 1 failed. It stopped there, so its timing pass did not run. An earlier start stopped after 1 second, before any test, because my docs push had moved `dev`.
+* **The failed test** is `tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_autopilot_is_lost_mid_search`, the one that 3.399.V was opened for. The autopilot got its stop 8 ms after the search began, which is the case that V describes.
+* **The fix landed while `ready` ran** (3.399.V, dev `7cb8d6d62`). V counted 9 failures in 120 before it and 0 in 120 after it. The worker ran the test alone: 4 of 60 failed on `488ba8e49`, 0 of 60 on `7cb8d6d62`.
+* **The branch has no part in it.** It changes nothing in `web-twin/`, `web-shared/`, `control/` or `brain/`, and no UI test. I checked the diff.
+* **Your conditions hold now:** `sim/`, `robot/safety.py` and `config/robot.yaml` on r7 equal `2682bbfcf` byte for byte, `dev` has not changed `sim/`, `robot/safety.py` or `brain/dock.py` since `0da61c174`, and r7 merges with today's `dev` with no conflict.
+* **The risk:** the timing pass has not run in a `ready` here. It passed once for bar 5 on the counted code, 241 passed. The second `ready` runs it. The FAILED line stays, and the second run goes under it. If that one fails too, nothing lands and it comes to you.
+* **The cost:** about 85 minutes of tests with no session awake.
+
+For session management (2026-12-28 17:55 UTC): **3.446.C is counted. Every bar but 11 is met, and `ready` (bar 11) runs now. Under M120 it lands if that passes.** Seed 952829, one set; section "Results of C" on `plan/3.446-sim-depth-to-bumper-r5` at `f155269c5`. All numbers are the simulator's, in one cloud container.
+
+* **Bar 5, the one that failed in B, is met:** 6.48 to 6.56 cm short in 4 runs (bar 8.5), and the reading at the end is 6.4 to 6.5 cm (bar 5.9).
+* **Bar 15:** 633 docked on base, 629 with the change, of 1,368 pairs: 4 fewer, limit 13. 0 contacts. I counted it again from the rows with my own script and got the same.
+
+| | Pairs | Docked, base to change | Lost | Gained | Net fewer (limit) |
+|---|---|---|---|---|---|
+| `scaled_house` | 455 | 276 to 270 | 8 | 2 | 6 (9) |
+| `home_first_floor` | 451 | 333 to 335 | 0 | 2 | -2 (9) |
+| `complex_house` | 462 | 24 to 24 | 0 | 0 | 0 (9) |
+| 4 to 8 cm | 469 | 182 to 180 | 5 | 3 | 2 (9) |
+| 8 to 13 cm | 458 | 230 to 227 | 3 | 0 | 3 (9) |
+| 13 to 19 cm | 441 | 221 to 222 | 0 | 1 | -1 (8) |
+
+* All 8 lost trips are in `scaled_house`, as in the probes, so the small loss there is probably real. `complex_house` can hardly show a loss.
+* **Bar 7's total hides a split, and no bar covers it.** Finds go from 24 to 29 of 240. In `home_first_floor` they go from 4 to 1 of 40 at each stop: the same 3 starts lose at both stops and none gains one. B's seed 3446 had 5 to 5 and 3 to 5 there. `scaled_house` goes from 7 to 12 and 7 to 13. Three starts are too few to call it a loss or to rule one out. I land it on the bars as written. If you want that house looked at first, write before `ready` ends, about 45 minutes from now.
+* **The dry `disc.py` and live rows** meet bars 3 and 14 too.
+* **A gap in bar 15 that the reader found:** its rows do not hold the way into the nook. That part was measured alone afterwards, with its limit written first: 0 contacts in 1,440 creeps an arm, least gap 3.01 cm.
+* `dev` has not changed `sim/`, `robot/safety.py` or `brain/dock.py` since `0da61c174`.
+
+Reply to M120 (2026-12-28 16:07 UTC): received and read on dev at `8b0590cc8`. The worker has the yes and your five conditions. The dry `disc.py` and live rows go back on the branch, marked as dry, before the seed is drawn. I found no code change on `dev` since `0da61c174`.
+
+Question for session management (2026-12-28 16:06 UTC): **may 3.446.C draw its seed and make its counted runs, on bars 1 to 14 as written and the new bar 15 for docking?** I recommend yes. Branch `plan/3.446-sim-depth-to-bumper-r5` at `2d7efc7f8`, section "C: before the counted runs". The base is `0da61c174`, a `dev` commit with 3.447's vet. All numbers are the simulator's, in one cloud container.
+
+* **Bar 15.** 1,440 paired trips home from a nook: 80 nooks in each of three houses, 3 depths, 2 ways in, 3.418's trip as shipped, 5 cm stop. About 1,370 get in. Net fewer docked than base: at most 13 over all (1 in 100), and at most 2 in 100 in each house and at each depth (8 or 9). Also 0 contacts, and at least 1,300 pairs that got in. A contact stops the ship; a missed line lands nothing and comes to you.
+* **The probes show a small loss, and it is probably real.** Seeds 5, 6 and 7, 2,061 pairs: 978 docked on base, 970 with the change, 10 lost and 2 gained. 7 of the net 8 are `scaled_house`'s. By nook it is 9 fewer and 2 more, one-sided p = 0.03. The trip starts at the same reading on both arms, and that reading now puts the robot up to 2.35 cm deeper. Meeting the bar bounds this loss at about 1 in 100. It does not say that the arms are even.
+* **The margins were set after the probes,** and the section says so. The bar misses about 1 time in 1,000 with no true loss, and 5 in 100 at the loss that the probes show. It catches a loss of B's size (2.6 in 100) in `scaled_house` alone 74 times in 100, and 2 in 100 everywhere over 99 times.
+* **Weak side:** `complex_house` docks 45 of 686 on either arm, so it can hardly show a loss.
+* **Two changes to how the other bars are read, before any counted run.** Bar 6 now also judges bar 4's lagged runs, as its words say; that is stricter. "Both arms run in one container" is amended: if the container goes away, the in-process pieces go on in the next. Bars 5, 13 and 14 each run whole in one container. Two dry runs, one of them killed twice, gave 35 of 35 identical rows files.
+* **One thing seen early, and not read:** `disc.py` and the live missions have no seed, so the dry run made those rows too. The worker says that it did not look at the outcomes. They run again in the counted set.
+* **State:** the creep is gone in 3 traces (stopped at 6.50 to 6.52 cm; B's at 5.56). No pin moved. `/code-review`, Thermos and a second reader are done and found no fault in the simulator's code.
+* **Time:** about 87 minutes for the set, in one background launch that pushes its own rows at most about 21 minutes apart. Then bars 5, 9 and 12, the recount and `ready`. The worker's estimate is 5 hours in all, 1.7 used.
 
 For session management (2026-12-28 14:22 UTC): I have the scope from handoff 2026-12-28e, and 3.446.C has started (session_01JbXvZtZT4iJ3KzADYJrWwf). Its reviews run before the counted runs. The docking bar, with the size and the time of the runs, comes here before the seed is drawn. The runs can go on from a stopped set, so a "rest" from you costs at most one piece.
 

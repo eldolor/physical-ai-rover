@@ -10,6 +10,8 @@ Each test was seen to fail on the page before 3.399.C, and
 """
 
 import contextlib
+import json
+import pathlib
 import re
 import time
 
@@ -44,15 +46,24 @@ EXCUSED = {
 
 @contextlib.contextmanager
 def _servers(cwd, brain_app="control.brain_server:app", **sim_env):
-    """A robot server and an autopilot of this test's own; `ends["brain"]()`
-    ends the autopilot's process mid-test."""
+    """A robot server and an autopilot of this test's own. Mid-test,
+    `ends["brain"]()` kills the autopilot: it is gone and has said nothing, so
+    the page can only find it lost. `ends["brain_told"]()` tells it to stop, as
+    a restart does: it ends its search first, and a read it is serving then
+    gets that end (3.399.V)."""
     rp, bp = free_port(), free_port()
+    procs = []
+
+    def kill():
+        procs[0].kill()
+        procs[0].wait()
+
     env = {**_env(cwd, rp), **sim_env}
     with _live("robot.server:app", rp, env, cwd) as robot:
         inner = contextlib.ExitStack()
         try:
-            brain = inner.enter_context(_live(brain_app, bp, env, cwd))
-            yield robot, brain, {"brain": inner.close}
+            brain = inner.enter_context(_live(brain_app, bp, env, cwd, procs.append))
+            yield robot, brain, {"brain": kill, "brain_told": inner.close}
             with contextlib.suppress(httpx.HTTPError):
                 httpx.post(brain + "/mission/stop", headers=HDR, timeout=5)
         finally:
@@ -76,6 +87,20 @@ def blocked(tmp_path):
     meets a run of real refusals."""
     with _servers(tmp_path, brain_app="tests.insisting_brain:app", SIM_DEPTH_PHANTOM="1,20,20") as s:
         yield s
+
+
+@pytest.fixture
+def shut_down_in_a_read(tmp_path):
+    """An autopilot that answers a status read made in a search only once the
+    search has ended (`tests/late_status_brain.py`), and `held()`, which waits
+    until it is serving one."""
+    def held():
+        end = time.monotonic() + 15
+        while not (tmp_path / "status-held").exists():
+            assert time.monotonic() < end, "the page read no status"
+            time.sleep(0.02)
+    with _servers(tmp_path, brain_app="tests.late_status_brain:app") as s:
+        yield (*s, held)
 
 
 def drive_into_a_wall(robot):
@@ -238,6 +263,63 @@ def test_the_card_stays_when_the_autopilot_is_lost_mid_search(home, servers):
     _rises(page)
     expect(page.locator("#stop-bar")).to_be_visible()
     plain_home(page)
+
+
+def test_your_own_stop_is_still_said_to_be_yours(home, servers):
+    """Beside 3.399.V's two: a tap on Stop, over a live search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page)
+    card_says(page, "Searching for the red backpack")
+    page.click(START)
+    text = card_says(page, "you pressed Stop")
+    assert "shut down" not in text, text
+    expect(page.locator("#mission-return")).to_contain_text("you stopped the search")
+    assert _status(brain)["end_via"] == "brain_stop"
+    plain_home(page)
+
+
+def test_a_status_cut_off_as_the_autopilot_dies_is_contact_lost(home, tmp_path):
+    """3.399.V: the answer's first bytes came and the rest never did. The page
+    read that as "nothing runs" and said Ready over a search under way."""
+    with _servers(tmp_path, brain_app="tests.cut_status_brain:app") as (robot, brain, _):
+        page = home((robot, brain))
+        start_search(page)
+        text = card_says(page, "Lost contact with the autopilot", timeout=15000)
+        assert "searching for the red backpack" in text and "Tap STOP" in text, text
+        _rises(page)
+        expect(page.locator("#stop-bar")).to_be_visible()
+        plain_home(page)
+
+
+@pytest.mark.parametrize("engineer", [False, True])
+def test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop(
+        home, shut_down_in_a_read, engineer):
+    """3.399.V: told to stop, the autopilot ends its search, and the page's
+    read under way gets that end. It said "you pressed Stop", and nobody had."""
+    robot, brain, ends, held = shut_down_in_a_read
+    page = home((robot, brain), engineer=engineer)
+    start_search(page)
+    held()
+    page.evaluate("""() => {
+      window.__said = [];
+      const see = () => { for (const id of ['mission-card', 'brain-tel-outcome', 'mission-return'])
+        window.__said.push(document.getElementById(id).textContent);
+        for (const el of document.querySelectorAll('.toast')) window.__said.push(el.textContent); };
+      new MutationObserver(see).observe(document.body, {subtree: true, childList: true, characterData: true});
+    }""")
+    ends["brain_told"]()
+    page.wait_for_function("() => window.__said.some((s) => /unreachable/.test(s))", timeout=10000)
+    said = page.evaluate("() => [...new Set(window.__said)]")
+    words = "the brain shut down" if engineer else "the autopilot shut down"
+    assert any(words in s for s in said), said
+    # Its end was read, so the search is over, not lost.
+    assert not [s for s in said if re.search("pressed|you stopped|Lost contact with", s)], said
+    expect(page.locator(START)).to_have_text("Start")
+    if not engineer:
+        for start in ("Stopped", "Didn't go back to the dock"):
+            assert any(s.startswith(start) and s.endswith(words + ".") for s in said), (start, said)
+        plain_home(page)
 
 
 def test_the_card_stays_when_the_robot_is_lost_mid_search(home, servers):
@@ -1523,7 +1605,259 @@ def test_a_reconnect_starts_the_veto_count_afresh(home, servers):
     assert "too close" not in text and "in front" not in text, text
 
 
-@pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.J: a back-off "
+# ---------- 3.399.J: the stuck card clears when the odometry read lands ----------
+
+WATCH_STUCK = """() => {
+  const c = document.getElementById('mission-card');
+  const rx = /hasn.t moved for \\d+ s/;
+  window.__said = rx.test(c.innerText);
+  window.__cleared = null;
+  new MutationObserver(() => {
+    const now = rx.test(c.innerText);
+    if (window.__said && !now) window.__cleared = Date.now();
+    window.__said = now;
+  }).observe(c, { childList: true, characterData: true, subtree: true });
+}"""
+
+
+def _stepped_odometry(page, robot, body):
+    """The page's odometry, held at `body`. `s["arm"]`: half a metre is added
+    from just after the next answer on, and `s["moved_at"]` is when (epoch ms).
+    `s["t"]` keeps when each read came and `s["most_out"]` how many were ever
+    out at once; `s["status"]` other than 200 fails the reads."""
+    s = {"arm": False, "moved_at": None, "t": [], "status": 200}
+
+    @quiet
+    def stepped(route):
+        s["t"].append(time.monotonic())
+        if s["status"] != 200:
+            return route.fulfill(status=s["status"], json={"detail": "no"})
+        extra = 0.5 if s["moved_at"] else 0
+        route.fulfill(json={**body, "distance_m": (body.get("distance_m") or 0) + extra})
+        if s["arm"] and not s["moved_at"]:
+            s["moved_at"] = time.time() * 1000
+    page.route(robot + "/odometry", stepped)
+    return s
+
+
+def _reads_in(page, s, for_ms):
+    """The page's odometry reads a second over the next `for_ms`."""
+    n = len(s["t"])
+    page.wait_for_timeout(for_ms)
+    return (len(s["t"]) - n) / (for_ms / 1000)
+
+
+def test_the_stuck_card_clears_within_1_s_of_a_move(home, servers):
+    """Criterion 3's other half. Each page's odometry moves just after a read
+    has landed, the longest it can go unseen, on four pages at once: the page
+    before 3.399.J took 0.7 s to read it, and up to 0.7 s more to redraw."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    first = home((robot, brain))
+    start_search(first, "unicorn")
+    pages = [first] + [home((robot, brain)) for _ in range(3)]
+    steps = [_stepped_odometry(p, robot, body) for p in pages]
+    for p in pages:
+        card_says(p, STUCK, timeout=40000)
+        p.evaluate(WATCH_STUCK)
+    for s in steps:
+        s["arm"] = True
+    took = []
+    for p, s in zip(pages, steps):
+        p.wait_for_function("() => window.__cleared", timeout=10000)
+        took.append(round(p.evaluate("() => window.__cleared") - s["moved_at"]))
+    assert max(took) <= 1000, took
+    for p in pages:
+        assert "Searching for the unicorn" in card(p), card(p)
+
+
+def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
+    """Quicker only while Home's card says stuck: one read out at a time,
+    slower while the autopilot cools down and after 5 s of it, and back to the frame's own reads
+    (about 1.4 a second) on another tab, on a hidden page, when reads fail,
+    when the robot moves and when the search ends."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    cooling = home((robot, brain))
+    _excuse(cooling, brain, {"cooling_down_s": 25.0, "stuck_episodes": 1})
+    steps, cool = _stepped_odometry(page, robot, body), _stepped_odometry(cooling, robot, body)
+    page.evaluate("""() => {           // how many odometry reads are out at once
+      const real = window.fetch; window.__out = 0; window.__most = 0;
+      window.fetch = function (url) {
+        if (!String(url).endsWith('/odometry')) return real.apply(this, arguments);
+        window.__most = Math.max(window.__most, ++window.__out);
+        return real.apply(this, arguments).finally(() => { window.__out--; });
+      };
+    }""")
+    page.wait_for_timeout(3000)
+    before = _reads_in(page, steps, 4000)
+    assert before <= 2.5, before             # not stuck yet: the frame's own reads
+    card_says(page, STUCK, timeout=30000)
+    card_says(cooling, STUCK, timeout=30000)
+    fast, cooled = _reads_in(page, steps, 3000), _reads_in(cooling, cool, 4000)
+    assert fast >= 6, fast
+    assert 2.5 < cooled <= 6, cooled
+    assert page.evaluate("() => window.__most") == 1
+    page.wait_for_timeout(1000)
+    slow = _reads_in(page, steps, 3000)
+    assert 2.5 < slow <= 6, slow             # still stuck: quick for 5 s, no longer
+
+    def back_to_the_frames_own(why):
+        page.wait_for_timeout(300)
+        rate = _reads_in(page, steps, 3000)
+        assert rate <= 2.5, (why, rate)
+    page.click("#tab-btn-drive")
+    back_to_the_frames_own("another tab")
+    page.click("#tab-btn-home")
+    page.wait_for_timeout(1500)
+    assert _reads_in(page, steps, 2000) >= 6                  # the card is seen again
+    hide = """(on) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+                        document.dispatchEvent(new Event('visibilitychange')); }"""
+    page.evaluate(hide, True)
+    back_to_the_frames_own("a hidden page")
+    page.evaluate(hide, False)
+    page.wait_for_timeout(1500)
+    assert _reads_in(page, steps, 1000) >= 6
+    steps["status"] = 500
+    page.wait_for_timeout(200)
+    assert re.search(STUCK, card(page)), card(page)
+    n = len(steps["t"])
+    page.wait_for_timeout(1500)
+    assert (len(steps["t"]) - n) / 1.5 <= 2.7, "failed reads"
+    steps["status"] = 200
+    card_says(page, STUCK, timeout=5000)
+    steps["arm"] = True
+    card_says(page, "Searching for the unicorn", timeout=5000)
+    back_to_the_frames_own("the robot moved")
+    # The other page is still stuck; the search ends under it.
+    assert re.search(STUCK, card(cooling)), card(cooling)
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)
+    page.wait_for_timeout(2500)
+    ended = _reads_in(cooling, cool, 3000)
+    assert ended <= 2.5, ended
+
+
+@pytest.mark.parametrize("run,false,least_chances", [
+    ("dev-1", 0, 0), ("after-1", 0, 0),             # the criterion's run: no regression, no proof
+    ("dev-insist", 11, 7), ("after-insist", 0, 6),  # with C's stand-stills back
+    ("after2-1", 0, 0), ("after2-insist", 0, 6),    # again, on the page as it landed
+])
+def test_the_recorded_searches_have_no_false_stuck_report(run, false, least_chances):
+    """3.399.J's numbers: C's `false_reports.py`, its 10 starts, on `dev`'s
+    page and on J's. A chance is a stuck card that was up when the robot moved
+    again; the after run needed at least 6, set before it ran."""
+    here = pathlib.Path(__file__).parents[1] / "evaluations/twin-ux-3399/J"
+    rows = [json.loads(x) for x in (here / f"false_reports-{run}.jsonl").read_text().splitlines()]
+    searches, total = rows[:-1], rows[-1]
+    timing = [json.loads(x) for x in (here / f"timing-{run}.jsonl").read_text().splitlines()]
+    assert len(searches) == len(timing) == total["searches"] == 10
+    assert sum(len(s["false"]) for s in searches) == total["false_reports"] == false
+    assert sum(len(t["clear_ms"]) for t in timing) >= least_chances
+    assert all(t["loop_s"]["p50"] < 0.3 and t["card_s"]["p50"] < 0.6 for t in timing)   # its sampling held
+
+
+def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers):
+    """3.399.J's Thermos pass. Engineer mode has no such card. And while the
+    autopilot's status hangs the words go after 3 s, as before J: the quick
+    reads must not keep them up over an old status."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    engineer = home((robot, brain), engineer=True)
+    steps, eng = _stepped_odometry(page, robot, body), _stepped_odometry(engineer, robot, body)
+    engineer.wait_for_timeout(2000)
+    card_says(page, STUCK, timeout=40000)
+    page.wait_for_timeout(1500)
+    rate = _reads_in(engineer, eng, 3000)
+    assert 0 < rate <= 2.5, rate
+    held = []
+    page.route(brain + "/mission/status", lambda route: held.append(route))   # never answered
+    card_says(page, "Searching for the unicorn", timeout=5000)
+    assert held and _reads_in(page, steps, 2000) <= 0.5
+    for route in held:
+        with contextlib.suppress(sync_api.Error):
+            route.abort()
+
+
+def test_a_short_gap_in_the_odometry_leaves_the_words_up(home, servers):
+    """3.399.J's review: the real board's odometry reads unusable while its
+    frames pause. The robot has not moved, so stuck stays said. With no usable
+    reading for more than 3 s, whatever the reads answered, the words go and
+    an unusable one does not bring them back."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    body, gap = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json(), {"until": 0, "met": 0}
+
+    @quiet
+    def gaps(route):
+        if gap.get("failing"):
+            return route.fulfill(status=500, json={"detail": "no"})
+        out = time.monotonic() < gap["until"]
+        gap["met"] += out
+        route.fulfill(json={"usable": False, "distance_m": None, "heading_deg": None} if out else body)
+    page.route(robot + "/odometry", gaps)
+    card_says(page, STUCK, timeout=40000)
+    page.evaluate(WATCH_STUCK)
+    gap["until"] = time.monotonic() + 1.0          # longer than a frame's wait
+    page.wait_for_timeout(3000)
+    assert gap["met"] and re.search(STUCK, card(page)), (gap, card(page))
+    assert page.evaluate("() => window.__cleared") is None
+    gap["failing"] = True                          # the autopilot's status still comes
+    card_says(page, "Searching for the unicorn", timeout=6000)
+    page.wait_for_timeout(1000)
+    gap.update(until=time.monotonic() + 30, failing=False)
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        assert not re.search(STUCK, card(page)), card(page)
+        page.wait_for_timeout(100)
+
+
+def test_a_new_search_in_an_odometry_gap_is_not_said_stuck(home, servers):
+    """3.399.J's review: the gap keeps one search's stand-still, not the next's."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    body, now = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json(), {}
+    page.route(robot + "/odometry", quiet(lambda route: route.fulfill(
+        json={"usable": False, "distance_m": None, "heading_deg": None} if now else body)))
+    card_says(page, STUCK, timeout=40000)
+    now["gap"] = True
+    _excuse(page, brain, {"mission_id": "another-search"})
+    card_says(page, "Searching for the unicorn", timeout=2000)       # a gap alone would keep them 3 s
+
+
+def test_a_slow_robot_is_not_read_without_a_pause(home, servers):
+    """3.399.J's review: each odometry answer takes 0.4 s, longer than a
+    cooldown's wait. The frame's own reads land in the middle of the stuck
+    card's, and must not chain them back to back."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    _hold_odometry(page, robot)
+    _excuse(page, brain, {"cooling_down_s": 25.0, "stuck_episodes": 1})
+    page.evaluate("""() => {
+      const real = window.fetch; window.__busy = 0;
+      window.fetch = async function (url) {
+        if (!String(url).endsWith('/odometry')) return real.apply(this, arguments);
+        const t = performance.now();
+        const r = await real.apply(this, arguments);
+        await new Promise((ok) => setTimeout(ok, 400));
+        window.__busy += performance.now() - t;
+        return r;
+      };
+    }""")
+    card_says(page, STUCK, timeout=40000)
+    busy = page.evaluate("() => window.__busy")
+    page.wait_for_timeout(8000)
+    share = (page.evaluate("() => window.__busy") - busy) / 8000
+    assert share <= 0.85, share
+
+
+@pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.W: a back-off "
                    "of 2 cm or more between refused moves restarts the 20 s, so stuck is never said")
 def test_a_robot_that_backs_off_between_refusals_is_said_stuck(home, servers):
     robot, brain, _ = servers

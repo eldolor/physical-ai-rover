@@ -1,0 +1,8 @@
+3.399.V: failed runs of all runs, one test per pytest process, four at a time (cloud container, 4 cores, simulator, Chromium, 2026-12-28)
+before,  b2f6f3801, the lost-autopilot test:            9 of 120   16:58 to 17:03 UTC
+after 1, b8a262369, the lost-autopilot test:            2 of 120   from 17:13 UTC; its last part had recording runs beside it
+after 2, c580e1cef, 17:26 to 17:39 UTC:
+  test_the_card_stays_when_the_autopilot_is_lost_mid_search             0 of 120
+  test_a_status_cut_off_as_the_autopilot_dies_is_contact_lost           0 of 120
+  test_a_search_the_autopilot_ended_as_it_shut_down_... (both cases)    0 of 120
+  test_your_own_stop_is_still_said_to_be_yours                          0 of 120
