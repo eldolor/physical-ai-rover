@@ -1309,8 +1309,8 @@ def test_a_late_robot_leaves_the_autopilots_failure_said(home, servers, late):  
     assert shown(s, "The robot refused your Stop.*switch it off.*" + FAILED_TOO) == (late == "refusal"), toasts(s)
 
 
-@pytest.mark.parametrize("again_ms", [1000, 3600])
-def test_a_second_tap_that_ends_the_search_is_not_talked_over(home, servers, again_ms):  # noqa: F811
+@pytest.mark.parametrize("again_ms,late", [(1000, "answer"), (3600, "answer"), (3600, "refusal")])
+def test_a_second_tap_that_ends_the_search_is_not_talked_over(home, servers, again_ms, late):  # noqa: F811
     """Review: the first tap's autopilot part failed, the person taps Stop again,
     as the page says to, and the search ends. The first tap's failure is not said
     again after that, before or after the first message."""
@@ -1329,11 +1329,30 @@ def test_a_second_tap_that_ends_the_search_is_not_talked_over(home, servers, aga
     tap_control(s, "home stop")                    # `tappedAt` is this tap's from here
     after_tap(s, 3700)
     assert shown(s, NO_ANSWER + ".*The search has stopped") == 1, toasts(s)
-    for route in s.held:
-        quiet(lambda r: r.continue_())(route)
-    expect(s.page.locator(".toast", has_text="so is the robot")).to_be_visible(timeout=3000)
+    if again_ms == 1000:                           # the first tap's 4 s hold too
+        assert [at for at, w in toasts(s) if NO_ANSWER in w][0] < 3000 - 100, toasts(s)
+    if late == "refusal":
+        quiet(lambda r: r.fulfill(status=401, json={"detail": "Wrong header."}))(s.held[0])
+        expect(s.page.locator(".toast", has_text="The robot refused your Stop")).to_be_visible(timeout=3000)
+    else:
+        for route in s.held:
+            quiet(lambda r: r.continue_())(route)
+        expect(s.page.locator(".toast", has_text="so is the robot")).to_be_visible(timeout=3000)
     s.page.wait_for_timeout(300)
     assert len(n) == 2 and not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
+
+
+def test_a_drive_stop_after_it_does_not_silence_the_autopilots_failure(home, servers):  # noqa: F811
+    """Review: that STOP asks only the robot, so nobody else says it."""
+    s = up_scene(home, servers, "home stop")
+    failed_both(s, "home stop", "silent")
+    after_tap(s, 3500)
+    s.drive_tab_stop()
+    until(s.page, lambda: len(s.held) == 2, 5)
+    for route in s.held:
+        quiet(lambda r: r.continue_())(route)
+    expect(s.page.locator(".toast", has_text="Couldn't stop: It broke.")).to_be_visible(timeout=2000)
+    assert shown(s, GOT_IT) == 1 and shown(s, NO_ANSWER) == 0, toasts(s)
 
 
 @pytest.mark.parametrize("late", ["refusal", "answer"])
