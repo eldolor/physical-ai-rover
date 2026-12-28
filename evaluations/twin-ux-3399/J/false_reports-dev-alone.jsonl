@@ -1,0 +1,2 @@
+{"house": "starter_house", "turn": "0", "outcome": "out_of_budget", "steps": 281, "ran_s": 90.3, "longest_still_s": 68.0, "report_samples": 84, "first_report": {"t": 43.1, "still_s": 21.0, "excused": false}, "false": []}
+{"page": "dev-alone", "searches": 1, "false_reports": 0, "searches_with_a_report": 1, "lanes": 1}

@@ -3,6 +3,12 @@
 """3.399.J: C's `false_reports.py`, its 10 starts, `lanes` at a time, unchanged.
 
     python evaluations/twin-ux-3399/J/run.py <label> <tree> [lanes] [starts]
+    INSIST=1 python ...      the autopilot is `tests/insisting_brain.py`
+
+`INSIST=1`: since 3.425 the rule-based search no longer asks for FORWARDs the
+veto refuses, so it hardly ever stands still for 20 s and moves again: the
+script passes on the old page too. `tests/insisting_brain.py` puts back that
+one comparison, and with it the stand-stills C met.
 
 `tree` is the checkout whose servers and page run (its own C/false_reports.py
 is imported from it, so nothing of C's is edited); `starts` is a comma list of
@@ -74,6 +80,11 @@ def lane(tree, starts, out):
         return page
 
     fr.httpx.get, fr.open_page = get, open_page
+    if os.environ.get("INSIST"):
+        common = sys.modules["common"]
+        real_up = common._up
+        common._up = lambda module, *a: real_up(
+            "tests.insisting_brain:app" if module == "control.brain_server:app" else module, *a)
     with sync_playwright() as p, open(out, "w") as f:
         b = fr.launch(p)
         for i in starts:
@@ -139,7 +150,9 @@ def main():
         part.unlink()
     total = sum(len(r["got"]["false"]) for r in rows)
     end = {"page": label, "searches": len(rows), "false_reports": total,
-           "searches_with_a_report": sum(1 for r in rows if r["got"]["report_samples"]), "lanes": lanes}
+           "searches_with_a_report": sum(1 for r in rows if r["got"]["report_samples"]), "lanes": lanes,
+           "insisting": bool(os.environ.get("INSIST")),
+           "endings": sum(len(r["timing"]["clear_ms"]) for r in rows)}
     (HERE / f"false_reports-{label}.jsonl").write_text(
         "".join(json.dumps(x) + "\n" for x in [r["got"] for r in rows] + [end]))
     (HERE / f"timing-{label}.jsonl").write_text(
