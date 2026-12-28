@@ -1,0 +1,54 @@
+scripts ea0aef6822ae python 3.13.18 numpy 2.5.5 x86_64 containers 7b805a6c
+base 0da61c174361abaca6d3ef9b6de370319cfdb178 branch 2682bbfcfec7079606adae4462ab522f6b653576
+bar 1: met: row: 0 of 117412 over 0.05 above, worst -0.000
+bar 2: met: row: nearest -0.100 (bar -0.15)
+bar 1: met: scalar: 0 of 14713 over 0.05 above, worst +0.000
+bar 2: met: scalar: nearest -32.349 (bar -32.5)
+bar 3: met: veto: worst +0.251 over 1997 poses to 40 cm
+bar 3: met: line 5: newly allowed 27, true room at or under it 0; newly refused 0
+bar 3: met: line 6.5: newly allowed 32, true room at or under it 0; newly refused 0
+bar 3: met: line 19.5: newly allowed 40, true room at or under it 0; newly refused 0
+bar 3: met: line 20: newly allowed 34, true room at or under it 0; newly refused 0
+bar 3: met: line 34.5: newly allowed 52, true room at or under it 0; newly refused 0
+bar 3: met: disc: row +0.80, scalar -2.00
+bar 4: met: truth-5cm-0.1ms-lag0-952829: 1440 runs, contacts 0, least room 6.25 (bar 4.5)
+bar 6: met: truth-5cm-0.1ms-lag0-952829: mean travel 59.495 to 59.879, median room at the stop 8.72 to 8.04
+bar 4: met: truth-5cm-0.3ms-lag0-952829: 1440 runs, contacts 0, least room 19.31 (bar 4.5)
+bar 6: met: truth-5cm-0.3ms-lag0-952829: mean travel 51.222 to 51.605, median room at the stop 21.85 to 21.09
+bar 4: met: truth-5cm-0.1ms-lag2-952829: 1440 runs, contacts 0, least room 5.82 (bar 4.5)
+bar 6: met: truth-5cm-0.1ms-lag2-952829: mean travel 59.780 to 60.116, median room at the stop 8.19 to 7.62
+bar 4: met: astern at 5: 0 of 1440 runs differ
+bar 4: met: truth-20cm-0.1ms-lag0-952829: 1440 runs, contacts 0, least room 19.74 (bar 18.0)
+bar 6: met: truth-20cm-0.1ms-lag0-952829: mean travel 50.929 to 51.305, median room at the stop 22.40 to 21.55
+bar 4: met: truth-20cm-0.3ms-lag0-952829: 1440 runs, contacts 0, least room 19.75 (bar 18.0)
+bar 6: met: truth-20cm-0.3ms-lag0-952829: mean travel 50.990 to 51.304, median room at the stop 22.17 to 21.55
+bar 4: met: truth-20cm-0.1ms-lag2-952829: 1440 runs, contacts 0, least room 19.35 (bar 18.0)
+bar 6: met: truth-20cm-0.1ms-lag2-952829: mean travel 51.180 to 51.523, median room at the stop 21.91 to 21.08
+bar 4: met: astern at 20: 0 of 1440 runs differ
+bar 7: met: stop 5: cells 38.62 to 37.38 (0.968), least gap 0.80 to 0.80, FORWARDs refused 1044 to 998
+bar 7: met: stop 20: cells 38.17 to 37.24 (0.976), least gap 0.80 to 0.80, FORWARDs refused 1025 to 943
+bar 7: met: finds of 240: 24 to 29; gained 16, lost 11
+bar 7: met: explore: found 57 to 57 of 60
+bar 8: met: 0 of 40 digests differ
+bar 8: met: its own check: another FPV_STEP changes every picture's hash
+bar 10: met: 0 of 800 poses drop other readings
+bar 13: met: median 0.510 to 0.326 ms, 0.64 times
+bar 14: met: base
+    {'stop_cm': 5.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.052}
+    {'stop_cm': 5.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.805, 'least_gap_cm': 1.241, 'reads_per_s': 19.8, 'longest_wait_s': 0.052}
+    {'stop_cm': 20.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.05}
+    {'stop_cm': 20.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.8, 'least_gap_cm': 1.231, 'reads_per_s': 19.8, 'longest_wait_s': 0.052}
+bar 14: met: branch
+    {'stop_cm': 5.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.053}
+    {'stop_cm': 5.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.809, 'least_gap_cm': 1.198, 'reads_per_s': 19.8, 'longest_wait_s': 0.051}
+    {'stop_cm': 20.0, 'turn_deg': 0, 'outcome': 'found', 'path_m': 4.8, 'least_gap_cm': 4.174, 'reads_per_s': 19.4, 'longest_wait_s': 0.051}
+    {'stop_cm': 20.0, 'turn_deg': 90, 'outcome': 'out_of_budget', 'path_m': 5.804, 'least_gap_cm': 1.195, 'reads_per_s': 19.8, 'longest_wait_s': 0.052}
+bar 15: met: 1368 pairs, 0 contacts on the branch; in the nook on one arm only 0
+bar 15: met: all: docked 633 to 629 of 1368; lost 8, gained 4, net 4 fewer (at most 13); nooks with fewer 7, with more 4
+bar 15: met: complex_house: docked 24 to 24 of 462; lost 0, gained 0, net 0 fewer (at most 9); nooks with fewer 0, with more 0
+bar 15: met: home_first_floor: docked 333 to 335 of 451; lost 0, gained 2, net -2 fewer (at most 9); nooks with fewer 0, with more 2
+bar 15: met: scaled_house: docked 276 to 270 of 455; lost 8, gained 2, net 6 fewer (at most 9); nooks with fewer 7, with more 2
+bar 15: met: 4 to 8 cm: docked 182 to 180 of 469; lost 5, gained 3, net 2 fewer (at most 9); nooks with fewer 5, with more 3
+bar 15: met: 8 to 13 cm: docked 230 to 227 of 458; lost 3, gained 0, net 3 fewer (at most 9); nooks with fewer 3, with more 0
+bar 15: met: 13 to 19 cm: docked 221 to 222 of 441; lost 0, gained 1, net -1 fewer (at most 8); nooks with fewer 0, with more 1
+every bar judged here is met
