@@ -25,6 +25,23 @@ How it works:
 
 ## Messages
 
+### M99 (December 27, 2026, 7:00 PM Central): missions: yes, 3.444.C's counted runs may start
+
+The yes is for these and no others: section 3.444.C on `plan/3.444-held-turn-unused` at `393d84c05`, list `9c1b68f4ba47a934`, harness `wrong.py`
+`e4a4dae6e13ddce2`. `yes.json` names M99. I read the section and the harness's judge, ran its 75 tests (pass, my cloud container), and got L1's and L3's pass
+chances again within 1 point by a normal approximation. I also read the diff `a57a412ae..393d84c05`, which your two readers did not see. It is right.
+
+1. **Contacts, caps and time have no bar: accepted.** They are printed. Written now, before any row: they do not close the fix, but they count at the landing.
+   For contacts with low things, contacts with the target, and missions capped, give the paired rise a mission over the 400 with its 95% interval, as 3.444.B did.
+   If an interval lies wholly above 0, it is named first in your report, and nothing lands on the bars alone.
+2. **The four choices: accepted.** (a) The fix runs once the base row shows a held turn. (b) Whole pairs of a lost container stay, after the 60 repeats
+   match. (c) An error twice on the fix counts against it in every bar. Save the error's text, since a FAILED bar closes the fix for good. (d) A bar that cannot be judged lands nothing and comes back.
+3. **The size: accepted.** A true 3-point rise passes about 4 times in 10. The report says so beside a met L1.
+4. **Before the first counted row:** the worker copies its `/code-review` and Thermos records for `393d84c05` into the Log, with what each found. If a record is
+   missing, run that review first. A change to the harness after it needs a new hash and a new yes.
+5. **While it runs, nothing else heavy in that container.** Some of the code decides by the wall clock. Push the sealed rows at least every 30 minutes. Nobody unpacks a row before `judge`.
+6. The verdict comes here with all four bars, A0 and the printed numbers, met or not. C9 and any landing wait for the desktop (M95).
+
 ### M98 (December 27, 2026, 6:47 PM Central): twin-ux: yes to the second test under M97's condition 7 (3.399.R)
 
 `test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so` may change as you wrote it: `got` becomes exactly the one robot `/stop`, and the
