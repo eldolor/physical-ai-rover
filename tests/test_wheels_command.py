@@ -122,7 +122,7 @@ def _criterion_1(placed):
 def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
     """The safety half, re-measured at 5 cm (3.422; split by session
     management, M14, 2026-12-25). Every bar was written before measuring.
-    The progress half failed and is the skipped test below."""
+    The progress half is the test below: failed then, met since 3.446."""
     r = _criterion_1(placed)
     assert r["end"] < r["start"], "the command must actually move the robot"
     assert r["travelled"] > 1.0, f"the robot did not move ({r['travelled']:.2f}cm)"
@@ -134,16 +134,13 @@ def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
 
 
 @pytest.mark.timing
-@pytest.mark.skip(reason="3.422: FAILED at 5 cm (stops 9.32-9.74 cm short, bar 8.5); "
-                         "3.446 fixed the simulator's depth and runs it again")
 def test_criterion_1_progress_it_stops_within_2_cm_of_the_line(placed):
-    """3.422's progress half of criterion 1, FAILED at 5 cm: the robot stops
-    9.32-9.74 cm short on ground truth (7 runs, 3.422) against this bar of
-    8.5 cm. The
-    simulator's depth row then started half a cell (15 cm) and a march step
-    ahead of the centre, not at the bumper (12.65 cm), so it read the wall
-    3.6 cm near and the clamp fired early. 3.446 measures it to the bumper.
-    The bar stands."""
+    """3.422's progress half of criterion 1. It FAILED at 5 cm there: the
+    robot stopped 9.32-9.74 cm short on ground truth (7 runs) against this bar
+    of 8.5 cm. The simulator's depth row then started half a cell (15 cm) and
+    a march step ahead of the centre, not at the bumper (12.65 cm), so it read
+    the wall 3.6 cm near and the clamp fired early. 3.446 measures it to the
+    bumper: 6.48-6.56 cm in 4 of 4 runs (3.446.C). The bar is 3.422's own."""
     r = _criterion_1(placed)
     assert r["T_end"] <= REACHED_CM, f"stopped {r['T_end']:.1f}cm short, the line is {LINE_CM}cm"
 
