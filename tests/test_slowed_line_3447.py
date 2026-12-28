@@ -308,6 +308,7 @@ def _wait(what, until, seconds=10.0):
         time.sleep(0.005)
 
 
+@pytest.mark.timing     # the server's own loop and its 1 s watchdog, on the wall clock
 @pytest.mark.parametrize("ends", ["stop", "zero-post", "watchdog"])
 def test_at_the_server_the_line_dies_with_the_move(served, ends):
     """A held 0.3 m/s post the vet slowed, ended, then a new slow post inside
@@ -318,6 +319,14 @@ def test_at_the_server_the_line_dies_with_the_move(served, ends):
     assert safety.min_distance_cm == STOP_CM
     room = {"cm": safety.required_clearance_cm(FAST) + 0.4}       # slowed to 0.08 m/s
     safety.forward_clearance = lambda *a, **k: (room["cm"], "test")
+    revets, vet = [], safety.vet_wheel_velocity
+
+    def counted(left, right, revet=False):
+        answer = vet(left, right, revet=revet)
+        if revet:
+            revets.append((left, safety._cap_bar_v))
+        return answer
+    safety.vet_wheel_velocity = counted
     idle, real = [], safety.forget_cap_bar
 
     def forget():
@@ -337,13 +346,11 @@ def test_at_the_server_the_line_dies_with_the_move(served, ends):
     _wait("the body's wheels", lambda: robot.get_wheel_state()["usable"])
     r = post(FAST)
     assert r.get("applied"), r
-    ticks, t0 = 0, time.monotonic()
-    while time.monotonic() < t0 + 0.3:               # held through several re-vets
-        time.sleep(PERIOD_S)
-        assert wheels()[0] == pytest.approx(0.08, abs=0.005)
-        assert safety._cap_bar_v == pytest.approx(FAST)
-        ticks += 1
-    assert ticks >= 3
+    _wait("three re-vets of the slowed speed", lambda: len(revets) >= 3)
+    for left, line in revets[:3]:
+        assert left * WHEEL_RADIUS_M == pytest.approx(0.08, abs=0.005)
+        assert line == pytest.approx(FAST)
+    assert safety._cap_bar_v == pytest.approx(FAST), "there is a line to lose"
     idle.clear()
     if ends == "stop":
         assert c.post("/stop", headers={"x-driver": "twin-dpad"}).status_code == 200
