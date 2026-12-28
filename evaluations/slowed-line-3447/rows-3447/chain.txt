@@ -1,0 +1,28 @@
+  shorter verb/17/complex_house/4 FORWARD: 1.0 cm lost of 23.9, asked line 6.60, last reading dev 5.40 fix 6.40, true room dev 8.3 fix 9.3
+verb FORWARD 0.1 m/s: n 60, shorter by over 1 cm 1, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 11
+verb FORWARD 0.3 m/s: n 60, shorter by over 1 cm 0, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 2
+verb FORWARD 0.6 m/s: n 60, shorter by over 1 cm 0, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 1
+verb REVERSE 0.1 m/s: n 60, shorter by over 1 cm 0, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 7
+  shorter verb/50/starter_house/7 REVERSE: 1.2 cm lost of 14.6, asked line 19.50, last reading dev 18.30 fix 19.30, true room dev 19.4 fix 20.6
+  shorter verb/50/starter_house/10 REVERSE: 1.2 cm lost of 5.4, asked line 19.50, last reading dev 17.50 fix 19.10, true room dev 32.5 fix 33.7
+  shorter verb/50/home_first_floor/12 REVERSE: 1.6 cm lost of 8.0, asked line 19.50, last reading dev 17.90 fix 19.50, true room dev 17.7 fix 19.3
+  shorter verb/50/complex_house/4 REVERSE: 3.4 cm lost of 9.0, asked line 19.50, last reading dev 15.80 fix 19.20, true room dev 17.2 fix 20.6
+verb REVERSE 0.3 m/s: n 60, shorter by over 1 cm 4, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 5
+verb REVERSE 0.6 m/s: n 60, shorter by over 1 cm 0, of those not at the line [], newly refused 0, longer by over 1 cm 0, acting 3
+the counted size
+bar 7 met    nav 0.1 ahead steady: n 120, ticks driven at or under the last post's line: dev 103, fix 0; acting runs 66, ticks with no post 49%
+bar 7 met    nav 0.1 ahead goal 8 cm: n 120, reached dev 95 fix 95, posts clamped in the runs that reach it dev 176 fix 176, in all dev 2746 fix 2746; acting runs 2
+bar 7 met    nav 0.1 ahead goal 12 cm: n 120, reached dev 113 fix 113, posts clamped in the runs that reach it dev 2 fix 2, in all dev 745 fix 741; acting runs 1
+bar 7 met    nav 0.1 astern steady: n 120, ticks driven at or under the last post's line: dev 37, fix 0; acting runs 48, ticks with no post 46%
+bar 7 met    nav 0.1 astern goal 8 cm: n 120, reached dev 92 fix 92, posts clamped in the runs that reach it dev 173 fix 173, in all dev 3101 fix 3101; acting runs 1
+bar 7 met    nav 0.1 astern goal 12 cm: n 120, reached dev 113 fix 113, posts clamped in the runs that reach it dev 173 fix 173, in all dev 927 fix 927; acting runs 1
+bar 7 met    nav 0.3 ahead steady: n 120, ticks driven at or under the last post's line: dev 50, fix 0; acting runs 35, ticks with no post 44%
+bar 7 met    nav 0.3 ahead goal 8 cm: n 120, reached dev 95 fix 95, posts clamped in the runs that reach it dev 163 fix 163, in all dev 2504 fix 2476; acting runs 6
+bar 7 met    nav 0.3 ahead goal 12 cm: n 120, reached dev 113 fix 113, posts clamped in the runs that reach it dev 2 fix 2, in all dev 691 fix 684; acting runs 2
+bar 7 met    nav 0.3 astern steady: n 120, ticks driven at or under the last post's line: dev 90, fix 0; acting runs 70, ticks with no post 48%
+bar 7 met    nav 0.3 astern goal 8 cm: n 120, reached dev 91 fix 91, posts clamped in the runs that reach it dev 82 fix 82, in all dev 2871 fix 2861; acting runs 4
+bar 7 met    nav 0.3 astern goal 12 cm: n 120, reached dev 113 fix 113, posts clamped in the runs that reach it dev 90 fix 90, in all dev 813 fix 815; acting runs 3
+bar 7 met    posts clamped, the 8 goal rows together: dev 14398, fix 14351; acting runs 20, 0 of them in runs that reach the goal
+bar 8 met    a shorter verb stopped at its asked line, as the vet read it: all
+bar 8 met    shortened verbs: 5 of 360, at most 22 of 360
+bar 8 met    newly refused: 0, at most 7 of 360
