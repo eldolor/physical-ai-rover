@@ -404,8 +404,13 @@ toast; a brain already connected at the same address and code is left alone.
     requests: the STOP bar's, and the second `/stop` behind a held drive. Home's
     Stop, and Record's Stop and Close while the walk's search runs or starts,
     also send the robot's `/stop` (`stopRobotToo()`), at once and beside
-    `/mission/stop`. Neither waits for the other. The page's own calls of
-    `stopBrainMission()` and `stopGuidance()` send the robot nothing.
+    `/mission/stop`. Neither waits for the other. With the page turned to
+    another robot since the search was started or first seen (`searchRobot`,
+    `guidanceRobot`), they are the autopilot's alone. With the robot link marked
+    down (one failed connect does it) these three and the STOP bar still try the
+    robot's `/stop` while a search runs, and say if it did not get there. The
+    page's own calls of `stopBrainMission()` and `stopGuidance()` send the robot
+    nothing.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
     Start and "Go check" (`startBrainMissionWith()`), and Drive via brain's.
   * The Start then waits for the answers to those Stops (`ownStopsAnswered()`),
