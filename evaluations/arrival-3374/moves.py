@@ -114,7 +114,7 @@ class Trace:
         self.at = 0.0
         self.stepped = (0.0, False, 0.0, 0.0)       # dt, blocked, metres, degrees
         self.driven = 0.0
-        self.goal, self.goal_n, self.goal_counted = None, 0, 0      # the agent's, and its number
+        self.goal, self.goal_n, self.goal_counted = None, 0, -1      # the agent's, and its number
         self.log = [] if log else None
 
     def tally(self, cls):
@@ -221,7 +221,8 @@ class Trace:
                 kind = goal["kind"] if goal else "not the agent's"
                 if goal is not None and goal is not trace.goal:
                     trace.goal, trace.goal_n = goal, trace.goal_n + 1
-                place = {"n": trace.goal_n, "goal": [round(goal["x_m"], 2), round(goal["y_m"], 2)]} if goal else {}
+                place = {"n": 0} if goal is None else {
+                    "n": trace.goal_n, "goal": [round(goal["x_m"], 2), round(goal["y_m"], 2)]}
                 with trace.moving("goal: approach" if kind == "approach" else "goal: other", kind, **place):
                     return drive()
             nav.get_goal = get_goal
@@ -617,20 +618,22 @@ def numbers(units):
 
 
 def shares(d, weight):
-    """(the rise, returns' share of it, the share in missions that pressed no
-    longer, each kind's share), weighted by `weight` (n, or resamples by n)."""
+    """(the rise, its returns, its part in missions that pressed no longer, the
+    rise in seconds pressing, each kind's rise), weighted by `weight` (n, or
+    resamples by n)."""
     x = d["kinds"].sum(1)
     rose = weight @ x
-    with_ = weight @ (x - d["enc"]), weight @ (x * (d["press"] <= 0)), weight @ d["kinds"]
+    with_ = weight @ (x - d["enc"]), weight @ (x * (d["press"] <= 0)), weight @ d["press"], weight @ d["kinds"]
     return rose, *with_
 
 
-def answer(rose, returns, quiet, kinds):
+def answer(rose, returns, quiet, pressed, kinds):
     """The one rule, on totals. "count", a kind of move, None for neither, or
     "no rise"."""
     if rose <= 0:
         return "no rise"
-    if returns >= RETURNS_MIN * rose - 1e-9 and quiet >= NOT_PRESSED_MIN * rose - 1e-9:
+    if (returns >= RETURNS_MIN * rose - 1e-9 and quiet >= NOT_PRESSED_MIN * rose - 1e-9
+            and pressed <= 1e-6):
         return "count"
     first, second = sorted(range(len(kinds)), key=lambda i: -kinds[i])[:2]
     if kinds[first] >= ONE_MIN * rose - 1e-9 and kinds[first] >= AHEAD * kinds[second] - 1e-9:
@@ -652,13 +655,39 @@ def resamples(strata, boots=BOOTS, seed=BOOT_SEED):
 def decide(d, weight, drawn):
     """The answer and how often the resamples give the same one."""
     point = answer(*shares(d, weight))
-    rose, returns, quiet, kinds = shares(d, drawn * weight)
-    said = [answer(rose[b], returns[b], quiet[b], kinds[b]) for b in range(len(drawn))]
+    rose, returns, quiet, pressed, kinds = shares(d, drawn * weight)
+    said = [answer(rose[b], returns[b], quiet[b], pressed[b], kinds[b]) for b in range(len(drawn))]
     agree = sum(s == point for s in said) / len(said)
     names = {"count": "mostly the count", None: "no single cause"}
-    settled = agree >= AGREE and point != "no rise"
+    settled = agree >= AGREE and point not in ("no rise", "other")     # "other" is no move
     return {"answer": names.get(point, f"one kind of move: {point}") if settled else "not settled",
             "point": "neither" if point is None else point, "agree": round(agree, 3)}
+
+
+def carriers(units, cls):
+    """How few pairs, largest rise first, hold half of a kind's rise, and in how
+    many houses."""
+    rose = {k: b["moves"]["by"].get(cls, {}).get("contacts", 0) - a["moves"]["by"].get(cls, {}).get("contacts", 0)
+            for k, (a, b) in units.items()}
+    half, got, keys = sum(rose.values()) / 2, 0, []
+    for k in sorted(rose, key=lambda k: -rose[k]):
+        if got >= half:
+            break
+        got += rose[k]
+        keys.append(k)
+    return {"pairs": len(keys), "houses": len({str(k).split()[0] for k in keys})}
+
+
+def details(units):
+    """{finer name: contacts, encounters}, both sides, from the contacts themselves."""
+    out = {}
+    for pair_ in units.values():
+        for i, row in enumerate(pair_):
+            for c in row["moves"]["contacts"]:
+                got = out.setdefault(f"{c['cls']} | {c['detail']}", {"contacts": [0, 0], "encounters": [0, 0]})
+                got["contacts"][i] += 1
+                got["encounters"][i] += c["away_cm"] is None or c["away_cm"] >= AWAY_CM
+    return dict(sorted(out.items()))
 
 
 def beside(units, weights=None):
@@ -701,11 +730,13 @@ def verdict(plan, size, rows):
         weights = dict.fromkeys(every, 1.0)
     import numpy as np
     d, w = numbers(every), np.array([weights[k] for k in every])
-    rose, returns, quiet, kinds = shares(d, w)
+    rose, returns, quiet, pressed, kinds = shares(d, w)
     said = decide(d, w, resamples([of[k] for k in every]))
     return {"size": size, **said, "left_out": left_out,
             "rise": round(float(rose), 2), "returns": round(float(returns), 2),
             "in_missions_that_pressed_no_longer": round(float(quiet), 2),
+            "press_s": round(float(pressed), 2), "carriers": {c: carriers(every, c) for c in CLASSES},
+            "details": details(every),
             "kinds": {c: round(float(v), 2) for c, v in zip(CLASSES, kinds)},
             "beside": beside(every, weights),
             "strata": {s: beside(u) for s, u in got.items()},
@@ -715,6 +746,8 @@ def verdict(plan, size, rows):
 
 def read(out=OUT, is_committed=unused.committed):
     out, now = Path(out), harness()
+    if (out / "read.json").exists():        # one reading, of the size the yes named
+        raise Refused(f"{out / 'read.json'} exists")
     plan, size = listed(out), need_yes(out, now, is_committed)
     rows, keys = Rows(out, now), order(plan, size)
     said = progress(rows, keys)

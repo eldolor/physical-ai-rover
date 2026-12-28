@@ -192,6 +192,56 @@ def test_a_move_that_raises_is_closed():
     assert b.trace.movers == []
 
 
+# ---------- the hooks, on a real mission of this checkout ----------
+
+HOOKED = """
+import json, os, sys
+sys.path[:0] = [os.environ["PAIR_ROOT"], os.environ["PAIR_ROOT"] + "/evaluations/arrival-3374"]
+import moves as m
+trace, sent, verbs = m.Trace(True), [], []
+sweep = m.pair._sweep()
+s37 = sweep._load_3237()
+s37.TICK_CAP = 700
+trace.install()
+from brain.explore import ExploreAgent
+event = ExploreAgent._event
+def noted(agent, name, pose=None, **f):
+    if name == "goal_sent":
+        sent.append(f["kind"])
+    return event(agent, name, pose, **f)
+ExploreAgent._event = noted
+row = sweep.run(("A2", "graze", "procthor:val:680", 22.5, 6.5, 225, True))
+said = trace.said(row)
+drove = {}
+for e in said["log"]:
+    if e[2].startswith("goal") and e[4]["n"]:
+        drove[e[4]["n"]] = e[3]
+print(json.dumps({"error": row.get("error"), "sent": sent, "drove": drove, "log": [e[2:5] for e in said["log"]],
+                  "other_m": said["by"].get("other", {}).get("dist_m", 0)}))
+"""
+
+
+def test_the_hooks_give_each_goal_and_verb_its_own_kind():
+    """Against explore's own record of what it sent. A hook that no longer
+    fits would send its moves to "other" with every row still equal."""
+    import os
+    import subprocess
+    import sys
+    env = {**{k: v for k, v in os.environ.items() if not k.startswith("SIM_")}, "PAIR_ROOT": str(ROOT)}
+    out = subprocess.run([sys.executable, "-c", HOOKED], env=env, capture_output=True, text=True, timeout=300)
+    assert out.returncode == 0, out.stderr[-2000:]
+    said = json.loads(out.stdout.splitlines()[-1])
+    assert said["error"] is None and said["other_m"] == 0
+    assert said["drove"] and all(said["sent"][int(n) - 1] == kind for n, kind in said["drove"].items())
+    kinds = {}
+    for cls, detail, what in said["log"]:
+        if "action" in (what or {}):
+            kinds.setdefault(cls, set()).add(what["action"])
+    assert {"face", "close-in: turn"} <= set(kinds)
+    assert all(a.startswith("LOOK") for a in kinds.get("other", ()))
+    assert kinds["face"] <= {"LEFT", "RIGHT"} and kinds.get("back-off: reverse", {"REVERSE"}) == {"REVERSE"}
+
+
 # ---------- the starts ----------
 
 def test_the_committed_starts_are_what_the_sealed_rows_give():
@@ -221,7 +271,7 @@ def pairs_of(spec):
     """[(kind, contacts, of them returns, pressing rise)] as pairs: the base has none."""
     out = {}
     for i, (kind, n, returns, press) in enumerate(spec):
-        contacts = [{"away_cm": 5.0 if j < returns else None, "same": False} for j in range(n)]
+        contacts = [{"cls": kind, "detail": "d", "away_cm": 5.0 if j < returns else None, "same": False} for j in range(n)]
         zero = {"contacts": 0, "press_s": 0.0}
         out[i] = ({"moves": {"contacts": [], "by": {kind: {**zero, "press_s": max(-press, 0.0)}}}},
                   {"moves": {"contacts": contacts, "by": {kind: {"contacts": n, "press_s": max(press, 0.0)}}}})
@@ -244,6 +294,22 @@ def test_returns_that_press_longer_are_no_count():
     assert says([("face", 6, 5, 1.0)] * 40)["answer"] == "one kind of move: face"
 
 
+def test_a_few_missions_that_press_far_longer_undo_the_count():
+    """The fresh reader's case: most pairs press no longer, the sum rises."""
+    said = says([("face", 6, 5, -1.0)] * 30 + [("face", 6, 5, 100.0)] * 10)
+    assert said["answer"] == "one kind of move: face"
+
+
+def test_other_is_no_move_to_change():
+    assert says([("other", 6, 0, 1.0)] * 40) == {"answer": "not settled", "point": "other", "agree": 1.0}
+
+
+def test_how_few_pairs_carry_a_kind():
+    units = pairs_of([("face", 10, 0, 1.0)] * 3 + [("face", 1, 0, 1.0)] * 20 + [("escape", 9, 0, 1.0)])
+    assert m.carriers(units, "face")["pairs"] == 3
+    assert m.carriers(units, "close-in: turn")["pairs"] == 0
+
+
 def test_one_kind_needs_half_and_twice_the_next():
     assert says([("face", 6, 0, 1.0)] * 30 + [("escape", 2, 0, 1.0)] * 30)["point"] == "face"
     assert says([("face", 6, 0, 1.0)] * 30 + [("escape", 4, 0, 1.0)] * 30)["answer"] != "one kind of move: face"
@@ -262,13 +328,13 @@ def test_one_mission_that_carries_the_answer_is_not_settled():
 
 def test_the_edges_are_met_and_a_fall_has_no_cause():
     nine = [0.0] * len(m.CLASSES)
-    assert m.answer(12, 8, 6, nine) == "count"
+    assert m.answer(12, 8, 6, 0, nine) == "count"
     kinds = [6, 3, 3] + [0] * 7
-    assert m.answer(12, 7.9, 12, kinds) == m.CLASSES[0]
-    assert m.answer(12, 12, 5.9, kinds) == m.CLASSES[0]
-    assert m.answer(12, 0, 0, [5.9, 2, 2, 2.1] + [0] * 6) is None
-    assert m.answer(12, 0, 0, [7, 3.6, 1.4] + [0] * 7) is None
-    assert m.answer(0, 0, 0, kinds) == "no rise"
+    assert m.answer(12, 7.9, 12, 0, kinds) == m.CLASSES[0]
+    assert m.answer(12, 12, 5.9, 0, kinds) == m.CLASSES[0]
+    assert m.answer(12, 0, 0, 0, [5.9, 2, 2, 2.1] + [0] * 6) is None
+    assert m.answer(12, 0, 0, 0, [7, 3.6, 1.4] + [0] * 7) is None
+    assert m.answer(0, 0, 0, 0, kinds) == "no rise"
 
 
 def test_a_resample_draws_within_its_stratum():
@@ -306,7 +372,7 @@ def lab(tmp_path, monkeypatch):
 
     def moves(side, key):
         n = units[key][side == "fix"]["low_contacts"]
-        return {"contacts": [{"away_cm": None, "same": False}] * n, "log": None, "by": {"face": {
+        return {"contacts": [{"cls": "face", "detail": "d", "away_cm": None, "same": False}] * n, "log": None, "by": {"face": {
             "contacts": n, "moves": 1, "near_s": 1.0, "press_s": 1.0, "dist_m": 2.0, "turn_deg": 0.0}}}
     lab.says = lambda side, key: {**units[key][side == "fix"], "wall_s": 1, "moves": moves(side, key)}
 
@@ -330,8 +396,12 @@ def test_a_whole_run_goes_ten_first_and_reads(lab, capfd):
     assert said["rise"] == rose and said["kinds"]["face"] == rose and said["left_out"] == {}
     assert said["beside"]["n"] == 30 and list(said["ten"]) == lab.plan["ten"]
     assert said["beside"]["contacts"][1] - said["beside"]["contacts"][0] == rose
+    assert said["details"]["face | d"]["contacts"] == said["beside"]["contacts"]
     with pytest.raises(m.Refused):
         m.read(lab.out, lambda p: p.name != "fix.sealed")
+    (lab.out / "read.json").write_text("{}")
+    with pytest.raises(m.Refused):
+        m.read(lab.out, lambda p: True)         # one reading
     text = capfd.readouterr().err + "".join(p.read_text() for p in lab.out.glob("*.sealed"))
     assert "contact" not in text
 
