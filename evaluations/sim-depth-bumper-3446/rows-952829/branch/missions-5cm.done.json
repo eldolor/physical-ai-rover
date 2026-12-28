@@ -1,0 +1,22 @@
+{
+ "commit": "2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "branch",
+   "missions",
+   "rule",
+   "5",
+   "952829",
+   "40"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "branch/missions-5cm-952829.jsonl.gz": "29d53754e01122137f6944ffbbeaad317e08de99420a13ad87d64621f7e26448"
+ },
+ "container": "7b805a6c",
+ "seconds": 116.3
+}
