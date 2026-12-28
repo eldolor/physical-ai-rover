@@ -7,7 +7,7 @@ Everything is the simulator's, in one cloud container, December 27 and 28, 2026.
 * **Code they ran against:** `dev` at `944c90fd`. `live.py` alone ran against 3.446's branch at `ec65c5cc2`.
 * **The candidate:** `candidate.patch`, not applied to `robot/`. `cand.py` makes the same change in memory at import, so both arms run from one tree:
   `PICAR_3447=0` is `dev`, `1` is the candidate. It stops with an assertion once `robot/safety.py`'s text changes.
-* **Spent seeds: 11, 12, 13, 14, 15, 16 and 17.** Never use one for a counted run. The counted seed is 3447.
+* **Spent seeds: 11, 12, 13, 14, 15, 16, 17 and 99.** Never use one for a counted run. The counted seed is 3447.
 
 From the root of the tree, first: `export PYTHONPATH=evaluations/slowed-line-3447/probes PYTHONHASHSEED=0 PICAR_3447=1`
 and `P=evaluations/slowed-line-3447/probes`. Write rows outside the repo (`$OUT`). Run each again with `PICAR_3447=0` for the other arm.
