@@ -639,7 +639,7 @@ lower line of its own. Judged at that one, a command held at 0.3 m/s crept from 
 * While the tilt guard moves the wheels (`_tilt_limit()` gives a reason), each tick is a new command: the back-off keeps its own 0.05 m/s line.
 
 It is forgotten when a zero is read back: the wheel loop at rest calls `forget_cap_bar()` (a stop, the watchdog, ROS silent, a verb's end),
-and the vet clears it on `v == 0` (a held nav2 goal's zeros, a turn left after a veto, a tilt refusal). A driver's own zero post skips the vet, so the loop at rest forgets it one tick later. A change of direction drops it. **The vet does not
+and the vet clears it on `v == 0` (under `drive: ros` a held nav2 goal's zeros, a turn left after a veto, a tilt refusal). A driver's own zero post skips the vet, so the loop at rest forgets it one tick later. A change of direction drops it. **The vet does not
 forget it as it zeroes a move:** a zero that never reached the wheels would have the standing speed judged at its own low line.
 
 ### The speed cap (3.250)
