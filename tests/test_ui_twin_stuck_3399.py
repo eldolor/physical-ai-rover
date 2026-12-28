@@ -265,6 +265,20 @@ def test_the_card_stays_when_the_autopilot_is_lost_mid_search(home, servers):
     plain_home(page)
 
 
+def test_your_own_stop_is_still_said_to_be_yours(home, servers):
+    """Beside 3.399.V's two: a tap on Stop, over a live search."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page)
+    card_says(page, "Searching for the red backpack")
+    page.click(START)
+    text = card_says(page, "you pressed Stop")
+    assert "shut down" not in text, text
+    expect(page.locator("#mission-return")).to_contain_text("you stopped the search")
+    assert _status(brain)["end_via"] == "brain_stop"
+    plain_home(page)
+
+
 def test_a_status_cut_off_as_the_autopilot_dies_is_contact_lost(home, tmp_path):
     """3.399.V: the answer's first bytes came and the rest never did. The page
     read that as "nothing runs" and said Ready over a search under way."""
