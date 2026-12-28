@@ -1,0 +1,89 @@
+arc stop 5 v 0.1 astern every   0: n 240 | fix: past 0, contact 0, refused 0 | acting runs 38, ticks 304, least 20 | dev: past 34 runs
+arc stop 5 v 0.1 astern every  50: n 240 | fix: past 0, contact 0, refused 0 | acting runs 82, ticks 590, least 20 | dev: past 0 runs
+arc stop 5 v 0.1 astern every 250: n 240 | fix: past 0, contact 0, refused 0 | acting runs 66, ticks 412, least 20 | dev: past 47 runs
+arc stop 5 v 0.1 astern every 300: n 240 | fix: past 0, contact 0, refused 0 | acting runs 64, ticks 397, least 20 | dev: past 47 runs
+arc stop 5 v 0.1 ahead  every   0: n 240 | fix: past 0, contact 0, refused 0 | acting runs 59, ticks 229, least 15 | dev: past 58 runs
+arc stop 5 v 0.1 ahead  every  50: n 240 | fix: past 0, contact 0, refused 0 | acting runs 79, ticks 596, least 15 | dev: past 0 runs
+arc stop 5 v 0.1 ahead  every 250: n 240 | fix: past 0, contact 0, refused 0 | acting runs 69, ticks 524, least 15 | dev: past 56 runs
+arc stop 5 v 0.1 ahead  every 300: n 240 | fix: past 0, contact 0, refused 0 | acting runs 65, ticks 469, least 15 | dev: past 52 runs
+arc stop 5 v 0.3 astern every   0: n 240 | fix: past 0, contact 0, refused 0 | acting runs 132, ticks 1023, least 35 | dev: past 131 runs
+arc stop 5 v 0.3 astern every  50: n 240 | fix: past 0, contact 0, refused 0 | acting runs 176, ticks 2582, least 35 | dev: past 0 runs
+arc stop 5 v 0.3 astern every 250: n 240 | fix: past 0, contact 0, refused 0 | acting runs 161, ticks 2194, least 35 | dev: past 145 runs
+arc stop 5 v 0.3 astern every 300: n 240 | fix: past 0, contact 0, refused 0 | acting runs 161, ticks 2046, least 35 | dev: past 150 runs
+arc stop 5 v 0.3 ahead  every   0: n 240 | fix: past 0, contact 0, refused 0 | acting runs 80, ticks 1491, least 30 | dev: past 77 runs
+arc stop 5 v 0.3 ahead  every  50: n 240 | fix: past 0, contact 0, refused 0 | acting runs 163, ticks 2253, least 30 | dev: past 0 runs
+arc stop 5 v 0.3 ahead  every 250: n 240 | fix: past 0, contact 0, refused 0 | acting runs 145, ticks 1994, least 30 | dev: past 116 runs
+arc stop 5 v 0.3 ahead  every 300: n 240 | fix: past 0, contact 0, refused 0 | acting runs 146, ticks 1858, least 30 | dev: past 120 runs
+line stop 5 v 0.1 astern every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 137, ticks 149, least 40 | dev: past 137 runs, nearer 137, by up to 1.60 cm
+line stop 5 v 0.1 astern every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 137, ticks 147, least 40 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.1 astern every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 137, ticks 147, least 40 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.1 astern every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 115, ticks 161, least 40 | dev: past 112 runs, nearer 103, by up to 1.20 cm
+line stop 5 v 0.1 astern every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 111, ticks 140, least 40 | dev: past 110 runs, nearer 102, by up to 1.50 cm
+line stop 5 v 0.1 ahead  every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 181, ticks 270, least 70 | dev: past 181 runs, nearer 181, by up to 1.60 cm
+line stop 5 v 0.1 ahead  every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 181, ticks 256, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.1 ahead  every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 181, ticks 256, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.1 ahead  every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 151, ticks 266, least 70 | dev: past 144 runs, nearer 148, by up to 1.20 cm
+line stop 5 v 0.1 ahead  every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 167, ticks 259, least 70 | dev: past 152 runs, nearer 163, by up to 1.50 cm
+line stop 5 v 0.3 astern every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 218, ticks 301, least 100 | dev: past 218 runs, nearer 218, by up to 14.70 cm
+line stop 5 v 0.3 astern every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 218, ticks 273, least 100 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.3 astern every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 218, ticks 273, least 100 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.3 astern every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 189, ticks 290, least 100 | dev: past 177 runs, nearer 187, by up to 4.70 cm
+line stop 5 v 0.3 astern every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 194, ticks 296, least 100 | dev: past 187 runs, nearer 193, by up to 5.70 cm
+line stop 5 v 0.3 ahead  every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 136, ticks 222, least 65 | dev: past 136 runs, nearer 136, by up to 14.60 cm
+line stop 5 v 0.3 ahead  every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 136, ticks 193, least 65 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.3 ahead  every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 136, ticks 193, least 65 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.3 ahead  every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 120, ticks 211, least 65 | dev: past 113 runs, nearer 117, by up to 4.40 cm
+line stop 5 v 0.3 ahead  every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 124, ticks 215, least 65 | dev: past 120 runs, nearer 121, by up to 5.00 cm
+line stop 5 v 0.6 astern every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 262, least 70 | dev: past 121 runs, nearer 123, by up to 53.20 cm
+line stop 5 v 0.6 astern every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 221, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.6 astern every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 221, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.6 astern every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 117, ticks 237, least 70 | dev: past 102 runs, nearer 116, by up to 8.10 cm
+line stop 5 v 0.6 astern every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 255, least 70 | dev: past 116 runs, nearer 123, by up to 10.70 cm
+line stop 5 v 0.6 ahead  every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 129, least 30 | dev: past 82 runs, nearer 82, by up to 51.30 cm
+line stop 5 v 0.6 ahead  every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 88, least 30 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.6 ahead  every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 88, least 30 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 5 v 0.6 ahead  every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 127, least 30 | dev: past 80 runs, nearer 81, by up to 5.00 cm
+line stop 5 v 0.6 ahead  every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 129, least 30 | dev: past 82 runs, nearer 82, by up to 6.10 cm
+line stop 20 v 0.1 astern every   0: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 astern every  20: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 astern every  50: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 astern every 250: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 astern every 300: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 ahead  every   0: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 ahead  every  20: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 ahead  every  50: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 ahead  every 250: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.1 ahead  every 300: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 astern every   0: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 astern every  20: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 astern every  50: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 astern every 250: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 astern every 300: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 ahead  every   0: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 ahead  every  20: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 ahead  every  50: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 ahead  every 250: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.3 ahead  every 300: n 120 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0, control 0 | acting runs 0, ticks 0 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.6 astern every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 262, least 70 | dev: past 121 runs, nearer 123, by up to 38.80 cm
+line stop 20 v 0.6 astern every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 221, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.6 astern every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 221, least 70 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.6 astern every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 117, ticks 237, least 70 | dev: past 102 runs, nearer 116, by up to 8.10 cm
+line stop 20 v 0.6 astern every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 123, ticks 255, least 70 | dev: past 116 runs, nearer 123, by up to 10.70 cm
+line stop 20 v 0.6 ahead  every   0: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 129, least 30 | dev: past 82 runs, nearer 82, by up to 36.30 cm
+line stop 20 v 0.6 ahead  every  20: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 88, least 30 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.6 ahead  every  50: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 88, least 30 | dev: past 0 runs, nearer 0, by up to 0.00 cm
+line stop 20 v 0.6 ahead  every 250: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 127, least 30 | dev: past 80 runs, nearer 81, by up to 5.00 cm
+line stop 20 v 0.6 ahead  every 300: n 360 | fix: past 0, contact 0, refused 0, nearer 0, farther 0, gap 0, room 0 | acting runs 82, ticks 129, least 30 | dev: past 82 runs, nearer 82, by up to 6.10 cm
+the counted size
+0 runs of the fix end over 0.05 cm from the reference
+dev: runs over 0.05 cm nearer 3058, farther 0
+dev: runs over 0.15 cm nearer 3020, farther 0
+fix: runs over 0.05 cm nearer 0, farther 0
+fix: runs over 0.15 cm nearer 0, farther 0
+bar 2 met    runs that end nearer than dev's every 50 ms: 0
+bar 2 met    ticks driven at or under the asked line, straight and arc: 0
+bar 2 met    control runs that differ: 0
+bar 3 met    straight runs whose least gap is under dev's: 0
+bar 3 met    new contacts, straight and arc: 0
+bar 5 met    starts refused on one arm only, straight and arc: 0
+bar 6 met    runs that end farther than dev's every 50 ms: 0

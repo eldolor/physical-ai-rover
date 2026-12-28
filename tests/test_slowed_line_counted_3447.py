@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+3.447.B's counted runs, pinned (seed 3447, simulator, one cloud container).
+
+Each script's own report is made again from the recorded rows
+(`evaluations/slowed-line-3447/rows-3447/`) and must print what the counted
+run printed, with every bar met. So neither the rows, nor a limit in a
+script, can change without a red test. The behavior itself is held by
+`tests/test_slowed_line_3447.py`.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parents[1] / "evaluations" / "slowed-line-3447"
+ROWS = HERE / "rows-3447"
+FIX = "dd40da741"
+
+MAKE = """
+import gzip, json, sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import common
+def rows(name, arm=None):
+    head, *out = (json.loads(x) for x in gzip.open(Path(sys.argv[1]) / "rows-3447" / f"{name}.jsonl.gz", "rt"))
+    assert (head["seed"], head["dev"], head["fix"], head.get("arm")) == (3447, "a08eca813", "dd40da741", arm), head
+    return out
+what = sys.argv[2]
+common.size(3447, True)
+if what == "line":
+    import line; ok = line.report(rows("line"), 1)
+elif what == "chain":
+    import chain; ok = chain.report(rows("chain"), chain.FULL)
+elif what == "retrace":
+    import retrace; ok = retrace.report(rows("retrace"), 50, retrace.ROWS)
+else:
+    import trips; ok = trips.report(what, 3447, rows(f"{what}_dev", f"dev {what}"), rows(f"{what}_fix", f"fix {what}"))
+sys.exit(not ok)
+"""
+
+
+def _judged(text):
+    return [x for x in text.splitlines() if x.startswith("bar ")]
+
+
+@pytest.mark.parametrize("what, lines", [("line", 7), ("chain", 16), ("retrace", 21), ("nook", 1), ("find", 3)])
+def test_the_recorded_rows_still_give_the_counted_verdicts(what, lines):
+    made = subprocess.run([sys.executable, "-c", MAKE, str(HERE), what], capture_output=True, text=True, timeout=300)
+    assert made.returncode == 0, made.stdout[-2000:] + made.stderr[-2000:]
+    assert made.stdout == (ROWS / f"{what}.txt").read_text()
+    bars = _judged(made.stdout)
+    assert len(bars) == lines and all(" met " in x for x in bars), bars
+
+
+def test_the_trips_home_by_start_go_to_nobody():
+    """M106, term 3."""
+    made = subprocess.run([sys.executable, str(HERE / "trips_home.py"), "3447", str(ROWS / "find_dev.jsonl.gz"),
+                           str(ROWS / "find_fix.jsonl.gz")], capture_output=True, text=True, timeout=300)
+    assert made.returncode == 0, made.stdout[-2000:] + made.stderr[-2000:]
+    assert made.stdout == (ROWS / "trips_home.txt").read_text()
+    assert "fewer docked with the fix 20, more 19, the same 441; two-sided sign test p = 1.0000" in made.stdout
+
+
+def test_the_live_runs_and_the_cost():
+    live = json.loads((ROWS / "live.json").read_text())
+    assert live["counted"] and live["at"] == live["fix"] == FIX
+    assert [h["d"] for h in live["held"]] == [1, 1, 1, -1, -1, -1]
+    assert all(h["reads_cm"] >= 17.9 and h["slow_moved_cm"] > 0.5 for h in live["held"])
+    assert (live["mission"]["outcome"], live["mission"]["contacts"], live["mission"]["min_gap_cm"]) == ("found", 0, 4.17)
+    cost = (ROWS / "cost.txt").read_text()
+    assert "bar 13 met    one vet's cost: 1.005 times dev's" in cost
+    assert "guarded by nothing: none" in (ROWS / "mutations.txt").read_text()
+
+
+def test_each_counted_command_ran_once_to_its_end():
+    ran = [x.split() for x in (ROWS / "done.txt").read_text().splitlines() if " rc " in x]
+    names = [x[0] for x in ran]
+    assert names == ["mutations", "cost", "criteria", "live", "line", "chain", "retrace", "nook_dev", "nook_fix", "nook",
+                     "find_dev", "find_fix", "find", "trips_home"]
+    assert all(x[2] == "0" for x in ran)

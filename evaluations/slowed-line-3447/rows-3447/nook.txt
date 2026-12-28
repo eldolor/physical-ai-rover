@@ -1,0 +1,3 @@
+240 pairs (the counted size); the memory acted on 81 of 64865 moving ticks, in 34 runs; periods with no post 33928
+docked: dev 103, fix 103, of 240; dev only 0, fix only 0
+bar 9 met    docked: net 0 fewer, at most 4 of 240

@@ -26,6 +26,8 @@ least count takes "met" from every line judged on it.
 | 13 | `cost.py` | alone: `python evaluations/slowed-line-3447/cost.py 3447 <out.json>` |
 | 14 | `retrace.py` | `python evaluations/slowed-line-3447/retrace.py 3447 <rows>` |
 
+`rows-3447/` holds the counted rows and outputs (December 28, 2026, fix `dd40da741`). `trips_home.py` counts bar 10's trips home by start (M106, term 3).
+
 A trial takes a smaller size and a spent seed (11 to 17, 99). `probes/` holds 3.447.A's probes, which are not this harness.
 
 What the harness does not model: the lateness of a post's content in `trips.py` (its timing is modeled), and the tilt guard and a speed
