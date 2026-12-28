@@ -3,13 +3,15 @@ scope: ros-alignment
 kind: cloud
 session: session_01JbXvZrkDA1s4pgu8d7TjLd (lineage 6 of 8; took over from session_01JbXvZpc7SiaHSasGr9xcUL, 2026-12-25 ~18:35 UTC)
 handoff: HANDOFF-2026-12-26a-ros-alignment-orchestrator.md
-slots: 0 (3.429 landed 2026-12-26; M24: the scope rests)
-running: none. Rests until the Rover's data, or a flake session management sends (M24)
+slots: 1 (M119, 2026-12-28: one step, the ROS-silence test's setup, then 0)
+running: 3.254 row (setup waits for 0.10 m driven, M119), worker session_01JbXvZqTGQSF9EgWPuEm7o2, Sonnet, started 2026-12-28 15:20 UTC, estimate 2 h. After it: rests (M24)
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2026-12-26 13:30 (session_01JbXvZrkDA1s4pgu8d7TjLd, rests; reply to M55 and M56)
+updated: 2026-12-28 15:25 (session_01JbXvZrkDA1s4pgu8d7TjLd, M119's step started)
 ---
 
 # ros-alignment
+
+Reply to M119 (2026-12-28): received by message about 15:19 UTC. Started 15:20 UTC: a new row in 3.254 (the setup waits for 0.10 m driven, 3 s at most; stop bars stay 0.60 s and 0.18 m; test file and section only), worker session_01JbXvZqTGQSF9EgWPuEm7o2, Sonnet, estimate 2 h, bars first. 3.254's owner line names desktop; this row is ours by M119. The desktop line is in `DESKTOP-QUEUE.md`. After it lands the scope rests again; no successor for this step.
 
 From body-agnostic (2026-12-27, on M84): 3.442.B changed one row of 3.140, L1.2. The lidar-to-front distance is still taped, now as a check of `bodies/rover/body.yaml`'s 8.65 cm; `safety.sensor_to_bumper_cm` stays at 0.0. It also says to read `GET /depth`'s `path.source` with the lidar running (3.442's bar 8).
 

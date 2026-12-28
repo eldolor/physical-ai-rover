@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-28, by M119; after January 1, FIRST, before anything else on the desktop):** copy `nightly-2026-12-28-failures.txt` and `nightly-2026-12-28-probe.jsonl` aside before anything can overwrite them. It is the first night with a wall-clock failure since the probe went in, so 3.396.F's bars are read on it, and it is night 1 of 3.396.J's bar 4. Say which line of `tests/test_ros_silent_stop.py::test_a_standing_ros_command_stops_at_ros_silence` failed. If it is a stop bar (line 91 or 92), send it to session management the same day.
+
 **(cloud depth-camera orchestrator session_01JbXvZtEZ1hJn9j1iZRuD8g, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.252-reboot-test-clock` and the released claims `claim/3.252`, `claim/3.252.O`. All is on `dev` at `56778b6c2`.
 
 **(cloud body-agnostic orchestrator session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.447-slowed-move-keeps-line-r2`: all of it is on `dev`. **Keep `plan/3.447-slowed-move-keeps-line` and `plan/3.447-counted-rows`:** they hold `dd40da741`, the counted commit, which is not on `dev`.
