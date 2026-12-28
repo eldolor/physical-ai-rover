@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.448's bars 1 to 9 on the counted rows: `python bars.py ROWS.jsonl...`. Every number is
-the section's. Prints each miss under its bar, exits 1 on any."""
+the section's. Prints each miss under its bar, exits 1 on any. Bar 5's second count (M125,
+the cell `moment2`) is judged apart, and its extra starts are printed: a record, no bar."""
 import collections
 import importlib.util
 import json
@@ -41,6 +42,7 @@ NEWER, TERM = ("newer-stop", "newer-dpad", "newer-start"), ("term-putback", "ter
 BAR = {"relatch": 1, **dict.fromkeys(NEWER, 2), "idle": 3, "running": 4, "zones": 4, "before": 4,
        "moment": 5, "board": 6, "time": 7, **dict.fromkeys(TERM, 8), "red": 9}
 SEEDS = range(3448001, 3449000)
+SECOND_SEEDS = range(3449001, 3449061)      # run i has the i-th
 # (arm, cell) -> (mode, length) -> runs.
 WANT = {**{(arm, cell): {g: N for g in GRID} for arm in ("dev", "branch") for cell in ("relatch", "idle", "running")},
         **{(arm, "board"): {g: 5 for g in GRID} for arm in ("dev", "branch")},
@@ -170,7 +172,7 @@ def misses(r):
         return ([] if (r["first"]["robot_answered"], got["code"], got["robot_answered"]) == (True, 200, None)
                 else [f"the Stops: {r['first']['robot_answered']}, {got['code']}, {got['robot_answered']}"]) \
             + most("the answer", r["stop_s"], BEFORE_S) + expect(r, stop_asks=[], next=200, next_moved=True)
-    if cell == "moment":
+    if cell in ("moment", "moment2"):
         late = [t for t in r["late_moves"] or [] if t > MOVE_AFTER_S]
         return most("the /stop came", r["arrived_s"], LEAVES_S) + ([f"moves after it: {late}"] if late else [])
     if cell == "board":
@@ -204,6 +206,8 @@ def judge(rows):
     for k, n in again.items():
         if n > AGAIN:
             add(BAR[k[1]], k, f"was made again {n} times")
+    if any(r["cell"] == "moment2" for r in rows):
+        add(5, "rows of the second count are among the first's")
     rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # `uncounted()` reads the rest of them
     keys = collections.Counter((r["arm"], r["cell"], r.get("mode"), r.get("back_s"), r.get("i")) for r in rows
                                if r["cell"] != "red")
@@ -289,12 +293,69 @@ def judge(rows):
     return out
 
 
+def judge_second(rows):
+    """Every miss of bar 5's second count: 60 runs an arm, on servers of their own. Not what `extra` holds."""
+    out = []
+    for arm in ("dev", "branch"):
+        mine = [r for r in rows if r["arm"] == arm]
+        made = collections.Counter(r["i"] for r in mine)
+        out += [f"{arm} {i} is there {made[i]} times" for i in sorted({*made, *range(len(SECOND_SEEDS))})
+                if made[i] != 1 or i >= len(SECOND_SEEDS)]
+        for r in mine:
+            what = [] if r["cell"] == "moment2" else [f"a row of {r['cell']}"]
+            what += [] if r.get("code") == CODE[arm] else [f"the code {r.get('code')}, not {CODE[arm]}"]
+            what += [] if r["seed"] == SECOND_SEEDS[0] + r["i"] else [f"seed {r['seed']} is not the count's"]
+            if "error" in r:
+                what.append(f"error: {r['error']}")
+            elif arm == "branch" and r["cell"] == "moment2":
+                try:
+                    what += misses(r)
+                except (KeyError, TypeError, IndexError) as e:
+                    what.append(f"the row is not whole: {e!r}")
+            out += [f"{arm} {r['i']} {w}" for w in what]
+    return out
+
+
+def extras(rows):
+    """(what to print of the extra starts, the runs whose extra start stood where dev's brain moved)."""
+    said, fault = [], []
+    for arm in ("dev", "branch"):
+        got = [(r["i"], r.get("extra") or {}) for r in rows if r["arm"] == arm]
+        whole = [(i, x) for i, x in got if "first_turn_s" in x]
+        stood = [(i, x) for i, x in whole if x["first_turn_s"] is None]
+        said.append(f"{arm}: {len(whole)} extra starts, {len(stood)} stood, "
+                    f"{sum(x['ended'] for _i, x in whole)} ended by themselves; no record in {len(got) - len(whole)}")
+        for i, x in stood:
+            dev = x.get("dev") or {}
+            tried = dev.get("from") == x["from"] and 200 <= dev.get("start", 0) < 300
+            end = "moved from there" if tried and dev["first_turn_s"] is not None else \
+                "stood there too" if tried else f"was not tried from there ({x.get('error') or dev})"
+            said.append(f"{arm} {i}: stood at {x['from']} (start {x['start']}, {x['outcome']}); dev's brain {end}")
+            if end == "moved from there":
+                fault.append(f"{arm} {i}")
+    return said, fault
+
+
 def read(*paths):
     return [json.loads(ln) for p in paths for ln in open(p) if ln.strip()]
 
 
 if __name__ == "__main__":
     counted = read(*sys.argv[1:])
+    second = [r for r in counted if r["cell"].startswith("moment2")]
+    counted = [r for r in counted if not r["cell"].startswith("moment2")]
+    bad = []
+    if second:
+        bad = judge_second(second)
+        said, fault = extras(second)
+        print("BAR 5, THE SECOND COUNT:", *(bad or ["met"]), sep="\n  ")
+        print("The extra starts, a record and no bar:", *said, sep="\n  ")
+        for what in fault:
+            print("A START STOOD WHERE DEV'S BRAIN MOVED, for session management:", what)
+        if not counted:
+            sys.exit(bool(bad or fault))
+        print("THE FIRST COUNT, all nine bars:")
+        bad += fault
     found = judge(counted)
     for bar, miss in found:
         print(f"bar {bar}: {miss}")
@@ -305,4 +366,4 @@ if __name__ == "__main__":
     print(f"uncounted in all: {sum(many.values())}")
     for what in shown:
         print("AN UNCOUNTED RUN SHOWS, for session management:", what)
-    sys.exit(bool(found or shown))
+    sys.exit(bool(found or shown or bad))

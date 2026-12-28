@@ -4,6 +4,7 @@
 a real uvicorn brain over a real robot server (`mode: sim`), and what a person sees.
 
     python evaluations/stop-resend-3448/run.py ROWS.jsonl --set after|alone --repo TREE --arm dev|branch
+    python evaluations/stop-resend-3448/run.py ROWS.jsonl --set moment2 --lanes 1 --arm dev|branch --repo TREE --dev DEV
     python evaluations/stop-resend-3448/run.py ROWS.jsonl --cells relatch,idle --modes drop --back 3,13 --n 1
     python evaluations/stop-resend-3448/run.py ROWS.jsonl --cells time --dev DEV_TREE --n 100
 
@@ -28,6 +29,7 @@ person's Stop, a D-pad verb (on the fake board, so it takes its time), a second 
 2 s later), and with a Stop unanswered (it stays silent).
 Alone on the machine:
 `moment`: a healthy robot server and a Stop at a random moment.
+`moment2`: bar 5's second count (M125): the same on servers of its own, then one more start, on record only.
 `board`: `running` on the fake motor board (sim/fake_esp32.py), whose wheels keep real
 time, watched until 10 s after the return.
 `time`: `/mission/start`, the `/stop`'s arrival and the Stop's answer, the dev brain and this one in turn.
@@ -127,6 +129,17 @@ class Stack(gap.Stack):
 
     def mark(self):
         return httpx.get(self.robot + "/health", timeout=5).json().get("stop_mark")
+
+    def new_brain(self, tree):
+        """One more brain over the same robot server, made as gap.Stack makes its own."""
+        base = {k: v for k, v in gap.os.environ.items() if not k.startswith(("PICAR_", "ROBOT_", "ROS_"))}
+        base.update(MAP_HOLD_S="0", RUN_DIR=str(self.root), NOGO_DIR=str(self.root / "nogo"))
+        port = gap.free_port()
+        env = gap.old.brain_env(base, self.root / f"b{len(self.brains)}", self.robot)
+        self._serve("gap_brain:app", port, Path(tree), env)
+        self.brains.append(f"http://127.0.0.1:{port}")
+        gap.old.up(self.brains[-1], self.procs[-1])
+        return self.brains[-1]
 
     def turned(self):
         return (gap.old.json_rows(self.root / "motion") or [{}])[-1].get("moving")
@@ -491,6 +504,60 @@ def term_run(kind, tree, mode, back_s, pool, rng):
         stack.close()
 
 
+def moment_stop(stack, c):
+    """The Stop of a `moment` run, and what came after it within QUIET_S."""
+    t = time.time()
+    r = c.post("/mission/stop")
+    out = {"stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
+    time.sleep(gap.QUIET_S)
+    stops = [p["t"] for p in stack.posts() if p["path"] == "/stop" and p["t"] >= t]
+    out["arrived_s"] = round(stops[0] - t, 4) if stops else None
+    out["late_moves"] = rel([m["t"] for m in stack.moves(stops[0])], stops[0]) if stops else None
+    return out
+
+
+def moment2_run(dev_tree, tree, _mode, _back_s, _pool, rng):
+    stack = Stack(tree, None, "drop")
+    try:
+        with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
+            out = {"delay_s": moving_mission(stack, c, rng), **moment_stop(stack, c)}
+            return {**out, "extra": extra_start(stack, c, dev_tree)}        # judged above: a record from here on
+    finally:
+        stack.close()
+
+
+def extra_start(stack, c, dev_tree):
+    """One more start from where the Stop left the robot. If it turns no wheel, a new brain of
+    dev's code starts from there too. Never raises: no bar reads this (M125)."""
+    out = {}
+    try:
+        out.update(watched_start(stack, c))
+        if out["first_turn_s"] is None:
+            c.post("/mission/stop")
+            time.sleep(gap.QUIET_S)
+            with httpx.Client(base_url=stack.new_brain(dev_tree), timeout=60) as d:
+                out["dev"] = watched_start(stack, d)
+    except Exception as e:  # noqa: BLE001 -- said in the record, and the run stands
+        out["error"] = repr(e)
+    return out
+
+
+def watched_start(stack, c):
+    """A start, watched until its mission ends or for MOVES_S."""
+    p = httpx.get(stack.robot + "/world/pose", timeout=5).json()
+    out = {"from": [round(p[k], 2) for k in ("x_m", "y_m", "heading_deg")]}
+    t = time.time()
+    out["start"] = stack.start(c).status_code
+    said = c.get("/mission/status").json()
+    while said["running"] and time.time() - t < gap.MOVES_S:
+        time.sleep(0.05)
+        said = c.get("/mission/status").json()
+    out["watched_s"] = round(time.time() - t, 2)
+    turns = [m["t"] - t for m in gap.old.json_rows(stack.root / "motion") if m["moving"] and m["t"] >= t]
+    return {**out, "first_turn_s": round(turns[0], 3) if turns else None,
+            "ended": not said["running"], "outcome": said["outcome"]}
+
+
 def moment_runs(tree, seeds, note):
     """`moment` runs, one after the other over one pair of servers, until one breaks; how many were made."""
     stack, made = None, 0
@@ -500,14 +567,7 @@ def moment_runs(tree, seeds, note):
             for i, seed in seeds:
                 made += 1
                 delay = moving_mission(stack, c, random.Random(seed))
-                t = time.time()
-                r = c.post("/mission/stop")
-                out = {"delay_s": delay, "stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
-                time.sleep(gap.QUIET_S)
-                stops = [p["t"] for p in stack.posts() if p["path"] == "/stop" and p["t"] >= t]
-                out["arrived_s"] = round(stops[0] - t, 4) if stops else None
-                out["late_moves"] = rel([m["t"] for m in stack.moves(stops[0])], stops[0]) if stops else None
-                note(i, seed, out)
+                note(i, seed, {"delay_s": delay, **moment_stop(stack, c)})
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
         made = max(made, 1)                 # the servers themselves may not have come up
         note(*seeds[made - 1], {"error": repr(e)})
@@ -559,7 +619,9 @@ ONCE = {"zones": max, "before": min, "newer-stop": max, "newer-start": max,
 SETS = {"after": {"relatch": 10, "idle": 10, "running": 10},
         "branch-only": {"zones": 10, "before": 10, **{f"newer-{k}": 10 for k in ("stop", "dpad", "start")},
                         "term-putback": 10, "term-stop": 10},
-        "alone": {"moment": 60, "board": 5}}
+        "alone": {"moment": 60, "board": 5},
+        "moment2": {"moment2": 60}}
+SECOND_SEED = 3449001   # bar 5's second count: 60 seeds from here
 
 
 def jobs_of(cells, modes, backs, seed):
@@ -567,7 +629,7 @@ def jobs_of(cells, modes, backs, seed):
     out, k = [], 0
     for cell, n in cells.items():
         ms, bs = (("drop",), (ONCE[cell](backs),)) if cell in ONCE else (modes, backs)
-        if cell == "moment":
+        if cell in ("moment", "moment2"):
             ms = bs = (None,)
         for i in range(n):
             for m in ms:
@@ -611,12 +673,17 @@ def main():
         if a.n >= TIME_PAIRS:
             assert (dev_code, code) == (bars.CODE["dev"], bars.CODE["branch"]), f"timed on {dev_code} and {code}"
     if a.set:
-        assert a.set != "alone" or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
+        assert a.set not in ("alone", "moment2") or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
         assert code == bars.CODE[a.arm], f"the count is on {bars.CODE[a.arm]}, this is {code}"
-        jobs = jobs_of(SETS[a.set], COUNTED["modes"], COUNTED["back"], COUNTED["seed"])
+        jobs = jobs_of(SETS[a.set], COUNTED["modes"], COUNTED["back"],
+                       SECOND_SEED if a.set == "moment2" else COUNTED["seed"])
     else:
         cells = {c: a.n for c in a.cells.split(",") if c and c != "time"}
         jobs = jobs_of(cells, a.modes.split(","), [float(b) for b in a.back.split(",")], a.seed)
+    if any(j[0] == "moment2" for j in jobs):
+        assert a.dev and reads.code_of(a.dev) == bars.CODE["dev"], "`moment2` needs --dev, a tree of dev's code"
+        assert a.set or not any(j[4] in bars.SECOND_SEEDS for j in jobs), "those seeds are the count's"
+        assert all(r["cell"] == "moment2" for r in old), "the second count has files of its own"
     jobs = [j for j in jobs if (code, a.arm, *j[:4]) not in done]
     if a.dry_run:
         for (cell, mode, back_s), n in collections.Counter(j[:3] for j in jobs).items():
@@ -631,7 +698,8 @@ def main():
             attempt = tried[code, a.arm, f"{cell}-uncounted", mode, back_s, i]
             while True:
                 try:
-                    row = CELLS[cell](a.repo, mode, back_s, pool, random.Random(seed))
+                    make = functools.partial(moment2_run, a.dev) if cell == "moment2" else CELLS[cell]
+                    row = make(a.repo, mode, back_s, pool, random.Random(seed))
                 except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
                     row = {"error": repr(e)}
                 if row.get("counts", True) or attempt >= TRIES - 1:
