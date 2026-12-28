@@ -95,8 +95,7 @@ def jobs(seed, scale):
 
 
 def report(rows, scale):
-    if scale == 1:
-        common.whole(rows, 30 * 360 + 10 * 360 + 20 * 120 + 16 * 120)
+    common.whole(rows, 30 * 360 + 10 * 360 + 20 * 120 + 16 * 120 if scale == 1 else len(rows))
     by = {}
     for r in rows:
         by.setdefault((r["kind"], r["stop"], r["v"], r["d"], r["every"]), []).append(r)
@@ -129,8 +128,6 @@ def report(rows, scale):
               + ", ".join(f"{k} {x}" for k, x in n.items() if k != "short")
               + f" | acting runs {act}, ticks {sum(r['fix']['act'] for r in rs)}"
               + (f", least {least}{' UNDER' if thin else ''}" if least else "") + f" | {dev}", flush=True)
-    if not rows:
-        common.whole(rows, 1)
     if total["room"]:
         raise SystemExit(f"{total['room']} straight runs whose travel is not the room they used")
     full = scale == 1
@@ -138,11 +135,12 @@ def report(rows, scale):
     ok = [verdict(2, "runs that end nearer than dev's every 50 ms", total["nearer"] == 0, total["nearer"]),
           verdict(2, "ticks driven at or under the asked line", total["past"] == 0, total["past"]),
           verdict(2, "control runs that differ", total["control"] == 0, total["control"]),
-          verdict(2, "rows under their least count", not total["short"], total["short"] if full else "not judged"),
           verdict(3, "straight runs whose least gap is under dev's", total["gap"] == 0, total["gap"]),
           verdict(3, "new contacts, straight and arc", total["contact"] == 0, total["contact"]),
           verdict(5, "starts refused on one arm only", total["refused"] == 0, total["refused"]),
           verdict(6, "runs that end farther than dev's every 50 ms", total["farther"] == 0, total["farther"])]
+    if full:
+        ok.append(verdict(2, "rows under their least count", not total["short"], total["short"]))
     return all(ok)
 
 
@@ -150,4 +148,5 @@ if __name__ == "__main__":
     seed, path = int(sys.argv[1]), sys.argv[2]
     scale = float(sys.argv[3]) if len(sys.argv) > 3 else 1
     common.check_arms(seed)
+    common.size(seed, scale == 1)
     report(common.sweep(path, seed, jobs(seed, scale), one, int(sys.argv[4]) if len(sys.argv) > 4 else 4), scale)

@@ -47,6 +47,12 @@ class Chain(rv.SafeChain):
         self.seen, self.line = seen, None
         self.n = {"act": 0, "past": 0, "clamped": 0, "ticks": 0, "no_post": 0}
         self._posted = False
+        self.low = {1: None, -1: None}           # the least reading a vet had, each way
+
+    def _read(self, v):
+        d, cm = (1 if v > 0 else -1), self.seen["cm"]
+        if v and cm is not None:
+            self.low[d] = cm if self.low[d] is None else min(self.low[d], cm)
 
     def _land(self, twist):
         w = self.inner.get_wheel_state()
@@ -54,6 +60,7 @@ class Chain(rv.SafeChain):
         half = om * w["track_width_m"] / 2
         left, right, why = self.safety.vet_wheel_velocity((v - half) / w["wheel_radius_m"],
                                                           (v + half) / w["wheel_radius_m"])
+        self._read(v)
         self.inner.set_wheel_velocity(left, right)
         self.line = self.safety.required_clearance_cm(v) if v else None
         self.n["clamped"] += bool(why)
@@ -71,6 +78,7 @@ class Chain(rv.SafeChain):
         self.n["no_post"] += not posted
         self.n["act"] += acting(self.safety, read)
         nl, nr, _ = self.safety.vet_wheel_velocity(left, right, revet=True)
+        self._read(read)
         if (nl, nr) != (left, right):
             self.inner.set_wheel_velocity(nl, nr)
         if (abs(nl + nr) > 1e-9 and self.line is not None and self.seen["cm"] is not None
@@ -121,7 +129,8 @@ def verbs(job, module):
                 refused = str(e)
             chain.run_until(chain.clock.now + 1.0)
         out[action] = {"travel": math.hypot(world.x - x, world.y - y) * fs.CELL_CM, "refused": refused,
-                       "room0": room0, "room": fs.truth(world, d)[0], "act": chain.n["act"] - act}
+                       "room0": room0, "room": fs.truth(world, d)[0], "act": chain.n["act"] - act,
+                       "read": chain.low[d]}
     return out
 
 
@@ -223,6 +232,10 @@ def report(rows, n):
             m_s = verb_speed_m_s(speed, load_body("rover").verbs.step_m)
             less = [r for r in rs if r["dev"][action]["travel"] - r["fix"][action]["travel"] > 1.0]
             new = [r for r in rs if r["fix"][action]["refused"] and not r["dev"][action]["refused"]]
+            for r in less:
+                print(f"  shorter {r['key']} {action}, asked line {line_cm(STOP_CM, m_s):.1f} cm: "
+                      + ", ".join(f"{a} {r[a][action]['travel']:.1f} cm, least reading {r[a][action]['read']:.1f}, "
+                                  f"true room {r[a][action]['room']:.1f}" for a in ARMS))
             early = [r["key"] for r in less if r["fix"][action]["room"] >= line_cm(STOP_CM, m_s) + 4.0]
             act = sum(r["fix"][action]["act"] > 0 for r in rs)
             acts, shortened, refused = acts + act, shortened + len(less), refused + len(new)
@@ -235,8 +248,9 @@ def report(rows, n):
     print("the counted size" if full else f"{n} starts a house: a trial, the counts are not judged")
     ok += [verdict(8, "a shorter verb stopped at the wall", not bad, bad or "all"),
            verdict(8, "shortened verbs", shortened <= 22, f"{shortened} of {2 * len(verbs_)}, at most 22 of 360"),
-           verdict(8, "newly refused", refused <= 7, f"{refused}, at most 7 of 360"),
-           verdict("7, 8", "rows under their least count", not (full and thin), (thin or "none") if full else "not judged")]
+           verdict(8, "newly refused", refused <= 7, f"{refused}, at most 7 of 360")]
+    if full:
+        ok.append(verdict("7, 8", "rows under their least count", not thin, thin or "none"))
     return all(ok)
 
 
@@ -244,4 +258,5 @@ if __name__ == "__main__":
     seed, path = int(sys.argv[1]), sys.argv[2]
     n = int(sys.argv[3]) if len(sys.argv) > 3 else FULL
     common.check_arms(seed)
+    common.size(seed, n == FULL)
     report(common.sweep(path, seed, jobs(seed, n), one, int(sys.argv[4]) if len(sys.argv) > 4 else 4), n)

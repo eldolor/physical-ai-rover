@@ -29,6 +29,7 @@ from common import acting, verdict
 STOP_CM = 5.0
 FIND_HOUSES = {"scaled_house": 112, "home_first_floor": 184, "complex_house": 184}
 FULL = {"nook": 80, "find": 184}
+COUNTED = {"nook": 240, "find": 960}        # pairs
 LIMIT_S = 200.0
 RUN = {}                                    # the live run's timing, counts and body
 
@@ -106,7 +107,7 @@ def one(job):
     at = {"x": round(grid.x, 3), "y": round(grid.y, 3), "deg": round(math.degrees(grid.theta) % 360, 1),
           "ahead_cm": round(fs.truth(grid, 1)[0], 1), "astern_cm": round(fs.truth(grid, -1)[0], 1),
           "from_dock_m": row["err_m"]}
-    return {**{k: job[k] for k in ("key", "kind")}, "row": row, "end": at,
+    return {**job, "row": row, "end": at,
             "act": RUN["act"], "ticks": RUN["ticks"], "no_post": RUN["no_post"]}
 
 
@@ -132,12 +133,15 @@ def _pairs(what, dev, fix, good):
     return a - b, b - a
 
 
-def report(kind, dev, fix):
+def report(kind, seed, dev, fix):
     if [r["key"] for r in sorted(dev, key=lambda r: r["key"])] != [r["key"] for r in sorted(fix, key=lambda r: r["key"])]:
         raise SystemExit("the two files do not hold the same runs")
     common.whole(dev, len(dev))
+    if seed == common.COUNTED_SEED:
+        common.whole(dev, COUNTED[kind])
     act, ticks, none = (sum(r[k] for r in fix) for k in ("act", "ticks", "no_post"))
-    full = len(dev) == (240 if kind == "nook" else 960)
+    full = len(dev) == COUNTED[kind]
+    common.size(seed, full)
     print(f"{len(dev)} pairs ({'the counted size' if full else 'a trial'}); the memory acted on {act} of {ticks} "
           f"moving ticks, in {sum(r['act'] > 0 for r in fix)} runs; periods with no post {none}")
     docked = lambda r: r["row"]["return"] == "docked"            # noqa: E731
@@ -157,8 +161,9 @@ def report(kind, dev, fix):
         print(f"{name}: the two timings of a start agree (outcome and trip) in "
               f"{sum(by.get(s + '/a') == by.get(s + '/b') for s in starts)} of {len(starts)}")
     ok = [verdict(10, "found", len(a) - len(b) <= 14, f"net {len(a) - len(b)} fewer, at most 14 of 960"),
-          verdict(10, "ended stuck", len(c) - len(d) <= 14, f"net {len(c) - len(d)} more, at most 14 of 960"),
-          verdict(10, "least count", not full or act >= 2000, f"{act} acting ticks, least 2,000 of 960")]
+          verdict(10, "ended stuck", len(c) - len(d) <= 14, f"net {len(c) - len(d)} more, at most 14 of 960")]
+    if full:
+        ok.append(verdict(10, "least count", act >= 2000, f"{act} acting ticks, least 2,000 of 960"))
     return all(ok)
 
 
@@ -167,10 +172,11 @@ if __name__ == "__main__":
         _, _, arm, kind, seed, path = sys.argv[:6]
         n = int(sys.argv[6]) if len(sys.argv) > 6 else FULL[kind]
         common.check_arms(int(seed))
+        common.size(int(seed), n == FULL[kind])
         common.install(arm)
         rows = common.sweep(path, int(seed), jobs(kind, seed, n), one, int(sys.argv[7]) if len(sys.argv) > 7 else 4,
                             arm=f"{arm} {kind}")
         print(arm, kind, len(rows), "rows")
     else:
         kind, seed = sys.argv[2], int(sys.argv[3])
-        report(kind, *(common.read_rows(p, seed, f"{arm} {kind}") for arm, p in zip(("dev", "fix"), sys.argv[4:6])))
+        report(kind, seed, *(common.read_rows(p, seed, f"{arm} {kind}") for arm, p in zip(("dev", "fix"), sys.argv[4:6])))
