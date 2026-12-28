@@ -1,0 +1,39 @@
+{
+ "wholly_above_0": [
+  "low_contacts"
+ ],
+ "low_contacts": {
+  "n": 400,
+  "base": 2244,
+  "fix": 3058,
+  "more": 126,
+  "fewer": 58,
+  "rise": 2.035,
+  "lower": 1.15,
+  "upper": 2.92,
+  "above": true
+ },
+ "target_contacts": {
+  "n": 400,
+  "base": 594,
+  "fix": 656,
+  "more": 62,
+  "fewer": 39,
+  "rise": 0.155,
+  "lower": -0.1654,
+  "upper": 0.4754,
+  "above": false
+ },
+ "capped": {
+  "n": 400,
+  "base": 18,
+  "fix": 0,
+  "more": 0,
+  "fewer": 18,
+  "rise": -0.045,
+  "lower": -0.0653,
+  "upper": -0.0247,
+  "above": false
+ },
+ "errored_on_the_fix": []
+}
