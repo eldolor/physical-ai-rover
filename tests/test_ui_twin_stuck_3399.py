@@ -1701,6 +1701,31 @@ def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers
             route.abort()
 
 
+def test_a_short_gap_in_the_odometry_leaves_the_words_up(home, servers):
+    """3.399.J's review: the real board's odometry reads unusable while its
+    frames pause. The robot has not moved, so stuck stays said; a gap of more
+    than 3 s says nothing of now, and the words go."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    body, gap = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json(), {"until": 0, "met": 0}
+
+    @quiet
+    def gaps(route):
+        out = time.monotonic() < gap["until"]
+        gap["met"] += out
+        route.fulfill(json={"usable": False, "distance_m": None, "heading_deg": None} if out else body)
+    page.route(robot + "/odometry", gaps)
+    card_says(page, STUCK, timeout=40000)
+    page.evaluate(WATCH_STUCK)
+    gap["until"] = time.monotonic() + 1.0          # longer than a frame's wait
+    page.wait_for_timeout(3000)
+    assert gap["met"] and re.search(STUCK, card(page)), (gap, card(page))
+    assert page.evaluate("() => window.__cleared") is None
+    gap["until"] = time.monotonic() + 30
+    card_says(page, "Searching for the unicorn", timeout=6000)
+
+
 def test_a_slow_robot_is_not_read_without_a_pause(home, servers):
     """3.399.J's review: each odometry answer takes 0.4 s, longer than a
     cooldown's wait. The frame's own reads land in the middle of the stuck

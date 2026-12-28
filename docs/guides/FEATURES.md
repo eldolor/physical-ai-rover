@@ -784,7 +784,7 @@ back-off after refused moves ("something in front keeps stopping it");
 otherwise it says it may be caught on something. It is not said while the mission waits for a person, for
 nav2 to start, on the dock, on the way home, on an open ask, on a route hold
 or with a cloud check in flight; the mission's own cooldown after refused moves
-counts as stuck. It clears within a second of the robot moving. When contact drops
+counts as stuck. It clears within a second of the robot moving, a little later over a slow link. When contact drops
 mid-search the card stays: "Lost contact with the autopilot 12 s ago. It was
 searching for the unicorn, and the robot may still be moving. Tap STOP to stop
 the robot.", or the same for the robot, or for both, with the seconds
