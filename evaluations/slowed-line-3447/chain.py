@@ -36,7 +36,8 @@ VERB_SPEEDS = {17: 0.1, 50: 0.3, 100: 0.6}       # speed %: about m/s
 GOALS = (None, 8.0, 12.0)                        # cm from the wall; None: a steady drive
 REACHED_CM = 1.0
 REVERSE_AT_S = 20.0                              # after the start, on the virtual clock
-FULL = 15                                        # starts a house
+FULL = 15                                        # starts a house for bar 8's verbs
+NAV_TIMES = 2                                    # and times as many for bar 7 (amendment 4)
 LEAST = {("steady", 0.1): 9, ("steady", 0.3): 14, "goals": 6, "FORWARD": 7, "REVERSE": 9}
 
 
@@ -49,12 +50,11 @@ class Chain(rv.SafeChain):
         self.seen, self.line = seen, None
         self.n = {"act": 0, "past": 0, "clamped": 0, "ticks": 0, "no_post": 0}
         self._posted = False
-        self.low = {1: None, -1: None}           # the least reading a vet had, each way
+        self.last = {1: None, -1: None}          # the last reading a vet had, each way
 
     def _read(self, v):
-        d, cm = (1 if v > 0 else -1), self.seen["cm"]
-        if v and cm is not None:
-            self.low[d] = cm if self.low[d] is None else min(self.low[d], cm)
+        if v and self.seen["cm"] is not None:
+            self.last[1 if v > 0 else -1] = self.seen["cm"]
 
     def _land(self, twist):
         w = self.inner.get_wheel_state()
@@ -136,7 +136,7 @@ def verbs(job, module):
             chain.run_until(began + REVERSE_AT_S)
             world.x, world.y, world.theta = job["x"], job["y"], job["theta"]
             chain.rng = random.Random(f"{job['chain']}-REVERSE")
-        chain.low = {1: None, -1: None}
+        chain.last = {1: None, -1: None}
         x, y, act, refused = world.x, world.y, chain.n["act"], None
         room0 = fs.truth(world, d)[0]
         with rv._virtual_time(chain.clock):
@@ -147,7 +147,7 @@ def verbs(job, module):
             chain.run_until(chain.clock.now + 1.0)
         out[action] = {"travel": math.hypot(world.x - x, world.y - y) * fs.CELL_CM, "refused": refused,
                        "room0": room0, "room": fs.truth(world, d)[0], "act": chain.n["act"] - act,
-                       "read": chain.low[d]}
+                       "read": chain.last[d]}
     return out
 
 
@@ -191,11 +191,11 @@ def jobs(seed, n):
     for h in HOUSES:
         for d in (1, -1):
             kept, world = 0, build_world(h)
-            for x, y in fs.starts(h, 40 * n, f"3447-nav-{seed}"):
+            for x, y in fs.starts(h, 40 * NAV_TIMES * n, f"3447-nav-{seed}"):
                 world.x, world.y, world.theta = x, y, rng.uniform(0, 2 * math.pi)
                 room = fs.truth(world, d)[0]
                 extra = rng.uniform(0, 6)
-                if kept == n or not 12 < room < 74.9:
+                if kept == NAV_TIMES * n or not 12 < room < 74.9:
                     continue
                 for v in (0.1, 0.3):
                     seed_ = rng.randrange(1 << 30)
@@ -206,15 +206,18 @@ def jobs(seed, n):
                                         goal=goal, chain=seed_, theta=world.theta,
                                         x=x + on * math.cos(world.theta), y=y + on * math.sin(world.theta)))
                 kept += 1
-            if kept < n:
-                raise SystemExit(f"{h}: {kept} starts of {n}")
+            if kept < NAV_TIMES * n:
+                raise SystemExit(f"{h}: {kept} starts of {NAV_TIMES * n}")
     return out
 
 
 def report(rows, n):
-    common.whole(rows, 4 * n * (3 + 12))
-    full, ok = n == FULL, []
-    thin = []
+    common.whole(rows, 4 * n * (3 + 12 * NAV_TIMES))
+    full, found, thin = n == FULL, [], {}
+
+    def say(group, *args):
+        """Held to the end: a row under its least count is not met."""
+        found.append((group, args))
     navs = [r for r in rows if r["kind"] == "nav"]
     goal_acts, posts, there_acts = 0, dict.fromkeys(ARMS, 0), 0
     for v in (0.1, 0.3):
@@ -226,11 +229,11 @@ def report(rows, n):
                 gaps = sum(r["fix"]["no_post"] for r in rs) / max(1, sum(r["fix"]["ticks"] for r in rs))
                 if goal is None:
                     if act < LEAST[("steady", v)]:
-                        thin.append(what)
+                        thin[what] = act
                     past = {a: sum(r[a]["past"] for r in rs) for a in ARMS}
-                    ok.append(verdict(7, what, past["fix"] == 0,
-                                      f"n {len(rs)}, ticks driven at or under the last post's line: dev "
-                                      f"{past['dev']}, fix {past['fix']}; acting runs {act}, ticks with no post {gaps:.0%}"))
+                    say(what, 7, what, past["fix"] == 0,
+                        f"n {len(rs)}, ticks driven at or under the last post's line: dev {past['dev']}, fix "
+                        f"{past['fix']}; acting runs {act}, ticks with no post {gaps:.0%}")
                 else:
                     goal_acts += act
                     got = {a: sum(r[a]["room"] <= goal + REACHED_CM for r in rs) for a in ARMS}
@@ -240,15 +243,14 @@ def report(rows, n):
                     there_acts += sum(r["fix"]["act"] > 0 for r in there)
                     clamped = {a: sum(r[a]["clamped"] for r in rs) for a in ARMS}
                     posts = {a: posts[a] + clamped[a] for a in ARMS}
-                    ok.append(verdict(7, what, got["fix"] >= got["dev"] and at["fix"] <= at["dev"],
-                                      f"n {len(rs)}, reached dev {got['dev']} fix {got['fix']}, posts clamped in the runs "
-                                      f"that reach it dev {at['dev']} fix {at['fix']}, in all dev {clamped['dev']} fix "
-                                      f"{clamped['fix']}; acting runs {act}"))
-    ok.append(verdict(7, "posts clamped, the 8 goal rows together", posts["fix"] <= posts["dev"],
-                      f"dev {posts['dev']}, fix {posts['fix']}; acting runs {goal_acts}, {there_acts} of them in runs "
-                      f"that reach the goal"))
+                    say("goal rows", 7, what, got["fix"] >= got["dev"] and at["fix"] <= at["dev"],
+                        f"n {len(rs)}, reached dev {got['dev']} fix {got['fix']}, posts clamped in the runs that reach "
+                        f"it dev {at['dev']} fix {at['fix']}, in all dev {clamped['dev']} fix {clamped['fix']}; "
+                        f"acting runs {act}")
+    say("goal rows", 7, "posts clamped, the 8 goal rows together", posts["fix"] <= posts["dev"],
+        f"dev {posts['dev']}, fix {posts['fix']}; acting runs {goal_acts}, {there_acts} of them in runs that reach the goal")
     if goal_acts < LEAST["goals"]:
-        thin.append(f"goal rows ({goal_acts})")
+        thin["goal rows"] = goal_acts
     verbs_ = [r for r in rows if r["kind"] == "verb"]
     shortened, refused, bad = 0, 0, []
     for action in ("FORWARD", "REVERSE"):
@@ -262,9 +264,10 @@ def report(rows, n):
             # controller's memory, so a line too high is a miss.
             line = line_cm(STOP_CM, m_s)
             for r in less:
-                a, b = r["dev"][action], r["fix"][action]
+                a, b = ({**x, "read": math.nan if x["read"] is None else x["read"]}
+                        for x in (r["dev"][action], r["fix"][action]))
                 print(f"  shorter {r['key']} {action}: {a['travel'] - b['travel']:.1f} cm lost of {a['travel']:.1f}, asked line "
-                      f"{line:.2f}, least reading dev {a['read']:.2f} fix {b['read']:.2f}, true room dev {a['room']:.1f} "
+                      f"{line:.2f}, last reading dev {a['read']:.2f} fix {b['read']:.2f}, true room dev {a['room']:.1f} "
                       f"fix {b['room']:.1f}")
             early = [r["key"] for r in less if r["fix"][action]["read"] is None or r["fix"][action]["read"] > line + 1e-9]
             act = sum(r["fix"][action]["act"] > 0 for r in rs)
@@ -274,13 +277,16 @@ def report(rows, n):
                   f"{early}, newly refused {len(new)}, longer by over 1 cm "
                   f"{sum(r['fix'][action]['travel'] - r['dev'][action]['travel'] > 1.0 for r in rs)}, acting {act}")
         if acts < LEAST[action]:
-            thin.append(f"{action} ({acts})")
+            thin["verbs"] = {**thin.get("verbs", {}), action: acts}
     print("the counted size" if full else f"{n} starts a house: a trial, the counts are not judged")
-    ok += [verdict(8, "a shorter verb stopped at its asked line, as the vet read it", not bad, bad or "all"),
-           verdict(8, "shortened verbs", shortened <= 22, f"{shortened} of {2 * len(verbs_)}, at most 22 of 360"),
-           verdict(8, "newly refused", refused <= 7, f"{refused}, at most 7 of 360")]
-    if full:
-        ok.append(verdict("7, 8", "rows under their least count", not thin, thin or "none"))
+    say("verbs", 8, "a shorter verb stopped at its asked line, as the vet read it", not bad, bad or "all")
+    say("verbs", 8, "shortened verbs", shortened <= 22, f"{shortened} of {2 * len(verbs_)}, at most 22 of 360")
+    say("verbs", 8, "newly refused", refused <= 7, f"{refused}, at most 7 of 360")
+    ok = []
+    for group, (bar, what, held, detail) in found:
+        short = full and group in thin
+        ok.append(verdict(bar, what, held and not short,
+                          f"{detail}; UNDER ITS LEAST COUNT: {group} {thin[group]}" if short else detail))
     return all(ok)
 
 

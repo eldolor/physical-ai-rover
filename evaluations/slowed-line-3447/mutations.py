@@ -104,8 +104,10 @@ if __name__ == "__main__":
     names = ["the-fix", "dev-1", "dev-2", "dev-3", *MUTATIONS]
     for n in names:
         mutated(n)
-    if common.sha("fix") != "worktree" and common._git("status", "--porcelain", "--", *common.SHARED, "tests"):
-        raise SystemExit("the record names a commit, but the tree it copies has changes")
+    if common.sha("fix") != "worktree" and (
+            common._git("status", "--porcelain", "--", *common.SHARED, "tests")
+            or common._git("diff", "--name-only", common.sha("fix"), "--", *common.SHARED, "tests")):
+        raise SystemExit("the record names a commit, but the tree it copies is not that commit's")
     with ThreadPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as pool:
         got = dict(pool.map(run, names))
     same = got["dev-1"] == got["dev-2"] == got["dev-3"]
