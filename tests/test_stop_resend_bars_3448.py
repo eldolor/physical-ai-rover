@@ -413,7 +413,8 @@ def test_the_first_count_stands_as_it_was_eight_bars_met_and_bar_5_failed():
 TURNED = {"from": [0.75, 2.25, 270.0], "start": 200, "first_turn_s": 1.0, "watched_s": 9.0, "ended": True,
           "outcome": "found"}
 STOPPED = {"arrived_s": 0.006, "late_moves": [], "stop": {"code": 200, "outcome": "cancelled"}}
-NOTHING_SENT = {"arrived_s": None, "late_moves": None, "stop": {"code": 200, "outcome": "found", "robot_answered": None}}
+NOTHING_SENT = {"arrived_s": None, "late_moves": None,
+                "stop": {"code": 200, "outcome": "found", "robot_answered": None}}
 STOOD = {**TURNED, "first_turn_s": None, "watched_s": 15.0, "ended": False, "outcome": "running"}
 
 
