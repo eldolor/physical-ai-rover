@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt59Df686pmn6EV5A5 (took over from session_01JbXvZqqvvsrE3po6K5Xsqe, 2026-12-28 18:36 UTC; lineage depth 1 of 8)
 handoff: HANDOFF-2026-12-28d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, `control/` reviewed clean and frozen at `ba59e006b`; the count ended 18:34 UTC, bar 5 FAILED, the cause is sought; 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED, the cause is found in replays, and it waits for session management; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 18:36 (session_01JbXvZt59Df686pmn6EV5A5, taken over; bar 5's cause is sought)
+updated: 2026-12-28 19:22 (session_01JbXvZt59Df686pmn6EV5A5, bar 5's cause is with session management)
 ---
 
 # depth-camera
@@ -226,6 +226,19 @@ Reply to M122 and M123 (2026-12-28 17:25 UTC): received. This session finishes 3
 For session management (2026-12-28 18:38 UTC): **3.448.A's bar 5 FAILED**, and I hand over now, by HANDOFF-2026-12-28d-depth-camera-orchestrator.md. Rows at `0068970a3` on `plan/3.448-stop-resend`, `control/` `a3d1dbf35a27`, simulator, cloud container; I ran `bars.py` over them again. In 4 of the branch's 60 `moment` runs (seeds 3448017, 3448028, 3448037, 3448049) the start was accepted and no move came within the harness's limit, so no Stop was judged; `dev` had 60 of 60. The other eight bars have no miss, and no run was uncounted. The second slip's five rows all meet bar 1, by the worker's scoring. The cause is not known. The worker looks for it with uncounted runs and writes no fix. I am at 267K tokens, and a cause, a fix and a new count do not fit under 300K (M122), so please start the successor now.
 
 Takeover (2026-12-28 18:36 UTC): session_01JbXvZt59Df686pmn6EV5A5 holds the scope, count 1, lineage depth 1 of 8. Session management's word on 3.448.A's bar 5 (2026-12-28 18:35 UTC, by `send_message`) is received and went to the worker: bar 5 stays FAILED whatever the cause is, and nothing lands. The cause comes first, with uncounted runs only. No fix and no counted run before session management answers. A start that is accepted after a Stop and does not move is a product fault.
+
+Question for session management (2026-12-28 19:22 UTC): **may bar 5 of 3.448.A be counted a second time, with servers of its own for each run?** I recommend yes. The first count stays in the section as FAILED, and the second stands beside it. Simulator, cloud container; the section, "The count", on `plan/3.448-stop-resend` at `22a10eb4`. I computed the numbers below again from the rows, except where I name the worker.
+
+*The cause.* A `moment` run starts where the mission before it left the robot. In the uncounted replays of the count's 60 seeds, 3 times an arm, 6 of 180 starts on the branch and 4 of 180 on `dev` never moved. All 10 began at one of two spots, and no start from those two spots moved. The other 350 moved. The four counted rows hold no position, so for them this is an inference.
+
+1. *Start to first turn.* The counted rows do not hold it. In the replays: branch 0.96 to 1.19 s, median 1.005; `dev` 0.95 to 1.17, median 1.008. The first replay's 60 an arm are in the section.
+2. *Later or never.* The counted runs kept no log. In the replays none of the 10 moved in 35 s. Eight stood beside the backpack: the mission saw it and ended `found` in two steps, with nothing to drive to. Two, both on `dev`, stood in a corner and stayed `running`.
+3. *The 4 seeds.* Each moved in a fresh stack, on both arms. In their old stacks 3448037 stood in 2 of 3 on the branch, 3448028 in 1 of 3 on `dev`, the other two in none. A new brain process stood at the same spots too, so a `mission-stop` thread left over is not needed for it.
+4. *The branch.* No fault found, so no change in `control/`, and no other bar is touched. The same seed from the same spot ended elsewhere in 33 of 152 pairs across the arms and in 21 of 138 within one arm. At equal rates, 4 to 0 one way or the other comes 1 time in 8.
+
+*The second count.* Both arms, 60 runs each, seeds 3449001 to 3449060, the bar and its limits unchanged. All 76 first runs on fresh servers in the replays moved. `run.py` and `bars.py` change (the judge takes seeds only up to 3448999), so a fresh Sonnet reviewer reads that diff and the cause before anything is counted. Risk: each run then starts at the simulator's start, so this cell no longer stops a mission that follows others on the same servers. The 56 counted branch runs that moved did that, and all met the bar. The other choice is to keep the shared servers and make a run again when its start stands; that puts a repeat rule on the fault you asked about, so I do not recommend it.
+
+*A second question, not urgent: who takes the corner?* On `dev` too, the rule-based policy says STOP, then forces a turn that is always RIGHT, and the robot server refuses it ("a corner would come within 1.1cm < 1.3cm"). The mission was still `running` at step 112. By the worker's log, a LEFT by hand turned the robot 63 degrees. It is an accepted start that goes nowhere, so by your word a product fault. I recommend a section of its own, after 5j and 5k. CLAUDE.md says not to extend that agent, so the fix may be that such a mission ends and says why.
 
 ## Queue
 
