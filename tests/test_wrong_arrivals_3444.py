@@ -525,6 +525,63 @@ def test_a_container_lost_inside_its_repeat_is_used_for_nothing(tmp_path, small)
     assert sim.store().containers() == ["two"] and w.missing(sim.keys, sim.store()) == {}
 
 
+@pytest.mark.parametrize("fix_too,truly,met,judged", [
+    (False, False, False, False), (True, False, False, False), (False, True, False, True)])
+def test_a_scope_mission_whose_own_base_errors_twice_is_no_difference_of_the_fix(
+        tmp_path, small, fix_too, truly, met, judged):
+    """The pairs ran in one container and the scope in the next, where the base
+    of one of the five errors twice."""
+    sim = Sim(tmp_path, small)
+    sim.go("repeat")
+    sim.go("pairs")
+    store = sim.store()
+    picks = w.scope_pick(sim.keys, store, w.first_held(sim.keys, store))
+    bad, other = (sim.keys.index(k) for k in [p for p in picks if p not in store.sample][:2])
+    sim.where = "two"
+    assert sim.go("repeat") == 0
+    says = sim.says
+
+    def later(arm, side, i):
+        if i == bad and (side == "base" or fix_too):
+            return dict(BAD)
+        if i == other and truly and side == "fix":
+            return {**says(arm, side, i), "path": "other"}
+        return says(arm, side, i)
+    sim.says = later
+    assert sim.go("scope") == 0 and sim.go("a0") == 0
+    said = w.verdict(sim.keys, sim.store())
+    assert list(said["L4"]["differ"]) == ([sim.keys[other]] if truly else [])
+    assert (said["L4"]["met"], said["L4"]["judged"]) == (met, judged)
+    assert said["L4"]["errored_on_base"] == [sim.keys[bad]]
+    assert said["L2"]["met"] and not said["all_met"]    # an error on both sides is not the fix's
+
+
+def test_a_scope_mission_errored_twice_on_the_fix_alone_is_a_difference(tmp_path, small):
+    sim = Sim(tmp_path, small)
+    sim.go("repeat")
+    sim.go("pairs")
+    store, says = sim.store(), sim.says
+    bad = sim.keys.index(w.scope_pick(sim.keys, store, w.first_held(sim.keys, store))[0])
+    sim.says = lambda arm, side, i: dict(BAD) if (side, i) == ("fix", bad) else says(arm, side, i)
+    assert sim.go("scope") == 0 and sim.go("a0") == 0
+    said = w.verdict(sim.keys, sim.store())
+    assert said["L4"]["judged"] and not said["L4"]["met"] and said["L4"]["differ"] == {sim.keys[bad]: ["errored"]}
+    assert not said["L2"]["met"]
+
+
+def test_a_container_stopped_by_errors_in_its_repeat_stops_the_next_ones(tmp_path, small, monkeypatch):
+    monkeypatch.setattr(w, "REPEAT_N", 8)
+    sim = Sim(tmp_path, small, lambda arm, side, i: dict(BAD))
+    assert sim.go("repeat") == w.TOO_MANY_ERRORS
+    sim.where, sim.flown = "two", []
+    sim.says = lambda arm, side, i: row(held=i % 2)
+    assert sim.go("repeat") == w.TOO_MANY_ERRORS and sim.flown == []
+    assert "repeat" in w.missing(sim.keys, sim.store())
+    store = sim.store()
+    store.allowed = {"repeat": 8}               # session management's word
+    assert sim.go("repeat", store) == 0
+
+
 def test_two_containers_whose_bases_differ_are_not_readable(tmp_path, small):
     sim = Sim(tmp_path, small)
     sim.go("repeat")

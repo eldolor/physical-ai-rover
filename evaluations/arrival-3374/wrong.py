@@ -189,15 +189,19 @@ class Store:
             return self.seen
 
     def too_many(self, phase, here=None):
-        """More first errors than the phase may have, over restarts. `here` and
-        the containers that repeated the base count; one lost before that does
-        not, as none of its rows is used."""
+        """More first errors than the phase may have, over restarts: in `here` and
+        the containers that repeated the base together, or in any one container.
+        So one that stopped on errors inside its repeat stops the next ones too,
+        and one lost there with fewer counts for nothing."""
         with self.lock:
-            count = {here, *self.containers()}
-            n = sum(pair.errored(tries[0]) and tries[0]["ran"]["phase"] == phase
-                    for by_key in self.rows.values() for by in by_key.values()
-                    for where, tries in by.items() if where in count)
-        return n > self.allowed.get(phase, MAX_FIRST_ERRORS)
+            each = {}
+            for by_key in self.rows.values():
+                for by in by_key.values():
+                    for where, tries in by.items():
+                        if pair.errored(tries[0]) and tries[0]["ran"]["phase"] == phase:
+                            each[where] = each.get(where, 0) + 1
+            together = sum(each.get(where, 0) for where in {here, *self.containers()})
+        return max(together, *each.values(), 0) > self.allowed.get(phase, MAX_FIRST_ERRORS)
 
     def size(self):
         with self.lock:
@@ -451,9 +455,13 @@ def verdict(keys, store):
     scope = {k: unit(store, "scope", k) for k in scope_pick(keys, store, held_keys)}
     a0 = {k: unit(store, "a0", k) for k in held_keys}
     finds = [k for k in held_keys if not units[k][0]["capped"]]
-    differ = {k: f for k, (a, b) in scope.items() if (f := differing(a, b))}
+    # The scope's base row may be a later container's own, and error twice there:
+    # that is no difference of the fix, and nothing to compare. Nor is an error of
+    # the fix beside it a wrong find.
+    no_base = [k for k, (a, _) in scope.items() if pair.errored(a)]
+    differ = {k: f for k, (a, b) in scope.items() if k not in no_base and (f := differing(a, b))}
     bad = {"fix": [k for k in held_keys if wrong_find(units[k][1])]
-           + [k for k, (_, b) in scope.items() if wrong_find(b)],
+           + [k for k, (_, b) in scope.items() if wrong_find(b) and not (k in no_base and pair.errored(b))],
            "base": [k for k in units if not pair.errored(units[k][0]) and wrong_find(units[k][0])]}
     clean = [k for k in units if not held(units[k][0]) and not pair.errored(units[k][0])]
 
@@ -491,7 +499,8 @@ def verdict(keys, store):
     said = {"L1": bar(held_keys, units, wrong, L1_LIMIT, True, base_wrong >= FEWEST_WRONG),
             "L2": {"n": len(held_keys) + len(scope), **bad, "met": not bad["fix"]},
             "L3": bar(finds, units, found, L3_LIMIT, False, base_found >= FEWEST_FOUND),
-            "L4": {"n": len(scope), "differ": differ, "met": not differ}}
+            "L4": {"n": len(scope), "differ": differ, "errored_on_base": no_base,
+                   "judged": bool(differ) or not no_base, "met": not differ and not no_base}}
     return {**said, "all_met": all(said[b]["met"] for b in ("L1", "L2", "L3", "L4")), "beside": beside}
 
 
