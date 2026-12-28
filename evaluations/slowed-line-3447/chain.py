@@ -15,6 +15,7 @@ import json
 import math
 import random
 import sys
+import threading
 
 import httpx
 
@@ -80,6 +81,21 @@ class Chain(rv.SafeChain):
         self.on_advance(before)
 
 
+class RosBody(rv.ros_drive.RosDriveRobot):
+    """A stop zeroes the ROS inputs from a thread of its own. On the virtual
+    clock that thread raced the next verb's twists for the chain's queue and
+    its random delays, so a run did not repeat (code review): it ends first."""
+
+    def stop(self):
+        result = super().stop()
+        for t in threading.enumerate():
+            if t.name == "ros-stop-zero" and t is not threading.current_thread():
+                t.join(10.0)
+                if t.is_alive():
+                    raise RuntimeError("the stop's zeros did not end")
+        return result
+
+
 def _place(job):
     world = build_world(job["house"])
     world.x, world.y, world.theta = job["x"], job["y"], job["theta"]
@@ -90,7 +106,7 @@ def verbs(job, module):
     """FORWARD, then REVERSE, one controller, one body."""
     world = _place(job)
     inner = MockRobot(world, render=False)
-    robot = rv.ros_drive.RosDriveRobot(inner, "http://bridge")
+    robot = RosBody(inner, "http://bridge")
     safety = module.SafetyController(robot, STOP_CM)
     chain = Chain(inner, safety, job["chain"], lambda before: None, watch(safety))
     robot._http = httpx.Client(base_url="http://bridge", transport=httpx.MockTransport(chain.handler))
