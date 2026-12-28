@@ -28,6 +28,9 @@ least count takes "met" from every line judged on it.
 
 `rows-3447/` holds the counted rows and outputs (December 28, 2026, fix `dd40da741`). `trips_home.py` counts bar 10's trips home by start (M106, term 3).
 `house_check.py` is M107's check of `complex_house` at seed 3448; its rows go in `rows-3448/`.
+`live_landing.py` runs `live.py` unchanged on the tree that lands; that record is in `rows-landing/`.
+
+`a08eca813` and `dd40da741`, the counted arms, are not on `dev`. They are on origin's `plan/3.447-slowed-move-keeps-line` and `plan/3.447-counted-rows`, and the sweeps need them. No test does.
 
 A trial takes a smaller size and a spent seed (11 to 17, 99). `probes/` holds 3.447.A's probes, which are not this harness.
 
