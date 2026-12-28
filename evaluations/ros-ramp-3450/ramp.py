@@ -11,11 +11,12 @@ Sets: `ideal` and `slow` (the body held to 0.5 m/s2) start near a wall, bars
 1 to 3; `random` starts anywhere, bar 4; `worse` (0.25 m/s2) is reported,
 not judged. Counted: seed 3450 at the full size, committed files only.
 
-The verb is the server's own path: one real `SafetyController` serves
+The verb takes the server's path, modeled: one real `SafetyController` serves
 `check_and_execute()` and the vet of every post, `RosDriveRobot` makes the
 ramp, 3.24's chain model (`tests/ros_verb_sweep.py`) delays its twists on a
 virtual clock, and every 50 ms the wheel loop re-vets the standing speeds as
-`robot/server.py` does. Ends are judged on true room, never on a reading.
+`robot/server.py` does. Left out: the server itself and `RosDriveRobot`'s hold
+after a stop, which could only stop a late twist sooner. Ends are judged on true room, never on a reading.
 Rows are appended as each verb ends; a verb already in the file is not run
 again. `fault` plants one (`FAULTS`), to see the bars and the pin miss.
 """
@@ -134,9 +135,12 @@ def ros(job, brake=0.0, fault=""):
             asked = safety._asked_v_m_s
             return 3.0 if asked and v is not None and abs(v) < asked - 1e-6 else real(v, creep)
         safety.required_clearance_cm = need
-    gap = [fs.truth(world, d)[1]]
-    gap0 = gap[0]
-    chain = Chain(inner, safety, job["chain"], lambda before: gap.append(fs.truth(world, d)[1]), brake)
+    room, gap0 = fs.truth(world, d)[:2]
+    least = [room, gap0]                                 # on the way, not only at the end
+
+    def moved(before):
+        least[:] = map(min, least, fs.truth(world, d)[:2])
+    chain = Chain(inner, safety, job["chain"], moved, brake)
     body._http = httpx.Client(base_url="http://bridge", transport=httpx.MockTransport(chain.handler))
     refused, gain = None, rv.ros_drive.LINEAR_GAIN_PER_S
     if fault == "gain-1":
@@ -152,7 +156,7 @@ def ros(job, brake=0.0, fault=""):
         rv.ros_drive.LINEAR_GAIN_PER_S = gain
     if chain.pending or chain.real:
         raise RuntimeError(f"{job['key']}: still moving")
-    return {"room": fs.truth(world, d)[0], "gap0": gap0, "gap": min(gap), "travel": _travel(world, job),
+    return {"room": fs.truth(world, d)[0], "gap0": gap0, "gap": least[1], "least": least[0], "travel": _travel(world, job),
             "refused": refused}
 
 
@@ -181,6 +185,7 @@ def jobs(kind, seed, size):
     rng, out = random.Random(f"3450-{seed}-{kind}"), []
     if kind == "random":
         for h in HOUSES:
+            rng = random.Random(f"3450-{seed}-random-{h}")   # a larger size keeps the smaller one's starts
             for i, (x, y) in enumerate(fs.starts(h, size, f"3450-{seed}-random")):
                 theta = rng.uniform(0, 2 * math.pi)
                 for action in ("FORWARD", "REVERSE"):
@@ -212,6 +217,11 @@ def jobs(kind, seed, size):
     return out
 
 
+def full_size(kind, size):
+    """The counted size. Bar 4 may add random starts, in tens."""
+    return size == SIZE[kind] or kind == "random" and size > SIZE[kind] and size % 10 == 0
+
+
 def _git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], check=True, capture_output=True, text=True).stdout
 
@@ -225,7 +235,7 @@ def head(kind, seed, size, fault):
 
 
 def run(kind, seed, path, size, fault, workers):
-    if seed == COUNTED_SEED and (fault or size != SIZE[kind] or _git("status", "--porcelain", "--", *SHARED)):
+    if seed == COUNTED_SEED and (fault or not full_size(kind, size) or _git("status", "--porcelain", "--", *SHARED)):
         raise SystemExit("seed 3450 is the counted one: full size, no fault, committed files only")
     path, first, done = Path(path), head(kind, seed, size, fault), set()
     if path.exists():
@@ -246,6 +256,7 @@ def run(kind, seed, path, size, fault, workers):
 def report(seed, paths):
     """The bars. True when every bar the rows can judge is met."""
     sets, ok = {}, []
+    whole = seed == COUNTED_SEED
     for p in paths:
         lines = [json.loads(x) for x in Path(p).read_text().splitlines()]
         h = lines[0]
@@ -256,14 +267,18 @@ def report(seed, paths):
             raise SystemExit(f"{p} is not whole, or its set comes twice")
         sets[h["set"]] = (h, lines[1:])
 
+    missing = [k for k in ("ideal", "slow", "random") if k not in sets]
+    if seed == COUNTED_SEED and missing:
+        raise SystemExit(f"the counted report needs every judged set; missing {missing}")
+
     def bar(n, held, text):
         ok.append(held)
-        print(f"bar {n}: {'met' if held else 'MISSED'} -- {text}")
+        print(f"{'' if whole else 'TRIAL '}bar {n}: {'met' if held else 'MISSED'} -- {text}")
     for kind in ("ideal", "slow", "worse"):
         if kind not in sets:
             continue
         h, rows = sets[kind]
-        full = h["size"] == SIZE[kind]
+        full = full_size(kind, h["size"])
         above = [r for r in rows if r["room0"] >= line_cm(SPEEDS[r["speed"]])]
         print(f"{kind}{' FAULT ' + h['fault'] if h['fault'] else ''}: {len(rows)} verbs, {len(above)} start at or above "
               f"their asked line{'' if full else ' (a trial size)'}")
@@ -271,7 +286,7 @@ def report(seed, paths):
             rs = [r for r in above if r["speed"] == speed]
             under = [line_cm(v) - r["ros"]["room"] for r in rs if r["ros"]["room"] < line_cm(v)]
             print(f"  {v} m/s: {len(rs)}; under the asked line {len(under)}, by over 0.3 cm {sum(u > 0.3 for u in under)}, "
-                  f"most {max(under, default=0):.1f}; least room {min(r['ros']['room'] for r in rs):.2f}; full moves "
+                  f"most {max(under, default=0):.1f}; least room {min(r['ros']['room'] for r in rs):.2f}, on the way {min(r['ros']['least'] for r in rs):.2f}; full moves "
                   f"{sum(abs(r['ros']['travel'] - FULL_CM) <= FULL_TOL_CM for r in rs)}")
         if kind in FLOOR_CM:
             low = [(r["key"], round(r["ros"]["room"], 2)) for r in above if r["ros"]["room"] < FLOOR_CM[kind]]

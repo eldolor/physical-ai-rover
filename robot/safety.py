@@ -1805,9 +1805,10 @@ class SafetyController:
         whole run and cleared after, so nothing else inherits it: `run_verb()`
         keeps its bar throughout, and the wheel loop its creep margin. The
         ROS path's twists are vetted each at its own speed's bar, so a verb's
-        ramp-down can end it inside the bar it was asked at, never inside
-        `min_distance_cm` (3.450, measured and kept). Under a live speed cap
-        they keep the asked bar (3.250).
+        ramp-down can end it inside the bar it was asked at (3.450, measured
+        and kept), but no twist's bar is under `min_distance_cm`, a creep
+        verb's `CREEP_MARGIN_CM` apart. Under a live speed cap they keep the
+        asked bar (3.250).
         """
         # 3.248: the robot server asks for the line-up on a REVERSE (3.256,
         # D1: any driver's), and (3.256, D2) for the legs on driver `brain`'s;

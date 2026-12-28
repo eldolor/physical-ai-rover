@@ -1,0 +1,7 @@
+ideal FAULT ramp-3cm: 240 verbs, 240 start at or above their asked line (a trial size)
+  0.102 m/s: 60; under the asked line 9, by over 0.3 cm 6, most 2.3; least room 4.31, on the way 4.31; full moves 7
+  0.12 m/s: 60; under the asked line 11, by over 0.3 cm 6, most 4.4; least room 3.05, on the way 3.05; full moves 10
+  0.3 m/s: 60; under the asked line 29, by over 0.3 cm 24, most 12.4; least room 7.15, on the way 6.05; full moves 27
+  0.6 m/s: 60; under the asked line 49, by over 0.3 cm 49, most 27.7; least room 26.25, on the way 26.25; full moves 49
+TRIAL bar 1: MISSED -- 3 of 240 end under 4.5 cm [('ideal/17/FORWARD/18', 4.31), ('ideal/20/FORWARD/10', 3.76), ('ideal/20/FORWARD/20', 3.05)]
+TRIAL bar 2: met -- ideal: 0 new contacts [], least gap 1.41 cm

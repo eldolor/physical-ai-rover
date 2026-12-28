@@ -636,7 +636,7 @@ lower line of its own. Judged at that one, a command held at 0.3 m/s crept from 
 * A re-vet in the same direction is barred at the larger of the speed read back and the one kept.
 * Under a live cap, a held verb's asked speed (`_asked_v_m_s`) raises it, and the raised one is kept. With no cap it is not read, so a ROS
   verb's ramp-down twists have their own lines. So under `drive: ros` a verb can end inside the line it was asked at. In 3.450's probes
-  (simulator) that was by up to 14.5 cm at 0.3 m/s and 29.7 cm at 0.6, and never by more than 0.2 cm inside the 5 cm stop with the ideal body. `drive: direct` keeps the asked line. 3.450 measured
+  (simulator) that was by up to 14.5 cm at 0.3 m/s and 29.7 cm at 0.6, and never by more than 0.2 cm inside the 5 cm stop with the ideal body (a creep verb has its own 3 cm margin and was not in them). `drive: direct` keeps the asked line. 3.450 measured
   this and kept it: each line is that speed's own stopping distance. It rests on `DECEL_M_S2`, 0.5 m/s2, a placeholder; below that on the Rover, 3.450 opens again.
 * While the tilt guard moves the wheels (`_tilt_limit()` gives a reason), each tick is a new command: the back-off keeps its own 0.05 m/s line.
 
