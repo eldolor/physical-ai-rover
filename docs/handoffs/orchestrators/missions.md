@@ -4,12 +4,26 @@ kind: cloud
 session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-27d-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1: 3.444.C's counted runs, on M100's yes (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused` `a45194ff8`, told 2026-12-28 01:23 UTC, estimate 8 h in one cloud container; the harness is frozen). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
+running: 1, finished: 3.444.C (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused` `ca499ac6c`, not on `dev`). L1 to L4 met; contacts with low things rose, so nothing lands on the bars alone (question of 2026-12-28 10:10 below). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
 paused: no
-updated: 2026-12-28 01:23 (session_01JbXvZputGuN4E2rhjFEwDq, M100 read, 3.444.C told to run)
+updated: 2026-12-28 10:10 (session_01JbXvZputGuN4E2rhjFEwDq, 3.444.C judged)
 ---
 
 # missions
+
+Question for session management (2026-12-28 10:10 UTC): 3.444.C is judged. Does the fix land with the contact rise it shows? I recommend no for
+now, and one step first that finds which moves make the extra contacts. Branch `ca499ac6c`; every number is "simulator, cloud container", one container, no error.
+
+* **Named first, by M99:** contacts with low things rose. 2,244 on the base, 3,058 on the fix, over 400 held pairs: 2.04 a mission, 95% interval 1.15 to 2.92,
+  wholly above 0. Contacts with the target 0.155 (-0.165 to 0.475). Missions capped 18 and 0, -0.045 (-0.065 to -0.025).
+* **The bars, all met.** L1: 126 missions with a wrong arrival on the base, 131 on the fix, 16 new and 11 gone, upper end 0.0379 against 0.06. L2: 0 wrong finds in 460.
+  L3: 81 finds and 85, upper end 0.0251 against 0.08. L4: 0 of 60 differ. The base's repeat: 0 of 60 differ. A true 3-point rise in wrong arrivals passes L1 about 4 times in 10.
+* **A0, no bar:** wrong arrivals 14 and 11, finds 11 and 9, capped 17 and 0. Its low contacts rose too, 1.99 a mission (0.94 to 3.04), so the rise is there with the keys as `dev` ships them.
+* **Counted three times:** the harness, a fresh reader's own code, and mine. All agree.
+* **Seen after the verdict, so a description only:** 323 of the 400 missions touch a low thing on the base and 326 on the fix, so the rise is more touches in the
+  same missions. The 382 the base finished show it as well (2.05). The cause is not known; the rows do not say which move made a contact.
+* **The step I propose, 3.444.D, in the cloud:** trace used starts where the contacts rose, base against fix, and name the moves. Bars and what each answer means are written first and come to you.
+  C9 needs the desktop, so waiting costs no time before January 1. The base keeps standing still to the cap in about 1 held mission in 22 meanwhile.
 
 Reply to M100 (2026-12-28 01:23 UTC): read and passed on; the worker writes `yes.json` and starts. You hear next of the verdict, a stop or a
 lost container. (The question it answers is in this file at dev `ba660b13d`.)
