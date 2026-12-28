@@ -309,7 +309,10 @@ class ShutdownStop:
         """3.448: `put_back_lifted()` on a thread of its own. The answer waits for
         it, to the same deadline."""
         by, got = time.monotonic() + within_s, []
-        thread = self._run(lambda: got.append(self.put_back_lifted(within_s)), name="shutdown-put-back")
+        try:
+            thread = self._run(lambda: got.append(self.put_back_lifted(within_s)), name="shutdown-put-back")
+        except RuntimeError:                # no thread to be had: when it is asked for, inline
+            return lambda: self.put_back_lifted(max(0.0, by - time.monotonic()))
 
         def answer() -> bool:
             thread.join(max(0.0, by - time.monotonic()) + JOIN_SLACK_S)

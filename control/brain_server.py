@@ -1914,7 +1914,7 @@ def create_app(
             lost.append("a person's Stop that a start had lifted")
         work = getattr(runner, "stop_work", None) if ended else None
         if isinstance(work, threading.Event) and not work.wait(left(END_WRITE_S)):
-            lost.append("the no-go zones after a Stop (the next brain sends them)")     # 3.448
+            lost.append("a Stop still being carried out (the next brain sends its no-go zones)")
         if "writer" in saw and not saw["writer"].flush(left()):
             lost.append("a saw report or debrief still being written")
         if rec is not None and not rec.finished.wait(left()):
@@ -1989,6 +1989,21 @@ def create_app(
         if rec is not None and rec.runner is runner:
             rec.stop()
 
+    def stop_runner(runner, sent) -> None:
+        """3.448: `runner.stop()` for a Stop. If it raises before its `/stop` (it
+        starts threads first), the `/stop` goes out from here: never none."""
+        try:
+            runner.stop(LOOP_CANCELLED_NOTE)
+        except Exception:  # noqa: BLE001 -- the car's stop comes first
+            logger.exception("ending the mission for a Stop failed")
+            if not isinstance(sent, StopSent) or sent.done.is_set():
+                return
+            try:
+                robot().stop()
+                sent.settle()
+            except Exception as e:  # noqa: BLE001 -- the Stop's answer says so
+                sent.settle(e)
+
     def end_off_loop(runner) -> threading.Event:
         """3.448: end this mission for a person's Stop on a thread of its own, in
         the order the event loop kept: the runner's end (no move passes from its
@@ -2004,12 +2019,7 @@ def create_app(
 
         def end():
             try:
-                try:
-                    runner.stop(LOOP_CANCELLED_NOTE)
-                except Exception as e:  # noqa: BLE001 -- the Stop's answer says it was not heard
-                    logger.exception("ending the mission for a Stop failed")
-                    if isinstance(sent, StopSent):
-                        sent.settle(e)
+                stop_runner(runner, sent)
                 if isinstance(sent, StopSent):
                     # Its own end may have begun first, on the tick's thread.
                     sent.done.wait(GIVEN_UP_S)
@@ -2031,7 +2041,7 @@ def create_app(
             # nothing else that asks the robot server. The keeper sends the zones.
             logger.exception("no thread for a Stop: the event loop sends it")
             try:
-                runner.stop(LOOP_CANCELLED_NOTE)
+                stop_runner(runner, sent)
                 finish_record(runner)
             finally:
                 done.set()

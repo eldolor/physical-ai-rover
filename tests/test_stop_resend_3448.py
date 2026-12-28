@@ -267,6 +267,25 @@ def test_with_no_thread_the_event_loop_waits_for_no_other_ends_stop(brain, monke
     assert r["robot_answered"] is False and took < 1.5
 
 
+@pytest.mark.parametrize("no_thread", [True, False])
+def test_an_end_that_raises_before_its_stop_still_sends_one(brain, monkeypatch, no_thread):
+    """Both reviewers: `_end()` starts threads of its own before its `/stop`."""
+    client, app, robot = brain
+    runner, _d = _running(client, app, robot)
+    real = threading.Thread.start
+
+    def start(self):
+        if self.name == "mission-stop" and no_thread:
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    monkeypatch.setattr(runner, "_close_mission", lambda: (_ for _ in ()).throw(RuntimeError("no thread")))
+    n = robot.calls.count("stop")
+    r = client.post("/mission/stop")
+    assert r.status_code == 200 and r.json()["robot_answered"] is True
+    assert robot.calls.count("stop") > n and not runner.end_stop.out
+
+
 def test_a_stop_gives_the_zones_back_after_its_answer(rig, monkeypatch):  # noqa: F811
     """3.161.B R-a, with the robot server silent for longer than the answer
     waits: with the generation of the Stop, or nothing is sent."""
@@ -489,6 +508,19 @@ def test_a_put_back_with_no_thread_blocks_no_start(monkeypatch):
     stopping = _stopping(Robot())
     monkeypatch.setattr(threading.Thread, "start", lambda self: (_ for _ in ()).throw(RuntimeError("no thread")))
     assert stopping.hold_put_back("start-0001") is False and not stopping.waiting
+
+
+def test_a_shutdown_with_no_thread_puts_the_stop_back_itself(monkeypatch):
+    robot = Robot(n=1)
+    stopping = _stopping(robot)
+    real = threading.Thread.start
+
+    def start(self):
+        if self.name == "shutdown-put-back":
+            raise RuntimeError("no thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    assert stopping.put_back_beside(2.0)() is True and robot.voids == ["start-0001"]
 
 
 def _stopping(robot):
