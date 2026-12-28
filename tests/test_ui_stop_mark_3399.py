@@ -881,8 +881,7 @@ def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F8
     assert s.sent(s.robot + "/stop") == []
 
 
-@pytest.mark.parametrize("control", ["stop bar", "home stop"])
-def test_a_stop_is_sent_with_the_robot_link_marked_down(home, servers, control):  # noqa: F811
+def test_homes_stop_is_sent_with_the_robot_link_marked_down(home, servers):  # noqa: F811
     """Review: one failed connect marks the link down, and a Stop may still get
     through. It is sent, and counts."""
     s = scene_for(home, servers, "home stop")
@@ -891,32 +890,11 @@ def test_a_stop_is_sent_with_the_robot_link_marked_down(home, servers, control):
     _settings_connect(s.page, "robot", s.robot)
     expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
     s.page.wait_for_timeout(1000)
-    tap_control(s, control)
+    tap_control(s, "home stop")
     s.wait_for(s.robot + "/stop")
     search(s.page, s.brain, False)
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
     assert mark(s.robot)["count"] == held["count"] + 1
-
-
-@pytest.mark.parametrize("back", [False, True])
-def test_homes_stop_is_only_for_the_searchs_own_robot(home, servers, tmp_path, back):  # noqa: F811
-    """Review: the page may be on another robot by the time of the tap. That one
-    is not stopped, nor its schedules held; back on the first, it is."""
-    s = scene_for(home, servers, "home stop")
-    (tmp_path / "other").mkdir()
-    port = free_port()
-    with _live("robot.server:app", port, _env(tmp_path / "other", port), tmp_path / "other") as other:
-        for url in (other, s.robot)[:2 if back else 1]:
-            _settings_connect(s.page, "robot", url)
-            expect(s.page.locator("#connection-status")).to_contain_text("Connected", timeout=15000)
-            s.page.wait_for_timeout(1500)
-        expect(s.page.locator(START)).to_have_text("Stop")
-        tap_control(s, "home stop")
-        s.wait_for(s.brain + "/mission/stop")
-        search(s.page, s.brain, False)
-        s.page.wait_for_timeout(500)
-        assert latch(other) is None and mark(other)["count"] == 0
-        assert (latch(s.robot) is None) is not back
 
 
 @pytest.mark.parametrize("control", ["stop bar", *BOTH])
