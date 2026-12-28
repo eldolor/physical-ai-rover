@@ -517,8 +517,8 @@ def moment_stop(stack, c):
 
 
 def moment2_run(tree, dev_tree, seed, note):
-    """One `moment` run on servers of its own. Its row is written before the extra start, which has one of its own."""
-    stack = None
+    """One `moment` run on servers of its own. Its row is written before the extra start, which has rows of its own."""
+    stack = c = None
     try:
         try:
             stack = Stack(tree, None, "drop")
@@ -528,47 +528,56 @@ def moment2_run(tree, dev_tree, seed, note):
             note("moment2", {"error": repr(e)})
             return
         note("moment2", row)
-        note("moment2-extra", extra_start(stack, c, dev_tree))
+        extra_start(stack, c, dev_tree, note)
     finally:
+        if c is not None:
+            c.close()
         if stack is not None:
             stack.close()
 
 
-def extra_start(stack, c, dev_tree):
-    """One more start from where the Stop left the robot. If it turns no wheel, a new brain of
-    dev's code starts from there too. Never raises: no bar reads this (M125)."""
-    out = {}
+def extra_start(stack, c, dev_tree, note):
+    """One more start from where the Stop left the robot: the row `moment2-extra`. If it turns no
+    wheel, a new brain of dev's code starts from there: `moment2-dev`. No bar reads either (M125)."""
+    cell = "moment2-extra"
     try:
-        out.update(watched_start(stack, c))
+        out = watched_start(stack, c)
+        note(cell, out)
         if out["first_turn_s"] is None:
+            cell = "moment2-dev"
             try:
                 c.post("/mission/stop")
-            except httpx.HTTPError as e:            # a brain that hangs: dev's is tried all the same
-                out["stop_error"] = repr(e)
+            except httpx.HTTPError:                 # a brain that hangs: dev's is tried all the same
+                pass
             time.sleep(gap.QUIET_S)
             with httpx.Client(base_url=stack.new_brain(dev_tree), timeout=60) as d:
-                out["dev"] = watched_start(stack, d)
+                note(cell, watched_start(stack, d))
     except Exception as e:  # noqa: BLE001 -- said in the record, and the run stands
-        out["broke"] = repr(e)
-    return out
+        note(cell, {"broke": repr(e)})
 
 
 def watched_start(stack, c):
-    """A start, watched until its mission ends or for MOVES_S. One that gets no answer has an `error`."""
+    """A start, and the wheels for MOVES_S after its answer, or until its mission is seen to end.
+    A start or a status that gets no answer ends no watch: `error` holds the last."""
     p = httpx.get(stack.robot + "/world/pose", timeout=5).json()
     out = {"from": [round(p[k], 2) for k in ("x_m", "y_m", "heading_deg")], "start": None, "ended": None,
            "outcome": None}
     t = time.time()
     try:
         out["start"] = stack.start(c).status_code
-        said = c.get("/mission/status").json()
-        while said["running"] and time.time() - t < gap.MOVES_S:
-            time.sleep(0.05)
-            said = c.get("/mission/status").json()
-        if 200 <= out["start"] < 300:               # else the status is of the mission before
-            out.update(ended=not said["running"], outcome=said["outcome"])
     except httpx.HTTPError as e:
         out["error"] = repr(e)
+    # A refused start's status is of the mission before.
+    taken = out["start"] is not None and 200 <= out["start"] < 300
+    until = time.time() + gap.MOVES_S
+    while time.time() < until and not out["ended"]:
+        if taken:
+            try:
+                said = c.get("/mission/status", timeout=5).json()
+                out.update(ended=not said["running"], outcome=said["outcome"])
+            except (httpx.HTTPError, ValueError, KeyError) as e:
+                out["error"] = repr(e)
+        time.sleep(0.05)
     out["watched_s"] = round(time.time() - t, 2)
     turns = [m["t"] - t for m in gap.old.json_rows(stack.root / "motion") if m["moving"] and m["t"] >= t]
     return {**out, "first_turn_s": round(turns[0], 3) if turns else None}
@@ -699,7 +708,7 @@ def main():
     if any(j[0] == "moment2" for j in jobs):
         assert a.dev and reads.code_of(a.dev) == bars.CODE["dev"], "`moment2` needs --dev, a tree of dev's code"
         assert a.set or not any(j[4] in bars.SECOND_SEEDS for j in jobs), "those seeds are the count's"
-        assert all(r["cell"] in ("moment2", "moment2-extra") and (r["seed"] in bars.SECOND_SEEDS) is bool(a.set)
+        assert all(r["cell"].startswith("moment2") and (r["seed"] in bars.SECOND_SEEDS) is bool(a.set)
                    for r in old), "the second count has files of its own"
     jobs = [j for j in jobs if (code, a.arm, *j[:4]) not in done]
     if a.dry_run:

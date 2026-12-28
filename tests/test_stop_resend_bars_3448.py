@@ -414,16 +414,19 @@ TURNED = {"from": [0.75, 2.25, 270.0], "start": 200, "first_turn_s": 1.0, "watch
 STOOD = {**TURNED, "first_turn_s": None, "watched_s": 15.0, "ended": False, "outcome": "running"}
 
 
-def _second(extra=TURNED, **new):
-    """The made-up second count; `new` goes into the branch's run 5, and `extra` is its extra start."""
-    rows = [{"arm": arm, "cell": "moment2", "mode": None, "back_s": None, "i": i, "seed": 3449001 + i,
-             "code": bars.CODE[arm], **copy.deepcopy(_row(arm, "moment", None, None))}
-            for arm in ("dev", "branch") for i in range(60)]
-    more = [{**{k: r[k] for k in ("arm", "mode", "back_s", "i", "seed", "code")}, "cell": "moment2-extra", **TURNED}
-            for r in rows]
-    more[65] = {**{k: v for k, v in more[65].items() if k not in TURNED}, **extra}
+def _second(extra=TURNED, dev=None, arm="branch", **new):
+    """The made-up second count; `new` goes into the branch's run 5. `extra` is what `arm`'s run 5 has
+    of its extra start (None: no row), and `dev` of dev's brain's."""
+    rows = [{"arm": a, "cell": "moment2", "mode": None, "back_s": None, "i": i, "seed": 3449001 + i,
+             "code": bars.CODE[a], **copy.deepcopy(_row(a, "moment", None, None))}
+            for a in ("dev", "branch") for i in range(60)]
+    for r in rows[:]:
+        at5 = (r["arm"], r["i"]) == (arm, 5)
+        for cell, got in (("moment2-extra", extra if at5 else TURNED), ("moment2-dev", dev if at5 else None)):
+            if got is not None:
+                rows.append({**{k: r[k] for k in ("arm", "mode", "back_s", "i", "seed", "code")}, "cell": cell, **got})
     rows[65].update(new)
-    return rows + more
+    return rows
 
 
 def test_the_second_count_is_met_by_a_whole_set():
@@ -441,30 +444,38 @@ def test_a_run_missing_from_the_second_count_is_missed():
     assert bars.judge_second(_second()[1:]) == ["dev 0 is there 0 times"]          # its extra start stands in for none
 
 
-@pytest.mark.parametrize("extra", [STOOD, {"broke": "x"}, {**STOOD, "dev": TURNED}, {}], ids=str)
-def test_an_extra_start_is_a_record_and_never_a_miss(extra):
-    assert bars.judge_second(_second(extra=extra)) == []
+@pytest.mark.parametrize("extra, dev", [(STOOD, None), ({"broke": "x"}, None), (STOOD, TURNED), (None, None)], ids=str)
+def test_an_extra_start_is_a_record_and_never_a_miss(extra, dev):
+    assert bars.judge_second(_second(extra, dev)) == []
 
 
-def test_an_extra_start_that_stands_is_said_and_one_where_dev_moved_is_the_fault():
-    def of(extra):
-        said, fault = bars.extras(_second(extra=extra))
-        return said[-1], fault
-    assert bars.extras(_second())[1] == [] and len(bars.extras(_second())[0]) == 2
-    line, fault = of({**STOOD, "dev": STOOD})
-    assert "stood there too" in line and fault == []
-    line, fault = of({**STOOD, "dev": TURNED})
-    assert "moved from there" in line and fault == ["branch 5"]
-    for dev in (None, {**TURNED, "from": [1.0, 1.0, 0.0]}, {**TURNED, "start": 409}, {**TURNED, "start": None}):
-        line, fault = of({**STOOD, "dev": dev})
-        assert "was not tried from there" in line and fault == []
-    line, fault = of({**STOOD, "start": None, "error": "ReadTimeout", "dev": TURNED})      # a start that hangs
-    assert "ReadTimeout" in line and fault == ["branch 5"]
-    assert of({"broke": "no pose"})[0] == "branch 5: NO RECORD of its extra start: no pose"
-    rows = _second()
-    rows[60 + 60 + 3].update(STOOD, dev=TURNED)             # on the dev arm
-    assert "not the branch's" in bars.extras(rows)[1][0]
-    assert "dev 0: NO RECORD of its extra start: no row" in bars.extras(rows[:120])[0]
+def test_an_extra_start_that_stands_is_said_and_one_where_dev_moved_is_for_session_management():
+    def of(*got, **more):
+        said, tell = bars.extras(_second(*got, **more))
+        assert not tell or tell == said[-1:]
+        return next(line for line in said if " 5: " in line), len(tell)
+    said, tell = bars.extras(_second())
+    assert tell == [] and len(said) == 2
+    line, told = of(STOOD, STOOD)
+    assert "stood there too" in line and not told
+    line, told = of(STOOD, TURNED)
+    assert "moved from there" in line and told
+    for dev in (None, {**TURNED, "from": [1.0, 1.0, 0.0]}, {**TURNED, "start": 409}, {**TURNED, "start": None},
+                {"broke": "never came up"}):
+        line, told = of(STOOD, dev)
+        assert "was not tried from there" in line and told
+    line, told = of({**STOOD, "start": None, "error": "ReadTimeout"}, TURNED)          # a start that hangs
+    assert "ReadTimeout" in line and told
+    line, told = of(STOOD, TURNED, arm="dev")
+    assert "moved from there" in line and not told          # dev against dev: said, and not the branch's
+    assert of({"broke": "no pose"}) == ("branch 5: NO RECORD of its extra start: ['no pose']", 0)
+    assert of(None) == ("branch 5: NO RECORD of its extra start: no row", 0)
+
+
+def test_a_trials_extra_start_hides_none_of_the_counts():
+    trial = {**_second()[-1], "i": 5, "seed": 506}
+    said, tell = bars.extras([*_second(STOOD, TURNED), trial])
+    assert len(tell) == 1 and "branch: 1 rows are not the count's, and left out here" in said
 
 
 def _judge_says(*files):
@@ -480,9 +491,12 @@ def test_the_judge_gives_both_counts_and_mixes_neither(tmp_path):
     assert code == 1 and not err and "THE SECOND COUNT:\n  met\n" in both and "5 misses" in both, both + err
     assert both.split("all nine bars:\n")[1] == _judge_says(*ROWS)[1]
     assert _judge_says(second)[0] == 0
-    second.write_text("".join(json.dumps(r) + "\n" for r in _second(extra={**STOOD, "dev": TURNED})))
+    second.write_text("".join(json.dumps(r) + "\n" for r in _second(STOOD, TURNED)))
     code, out, _err = _judge_says(second)
-    assert code == 1 and "A START STOOD WHERE DEV'S BRAIN MOVED, for session management: branch 5" in out
+    assert code == 1 and "A START OF THE BRANCH'S STOOD, for session management: branch 5" in out
+    second.write_text(json.dumps({"arm": "dev", "cell": "moment2", "seed": 1}) + "\n")            # a row without a number
+    code, out, err = _judge_says(second)
+    assert code == 1 and not err and "dev -1 is there 1 times" in out
     assert bars.judge(_set() + _second(error="x")) == [(5, "rows of the second count are among the first's")]
 
 
@@ -513,7 +527,7 @@ def test_a_trial_stands_in_for_no_counted_run(harness, monkeypatch):
         main("--set", "moment2")
 
 
-NO_ANSWER = "IndexError('pop from empty list')"
+NO_ANSWER = {"broke": "IndexError('pop from empty list')"}
 
 
 class MadeStack:
@@ -532,46 +546,85 @@ class MadeStack:
 
 
 @pytest.mark.parametrize("starts, want", [
-    ([TURNED], TURNED), ([STOOD, TURNED], {**STOOD, "dev": TURNED}), ([], {"broke": NO_ANSWER}),
-    ([STOOD], {**STOOD, "broke": NO_ANSWER})], ids=("moves", "stands", "breaks", "dev breaks"))
-def test_the_run_is_written_before_its_extra_start_and_left_alone_by_it(monkeypatch, starts, want):
+    ([TURNED], [("moment2-extra", TURNED)]), ([], [("moment2-extra", NO_ANSWER)]),
+    ([STOOD, TURNED], [("moment2-extra", STOOD), ("moment2-dev", TURNED)]),
+    ([STOOD], [("moment2-extra", STOOD), ("moment2-dev", NO_ANSWER)])],
+    ids=("moves", "breaks", "stands", "dev breaks"))
+def test_each_part_of_a_run_is_written_before_the_next_and_left_alone_by_it(monkeypatch, starts, want):
     run, starts, noted = _module("run"), list(starts), []
-    judged = _row("branch", "moment", None, None)
+    judged = ("moment2", {"delay_s": 0.1, **_row("branch", "moment", None, None)})
 
     def started(*_a):
-        assert noted == [("moment2", {"delay_s": 0.1, **judged})]           # a kill from here on loses no miss
+        assert noted == [judged, *want[:len(noted) - 1]] and noted        # a kill from here on loses no miss
         return dict(starts.pop(0))
     monkeypatch.setattr(run, "Stack", MadeStack)
     monkeypatch.setattr(run, "moving_mission", lambda *_a: 0.1)
-    monkeypatch.setattr(run, "moment_stop", lambda *_a: dict(judged))
+    monkeypatch.setattr(run, "moment_stop", lambda *_a: _row("branch", "moment", None, None))
     monkeypatch.setattr(run, "watched_start", started)
     monkeypatch.setattr(run.gap, "QUIET_S", 0)
     run.moment2_run("a tree", "dev's tree", 1, lambda *row: noted.append(row))
-    got = noted.pop()
-    assert "ConnectError" in got[1].pop("stop_error", "ConnectError")
-    assert got == ("moment2-extra", want) and len(noted) == 1
+    assert noted == [judged, *want]
 
 
-def test_a_start_with_no_answer_is_a_start_that_stood(monkeypatch):
+class Said:
+    def __init__(self, code=200, **said):
+        self.status_code = code
+        self.said = {"x_m": 1.0, "y_m": 2.0, "heading_deg": 90.0, "running": True, "outcome": "running", **said}
+
+    def json(self):
+        return self.said
+
+
+class NoBody(Said):
+    def json(self):
+        raise ValueError("no JSON")
+
+
+@pytest.fixture
+def watched(monkeypatch):
+    """`watched_start()` with its answers made up: one of `polls` for each status asked, the last one again."""
     run = _module("run")
-
-    class Said:
-        status_code = 409
-
-        def json(self):
-            return {"x_m": 1.0, "y_m": 2.0, "heading_deg": 90.0, "running": False, "outcome": "cancelled"}
-
-    def hangs(_c):
-        raise run.httpx.ReadTimeout("no answer")
     monkeypatch.setattr(run.httpx, "get", lambda *_a, **_k: Said())
-    monkeypatch.setattr(run.gap.old, "json_rows", lambda _p: [])
-    stack = MadeStack()
-    stack.start = hangs
-    got = run.watched_start(stack, None)
+    monkeypatch.setattr(run.gap, "MOVES_S", 0.4)
+
+    def go(start, *polls, turn_s=None):
+        stack, polls, t = MadeStack(), list(polls), run.time.time()
+
+        def say(what):
+            if isinstance(what, Exception):
+                raise what
+            return what
+        stack.start = lambda _c: say(start)
+        c = type("C", (), {"get": lambda *_a, **_k: say(polls.pop(0) if len(polls) > 1 else polls[0])})()
+        monkeypatch.setattr(run.gap.old, "json_rows", lambda _p: [
+            {"t": t + turn_s, "moving": True}] if turn_s and run.time.time() >= t + turn_s else [])
+        return run.watched_start(stack, c)
+    return run, go
+
+
+def test_a_start_with_no_answer_is_a_start_that_stood(watched):
+    run, go = watched
+    got = go(run.httpx.ReadTimeout("no answer"), Said())
     assert got["first_turn_s"] is None and got["start"] is None and "no answer" in got["error"]
-    stack.start = lambda _c: Said()                 # refused: the status is of the mission before
-    got = run.watched_start(stack, type("C", (), {"get": lambda *_a: Said()})())
+
+
+def test_a_refused_start_has_not_ended(watched):
+    got = watched[1](Said(409), Said(running=False, outcome="cancelled"))          # of the mission before
     assert (got["start"], got["ended"], got["outcome"], got["first_turn_s"]) == (409, None, None, None)
+
+
+@pytest.mark.parametrize("bad", ["lost", "no body"])
+def test_one_status_that_fails_does_not_end_the_watch(watched, bad):
+    run, go = watched
+    got = go(Said(), run.httpx.RemoteProtocolError("cut") if bad == "lost" else NoBody(), Said(),
+             turn_s=0.2)
+    assert got["first_turn_s"] == pytest.approx(0.2, abs=0.05) and got["watched_s"] >= 0.4
+    assert got["ended"] is False
+
+
+def test_a_watch_ends_with_its_mission(watched):
+    got = watched[1](Said(), Said(), Said(running=False, outcome="found"))
+    assert (got["ended"], got["outcome"]) == (True, "found") and got["watched_s"] < 0.4
 
 
 @pytest.mark.skipif(not SECOND, reason="bar 5's second count is not made yet")
