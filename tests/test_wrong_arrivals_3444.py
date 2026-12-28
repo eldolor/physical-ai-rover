@@ -178,6 +178,14 @@ def test_too_few_on_the_base_never_hides_a_miss():
     assert not w.bar(keys, units, w.wrong, w.L1_LIMIT, True, enough=False)["judged"]
 
 
+def test_too_few_and_a_wide_interval_with_no_change_is_not_a_miss():
+    keys = [w.key_of(s) for s in starts_of(50)]
+    yes = row(1, outcome="found")
+    units = {k: (yes if i < 3 else row(1), yes if 3 <= i < 6 else row(1)) for i, k in enumerate(keys)}
+    said = w.bar(keys, units, w.found, w.L3_LIMIT, False, enough=False)
+    assert said["d"] == 0 and said["upper"] > w.L3_LIMIT and not said["judged"] and not said["met"]
+
+
 def test_l1_counts_missions_not_frames_and_an_errored_fix_against_it():
     assert w.wrong(row(1, wrong=9)) is True and w.wrong(row(1)) is False and w.wrong(BAD)
     assert not w.found(BAD) and not w.found(row(outcome="found", capped=True))

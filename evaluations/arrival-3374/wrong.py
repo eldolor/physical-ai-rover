@@ -427,15 +427,17 @@ def upper(ups, downs, n, houses):
 
 def bar(keys, units, has, limit, worse_up, enough=True):
     """One paired bar over `keys`: `has` of a row, base against fix. `enough`:
-    whether the base had enough to compare; if not, a bar that would be met is
-    not judged, and one that is missed is missed."""
+    whether the base had enough to compare; if not, the bar is
+    judged (and missed) only when `d` itself reaches the limit."""
     base = {k for k in keys if has(units[k][0])}
     fix = {k for k in keys if has(units[k][1])}
     only_fix, only_base = [k for k in keys if k in fix - base], [k for k in keys if k in base - fix]
     ups, downs = (only_fix, only_base) if worse_up else (only_base, only_fix)
     said = upper(set(ups), set(downs), len(keys), {k: k.split()[0] for k in keys}) if keys else None
     met = bool(said) and said.pop("raw") < limit
-    judged = bool(said) and (enough or not met)     # too few can spoil a pass, never a miss
+    # Too few can spoil a pass, and a miss that is only a wide interval; never
+    # one where the change itself is as large as the limit.
+    judged = bool(said) and (enough or said["d"] >= limit)
     return {**(said or {"n": 0}), "base": len(base), "fix": len(fix), "only_fix": only_fix,
             "only_base": only_base, "limit": limit, "judged": judged, "met": judged and met}
 
@@ -769,8 +771,10 @@ def run_phase(phase, roots, minutes=None, out=OUT):
         for proc in list(running):
             end(proc)
         for t in run.threads if run else ():    # one may hold a finished mission's row
-            if t.ident is not None:             # one a signal kept from starting has none
+            try:
                 t.join(30)
+            except RuntimeError:                # a signal kept it from starting
+                pass
         pid.unlink(missing_ok=True)
         if run and run.fault:           # one that came while stopping, too
             raise run.fault
