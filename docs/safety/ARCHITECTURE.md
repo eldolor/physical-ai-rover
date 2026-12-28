@@ -531,7 +531,9 @@ the larger of the old 20 cm floor and its stopping distance, so today's
 speeds keep exactly 20 cm and a faster one keeps more
 (`PLAN-ros-alignment.md` 3.44). **The margin follows the speed ASKED, not
 the speed the vet slowed a move to:** every approach is slowed as the line
-nears, and keying on that would let every move creep to 3 cm. Only a verb
+nears, and keying on that would let every move creep to 3 cm. A command that
+stands keeps the line it was sent at until the next one, however often it is
+checked again at its slowed speed (3.447). Only a verb
 can be asked at a creep; the ROS planner's twists always keep the full
 floor. **Rejected:** a fixed 20 cm for every speed, which left the robot
 wedged at 19 cm with no move allowed (3.43's furnished-home stalls) and is

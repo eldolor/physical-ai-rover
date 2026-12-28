@@ -1,0 +1,64 @@
+{
+ "dev": "7d4908fd9",
+ "at": "c06e794ea",
+ "fix": "c06e794ea",
+ "counted": true,
+ "held": [
+  {
+   "d": 1,
+   "began_cm": 30.0,
+   "reads_cm": 19.5,
+   "room_cm": 22.75,
+   "moved_cm": 9.6,
+   "slow_moved_cm": 4.52
+  },
+  {
+   "d": 1,
+   "began_cm": 30.0,
+   "reads_cm": 19.5,
+   "room_cm": 22.71,
+   "moved_cm": 9.64,
+   "slow_moved_cm": 4.56
+  },
+  {
+   "d": 1,
+   "began_cm": 30.0,
+   "reads_cm": 19.5,
+   "room_cm": 22.75,
+   "moved_cm": 9.6,
+   "slow_moved_cm": 4.58
+  },
+  {
+   "d": -1,
+   "began_cm": 32.3,
+   "reads_cm": 19.5,
+   "room_cm": 19.46,
+   "moved_cm": 12.89,
+   "slow_moved_cm": 4.5
+  },
+  {
+   "d": -1,
+   "began_cm": 32.3,
+   "reads_cm": 19.5,
+   "room_cm": 19.53,
+   "moved_cm": 12.82,
+   "slow_moved_cm": 4.5
+  },
+  {
+   "d": -1,
+   "began_cm": 32.3,
+   "reads_cm": 19.5,
+   "room_cm": 19.55,
+   "moved_cm": 12.8,
+   "slow_moved_cm": 4.52
+  }
+ ],
+ "mission": {
+  "outcome": "found",
+  "steps": 25,
+  "samples": 98,
+  "contacts": 0,
+  "min_gap_cm": 4.17,
+  "moved_m": 4.8
+ }
+}

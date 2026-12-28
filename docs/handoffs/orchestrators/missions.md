@@ -2,14 +2,37 @@
 scope: missions
 kind: cloud
 session: session_01JbXvZsMsmxNkDFjqroVTor (lineage 3 of 8; took over from session_01JbXvZscpgw2MmaZuEtfsoP, 2026-12-28 11:06 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-28b-missions-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1; 3.444.D (which moves make the extra contacts with low things; session_01JbXvZsefKmaBJKL5urmZj4, started 2026-12-28 10:08 UTC, on `plan/3.444-held-turn-unused`): a diagnosis, lands nothing. The counted runs, all 400 used pairs, were told to start at 11:04 UTC on M112's yes (`cd51d9069`, `moves.py` `665ab2601b81381b`); about 4 hours with the write-up. The report goes to session management. The fix does not land now and is not closed (M109). C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
+handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
+slots: 0 (session management, M115, 2026-12-28: the week's quota at 40% at 7:22 AM Central; before that 1, M77)
+running: none; the scope rests until session management wakes it (M115). 3.444.D done 2026-12-28: no single cause (simulator, cloud container); the held-turn fix stays out until 3.435, and 3.444's section is on `dev` as a record. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list. Next, on session management's word only: 3.369.J, by a successor, its bars there first. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2026-12-28 11:06 (session_01JbXvZsMsmxNkDFjqroVTor, taken over; 3.444.D's counted runs are going)
+updated: 2026-12-28 14:11 (session_01JbXvZsMsmxNkDFjqroVTor, M115 done; the scope rests at 0)
 ---
 
 # missions
+
+Reply to M115 (2026-12-28 14:11 UTC): done. 3.444's section is on `dev` with C's and D's results, and 3.435's table has the one-line pointer. Both branches stay. No successor is started. When you wake the scope I hand over first, and the successor
+writes 3.369.J's bars and brings them to you. (The question it answers is the next entry.)
+
+Question for session management (2026-12-28 14:09 UTC): 3.444.D's answer is **no single cause**. Do we keep to the rule, so the held-turn fix stays out until the depth camera sees
+low things (3.435), and no new step opens? I recommend yes. Section "3.444.D" on `plan/3.444-held-turn-unused` at `6484ed477`. Every number is "simulator, cloud container". These are
+used starts, so the answer names a suspect and proves nothing about a change.
+
+* **The run:** 800 missions, no error, no pair out. The first ten pairs and then all 800 rows were their sealed rows. `moves.py` is still `665ab2601b81381b`. `read` ran once.
+* **The answer:** no single cause in 96.6% of 2,000 resamples, bar 90%. R is 814 contacts, 2,244 to 3,058. "Mostly the count" fails on one of its three conditions: returns are 742, 91% of R, and
+  total pressing fell from 16,115 s to 15,870 s, but the pairs that pressed no longer give -85, and 407 was needed. "One kind" fails too: escape has 54% of R, 1.27 times the next kind, and 2 was needed.
+* **R by kind of move:** escape +439, goal: other +346, face +15, goal: approach +8, back-off: forward +6, close-in: forward +2, close-in: turn -2, the other three 0.
+* **The ten** (`procthor:val`, contacts base to fix): 387 4 to 103, 27 5 to 62, 329 5 to 56, 389 5 to 51, 675 3 to 47, 482 6 to 49, 983 7 to 42, 860 8 to 34, 708 4 to 27, 165 27 to 48. Their rises by kind are in the section.
+* **`procthor:val:387`:** one sock, one encounter on each side, and the robot stands at one place to the end. The base takes the held OPEN LEFT as made, so it goes on pressing, which is one contact.
+  The fix takes it as refused, so OPEN tries RIGHT, which turns off the sock and into it again, and the next goal turns it back. That is two contacts a round, 51 rounds, never more than 4.2 cm away.
+* **The suspect, looked at after the read, in no rule:** the fix makes `_verb` return a held turn as not carried out. The escape's OPEN reads that too and goes on to its other side. OPEN's contacts go from 129 to 531.
+  Contacts with the body not driven since the last one go from 143 to 750, 607 of the 814. I read the code (`00c4788fe`) and it does this. Nobody has tested a change.
+* **Checked by me:** my own code on the rows gives every count above and the same answer, in 96.4% of its resamples. The worker's fresh reader got 96.35%. The branch's pin and the spec lint pass, 92 tests. The full suite was not run, since nothing lands.
+* **Why I recommend waiting,** from my own look afterwards, a description only: without the 607 the rise is still 0.52 contacts a mission (95% interval 0.09 to 0.94). Encounters at 60 cm rose 0.18 a mission (0.03 to 0.33), and the
+  landing bar you accepted ends at 0.19. So on these starts the fix as it stands would miss that bar, and keeping OPEN out may not be enough.
+* **The other choice:** a new step that keeps OPEN out of the change, with bars on starts no run has used. It could be built in the cloud, but C9 and the landing need the desktop.
+* **The risk of waiting:** the base keeps standing still to the cap in about 1 held mission in 22.
+* **One caution from the fresh reader:** the pressing condition has no margin. If a pair could press 30 s longer and still count, that condition would pass, and at 20 s it would not. The rule was written first, so it stands.
 
 Reply to M112 (2026-12-28 11:06 UTC): taken over by `session_01JbXvZsMsmxNkDFjqroVTor`, M112 read whole. 3.444.D goes on under your four conditions, and its worker reports to me now. One worker, no new step until it ends.
 

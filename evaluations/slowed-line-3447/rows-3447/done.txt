@@ -1,0 +1,15 @@
+mutations rc 0 81s ended 07:22:36
+cost rc 0 26s ended 07:23:02
+criteria rc 0 39s ended 07:23:41
+live rc 0 39s ended 07:24:20
+line rc 0 624s ended 07:34:45
+chain rc 0 155s ended 07:37:21
+retrace rc 0 228s ended 07:41:10
+nook_dev rc 0 86s ended 07:42:37
+nook_fix rc 0 86s ended 07:44:03
+nook rc 0 0s ended 07:44:03
+find_dev rc 0 1989s ended 08:17:14
+find_fix rc 0 1951s ended 08:49:46
+find rc 0 0s ended 08:49:47
+trips_home rc 0 0s ended 08:49:47
+ALL 08:49:47

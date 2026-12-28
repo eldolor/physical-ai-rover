@@ -436,6 +436,8 @@ class SafetyController:
         # It only ever slows a move, and never changes a bar (see
         # vet_wheel_velocity and check_and_execute).
         self.speed_cap = None
+        # 3.447: the speed the standing move was asked at, signed: its bar
+        # for as long as it stands (`_line_v()`). None at rest.
         self._cap_bar_v: Optional[float] = None
 
     def _set_body(self, body) -> None:
@@ -1602,7 +1604,9 @@ class SafetyController:
         the ROS path did not, and at 0.6 m/s (3 cm a period) one verb in the
         G2 sweep ended under 3.18's 18 cm bar. Slowing is not refusing:
         `reason` stays None when the command was only slowed, and the
-        returned wheel speeds are what to apply either way.
+        returned wheel speeds are what to apply either way. The line stays
+        the ASKED speed's until the next command (3.447, `_line_v()`):
+        `revet` is the wheel loop judging the speeds it reads back.
 
         **Raises `WheelFeedbackLost`** (3.265) for a non-zero command when the
         body's wheel state is unusable and it is not `awaiting_feedback`: with
@@ -1637,20 +1641,20 @@ class SafetyController:
         # and what it allows is vetted by everything below as any move is.
         v, omega, reason = self._tilt_limit(v, omega)
         # 3.250: a speed cap scales the motion whole (an arc keeps its
-        # curvature, a pivot is untouched). The bar below stays the one the
-        # command was sent at: a cap slows a move, it never lowers a bar.
+        # curvature, a pivot is untouched).
+        # 3.447: the bar below stays the one the command was SENT at, whatever
+        # slowed it since -- the cap, the look-ahead, the retrace: slowing a
+        # move never lowers its bar. The tilt guard's back-off is a move of
+        # its own: an older, faster command's bar must not refuse it.
         v_bar = v
         cap = self._speed_cap()
-        if v == 0 or (cap is None and not revet):
+        if v == 0:
             self._cap_bar_v = None
-        if cap is not None and v != 0:
-            from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
-            v, omega = scale_wheels(v, omega, cap)
-            v_bar = self._capped_bar_v(v_bar, cap, revet)
-        elif revet and self._cap_bar_v is not None:
-            # The cap lapsed or was cleared under a standing capped command:
-            # its re-vets keep the asked bar until a new command (review).
-            v_bar = self._capped_bar_v(v_bar, math.inf, True)
+        else:
+            v_bar = self._line_v(v, capped=cap is not None, revet=revet and reason is None)
+            if cap is not None:
+                from robot.speed_limit import scale_wheels     # lazy: the brain's imports are pinned
+                v, omega = scale_wheels(v, omega, cap)
         folds = self._drop_guard().folds
         if v != 0:
             clearance, source = self.forward_clearance() if v > 0 else self.reverse_clearance()
@@ -1722,31 +1726,36 @@ class SafetyController:
             logger.exception("tilt guard failed")
             return 0.0, 0.0, "tilt guard failed"
 
-    def _capped_bar_v(self, v: float, cap: float, revet: bool) -> float:
-        """3.250: the speed a move under a live cap is barred at -- never the
-        capped one (code review). A NEW command is barred at its own asked
-        speed, which is remembered when the cap binds it; the wheel loop's
-        re-vet (`revet`) of the capped command it reads back keeps that
-        remembered speed while the direction holds. A held verb's asked
-        speed (`_asked_v_m_s`: under `drive: ros` a capped verb's twists come
-        back slow) bars it too. A new command under the cap forgets the
-        memory, so a planner slowing near its goal gets its own, lower bar
-        (bug pass: a memory that only rose clamped it and marked wedges)."""
+    def _line_v(self, v: float, capped: bool, revet: bool) -> float:
+        """3.447: the speed a straight move of `v` (not 0) is barred at, signed
+        as `v`, remembered in `_cap_bar_v`. A NEW command is barred at its own
+        asked speed, so a planner slowing near its goal gets its own, lower
+        bar (3.250's bug pass: a memory that only rose clamped it and marked
+        wedges). The wheel loop's re-vet (`revet`) reads back a speed the vet
+        itself may have slowed, so it keeps the remembered one while the
+        direction holds: judged at the slowed speed's own bar, a held command
+        crept past the line it was sent at (at 0.3 m/s, 5 cm of room for 19.5).
+
+        Under a live cap a held verb's asked speed (`_asked_v_m_s`: under
+        `drive: ros` a capped verb's twists come back slow) raises the bar
+        too, and the raised one is remembered (3.250). With no cap it is not
+        read: a ROS verb's own ramp-down twists keep their own bars.
+
+        The vet does not forget it when it zeroes the move: a zero that never
+        reached the wheels must not re-vet the standing speed at its own low
+        bar. It goes when a zero is read back (`forget_cap_bar()`, or `v` 0)."""
         mem = self._cap_bar_v if revet else None
         if mem is not None and (mem > 0) != (v > 0):
             mem = None
         asked = abs(v) if mem is None else max(abs(v), abs(mem))
-        # Kept by a re-vet while the direction holds, even under a cap raised
-        # past it (review); a new command keeps it only when the cap binds.
-        self._cap_bar_v = (math.copysign(asked, v) if (asked > cap or mem is not None)
-                           else None)
-        if self._asked_v_m_s is not None:
+        if capped and self._asked_v_m_s is not None:
             asked = max(asked, abs(self._asked_v_m_s))
-        return math.copysign(asked, v)
+        self._cap_bar_v = math.copysign(asked, v)
+        return self._cap_bar_v
 
     def forget_cap_bar(self) -> None:
-        """3.250: the wheels are at rest (a stop, a verb's end): the next
-        move is a new one, barred at its own speed."""
+        """3.250, 3.447: the wheels are at rest (a stop, a verb's end): the
+        next move is a new one, barred at its own speed."""
         self._cap_bar_v = None
 
     def _speed_cap(self) -> Optional[float]:
