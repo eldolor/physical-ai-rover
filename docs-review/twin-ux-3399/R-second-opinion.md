@@ -33,3 +33,29 @@ page join it. A test that passes on the old code is listed as a guard.
 ## Not checked by either
 
 `pairs.py`, the counted runs, ROS, a real phone, WebKit, a real server's header limit.
+
+# The second reading, of the fixes (December 28, 2026)
+
+Two fresh readers on Sonnet read `dcb754c33..d51a41b56` in a cloud container, one the servers,
+one the page. The stage 3 test was read at `3a4633ff5` (M103). Neither had a view of mine. **Both
+say yes: ready for the counted runs.** No server code changed since `dcb754c33`.
+
+Rows 1, 2, 3, 4, 6, 8 and 9: each fix taken out by hand or run on the old page, and its test failed on
+its assertion. Row 9's survey and own-Stop cases are guards. Row 5 is M102's. Row 7 was read. Row 10:
+`--expect 999` gave NOT WHOLE. `tests/test_stop_mark_3399.py`: 52 passed.
+
+| # | Left | Shown | Decision |
+|---|---|---|---|
+| b | The autopilot's stop fails within 3 s and the robot refuses the tap, or is silent or lost: only the autopilot's words show (`web-twin/app.js` 298). They say to tap STOP again or to switch the robot off. That the robot did not take the tap is never said | read | Asked of session management. I recommend the fix: M101 has no exception |
+| d | Record's Stop or Close, of a walk that the autopilot does not drive, sends the robot nothing while another page's search drives. The STOP bar stays up. `dev` does the same | Close run, Stop read | Asked. I recommend to accept it, under "Not covered" and in `FEATURES.md` |
+| a | An old Stop's late words can come over something started since | read | Accepted: they are true of their tap |
+| c | A late autopilot failure beside the robot's older "may still be running" | read | Accepted: the two agree |
+| w1 | Safety `ENGINEERING.md` 1007 promises the latch after any Record's Stop | read | Words, with d |
+| w2 | `FEATURES.md` 41 and 538 do not agree on Record's Stop | read | Words |
+| w3 | A start with no mark is not only "an older page or a script": a page sends none before it has a mark, or to a brain without `stop_mark` (safety `ENGINEERING.md` 1020, `ARCHITECTURE.md` 410) | read | Words |
+| w4 | "Not covered" names a Stop that the robot never got only with the start's answer lost. With the answer not lost, and the Stop from another phone, a delayed start is accepted too | read | Words |
+
+The toast is due at 3.0 s and its tests allow 4.0 s. Five runs side by side could miss that by load. It is
+still a miss, and goes to session management with its values.
+
+Not checked by either: the counted runs, `pairs.py`, `stops.py`, ROS, a real phone, WebKit.

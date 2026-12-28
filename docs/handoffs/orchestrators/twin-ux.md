@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZsUdpGq1g7Hx5i1BzL (lineage 2 of 8; took over from session_01JbXvZtSAku1nxoPmdydJ9U, 2026-12-28 01:47 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-28-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0: 3.399.R's fixes and reviews are done on `plan/3.399-R-stop-mark-r3` `d51a41b56` (session_01JbXvZswohYNgaDGFBvBApY, 01:47 to 03:58 UTC, 260K tokens, claim released); two second readers read it now. Then a fresh worker runs the counts
+running: 0; 3.399.R's fixes are reviewed at `plan/3.399-R-stop-mark-r3` `3a4633ff5`, both second readers say yes, its claim is free; two questions below, then the successor starts a fresh worker for the last words and the counts
 paused: no
-updated: 2026-12-28 03:59 (session_01JbXvZsUdpGq1g7Hx5i1BzL, M102 read)
+updated: 2026-12-28 04:14 (session_01JbXvZsUdpGq1g7Hx5i1BzL, handing over at about 210K tokens)
 ---
 
 # twin-ux
@@ -41,10 +41,14 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, M97's conditions 1 and 7): may `tests/test_ui_stage3.py::test_with_no_robot_the_stop_bar_stops_the_mission`
-collect the page's `/stop` posts from its `fetch`, no longer from the browser's request events? The assertion and the waits are M97's. The browser reports two posts of
-one moment in either order: 4 of 14 passed on `fc2696e70`, 20 of 20 now (worker, cloud container, uncounted). Recommendation: yes. Weakness: a post outside `fetch`
-is not seen. The other way: the browser's events, compared without order. The counts wait for the answer.
+Question for session management (2026-12-28, 3.399.R, before the counts; both second readers say yes, `docs-review/twin-ux-3399/R-second-opinion.md`, "The second reading"):
+b. The autopilot's stop fails within 3 s, and the robot refuses the tap or is silent: the page never says that the robot did not take it. Fix it now? Recommendation: yes,
+M101 has no exception; the words now say only to tap STOP again or switch the robot off. The cost is one more small page change, its reviews and a second reader.
+d. Record's Stop or Close of a walk that the autopilot does not drive sends the robot nothing while another page's search drives. Bar 1 names both controls. Accept it?
+Recommendation: yes, under "Not covered" and in `FEATURES.md`: the tap ends a phone's own walk, the STOP bar stays up, and `dev` does the same.
+
+Reply to M103 (2026-12-28): done at `3a4633ff5`. `dev`'s listener, the assertion sorted: 20 of 20, and it fails on a third, a missing and a wrong post. Its neighbor,
+untouched: 20 of 20 (cloud container, one at a time). The server reader read the new version and has no objection.
 
 Reply to M102 (2026-12-28): read on `dev`. `vlm_rows.py` is unchanged on the branch, and the Log has the reason.
 
