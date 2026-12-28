@@ -741,3 +741,121 @@ def test_the_shells_sim_variables_reach_no_mission(monkeypatch):
     monkeypatch.setenv("SIM_MAP", "x")
     env = w.env_for("/tmp")
     assert "SIM_MAP" not in env and env["PAIR_ROOT"] == "/tmp"
+
+
+# ---------- the text of an error ----------
+
+def test_a_process_that_dies_leaves_its_last_words_in_the_row(tmp_path, monkeypatch):
+    fake = tmp_path / "fake.py"
+    monkeypatch.setattr(w, "__file__", str(fake))
+    fake.write_text("raise ValueError('the why')")
+    got = w.mission(tmp_path, "A2", ["h", 1.5, 1.5, 0], set(), threading.Event())
+    assert w.pair.errored(got) and "ValueError: the why" in got["trace"]
+
+
+def test_a_mission_that_fails_in_a_step_says_why():
+    from control.mission_runner import FAILED, FOUND, MissionRunner
+    finish = MissionRunner._finish
+    try:
+        MissionRunner._finish = lambda self, outcome, note, **kw: None
+        ends = w.keep_failures()
+        MissionRunner._finish(None, FOUND, "seen")
+        assert ends == []
+        try:
+            raise KeyError("the why")
+        except KeyError as e:
+            MissionRunner._finish(None, FAILED, f"step failed: {e}")
+    finally:
+        MissionRunner._finish = finish
+    got = w.with_why(row(outcome="failed"), ends)
+    assert got["error"] == "step failed: 'the why'" and "KeyError: 'the why'" in got["trace"]
+
+
+def test_the_why_is_added_to_errored_rows_alone():
+    ends = [("late", "")]
+    clean, said = row(), {**row(), "error": "mine"}
+    assert w.with_why(clean, ends) is clean and w.with_why(said, ends) is said
+    assert w.with_why({**row(), "path_ticks": 0}, [])["error"] == "outcome exhausted, 0 ticks"
+
+
+def test_an_errored_first_try_keeps_its_own_text(tmp_path, small):
+    tries = iter(["first", "second"])
+    sim = Sim(tmp_path, small, lambda arm, side, i: {**BAD, "error": next(tries)}
+              if (arm, side, i) == ("A2", "fix", 1) else row(held=i % 2))
+    sim.go("repeat")
+    sim.go("pairs")
+    kept = sim.store().tries(("A2", "fix"), sim.keys[1], "one")
+    assert [t["error"] for t in kept] == ["first", "second"]
+
+
+def test_a_traceback_goes_in_the_sealed_row_and_never_on_the_screen(tmp_path, small, capfd):
+    bad = {"outcome": "failed", "path_ticks": 3, "error": "step failed: 'why'", "trace": "Traceback, at x=3.2"}
+    sim = Sim(tmp_path, small, lambda arm, side, i: bad if i == 1 and side == "fix" else row(held=i % 2))
+    assert sim.all() == [0] * 4
+    said = "".join(capfd.readouterr())
+    assert "ERRORED: step failed" in said and "Traceback" not in said and "x=3.2" not in said
+    assert "Traceback" not in (tmp_path / "A2-fix.sealed").read_text()
+    assert [t["trace"] for t in sim.store().tries(("A2", "fix"), sim.keys[1], "one")] == ["Traceback, at x=3.2"] * 2
+
+
+class Frames:
+    def __init__(self):
+        self.look_cells, self.rows = [(1, 1)], [{"state": "arrived", "wrong": True, "t": 4.0}]
+
+
+@pytest.mark.parametrize("extra, why", [
+    ({}, None), ({"capped": True, "outcome": "running"}, None), ({"arrived_wrong": 2, "outcome": "found"}, None),
+    ({"outcome": "failed"}, "outcome failed, 10 ticks"), ({"path_ticks": 0}, "outcome exhausted, 0 ticks"),
+    ({"error": "mine"}, "mine")])
+def test_a_clean_row_has_no_new_field_and_an_errored_one_only_its_why(monkeypatch, capsys, extra, why):
+    """What a mission's own process prints: the job's row, the two fields the
+    harness has always added to a clean one, and nothing else."""
+    from control.mission_runner import MissionRunner
+    monkeypatch.setattr(MissionRunner, "_finish", MissionRunner._finish)    # put back after
+    monkeypatch.setattr(w.pair, "_sweep", lambda: type("S", (), {"_Frames": type("F", (Frames,), {})}))
+    sweep = w.pair._sweep()
+    monkeypatch.setattr(w.pair, "_sweep", lambda: sweep)
+    monkeypatch.setattr(w.pair, "ROOT", HERE.parents[1])
+    job_row = {"key": "k", **row(), **extra}
+    del job_row["last_arrival_wrong"]
+
+    def job(task):
+        sweep._Frames()
+        return dict(job_row)
+    monkeypatch.setattr(w.unused, "job", job)
+    w.child_one("A2", ["h", 1.5, 1.5, 0])
+    got = json.loads(capsys.readouterr().out.splitlines()[-1])
+    if why is None:
+        assert got == {**job_row, "last_arrival_wrong": True, "first_wrong_s": 4.0}
+    else:
+        assert got.pop("error") == why and got.pop("trace", "") == ""
+        assert got == {k: v for k, v in job_row.items() if k != "error"}
+    assert w.pair.errored(got | ({"error": why} if why else {})) == w.pair.errored(job_row)
+
+
+@pytest.mark.parametrize("where", ["pairs base", "pairs fix", "scope fix", "a0 base", "a0 fix"])
+def test_the_text_of_an_error_changes_nothing_that_is_counted(tmp_path, small, where):
+    """The same rows with and without the new text: one verdict, whichever side
+    errored, once or twice."""
+    phase, bad_side = where.split()
+
+    def verdict(folder, text):
+        folder.mkdir()
+        tries = {}
+
+        def says(arm, side, i):
+            at = {"pairs": ("A2", i in (1, 3)), "scope": ("A2", i in (0, 2, 4, 6, 8)), "a0": ("A0", i in (1, 3))}[phase]
+            clean = row(held=i % 2, wrong=i in (5, 7), outcome="found" if i in (9, 11) else "exhausted")
+            if side != bad_side or arm != at[0] or not at[1]:
+                return clean
+            tries[side, i] = tries.get((side, i), 0) + 1
+            if i == 3 and tries[side, i] == 2:
+                return clean                        # its second try is clean
+            return {**row(outcome="failed"), **text}
+        sim = Sim(folder, small, says)
+        codes = sim.all()
+        store = sim.store()
+        assert any(w.pair.errored(t) for name in w.FILES for by in store.rows[name].values()
+                   for ts in by.values() for t in ts)
+        return codes, w.missing(sim.keys, store), w.verdict(sim.keys, store)
+    assert verdict(tmp_path / "a", {}) == verdict(tmp_path / "b", {"error": "step failed: x", "trace": "T"})
