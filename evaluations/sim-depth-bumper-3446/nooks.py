@@ -74,7 +74,7 @@ def one(job):
 
 
 if __name__ == "__main__":
-    seed, n = int(sys.argv[1]), int((sys.argv[2:] or [40])[0])
+    seed, n = int(sys.argv[1]), int((sys.argv[2:] or [80])[0])
     jobs = [(h, i, k, way, c, d, seed) for h in HOUSES for i, (c, d) in enumerate(picks(h, seed, n))
             for k in range(len(wb.DEPTHS_CM)) for way in WAYS]
     with ProcessPoolExecutor(4) as pool:
