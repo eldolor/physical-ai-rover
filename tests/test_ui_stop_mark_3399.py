@@ -916,6 +916,12 @@ def bar_scene(home, servers, up):
     else:
         s = scene_for(home, servers, "stop bar" if up == "search" else "drive screen")
     link_down(s)
+    watch_the_bar(s)
+    return s
+
+
+def watch_the_bar(s):
+    """From here: each /stop's headers, and each toast with its time."""
     expect(s.page.locator("#btn-stop-bar")).to_be_visible(timeout=5000)
     s.stop_asked = []
     s.page.on("request", lambda r: s.stop_asked.append(r.headers)
@@ -926,7 +932,6 @@ def bar_scene(home, servers, up):
             .observe(document.getElementById('toast-stack'), {childList: true});
         document.getElementById('btn-stop-bar').addEventListener('click',
             () => { window.tappedAt = performance.now(); }, true); }""")
-    return s
 
 
 def toasts(s):
@@ -963,7 +968,7 @@ def test_a_stop_bar_tap_counts_with_the_robot_link_marked_down(home, servers, mo
 @pytest.mark.parametrize("up", ["search", "drive"])
 def test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back(home, servers, up, robot_is):  # noqa: F811
     """The robot never answers, or cannot be reached. The autopilot's stop goes
-    at once and ends the search, and one message at most is said about both."""
+    at once and ends the search, and one message is said about both."""
     s = bar_scene(home, servers, up)
     s.page.route(s.robot + "/stop", quiet(lambda route: route.abort() if robot_is == "gone" else None))
     t0 = time.monotonic()
@@ -973,8 +978,11 @@ def test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back(home, ser
     s.page.wait_for_function("() => !document.getElementById('btn-stop-bar').disabled",
                              timeout=1000 * (t0 + 4.8 - time.monotonic()))
     s.page.wait_for_timeout(1000)
-    said = [w for _, w in toasts(s)]
-    assert not [w for w in said if "switch it off" in w or "answered your Stop" in w], said
+    said = [w for _, w in toasts(s) if "frames recorded" not in w]         # the walk's own line
+    if up == "drive":                              # its autopilot's stop says nothing when it works
+        assert len(said) == 1 and "switch it off" in said[0], said
+    else:
+        assert said == ["Stopped — and so is the robot."], said
     assert len(s.stop_asked) == 1
 
 
@@ -1010,18 +1018,85 @@ def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, 
     assert len(said) == 1 and "may not have arrived" in said[0], said
 
 
+def test_a_walk_the_autopilot_does_not_drive_asks_only_the_robot(home, servers):  # noqa: F811
+    """Review: Robot view started with the autopilot away, and it came back. The
+    bar is up, but this tap ends no search, and only the robot's words can be said."""
+    s = Scene(home, servers, "drive", hold=False)
+    page = s.page
+    away = quiet(lambda route: route.abort())
+    page.route("http://127.0.0.1:8080/**", quiet(lambda route: route.fulfill(status=503, json={"detail": "busy"})))
+    page.route(s.brain + "/**", away)
+    expect(page.locator("#brain-connection-status")).not_to_contain_text("Connected", timeout=20000)
+    page.click(RECORD)
+    expect(page.locator(RECORD)).to_have_text("Stop", timeout=10000)
+    page.unroute(s.brain + "/**", away)
+    _connected_to(page, s.brain)
+    link_down(s)
+    watch_the_bar(s)
+    page.route(s.robot + "/stop", quiet(lambda route: route.abort()))
+    page.click("#btn-stop-bar")
+    page.wait_for_timeout(1500)
+    assert len(s.stop_asked) == 1 and "x-stop-ends" not in s.stop_asked[0], s.stop_asked
+    assert s.sent(s.brain + "/mission/stop") == []
+    assert [w for _, w in toasts(s) if "didn't reach the robot" in w and "switch it off" in w], toasts(s)
+
+
+def test_records_stop_reaches_the_same_robot_at_a_new_address(home, servers):  # noqa: F811
+    """Review: from the Wi-Fi's address to the tunnel's, say. The page cannot
+    tell it from another robot, and a Stop too many is the safe side."""
+    s = scene_for(home, servers, "record stop")
+    held = mark(s.robot)
+    new = s.robot.replace("127.0.0.1", "localhost")
+    s.page.evaluate("""([url, code]) => {              // the address, then its code, as typed
+        const by = (id) => document.getElementById(id);
+        by('cfg-server-url').value = url;
+        by('cfg-server-url').dispatchEvent(new Event('change'));
+        by('cfg-server-secret').value = code;
+        by('cfg-server-secret').dispatchEvent(new Event('input'));
+        by('cfg-server-secret').dispatchEvent(new Event('change'));
+        by('btn-connect').click(); }""", [new, CODE])
+    expect(s.page.locator("#connection-status")).to_contain_text(new, timeout=10000)
+    s.page.wait_for_timeout(500)
+    tap_control(s, "record stop")
+    s.wait_for(new + "/stop")
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(500)
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+
+
+def with_no_robot(home, robot, brain):
+    """A page as a static host serves it, opened by a setup link that carries
+    the autopilot's address alone."""
+    def plant(page):
+        page.add_init_script("""(() => { const own = Document.prototype.querySelector;
+            Document.prototype.querySelector = function (q) {
+                return q.includes('picar-robot-origin') ? null : own.call(this, q); }; })()""")
+    page = home((robot, brain), page_from=f"{robot}/?brainUrl={brain}", seed={"vp_server_url": ""}, plant=plant)
+    assert page.input_value("#cfg-server-url") == ""
+    _connected_to(page, brain)
+    return page
+
+
+def test_with_no_robot_address_a_start_after_a_stop_says_what_it_needs(home, servers):  # noqa: F811
+    """Review: that page never reads a mark, so no next tap and no reload helps."""
+    robot, brain, _ = servers
+    page = with_no_robot(home, robot, brain)
+    another_phone_stops(robot)
+    page.fill("#brain-target", "unicorn")
+    page.click(START)
+    told = page.locator(f".toast, {HOME_LINE}").filter(has_text="Someone pressed Stop", visible=True).first
+    expect(told).to_contain_text("Add it in Settings", timeout=8000)
+    assert "reload" not in told.inner_text()
+    assert _status(brain)["running"] is False
+
+
 def test_with_no_robot_address_a_stop_bar_tap_says_so_at_once(home, servers):  # noqa: F811
     """As before M97: a page with no robot address, over a search started
     elsewhere, loses the autopilot. Nothing to ask, so nothing is asked."""
     robot, brain, ends = servers
     a_start(brain, robot, mark(robot)).raise_for_status()
-
-    def plant(page):                               # as on a static host: no robot server's marker
-        page.add_init_script("""(() => { const own = Document.prototype.querySelector;
-            Document.prototype.querySelector = function (q) {
-                return q.includes('picar-robot-origin') ? null : own.call(this, q); }; })()""")
-    page = home((robot, brain), page_from=robot, seed={"vp_server_url": ""}, plant=plant)
-    assert page.input_value("#cfg-server-url") == ""
+    page = with_no_robot(home, robot, brain)
     expect(page.locator("#btn-stop-bar")).to_be_visible(timeout=20000)
     ends["brain"]()
     page.wait_for_function("() => /Lost contact/.test(document.getElementById('mission-card').textContent)",
