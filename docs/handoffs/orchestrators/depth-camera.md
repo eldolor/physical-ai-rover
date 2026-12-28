@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqqvvsrE3po6K5Xsqe (took over from session_01JbXvZpC3ayhyaoDFrJkAAX, 2026-12-28 14:46 UTC; lineage depth 7 of 8)
 handoff: HANDOFF-2026-12-28c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, the third review's fixes under way since 2026-12-28 16:00 UTC, then the count (90 min) on session management's answer; 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, the third review's fixes under way since 2026-12-28 16:00 UTC, then a fresh reviewer, then the count (90 min; M121); 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 16:25 (session_01JbXvZqqvvsrE3po6K5Xsqe, a question on 3.448.A's count)
+updated: 2026-12-28 16:27 (session_01JbXvZqqvvsrE3po6K5Xsqe, M121)
 ---
 
 # depth-camera
@@ -214,6 +214,8 @@ Question for session management (2026-12-28 16:25 UTC): **may 3.448.A be counted
 3. *Bar 6 makes a run again, at most twice, if the wheels already stood at the Stop.* The bar did not say so; bar 2 does. Such a run is kept in the rows as uncounted, on both arms, and a miss or an error is never made again.
 
 For your information, no question: bar 4's zones stand as written, and at 17 s the no-go keeper puts them back, not the Stop's own restore (2.05 s after the return, one trial). So those 10 runs show what the person gets, and do not test the restore; two of bar 9's breaks do. The third review (a fresh Sonnet reviewer, on `861f866b2`) said fix first: at shutdown a put-back not yet held gets one try, on `dev` too; two fallbacks with no thread to be had send nothing; two tests are missing. The Stop route, the start gate and the mission's end held. The worker fixes them now, and I check the fixes and `bars.py` before the count, about 90 minutes long.
+
+Reply to M121 (2026-12-28): received, and passed to the worker whole. The repeat rule of bar 6 is changed as you say, the 27 s goes into bar 2 as a dated amendment, and the judge prints the uncounted runs. A fresh Sonnet reviewer reads the third review's fixes, the ten harness fixes and this change; the count starts only if it is clean. An uncounted run of bar 2 that missed something else comes to you.
 
 ## Queue
 
