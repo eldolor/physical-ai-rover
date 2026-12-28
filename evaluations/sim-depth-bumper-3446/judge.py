@@ -33,12 +33,17 @@ def bar(n, ok, text):
 
 if SEED != "3446":                  # C's rows come from `run.py`: every piece whole, one size, its rows unchanged
     import run
+    of = {"scripts": set(), "python": set(), "container": set()}
     for arm, name, cmds, files in run.pieces(int(SEED), 1):
         stamp = json.loads((ROOT / arm / f"{name}.done.json").read_text())
         assert stamp["divisor"] == 1 and stamp["seed"] == int(SEED) and stamp["commands"] == cmds, stamp
         assert stamp["commit"].split() == [(ROOT / a / "commit").read_text().strip() for a in
                                            {"both": ("base", "branch"), "step": ("branch",)}.get(arm, (arm,))], stamp
         assert stamp["rows"] == {f: run.sha(ROOT / f) for f in files}, f"{arm} {name}: the rows were changed"
+        for k in of:
+            of[k].add(stamp[k])
+    assert len(of["scripts"]) == len(of["python"]) == 1, of
+    print("scripts", *of["scripts"], "python", *of["python"], "containers", *sorted(of["container"]))
 
 commits = [(ROOT / arm / "commit").read_text().split() for arm in ("base", "branch")]
 assert all(len(c) == 1 for c in commits), f"an arm was not a clean commit: {commits}"
@@ -133,7 +138,7 @@ if SEED != "3446":
     assert [[r[k] for k in same] for r in b] == [[r[k] for k in same] for r in a], "the two arms made other trips"
     assert len({(r["house"], r["seed"], r["depth"], r["runway"]) for r in a}) == len(a) == 1440
     docked, trips = lambda r: r["return"] == "docked", [(x, y) for x, y in zip(b, a) if x["in_nook"] or y["in_nook"]]  # noqa: E731
-    touch = sum(y["min_gap_cm"] <= 0.0 for _, y in trips)
+    touch = sum(y["min_gap_cm"] <= 0.0 for y in a)          # every trip, one that did not get in too
     bar(15, touch == 0 and len(trips) >= 1300, f"{len(trips)} pairs, {touch} contacts on the branch; in the nook on one arm only "
         f"{sum(x['in_nook'] != y['in_nook'] for x, y in trips)}")
     split = [("all", 0.01, trips)]
