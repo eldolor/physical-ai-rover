@@ -1,0 +1,4 @@
+2682bbfcf
+1440 creeps, let-go equal to the counted row: 1440; that moved: 1438; contacts: 0; least gap 3.01 cm
+0da61c174
+1440 creeps, let-go equal to the counted row: 1440; that moved: 1438; contacts: 0; least gap 3.01 cm

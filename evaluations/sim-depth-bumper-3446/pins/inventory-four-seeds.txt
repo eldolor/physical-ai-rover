@@ -1,0 +1,19 @@
+== 3062dbfef
+3462 gate False {'recall': 0.9120879120879121, 'precision_reported': 0.9722222222222222, 'precision_all': 0.8223350253807107, 'reported': 108} [(3, 'bed', 4.77, 11.12), (7, 'bathtub', 15.94, 3.25), (19, 'red backpack', 9.93, 10.68)]
+3462 gate True {'recall': 0.945054945054945, 'precision_reported': 1.0, 'precision_all': 0.8961748633879781, 'reported': 108} []
+346 gate False {'recall': 0.9611650485436893, 'precision_reported': 0.9545454545454546, 'precision_all': 0.8300970873786407, 'reported': 132} [(1, 'slippers', 4.83, 10.53), (4, 'desk', 16.24, 3.89), (5, 'bed', 17.08, 10.2), (5, 'bathtub', 16.5, 9.88), (10, 'bathtub', 17.07, 10.17), (17, 'dresser', 16.08, 9.61)]
+346 gate True {'recall': 0.9611650485436893, 'precision_reported': 1.0, 'precision_all': 0.8917525773195877, 'reported': 128} []
+3461 gate False {'recall': 0.963855421686747, 'precision_reported': 0.97, 'precision_all': 0.8125, 'reported': 100} [(4, 'tv console', 12.05, 3.29), (8, 'water bottle', 12.27, 4.5), (14, 'red backpack', 9.93, 10.76)]
+3461 gate True {'recall': 0.9518072289156626, 'precision_reported': 0.9795918367346939, 'precision_all': 0.8695652173913043, 'reported': 98} [(8, 'water bottle', 12.27, 4.5), (14, 'red backpack', 9.92, 10.68)]
+3463 gate False {'recall': 0.8953488372093024, 'precision_reported': 0.956989247311828, 'precision_all': 0.8118279569892473, 'reported': 93} [(9, 'coffee table', 1.52, 6.0), (10, 'bed', 15.77, 9.54), (17, 'bed', 17.07, 10.07), (19, 'shoes', 3.45, 7.47)]
+3463 gate True {'recall': 0.8953488372093024, 'precision_reported': 0.989010989010989, 'precision_all': 0.8816568047337278, 'reported': 91} [(9, 'coffee table', 1.52, 6.0)]
+== 062dcf52f
+3462 gate False {'recall': 0.9439252336448598, 'precision_reported': 0.96, 'precision_all': 0.8512820512820513, 'reported': 125} [(4, 'pet bowl', 7.21, 4.51), (7, 'bed', 14.1, 7.18), (13, 'slippers', 4.83, 10.63), (14, 'red backpack', 9.9, 10.78), (17, 'dresser', 14.69, 11.37)]
+3462 gate True {'recall': 0.9439252336448598, 'precision_reported': 0.9917355371900827, 'precision_all': 0.8941798941798942, 'reported': 121} [(17, 'dresser', 14.69, 11.37)]
+346 gate False {'recall': 0.9304347826086956, 'precision_reported': 0.9774436090225563, 'precision_all': 0.8296943231441049, 'reported': 133} [(4, 'desk', 15.62, 4.21), (9, 'toy car', 2.72, 2.19), (19, 'water bottle', 9.59, 6.61)]
+346 gate True {'recall': 0.9565217391304348, 'precision_reported': 0.9924242424242424, 'precision_all': 0.8853211009174312, 'reported': 132} [(9, 'toy car', 2.72, 2.19)]
+3461 gate False {'recall': 0.96875, 'precision_reported': 0.9572649572649573, 'precision_all': 0.7884615384615384, 'reported': 117} [(4, 'toy car', 5.42, 3.87), (5, 'bed', 17.09, 10.11), (10, 'toilet', 17.07, 10.06), (17, 'bathtub', 17.05, 10.15), (17, 'coffee table', 17.86, 11.38)]
+3461 gate True {'recall': 0.9895833333333334, 'precision_reported': 0.991304347826087, 'precision_all': 0.8541666666666666, 'reported': 115} [(17, 'coffee table', 17.86, 11.38)]
+3463 gate False {'recall': 0.9247311827956989, 'precision_reported': 0.9611650485436893, 'precision_all': 0.7916666666666666, 'reported': 103} [(3, 'bed', 4.73, 11.69), (4, 'sideboard', 16.84, 2.02), (7, 'vanity', 8.34, 7.48), (17, 'bed', 17.08, 10.1)]
+3463 gate True {'recall': 0.9354838709677419, 'precision_reported': 0.99, 'precision_all': 0.8628571428571429, 'reported': 100} [(4, 'sideboard', 16.84, 2.02)]
+

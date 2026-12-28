@@ -22,7 +22,7 @@ and what stops it as wall, and leaves everything it has not seen
 unknown. Drive into a room and watch that room appear.
 
 This is the same shape as `MockRobot.get_depth_grid()` synthesising zones
-from `renderer.cast_ray()` -- the simulator earning its sensor readings
+from a ray cast -- the simulator earning its sensor readings
 rather than reading the answer off the map -- one abstraction up.
 
 **What this deliberately does NOT simulate**, because N1 does not need it

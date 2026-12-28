@@ -110,7 +110,7 @@ def test_a_body_with_no_wheels_is_unchanged():
 
 def test_a_body_with_a_scan_is_judged_by_it():
     robot = _placed(LidarStops(build_scaled_world(), render=False))
-    assert SafetyController(robot).forward_clearance() == (244.5, "depth_grid")
+    assert SafetyController(robot).forward_clearance() == (242.3, "depth_grid")     # 244.5 before 3.446
 
 
 def test_a_forward_under_way_stops_when_the_scan_goes(monkeypatch):
