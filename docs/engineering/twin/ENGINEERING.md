@@ -433,7 +433,8 @@ toast; a brain already connected at the same address and code is left alone.
     too (`stop.autopilotSilent`; `stop.autopilotSilentAlone` with no robot address).
     Over a robot that failed or is silent, the robot's message ends with the
     autopilot's part: `mission.searchStopped`, or `stop.autopilotToo` until it
-    answers. If the robot takes the Stop first, the words are those
+    answers. Not on a walk whose autopilot answered in time: the walk's own line is
+    that part. If the robot takes the Stop first, the words are those
     of a silent autopilot over a robot that answered.
   * `stop.nothingReached` is for a page that could ask nothing, or whose robot
     failed with its link marked down, no autopilot connected and none asked.
