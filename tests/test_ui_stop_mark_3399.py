@@ -1199,6 +1199,7 @@ def test_so_is_the_robot_is_said_only_once_the_robot_answered(home, servers, con
     after_tap(s, 5000)
     said = [w for _, w in toasts(s)]
     assert len(said) == 1 and "so is the robot" not in said[0] and "switch it off" in said[0], said
+    assert "The search has stopped." in said[0], said
     if robot_is == "silent":
         quiet(lambda r: r.continue_())(s.held[0])
         expect(s.page.locator(".toast", has_text="Stopped — and so is the robot.")).to_be_visible(timeout=2000)
