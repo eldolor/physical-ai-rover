@@ -8,6 +8,12 @@ Each script's own report is made again from the recorded rows
 run printed, with every bar met. So neither the rows, nor a limit in a
 script, can change without a red test. The behavior itself is held by
 `tests/test_slowed_line_3447.py`.
+
+A report reads the rows alone. The scripts load both arms by commit as they
+are imported (`git show`), and a clone need not hold either commit. So
+`STAND_IN` takes the place of `robot.safety` here: it hands out the four names
+that the sweeps' modules take at import, and any use of one, or of another
+name, raises. The record therefore stays green when `robot/safety.py` changes.
 """
 import json
 import subprocess
@@ -16,15 +22,46 @@ from pathlib import Path
 
 import pytest
 
-HERE = Path(__file__).resolve().parents[1] / "evaluations" / "slowed-line-3447"
+ROOT = Path(__file__).resolve().parents[1]
+HERE = ROOT / "evaluations" / "slowed-line-3447"
 ROWS = HERE / "rows-3447"
 FIX = "dd40da741"
 
+# The four names are `tests/footprint_sweep.py`'s and `tests/ros_verb_sweep.py`'s.
+STAND_IN = """
+import sys, types
+def no(*a, **k):
+    raise AssertionError("a report used robot.safety: it may read the rows alone")
+class NoClass(type):
+    __call__ = no
+    def __getattr__(cls, name):
+        no() if not name.startswith("__") else None
+        raise AttributeError(name)
+class NoNumber:
+    __eq__ = __bool__ = __str__ = __repr__ = __format__ = __float__ = __add__ = __radd__ = __mul__ = __rmul__ = no
+    __sub__ = __rsub__ = __truediv__ = __rtruediv__ = __lt__ = __le__ = __gt__ = __ge__ = no
+class SafetyViolation(Exception):
+    __init__ = no
+class StandIn(types.ModuleType):
+    def __getattr__(self, name):
+        no() if not name.startswith("__") else None
+        raise AttributeError(name)
+stand = StandIn("robot.safety")
+stand.SafetyController = NoClass("SafetyController", (), {})
+stand.SafetyViolation = SafetyViolation
+stand.VERB_MIN_MOVE_M, stand.VERB_MIN_TURN_DEG = NoNumber(), NoNumber()
+import robot
+sys.modules["robot.safety"] = robot.safety = stand
+"""
+
 MAKE = """
+import sys
+sys.path[:0] = [sys.argv[1], sys.argv[3]]
+""" + STAND_IN + """
 import gzip, json, sys
 from pathlib import Path
-sys.path.insert(0, sys.argv[1])
 import common
+common.install = common.load = lambda arm: stand
 def rows(name, arm=None):
     head, *out = (json.loads(x) for x in gzip.open(Path(sys.argv[1]) / "rows-3447" / f"{name}.jsonl.gz", "rt"))
     assert (head["seed"], head["dev"], head["fix"], head.get("arm")) == (3447, "a08eca813", "dd40da741", arm), head
@@ -49,11 +86,19 @@ def _judged(text):
 
 @pytest.mark.parametrize("what, lines", [("line", 7), ("chain", 16), ("retrace", 21), ("nook", 1), ("find", 3)])
 def test_the_recorded_rows_still_give_the_counted_verdicts(what, lines):
-    made = subprocess.run([sys.executable, "-c", MAKE, str(HERE), what], capture_output=True, text=True, timeout=300)
+    made = subprocess.run([sys.executable, "-c", MAKE, str(HERE), what, str(ROOT)], capture_output=True, text=True, timeout=300)
     assert made.returncode == 0, made.stdout[-2000:] + made.stderr[-2000:]
     assert made.stdout == (ROWS / f"{what}.txt").read_text()
     bars = _judged(made.stdout)
     assert len(bars) == lines and all(" met " in x for x in bars), bars
+
+
+@pytest.mark.parametrize("use", ["robot.safety.SafetyController()", "robot.safety.SafetyController.vet_wheel_velocity",
+                                 "robot.safety.VERB_MIN_MOVE_M * 100", "robot.safety.SafetyViolation('x')",
+                                 "robot.safety.SAFETY_SCAN_RANGE_M"])
+def test_the_stand_in_raises_on_any_use(use):
+    made = subprocess.run([sys.executable, "-c", f"{STAND_IN}\n{use}"], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert made.returncode == 1 and "it may read the rows alone" in made.stderr, made.stderr[-1000:]
 
 
 def test_the_trips_home_by_start_go_to_nobody():
