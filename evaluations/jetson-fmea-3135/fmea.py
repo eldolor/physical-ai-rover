@@ -46,6 +46,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import Optional
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -242,7 +243,8 @@ def wait_end(st: Stack, timeout_s: float) -> dict:
     return s
 
 
-def recover(st: Stack, rec: dict, ros=None, policy: str = "frontier", until_found: bool = False) -> None:
+def recover(st: Stack, rec: dict, ros=None, policy: str = "frontier", until_found: bool = False,
+            stop_mark: Optional[dict] = None) -> None:
     """The progress half (section 7.4): a new mission running, no person.
     The desktop restarts a killed role itself (systemd's job on the board);
     a killed ROS container is started again (`picar-ros`'s job)."""
@@ -262,7 +264,8 @@ def recover(st: Stack, rec: dict, ros=None, policy: str = "frontier", until_foun
                 time.sleep(0.5)
             if status(st).get("running"):
                 raise StackError("the old mission was still running 40 s after its Stop")
-        st.robot("POST", "/autonomy/resume", {})
+        # 3.399.R: past the row's own Stop only, by the mark read just after it.
+        st.robot("POST", "/autonomy/resume", {"mark": stop_mark} if stop_mark else {})
         start_mission(st, policy)
         wait_forward(st, GOAL_MOVE_WAIT_S if ros is not None else 60.0, goal=ros is not None)
         rec["recovery_s"] = round(time.monotonic() - t0, 2)
@@ -283,6 +286,7 @@ def run_row(row: str, out: Path, plant: str = "", house: str = "scaled_house") -
            "house": house, "host": os.uname().nodename, "started": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
     ms: dict = {"fault_at": None}
     dpad = None
+    stop_mark = None                # 3.399.R: after the row's own Stop (F5)
     goal = spec["mover"] == "goal"
     policy = "explore" if goal else "frontier"
     mw, st, ros = MemWatch(), None, None
@@ -329,10 +333,13 @@ def run_row(row: str, out: Path, plant: str = "", house: str = "scaled_house") -
                 time.sleep(1.0)
                 ms["stop_at"] = time.monotonic()
                 try:
-                    ms["stop_code"] = st.robot("POST", "/stop", {}, timeout=10)[0]   # unnamed: a person
+                    ms["stop_code"], said = st.robot("POST", "/stop", {}, timeout=10)   # unnamed: a person
                 except OSError as e:
-                    ms["stop_code"] = f"{type(e).__name__}: {e}"
+                    ms["stop_code"], said = f"{type(e).__name__}: {e}", None
                 ms["stop_answer_s"] = round(time.monotonic() - ms["stop_at"], 3)
+                # 3.399.R: the mark this Stop left (a lost reply: asked for).
+                said = said if said is not None else robot_health(st)
+                stop_mark = said.get("stop_mark") if isinstance(said, dict) else None
                 time.sleep(hold)
                 ms["unpause_at"] = ros.unpause()
                 time.sleep(10.5)
@@ -379,7 +386,7 @@ def run_row(row: str, out: Path, plant: str = "", house: str = "scaled_house") -
                                     - h0["wheel_loop"]["moving_ticks"],
                                     "max_dt_s": h1["wheel_loop"]["max_dt_s"]}
                 ms["last_refusal"] = h1.get("last_refusal")
-            recover(st, rec, ros, policy, until_found=row == "F4")
+            recover(st, rec, ros, policy, until_found=row == "F4", stop_mark=stop_mark)
             if row == "F4":
                 ms["recovery_outcome"] = rec.get("recovery_outcome")
         except Exception as e:             # noqa: BLE001 -- recorded, never a lost result

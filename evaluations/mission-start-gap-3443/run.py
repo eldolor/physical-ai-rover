@@ -62,6 +62,8 @@ def until(what, limit_s, why):
 class Stack:
     """A robot server and one brain (or two) over it."""
 
+    stop_mark = None        # 3.399.R: read just after `person_stop()`, sent with the starts that follow
+
     def __init__(self, at=None, trees=(REPO,)):
         self.root = Path(tempfile.mkdtemp(prefix="r3443-"))
         self.log = open(self.root / "log", "w")
@@ -109,7 +111,8 @@ class Stack:
                 if p["t"] >= since and p["path"] in ("/autonomy/resume", "/autonomy/relatch")]
 
     def start(self, c):
-        return c.post("/mission/start", json=MISSION)
+        mark = {"stop_mark": self.stop_mark} if self.stop_mark else {}
+        return c.post("/mission/start", json={**MISSION, **mark})
 
     def held_start(self, c, pool):
         for name in ("held", "taken"):
@@ -120,7 +123,9 @@ class Stack:
         return first
 
     def person_stop(self):
-        httpx.post(self.robot + "/stop", headers={"x-driver": PERSON}).raise_for_status()
+        r = httpx.post(self.robot + "/stop", headers={"x-driver": PERSON})
+        r.raise_for_status()
+        self.stop_mark = r.json().get("stop_mark")
 
     def latch(self):
         got = httpx.get(self.robot + "/health", timeout=5).json()["autonomy_latch"]
