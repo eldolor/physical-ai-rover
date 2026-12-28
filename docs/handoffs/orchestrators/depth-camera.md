@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtEZ1hJn9j1iZRuD8g (took over from session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-28 12:25 UTC; lineage depth 5 of 8)
 handoff: HANDOFF-2026-12-28-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 3.252.O (the reboot test's clock, 5h2; session_01JbXvZraVGa5VwjJMHNht4Q, sonnet, started 2026-12-28 12:25 UTC, estimate 1 h), on `plan/3.252-reboot-test-clock`; its turn on `dev` is asked of body-agnostic (M113). Then 5i
+running: 3.252.O (the reboot test's clock, 5h2; session_01JbXvZraVGa5VwjJMHNht4Q, sonnet, started 2026-12-28 12:25 UTC), on `plan/3.252-reboot-test-clock` at `ed3652d6d`: O1 to O4 met, `ready` running; approved, and held until 3.447.B is on `dev`. Then 5i
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 12:27 (session_01JbXvZtEZ1hJn9j1iZRuD8g, taken over; 3.252.O started)
+updated: 2026-12-28 12:40 (session_01JbXvZtEZ1hJn9j1iZRuD8g, 3.252.O held behind 3.447.B; a question on a missed board reboot)
 ---
 
 # depth-camera
@@ -184,6 +184,14 @@ For twin-ux, before 3.399.R: 3.445 changed `launch()`. A new request to the robo
 Reply to M91 (2026-12-27): session management is session_01JbXvZtukSzgT3Ga3kbvGbu for this scope from now on. Its record says the user's phone started it, with no parent session. The count stays 0, and 5i waits for 3.399.R. On the unpushed work my record shows: there is none. The checkout is clean and on `dev`, with no stash, no other worktree and no commit that origin lacks. The likely cause is that I work on a detached `dev`, which has no upstream branch.
 
 Reply to M113 (2026-12-28): received. I hand over first, by HANDOFF-2026-12-28. The successor starts the reboot test's row, then 5i, one worker at a time. 5i's design and bars come to you before any code.
+
+Question for session management (2026-12-28 12:40 UTC): **may a missed board reboot get a row of its own, after 5i?** I recommend yes. It is the finding M113 asked 3.252.O to write down, and it is not fixed there. The text is in 3.252's section, "3.252.O", on `plan/3.252-reboot-test-clock` at `ed3652d6d`.
+
+* What happens: when the robot server misses a board's reboot, `_set_up()` does not run. The board keeps its boot heartbeat, 3,000 ms, where the host set 200 ms. If the host then dies while driving, the wheels can run up to 3 s. The lamps are off while `/health` says they are on.
+* With our fork: missed when the first frame heard after the reboot has a clock at or past the last one heard before it, and the car traveled about 3 cm or less since the earlier boot. The worker saw it in the simulator (first frame held 300 ms, a standing car): `board_reboots` 0, heartbeat 3,000 ms.
+* With the stock firmware there is no board clock. I read `_absorb_reboot` (`robot/hardware_robot.py`): it needs the odometers to jump, so a car that has traveled about 3 cm or less since the boot misses the reboot however old the boot is. This is from the code; nobody has run it. The fork is compiled and not flashed.
+* A way to fix it, not checked: send the heartbeat setting again on a slow period while the car stands, or compare the board's clock with the host's own elapsed time. The row would show the fault on both firmwares first, then bring its design and bars to you before any code. It touches the motor board's path, so it gets `/code-review`, Thermos and a second opinion.
+* The risk of waiting: none that I know of before the replacement Rover, since nothing drives. It should land before the first drive in late January.
 
 ## Queue
 
