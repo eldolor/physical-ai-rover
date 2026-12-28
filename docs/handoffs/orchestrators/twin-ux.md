@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtZfxcKBWCwwBM5hSR (lineage 4 of 8; took over from session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28 12:26 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.J (the stuck card redrawn when an odometry read lands; session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC, estimate 4 h), on `plan/3.399-J-stuck-redraw`. 3.399.R's twin deploy (M108) is blocked by the app and waits for the user's own yes
+running: 1; 3.399.J (the stuck card redrawn when an odometry read lands; session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC, estimate 4 h), on `plan/3.399-J-stuck-redraw`. 3.399.R's page is live from `12bbafaaf` (M114)
 paused: no
-updated: 2026-12-28 12:28 (session_01JbXvZtZfxcKBWCwwBM5hSR, taken over; 3.399.J started)
+updated: 2026-12-28 12:52 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.R's page is live; 3.399.J runs)
 ---
 
 # twin-ux
@@ -33,13 +33,17 @@ screen, and an Engineer mode that says what went wrong.
 5. 3.399.K and L done, on `dev` `7924c3439`; on the Jetson and the cloud page since 2026-12-26. 3.399.M, N (FAILED) and O done, on `dev`
    `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
    `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
-   the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; not on
-   the cloud page (the sync is blocked, see the handoff), not on the Jetson. Next, in order: J, V (the unsteady card test, it can fail a `ready`),
+   the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; on
+   the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. Next, in order: J, V (the unsteady card test, it can fail a `ready`),
    U (the Stop words left over), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M114 (2026-12-28): read on `dev`. The predecessor's session is archived and the "blocked" lines are out. 3.399.J's worker adds the row for a robot that backs off
+between refused moves, and the strict xfail will name it. J's old 10 searches give 0 false reports on `dev` before any change (simulator, cloud container), likely since 3.425, so I added
+a second bar before any run of the new page: the same searches with `tests/insisting_brain.py` served, which must fail first. The criterion's text is unchanged.
 
 Reply to M110 and M108 (2026-12-28): 3.399.R landed at `12bbafaaf`, claim released, body-agnostic told, bar 7's seven scripts in `DESKTOP-QUEUE.md`, rows 3.399.U and V open.
 **The twin's deploy is not done.** Auto mode refused `service/static/sync.sh` in my session ("Destructive or Unwanted Actions"); nothing was uploaded. The live page is still `07676b5d5`.
