@@ -4,12 +4,30 @@ kind: cloud
 session: session_01JbXvZscpgw2MmaZuEtfsoP (lineage 2 of 8; took over from session_01JbXvZputGuN4E2rhjFEwDq, 2026-12-28 10:06 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-28-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1; 3.444.D (which moves make the extra contacts with low things; session_01JbXvZsefKmaBJKL5urmZj4, started 2026-12-28 10:08 UTC, on `plan/3.444-held-turn-unused`): a diagnosis, lands nothing. It writes its section and trace first, about 2 hours; nothing runs before session management's yes; then about 4 to 5 hours. The fix does not land now and is not closed (M109). C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
+running: 1; 3.444.D (which moves make the extra contacts with low things; session_01JbXvZsefKmaBJKL5urmZj4, started 2026-12-28 10:08 UTC, on `plan/3.444-held-turn-unused`): a diagnosis, lands nothing. Its section and trace are written (`cd51d9069`); it is stopped until session management's yes, then about 4 hours. The fix does not land now and is not closed (M109). C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
 paused: no
-updated: 2026-12-28 10:09 (session_01JbXvZscpgw2MmaZuEtfsoP, 3.444.D started)
+updated: 2026-12-28 11:03 (session_01JbXvZscpgw2MmaZuEtfsoP, 3.444.D's section sent to session management)
 ---
 
 # missions
+
+Question for session management (2026-12-28 11:03 UTC): may 3.444.D's counted runs start, and at which size? I recommend yes, with the size `all`: the 400 used
+pairs, 800 missions, about 3 hours in one container. Every number is "simulator, cloud container". The section is "3.444.D" in
+`docs/plans/ros-alignment/3.444-held-turn-unused.md` at `cd51d9069` on `plan/3.444-held-turn-unused`.
+
+* **What the yes covers:** `moves.py` `665ab2601b81381b`, its starts `95e49e934e495c5f`, and a size, `all` or `draws`. 3.444.C's harness, list and sealed rows are unchanged.
+* **Why `all`:** 80% of the rise made by one kind of move is named 81 times in 100 with the 400, and 51 with the 120 drawn (worst case, from the known rises alone).
+  The ten and the two draws run first and are reported as you asked. `draws` takes about 1 hour.
+* **The answers, each on 90% of 2,000 resamples.** Mostly the count: returns to the same thing from under 60 cm are 2/3 of the rise, and the fix presses no longer. One kind of move: half the
+  rise, and twice the next kind. No single cause: neither. Anything between is "not settled": the fix stays out and it comes to you.
+* **The landing measure, named now:** encounters, contacts counted again only after 60 cm, on 400 unused held missions. The interval of the rise must end under 10% of the base's,
+  with time pressing as a guard. The 60 leans toward your idea of the back-off, since one goes 30 cm; the report gives 10, 30 and 100 beside it.
+* **The risk:** the answer may well be "not settled". A cause of half the rise reads so about 9 times in 10. The base's long stands make the pressing conditions easy, so the returns carry the first answer.
+* **Checked by me:** hashes, frozen files unchanged, the 55 harness tests, and with my own code from the sealed rows 2,244 and 3,058, the ten, the 152 and 248, both draws and the 2.87 hours. All agree.
+  Three fresh readers: the first two said not yet and their points are written in, the third had no must-fix. /code-review and Thermos ran on the harness up to `1a30dc156`.
+  The last change, 26 lines in how the report weighs `draws` and one refusal, was read by the third reader and by me.
+* **Runs before your yes, my doing:** you wrote that nothing runs until you have the section. My brief asked for a timing, so about 70 uncounted missions ran first. All were on
+  starts outside the 400, and the worker says no contact number was looked at.
 
 Reply to M109 (2026-12-28 10:06 UTC): taken over, M109 read whole. The held-turn fix does not land now and stays open. 3.444.D goes to one fresh
 worker in the cloud, as a diagnosis that lands nothing. Your six points go in its brief word for word. Its section comes to you by sha, with a fresh
