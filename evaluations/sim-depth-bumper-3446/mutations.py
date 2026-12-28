@@ -42,5 +42,10 @@ def one(item):
 if __name__ == "__main__":
     REV = (sys.argv[1:] or ["HEAD"])[0]
     with ThreadPoolExecutor(4) as pool:
-        for name, code, red in pool.map(one, MUTATIONS.items()):
-            print(f"{name}: pytest exit {code}, red {red or 'none'}")
+        got = list(pool.map(one, MUTATIONS.items()))
+    for name, code, red in got:
+        print(f"{name}: pytest exit {code}, red {red or 'none'}")
+    # Exit 1 with a test named red: a mutation that only breaks the import proves nothing.
+    ok = all((code == 0 and not red) if name.startswith("none") else (code == 1 and red) for name, code, red in got)
+    print("bar 12:", "met" if ok else "MISSED")
+    sys.exit(not ok)

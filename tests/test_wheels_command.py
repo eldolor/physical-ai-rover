@@ -135,15 +135,15 @@ def test_criterion_1_a_standing_forward_command_stops_short_of_the_wall(placed):
 
 @pytest.mark.timing
 @pytest.mark.skip(reason="3.422: FAILED at 5 cm (stops 9.32-9.74 cm short, bar 8.5); "
-                         "item 8c, the simulator's depth offset")
+                         "3.446 fixed the simulator's depth and runs it again")
 def test_criterion_1_progress_it_stops_within_2_cm_of_the_line(placed):
     """3.422's progress half of criterion 1, FAILED at 5 cm: the robot stops
     9.32-9.74 cm short on ground truth (7 runs, 3.422) against this bar of
     8.5 cm. The
-    simulator's depth grid measures past the robot's half cell (15 cm) less
-    a ray-march step, where the chassis' half length is 12.65 cm, so it reads
-    the wall 3.6 cm near and the clamp fires early (3.18 residue 4, 3.22
-    note 3). The bar stands; item 8c (its own section) is the fix."""
+    simulator's depth row then started half a cell (15 cm) and a march step
+    ahead of the centre, not at the bumper (12.65 cm), so it read the wall
+    3.6 cm near and the clamp fired early. 3.446 measures it to the bumper.
+    The bar stands."""
     r = _criterion_1(placed)
     assert r["T_end"] <= REACHED_CM, f"stopped {r['T_end']:.1f}cm short, the line is {LINE_CM}cm"
 
