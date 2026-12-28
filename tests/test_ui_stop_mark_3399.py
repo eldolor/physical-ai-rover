@@ -1018,6 +1018,24 @@ def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, 
     assert len(said) == 1 and "may not have arrived" in said[0], said
 
 
+def test_nothing_was_stopped_is_not_said_over_a_walk_the_autopilot_stopped(home, servers):  # noqa: F811
+    """Review: the autopilot takes the stop and is then lost, before the robot's
+    part has failed."""
+    s = bar_scene(home, servers, "drive")
+    out = []
+    s.page.route(s.robot + "/stop", quiet(out.append))
+    s.page.click("#btn-stop-bar")
+    search(s.page, s.brain, False, timeout=2)
+    s.page.route(s.brain + "/**", quiet(lambda route: route.abort()))
+    _settings_connect(s.page, "brain", s.brain)
+    expect(s.page.locator("#brain-connection-status")).to_contain_text("Not connected", timeout=1500)
+    quiet(lambda route: route.abort())(out[0])
+    s.page.wait_for_timeout(1500)
+    said = [w for _, w in toasts(s)]
+    assert [w for w in said if "didn't reach the robot" in w], said
+    assert not [w for w in said if "nothing was stopped" in w], said
+
+
 def test_a_walk_the_autopilot_does_not_drive_asks_only_the_robot(home, servers):  # noqa: F811
     """Review: Robot view started with the autopilot away, and it came back. The
     bar is up, but this tap ends no search, and only the robot's words can be said."""
