@@ -30,11 +30,14 @@ RED = ("part 1", "part 2", "part 3", "part 4", "a 401 to the /stop", "a 500 to t
 NEWER, TERM = ("newer-stop", "newer-dpad", "newer-start"), ("term-putback", "term-stop")
 BAR = {"relatch": 1, **dict.fromkeys(NEWER, 2), "idle": 3, "running": 4, "zones": 4, "before": 4,
        "moment": 5, "board": 6, "time": 7, **dict.fromkeys(TERM, 8), "red": 9}
-# (arm, cell) -> (mode, length) -> runs. None: any length, the cell has one.
+SEEDS = range(3448001, 3449000)
+# (arm, cell) -> (mode, length) -> runs.
 WANT = {**{(arm, cell): {g: N for g in GRID} for arm in ("dev", "branch") for cell in ("relatch", "idle", "running")},
         **{(arm, "board"): {g: 5 for g in GRID} for arm in ("dev", "branch")},
         **{(arm, "moment"): {(None, None): 60} for arm in ("dev", "branch")},
-        **{("branch", c): {("drop", None): N} for c in ("zones", "before", *NEWER, *TERM)}}
+        **{("branch", c): {("drop", back): N} for c, back in (
+            ("zones", 17.0), ("before", 6.0), ("newer-stop", 17.0), ("newer-start", 17.0), ("newer-dpad", 27.0),
+            ("term-putback", 2.0), ("term-stop", 2.0))}}
 
 
 def ok(end):
@@ -45,6 +48,15 @@ def confirmed(row):
     """Whether the first `/stop` this Stop sent got its 2xx within 2.5 s of the Stop."""
     asks = row["stop_asks"]
     return bool(asks) and ok(asks[0][2]) and asks[0][1] <= CONFIRM_S
+
+
+def one_stop(row):
+    """One `/stop` left, while the person waited, and no other by itself. A server that
+    answers every request in 2 s was heard: else nothing here tests a Stop that is."""
+    asks = row["stop_asks"]
+    out = [] if len(asks) == 1 else [f"{len(asks)} /stop left"]
+    out += [] if asks and asks[0][0] <= row["stop_s"] else ["no /stop left before the answer"]
+    return out + ([] if row["mode"] != "slow" or confirmed(row) else ["a server that answers in 2 s was not heard"])
 
 
 def expect(row, **want):
@@ -58,7 +70,8 @@ def most(name, got, limit):
 def running(r):
     heard, code = confirmed(r), r["stop"]["code"]
     first_ok = bool(r["stop_asks"]) and ok(r["stop_asks"][0][2])
-    out = [] if code == 200 and r["stop"]["stopped"] is True else [f"the Stop: {code}, stopped {r['stop']['stopped']}"]
+    out = one_stop(r) + expect(r, bad_polls=[])
+    out += [] if code == 200 and r["stop"]["stopped"] is True else [f"the Stop: {code}, stopped {r['stop']['stopped']}"]
     said = r["stop"]["robot_answered"]
     out += [] if said is heard else [f"robot_answered: {said}, not {heard}"]
     out += most("the Stop's answer", r["stop_s"], ANSWER_MOST_S if heard else ANSWER_S)
@@ -74,12 +87,11 @@ def relatch(r):
 
 def idle(r):
     heard = confirmed(r)
-    out = most("the Stop's answer", r["stop_s"], ANSWER_S)
+    out = one_stop(r) + most("the Stop's answer", r["stop_s"], ANSWER_S)
     out += [] if (r["stop"]["code"], r["stop"]["robot_answered"]) == ((200, True) if heard else (503, False)) \
         else [f"the Stop: {r['stop']['code']}, {r['stop']['robot_answered']}, and heard is {heard}"]
     out += most("the /stop left", r["stop_asks"][0][0] if r["stop_asks"] else None, LEAVES_S)
-    return out + ([f"{len(r['stop_asks'])} /stop left"] if len(r["stop_asks"]) > 1 else []) + expect(
-        r, next=200, next_moved=True)
+    return out + expect(r, next=200, next_moved=True)
 
 
 def newer(r):
@@ -131,11 +143,11 @@ def misses(r):
 
 def board(r):
     return ([] if r["watched_s"] >= WATCHED_S else [f"watched {r['watched_s']} s"]) + (
-        [] if r["still_at"] is not None else ["the wheels never stood"])
+        [] if r["still_at"] is not None else ["the wheels never stood"]) + expect(r, turning_at_stop=True)
 
 
 def answered_put_back(r):
-    return any(ok(end) for _left, _done, end in r["relatch_asks"])
+    return any(ok(ask[2]) for ask in r["relatch_asks"])
 
 
 def judge(rows):
@@ -143,7 +155,7 @@ def judge(rows):
     out, seen = [], collections.Counter()
     rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # bar 2's, made again
     add = lambda bar, *what: out.append((bar, " ".join(map(str, what))))  # noqa: E731
-    codes = {arm: {r["code"] for r in rows if r["arm"] == arm and "code" in r} for arm in ("dev", "branch")}
+    codes = {arm: {r.get("code", "?+") for r in rows if r["arm"] == arm} for arm in ("dev", "branch")}
     for arm, got in codes.items():
         if len(got) != 1 or any("+" in c for c in got):
             add(0, arm, "is not one commit's code:", sorted(got))
@@ -161,7 +173,11 @@ def judge(rows):
     for r in rows:
         want = WANT.get((r["arm"], r["cell"]))
         if want is not None:
-            seen[(r["arm"], r["cell"], r["mode"], r["back_s"] if (r["mode"], r["back_s"]) in want else None)] += 1
+            seen[(r["arm"], r["cell"], r["mode"], r["back_s"])] += 1
+            if (r["mode"], r["back_s"]) not in want:
+                add(BAR[r["cell"]], r["arm"], r["cell"], r["mode"], r["back_s"], "is no run of the count")
+            if r["seed"] not in SEEDS:
+                add(BAR[r["cell"]], r["arm"], r["cell"], "seed", r["seed"], "is not the count's")
             if r["arm"] == "branch":
                 for m in misses(r):
                     add(BAR[r["cell"]], r["cell"], r["mode"], r["back_s"], r["i"], m)
@@ -169,6 +185,12 @@ def judge(rows):
         for (mode, back), n in want.items():
             if seen[(arm, cell, mode, back)] != n:
                 add(BAR[cell], arm, cell, mode, back, f"has {seen[(arm, cell, mode, back)]} runs, not {n}")
+    # The same moments on both arms.
+    at = {arm: {(r["cell"], r["mode"], r["back_s"], r["i"]): r["seed"] for r in rows
+                if r["arm"] == arm and ("dev", r["cell"]) in WANT} for arm in ("dev", "branch")}
+    for k in sorted(set(at["dev"]) & set(at["branch"]), key=str):
+        if at["dev"][k] != at["branch"][k]:
+            add(BAR[k[0]], k, "has another seed on dev")
     pick = lambda arm, cell: [r for r in rows if (r["arm"], r["cell"]) == (arm, cell)]  # noqa: E731
     # 1: what the change is for, and the put-back really held.
     held = sum(bool(r["voids"][0] or r["voids"][1]) for r in pick("branch", "relatch"))

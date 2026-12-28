@@ -110,10 +110,15 @@ class Stack(gap.Stack):
                 [p["t"] for p in gap.old.json_rows(self.root / "unanswered") if ok(p)])
 
     def asks(self, path, since, brain="b0"):
-        """The brain's own word on its requests: [left, ended, how], s after `since`."""
-        return [[round(a["t"] - since, 3), round(a["done"] - since, 3), a["end"]]
-                for a in gap.old.json_rows(self.root / "asks")
-                if a["path"] == path and a["brain"] == brain and a["t"] >= since]
+        """The brain's own word on its requests, in the order they left: [left, ended, how,
+        the thread], s after `since`; one still out has not ended."""
+        ended = {(e["brain"], e["n"]): e for e in gap.old.json_rows(self.root / "ended")}
+        out = []
+        for a in gap.old.json_rows(self.root / "left"):
+            if a["path"] == path and a["brain"] == brain and a["t"] >= since:
+                e = ended.get((brain, a["n"]))
+                out.append([round(a["t"] - since, 3), e and round(e["t"] - since, 3), e and e["end"], a["thread"]])
+        return sorted(out, key=lambda a: a[0])
 
     def mark(self):
         return httpx.get(self.robot + "/health", timeout=5).json().get("stop_mark")
@@ -168,10 +173,11 @@ class BoardStack(Stack):
 
 
 class Watch:
-    """`/health` and `/mission/status` of the brain asked every 0.1 s: the longest answer."""
+    """`/health` and `/mission/status` of the brain asked every 0.1 s: the longest answer,
+    and every one that was no 200."""
 
     def __init__(self, url):
-        self.worst, self._over = {}, threading.Event()
+        self.worst, self.bad, self._over = {}, [], threading.Event()
         self._threads = [threading.Thread(target=self._ask, args=(url, p), daemon=True)
                          for p in ("/health", "/mission/status")]
         for t in self._threads:
@@ -181,7 +187,12 @@ class Watch:
         with httpx.Client(base_url=url, timeout=60) as c:
             while not self._over.is_set():
                 t = time.time()
-                c.get(path)
+                try:
+                    got = c.get(path).status_code
+                except httpx.HTTPError as e:
+                    got = repr(e)
+                if got != 200:
+                    self.bad.append([path, got])
                 self.worst[path] = max(self.worst.get(path, 0.0), round(time.time() - t, 3))
                 time.sleep(0.1)
 
@@ -189,7 +200,7 @@ class Watch:
         self._over.set()
         for t in self._threads:
             t.join(60)
-        return self.worst
+        return {"worst": self.worst, "bad_polls": self.bad[:20]}
 
 
 def answer_of(r):
@@ -301,7 +312,7 @@ def newer_run(kind, tree, mode, back_s, pool, _rng):
                 out["newer"] = r.status_code
             out["voids_lost"] = len(stack.came("/autonomy/void", t)[1])
             voided = lambda: stack.came("/autonomy/void", t_new)[0]  # noqa: E731
-            out["void_after_s"] = when(voided, 6.0) and round(voided()[0] - t_new, 3)
+            out["void_after_s"] = None if when(voided, 6.0) is None else round(voided()[0] - t_new, 3)
             time.sleep(1.0)
             out["void_said"] = [json.loads(p["body"]) for p in gap.old.json_rows(stack.root / "posts")
                                 if p["ev"] == "out" and p["path"] == "/autonomy/void"]
@@ -309,7 +320,8 @@ def newer_run(kind, tree, mode, back_s, pool, _rng):
             decided = [p["t"] for p in gap.old.json_rows(stack.root / "posts") if p["ev"] == "in" and p["t"] >= t_new
                        and p["path"] == {"stop": "/stop", "dpad": "/action", "start": "/autonomy/resume"}[kind]]
             voids = stack.came("/autonomy/void", stack.t_back)[0]
-            out["counts"] = bool(decided and voids and decided[0] < voids[0])
+            out["counts"] = bool(decided and voids and decided[0] < voids[0]
+                                 and (kind != "dpad" or voids[0] - t_new < verb_s))      # inside the verb
             if kind == "stop":
                 out["same_mark"] = stack.mark() == mark
                 out["next"], out["next_moved"] = stack.fresh_start(c)
@@ -320,7 +332,6 @@ def newer_run(kind, tree, mode, back_s, pool, _rng):
                 a = person.get("/odometry").json()
                 person.post("/action", json={**VERB, "action": "REVERSE"})
                 out["full_m"] = round(person.get("/odometry").json()["distance_m"] - a["distance_m"], 4)
-                out["void_in_verb"] = bool(voids and voids[0] - t_new < verb_s)
             else:
                 t2 = time.time()
                 out["moved_after"] = when(lambda: stack.moves(t2), gap.MOVES_S) is not None
@@ -345,7 +356,7 @@ def idle_run(tree, mode, back_s, _pool, _rng):
             r = c.post("/mission/stop")
             out = {"stop": answer_of(r), "stop_s": round(time.time() - t, 3)}
             settle(stack)
-            out["worst"] = watch.end()
+            out.update(watch.end())
             out["stop_asks"] = stack.asks("/stop", t)
             out["next"], out["next_moved"] = stack.fresh_start(c)
             return out
@@ -371,12 +382,14 @@ def running_run(tree, mode, back_s, _pool, rng, zones=False):
             if zones:
                 stack.timer.join()
                 out["zones_back_s"] = when(lambda: quiet(held) == ["z1", "z2"], ZONES_S)
+                out["zones_sent"] = stack.asks("/world/nogo", t)        # whose: the Stop's thread, the keeper's
             settle(stack)
-            out["worst"] = watch.end()
+            out.update(watch.end())
             out["stop_asks"], out["back_at"] = stack.asks("/stop", t), round(stack.t_back - t, 2)
             out["moves_after"] = rel([m["t"] for m in stack.moves(t)], t)
             t2 = time.time()
             again = answer_of(c.post("/mission/stop"))
+            time.sleep(0.5)                         # one sent beside the answer is counted too
             out["again"], out["again_sent"] = again["code"], len(stack.asks("/stop", t2))
             out["next"], out["next_moved"] = stack.fresh_start(c)
             return out
@@ -428,6 +441,7 @@ def board_run(tree, mode, back_s, _pool, rng):
             out["still_at"], out["cause"] = (max(0.0, after[0][0]), after[0][3]) if after else (None, None)
             out["after"] = [r for r in rows if r[0] >= 0][:40]
             out["back_at"], out["stop_asks"] = round(stack.t_back - t, 2), stack.asks("/stop", t)
+            out["counts"] = out["turning_at_stop"]      # wheels that stand already test nothing
             return out
     finally:
         stack.close()
@@ -520,8 +534,8 @@ CELLS = {"relatch": relatch_run, "idle": idle_run, "running": running_run,
          **{f"term-{k}": functools.partial(term_run, k) for k in ("putback", "stop")}, "board": board_run}
 # The cells of one mode, and which of the lengths they take: the put-back's own request waits 10 s.
 ONCE = {"zones": max, "before": min, "newer-stop": max, "newer-start": max,
-        # On the board the start fails 3 s later, and a void would leave as the server returns.
-        "newer-dpad": lambda backs: max(backs) + 2,
+        # On the board the start reads a pose first, 10 s more: then the void lands inside the verb.
+        "newer-dpad": lambda backs: max(backs) + 10,
         **{f"term-{k}": lambda _backs: 2.0 for k in ("putback", "stop")}}
 # The counted set: cell -> runs of each mode and length. `after` side by side, `alone` one by one.
 SETS = {"after": {"relatch": 10, "idle": 10, "running": 10},
@@ -581,14 +595,14 @@ def main():
     def one(job):
         cell, mode, back_s, i, seed = job
         with concurrent.futures.ThreadPoolExecutor(1) as pool:
-            for attempt in range(NEWER_TRIES if cell.startswith("newer") else 1):
+            for attempt in range(TRIES):
                 try:
                     row = CELLS[cell](a.repo, mode, back_s, pool, random.Random(seed))
                 except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
                     row = {"error": repr(e)}
                 if row.get("counts", True):
                     break
-                # Bar 2: a void that came before the decision tests nothing. Kept, and run again.
+                # A void before the decision (bar 2), wheels that stood (bar 6): kept, and run again.
                 note(cell + "-uncounted", mode, back_s, i, seed, {**row, "attempt": attempt})
         note(*job, row)
 
@@ -602,7 +616,7 @@ def main():
         note("time", None, None, 0, 0, {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)})
 
 
-NEWER_TRIES = 3
+TRIES = 3               # of a run that tests nothing (`counts` false); a miss or an error is never made again
 
 
 def key(row):

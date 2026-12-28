@@ -34,7 +34,7 @@ POLLS = {"/health": 0.02, "/mission/status": 0.03}
 def _row(arm, cell, mode, back):
     """One run as it should be: `slow` answers in 2 s, the others not in time."""
     heard = mode == "slow"
-    ask = [0.005, 2.01, 200] if heard else [0.005, 10.0, "failed"]
+    ask = [0.005, 2.01, 200, "mission-stop"] if heard else [0.005, 10.0, "failed", "mission-stop"]
     if cell == "relatch":
         put_back = heard
         return {"lifted": True, "latch": "twin-dpad" if arm == "branch" or put_back else None, "latch_s": 0.5,
@@ -45,14 +45,14 @@ def _row(arm, cell, mode, back):
                 "stop_s": 2.02 if heard else 2.51, "stop_asks": [ask], **NEXT}
     if cell in ("running", "zones"):
         return {"stop": HEARD if heard else UNHEARD, "stop_s": 4.02 if heard else 2.51, "stop_asks": [ask],
-                "worst": dict(POLLS), "again": 200, "again_sent": 0 if heard else 1, **NEXT,
+                "worst": dict(POLLS), "bad_polls": [], "again": 200, "again_sent": 0 if heard else 1, **NEXT,
                 **({"zones_in": ["z1"], "zones_back_s": 2.1} if cell == "zones" else {})}
     if cell == "before":
         return {"first": HEARD, "stop": {**HEARD, "robot_answered": None}, "stop_s": 0.01, "stop_asks": [], **NEXT}
     if cell == "moment":
         return {"arrived_s": 0.006, "late_moves": [0.01]}
     if cell == "board":
-        return {"watched_s": 10.0, "still_at": 0.14 if mode == "frozen" else 1.2}
+        return {"watched_s": 10.0, "turning_at_stop": True, "still_at": 0.14 if mode == "frozen" else 1.2}
     if cell == "term-putback":
         return {"exit_s": 2.6, "latch": "twin-dpad"}
     if cell == "term-stop":
@@ -69,12 +69,14 @@ def _set():
     codes, rows = {"dev": "aaaaaaaaaaaa", "branch": "bbbbbbbbbbbb"}, []
     for (arm, cell), want in bars.WANT.items():
         for (mode, back), n in want.items():
-            rows += [{"arm": arm, "cell": cell, "mode": mode, "back_s": 2.0 if back is None and mode else back,
-                      "i": i, "code": codes[arm], **copy.deepcopy(_row(arm, cell, mode, back))} for i in range(n)]
+            rows += [{"arm": arm, "cell": cell, "mode": mode, "back_s": back, "i": i,
+                      "seed": 3448001 + i, "code": codes[arm], **copy.deepcopy(_row(arm, cell, mode, back))}
+                     for i in range(n)]
     ms = {k: {"dev": [10.0] * 100, "branch": [10.5] * 100} for k in bars.TIME_MS}
     rows.append({"arm": "branch", "cell": "time", "i": 0, "code": codes["branch"], "dev_code": codes["dev"],
                  "pairs": 100, **ms})
-    return rows + [{"arm": "branch", "cell": "red", "name": p, "part": p, "red": True} for p in bars.RED]
+    return rows + [{"arm": "branch", "cell": "red", "code": codes["branch"], "name": p, "part": p, "red": True}
+                   for p in bars.RED]
 
 
 def _one(rows, cell, mode=None, arm="branch"):
@@ -103,7 +105,8 @@ def _slower(name, by):
 
 CUT = {"executed": True, "result": {"requested": 2.0, "moved": 0.6}}
 OVER = [{"undone": True, "latched": True}]
-LATE_OK = [[0.005, 2.6, 200]]           # a 2xx, after the 2.5 s
+LOST = [0.005, 10.0, "failed", "mission-stop"]
+ONCE_MORE = [LOST, [11.0, 11.1, 200, "x"]]
 WRONG = [
     (0, "edited code", lambda rows: [r.update(code="b+") for r in rows if r["arm"] == "branch" and "code" in r]),
     (0, "two codes", _put("idle", code="cccccccccccc")),
@@ -132,20 +135,35 @@ WRONG = [
     (2, "the second brain ended", _put("newer-start", newer_running=False)),
     (2, "the second brain latched out", _put("newer-start", latch="twin-dpad")),
     (2, "the second brain still", _put("newer-start", moved_after=False)),
-    (2, "a run gone", _drop("newer-dpad")),
+    (2, "a run gone", _drop("newer-dpad")), (2, "a short silence", _put("newer-stop", back_s=0.1)),
     (3, "dev's 500", _put("idle", "drop", stop={"code": 500, "stopped": None, "robot_answered": None})),
     (3, "said heard, and was not", _put("idle", "drop", stop=HEARD)),
     (3, "said unheard, and was heard", _put("idle", "slow", stop={"code": 503, "robot_answered": False})),
-    (3, "said heard at 2.6 s", _put("idle", "slow", stop_asks=LATE_OK)),
+    (3, "said heard at 2.6 s", _put("idle", "frozen", stop=HEARD, stop_asks=[[0.005, 2.6, 200, "x"]])),
+    (3, "nothing is ever heard", lambda rows: [
+        r.update(stop={"code": 503, "stopped": None, "robot_answered": False}, stop_asks=[[0.005, 1.0, "failed", "x"]])
+        for r in rows if (r["arm"], r["cell"]) == ("branch", "idle")]),
+    (3, "a run of another length", _put("idle", "drop", back_s=3.0)),
+    (3, "a development seed", _put("idle", seed=1)),
     (3, "answered late", _put("idle", stop_s=2.9)),
-    (3, "left late", _put("idle", "drop", stop_asks=[[0.3, 10.0, "failed"]])),
+    (3, "left late", _put("idle", "drop", stop_asks=[[0.3, 10.0, "failed", "x"]])),
     (3, "never left", _put("idle", "drop", stop_asks=[])),
-    (3, "sent again by itself", _put("idle", "drop", stop_asks=[[0.005, 10.0, "failed"], [11.0, 11.1, 200]])),
+    (3, "sent again by itself", _put("idle", "drop", stop_asks=ONCE_MORE)),
     (3, "the next start does not move", _put("idle", next_moved=False)),
     (3, "a run gone", _drop("idle")),
     (4, "the brain held", _put("running", worst={"/health": 9.9, "/mission/status": 0.02})),
     (4, "the status held", _put("running", worst={"/health": 0.02, "/mission/status": 0.3})),
     (4, "never polled", _put("running", worst={})),
+    (4, "polled, and answered a 500", _put("running", bad_polls=[["/mission/status", 500]])),
+    (4, "the /stop never left", _put("running", "drop", stop_asks=[])),
+    (4, "the zones' /stop never left", _put("zones", stop_asks=[])),
+    (4, "the /stop left after the answer", _put("running", "drop", stop_asks=[[3.0, 13.0, "failed", "x"]])),
+    (4, "sent again by itself", _put("running", "drop", stop_asks=ONCE_MORE)),
+    (4, "nothing is ever heard", lambda rows: [
+        r.update(stop=UNHEARD, stop_s=2.5, stop_asks=[[0.005, 1.0, "failed", "x"]], again_sent=1)
+        for r in rows if (r["arm"], r["cell"]) == ("branch", "running")]),
+    (4, "a short silence", _put("zones", back_s=0.1)), (4, "a short null", _put("before", back_s=0.1)),
+    (4, "another moment on dev", _put("running", arm="dev", seed=3448500)),
     (4, "answered after 5 s", _put("running", "slow", stop_s=5.1)),
     (4, "unanswered, and late", _put("running", "drop", stop_s=2.9)),
     (4, "said heard, and was not", _put("running", "drop", stop=HEARD)),
@@ -160,7 +178,7 @@ WRONG = [
     (4, "the restore had no work", _put("zones", zones_in=["z1", "z2"])),
     (4, "the zones' run held the brain", _put("zones", worst={"/health": 1.0, "/mission/status": 0.02})),
     (4, "an old answer said again", _put("before", stop=HEARD)),
-    (4, "an answered one sent again", _put("before", stop_asks=[[0.005, 6.0, "failed"]])),
+    (4, "an answered one sent again", _put("before", stop_asks=[LOST])),
     (4, "a slow null", _put("before", stop_s=0.6)),
     (4, "the first was not heard", _put("before", first=UNHEARD)),
     (4, "a run gone", _drop("zones")),
@@ -170,6 +188,8 @@ WRONG = [
     (6, "the wheels later", _put("board", "frozen", still_at=0.31)),
     (6, "a last motion at the return", _put("board", "drop", still_at=18.0)),
     (6, "the wheels never stood", _put("board", still_at=None)),
+    (6, "the wheels stood already", _put("board", turning_at_stop=False, still_at=0.0)),
+    (6, "dev's wheels stood already", _put("board", arm="dev", turning_at_stop=False, still_at=0.0)),
     (6, "watched too short", _put("board", watched_s=3.0)),
     (6, "dev watched too short", _put("board", arm="dev", watched_s=3.0)), (6, "a run gone", _drop("board")),
     (7, "a slower /stop", _slower("stop_arrives_ms", 5.1)), (7, "a slower answer", _slower("stop_ms", 10.1)),
@@ -179,6 +199,8 @@ WRONG = [
     (8, "a slow exit", _put("term-putback", exit_s=7.6)), (8, "a slow exit, a Stop out", _put("term-stop", exit_s=7.6)),
     (8, "the latch lost", _put("term-putback", latch=None)),
     (8, "the Stop was heard", _put("term-stop", stop=HEARD)), (8, "a run gone", _drop("term-stop")),
+    (0, "the breaks were of other code", _put("red", code="cccccccccccc")),
+    (0, "the breaks name no code", lambda rows: _one(rows, "red").pop("code")),
     (9, "a break no test sees", _put("red", red=False)),
     *[(9, f"nothing for {p}", lambda rows, p=p: rows.remove(next(r for r in rows if r.get("part") == p)))
       for p in bars.RED],
@@ -200,6 +222,7 @@ def test_a_set_with_one_thing_wrong_fails_its_bar(bar, what, wrong):
 def test_a_run_made_again_is_not_counted():
     rows = _set()
     rows.append({**_one(rows, "newer-stop"), "cell": "newer-stop-uncounted", "counts": False})
+    rows.append({**_one(rows, "board"), "cell": "board-uncounted", "turning_at_stop": False})
     assert bars.judge(rows) == []
 
 
@@ -208,11 +231,11 @@ def test_the_harness_makes_the_set_the_bars_count():
     made = {}
     for arm, sets in (("dev", ("after", "alone")), ("branch", ("after", "branch-only", "alone"))):
         for s in sets:
-            for cell, mode, back, _i, _seed in run.jobs_of(run.SETS[s], run.COUNTED["modes"], run.COUNTED["back"], 1):
-                want = bars.WANT[arm, cell]
-                at = (mode, back if (mode, back) in want else None)
-                made.setdefault((arm, cell), {}).setdefault(at, 0)
-                made[arm, cell][at] += 1
+            for cell, mode, back, _i, seed in run.jobs_of(run.SETS[s], run.COUNTED["modes"], run.COUNTED["back"],
+                                                          run.COUNTED["seed"]):
+                assert seed in bars.SEEDS
+                runs = made.setdefault((arm, cell), {})
+                runs[mode, back] = runs.get((mode, back), 0) + 1
     assert made == bars.WANT
 
 

@@ -5,8 +5,8 @@ whether the test named for that part then fails.
 
     python evaluations/stop-resend-3448/red_first.py ROWS.jsonl [--only WORD]
 
-`red` is true only when pytest ran and a test failed. A break whose text is no longer in
-the code is a row with `error`."""
+`red` is true only when a test failed, and the same tests pass in a copy with nothing
+broken. A break whose text is no longer in the code is a row with `error`."""
 import argparse
 import concurrent.futures
 import json
@@ -294,9 +294,23 @@ BREAKS = [('raise sends none',
   'own_end')]
 
 
-def one(row):
+def whole(test):
+    """Whether every test of the file passes in such a copy, with nothing broken."""
+    return run(test, "", None)[0] == 0
+
+
+def one(row, code_hash, passes):
     name, part, file, code, broken, test, k = row
-    got = {"cell": "red", "arm": "branch", "name": name, "part": part, "test": f"{test} -k '{k}'"}
+    got = {"cell": "red", "arm": "branch", "code": code_hash, "name": name, "part": part, "test": f"{test} -k '{k}'"}
+    if not passes[test]:
+        return {**got, "red": False, "error": "its tests do not pass on the code as it is"}
+    if (REPO / file).read_text().count(code) != 1:
+        return {**got, "red": False, "error": f"the code is there {(REPO / file).read_text().count(code)} times"}
+    rc, failed = run(test, k, (file, code, broken))
+    return {**got, "red": rc == 1 and bool(failed), "failed": failed}
+
+
+def run(test, k, change):
     with tempfile.TemporaryDirectory(prefix="r3448-") as tmp:
         root = Path(tmp)
         for e in REPO.iterdir():
@@ -304,15 +318,17 @@ def one(row):
                 shutil.copytree(e, root / e.name, symlinks=True, ignore=shutil.ignore_patterns("__pycache__"))
             elif e.name not in (".git", ".claude"):
                 (root / e.name).symlink_to(e)
-        text = (root / file).read_text()
-        if text.count(code) != 1:
-            return {**got, "red": False, "error": f"the code is there {text.count(code)} times"}
-        (root / file).write_text(text.replace(code, broken))
+        if change is not None:
+            file, code, broken = change
+            (root / file).write_text((root / file).read_text().replace(code, broken))
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-p", "no:warnings",
                             test, "-k", k], cwd=root, capture_output=True, text=True, timeout=180,
                            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
-    failed = [ln.split(" ")[1].split("::")[-1] for ln in r.stdout.splitlines() if ln.startswith("FAILED ")]
-    return {**got, "red": r.returncode == 1 and bool(failed), "failed": failed}
+    return r.returncode, [ln.split(" ")[1].split("::")[-1] for ln in r.stdout.splitlines() if ln.startswith("FAILED ")]
+
+
+def git(*words):
+    return subprocess.run(["git", *words], cwd=REPO, capture_output=True, text=True, check=True).stdout
 
 
 def main():
@@ -321,8 +337,12 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--lanes", type=int, default=4)
     a = ap.parse_args()
+    code = git("rev-parse", "HEAD:control").strip()[:12] + ("+" if git("status", "--porcelain", "control") else "")
+    breaks = [b for b in BREAKS if a.only in b[0]]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(a.out, "a") as f:
-        for row in pool.map(one, [b for b in BREAKS if a.only in b[0]]):
+        named = sorted({b[5] for b in breaks})
+        passes = dict(zip(named, pool.map(whole, named)))
+        for row in pool.map(lambda b: one(b, code, passes), breaks):
             f.write(json.dumps(row) + "\n")
             print(json.dumps(row), flush=True)
 
