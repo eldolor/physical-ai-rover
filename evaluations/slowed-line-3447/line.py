@@ -8,8 +8,10 @@ on the true room (`tests/footprint_sweep.py`'s `truth()`).
 
 `scale` 1 is the counted size; a trial names a smaller one (0.1). Both arms
 run each start with the same clock phase. A straight start is put 2 to 12 cm
-short of its line on its own track, so that the line is met.
+short of its line on its own track, so that the line is met. `truth()` caps
+the room ahead at 75 cm; `true_room()` here does not (amendment 5).
 """
+import functools
 import math
 import random
 import sys
@@ -25,8 +27,10 @@ from sim.mock_robot import MockRobot                          # noqa: E402
 EVERY = (0, 20, 50, 250, 300)            # ms between posts; 0: sent once
 ARC_EVERY = (0, 50, 250, 300)
 SAME_CM = 0.05                           # bars 2 and 6
+EXCUSED = 0.01                           # of a row, at most (amendment 5)
+REACH = math.hypot(fs.HALF_LENGTH, fs.HALF_WIDTH) + math.sqrt(0.5)     # cells
 HEADINGS = 6
-FULL = {"starts": 15, "control": 5, "arcs": 30}   # a house: 360, 120 and 120 runs a row
+FULL = {"starts": 15, "control": 5, "arcs": 60}   # a house: 360, 120 and 240 runs a row
 # (stop, v): starts a house. 0.1 and 0.3 m/s at 20 cm are the control.
 STRAIGHT = {(5.0, 0.1): "starts", (5.0, 0.3): "starts", (5.0, 0.6): "starts",
             (20.0, 0.6): "starts", (20.0, 0.1): "control", (20.0, 0.3): "control"}
@@ -37,13 +41,37 @@ LEAST = {("line", 5.0, 0.1, 1): 70, ("line", 5.0, 0.1, -1): 40, ("line", 5.0, 0.
          ("arc", 5.0, 0.3, -1): 35}
 
 
+@functools.lru_cache(maxsize=None)
+def _cells(house):
+    """Every wall and solid cell of the house, the border round it included."""
+    world = build_world(house)
+    size = max(len(world.layout), max(map(len, world.layout)))
+    return fs.occupied_near(world, size / 2, size / 2, size)
+
+
+def true_room(house, world, d) -> float:
+    """`fs.truth()`'s room (cm) without its 75 cm cap, by its own geometry."""
+    at, way = fs.chassis(world.x, world.y, world.theta), (d * math.cos(world.theta), d * math.sin(world.theta))
+    room = math.inf
+    for B in _cells(house):
+        x, y = B[0][0] + 0.5 - world.x, B[0][1] + 0.5 - world.y
+        ahead = x * way[0] + y * way[1]
+        if -REACH < ahead < room + REACH and abs(x * way[1] - y * way[0]) < REACH:
+            room = min(room, fs.travel_to_contact(at, B, way))
+    room *= fs.CELL_CM
+    capped = fs.truth(world, d)[0]
+    if not math.isfinite(room) or abs(min(room, 75.0) - capped) > 1e-6:
+        raise RuntimeError(f"{house} {world.x, world.y, world.theta}: room {room}, truth() {capped}")
+    return room
+
+
 def one(job):
     out = {}
     for arm, module in ARMS.items():
         world = build_world(job["house"])
         world.x, world.y, world.theta = job["x"], job["y"], job["theta"]
         d, v, stop = job["d"], job["v"], job["stop"]
-        room, _, _ = fs.truth(world, d)
+        room = true_room(job["house"], world, d)
         if job["kind"] == "line" and room > line_cm(stop, v) + 3:
             on = max(0.0, room - line_cm(stop, v) - job["short"]) / fs.CELL_CM * d
             world.x += on * math.cos(world.theta)
@@ -52,7 +80,7 @@ def one(job):
         robot = MockRobot(world, render=False)
         safety = module.SafetyController(robot, stop)
         need, seen = safety.required_clearance_cm(v), watch(safety)
-        room0, gap0, _ = fs.truth(world, d)
+        room0, gap0 = true_room(job["house"], world, d), fs.truth(world, d)[1]
         got = {"past": 0, "gap": gap0}
 
         def tick(let):
@@ -63,7 +91,7 @@ def one(job):
                 got["past"] += 1
         got |= hold(robot, safety, d * v, job["omega"], job["every"], job["phase"],
                     8.0 if job["kind"] == "line" else 5.0, on_tick=tick)
-        out[arm] = {**got, "room0": room0, "gap0": gap0, "room": fs.truth(world, d)[0],
+        out[arm] = {**got, "room0": room0, "gap0": gap0, "room": true_room(job["house"], world, d),
                     "travel": math.hypot(world.x - x, world.y - y) * fs.CELL_CM}
     return {**job, **out}
 
@@ -94,53 +122,77 @@ def jobs(seed, scale):
     return out
 
 
+def excused(r) -> bool:
+    """Amendment 5: the resend rate alone moved this end. `dev` at the same
+    rate ended in the same place, and neither arm drove at its line."""
+    return (abs(r["dev"]["room"] - r["fix"]["room"]) <= SAME_CM
+            and r["dev"]["past"] == 0 and r["fix"]["past"] == 0)
+
+
 def report(rows, scale):
-    common.whole(rows, 30 * 360 + 10 * 360 + 20 * 120 + 16 * 120 if scale == 1 else len(rows))
+    common.whole(rows, 30 * 360 + 10 * 360 + 20 * 120 + 16 * 240 if scale == 1 else len(rows))
     by = {}
     for r in rows:
         by.setdefault((r["kind"], r["stop"], r["v"], r["d"], r["every"]), []).append(r)
-    total = {"nearer": 0, "farther": 0, "past": 0, "gap": 0, "contact": 0, "refused": 0, "short": 0,
-             "control": 0, "room": 0}
+    full, thin, over = scale == 1, {"line": [], "arc": []}, []
+    total = dict.fromkeys(("nearer", "farther", "excused", "past", "gap", "contact", "refused", "control", "room"), 0)
     for (kind, stop, v, d, e), rs in sorted(by.items(), key=lambda b: (b[0][0], b[0][1:])):
         act = sum(r["fix"]["act"] > 0 for r in rs)
         n = {"past": sum(r["fix"]["past"] for r in rs),
-             "contact": sum(r["fix"]["gap"] < 1.0 - 1e-6 and r["fix"]["gap"] < r["fix"]["gap0"] - 1e-6 for r in rs)}
+             "contact": sum(r["fix"]["gap"] < 1.0 - 1e-6 and r["fix"]["gap"] < r["fix"]["gap0"] - 1e-6 for r in rs),
+             "refused": sum((r["fix"]["first"][0] == 0) != (r["dev"]["first"][0] == 0) for r in rs)}
         dev = f"dev: past {sum(r['dev']['past'] > 0 for r in rs)} runs"
         if kind == "line":
-            ref = {r["key"].split("/", 5)[5]: r["dev"] for r in by[(kind, stop, v, d, 50)]}
-            more = {a: [r[a]["travel"] - ref[r["key"].split("/", 5)[5]]["travel"] for r in rs] for a in ARMS}
-            n["nearer"] = sum(x > SAME_CM for x in more["fix"])
-            n["farther"] = sum(x < -SAME_CM for x in more["fix"])
+            start = lambda r: r["key"].split("/", 5)[5]                       # noqa: E731
+            ref = {start(r): r["dev"] for r in by[(kind, stop, v, d, 50)]}
+            # True room at the end, less than the reference's: nearer.
+            more = {a: [ref[start(r)]["room"] - r[a]["room"] for r in rs] for a in ARMS}
+            moved = [(r, x) for r, x in zip(rs, more["fix"]) if abs(x) > SAME_CM]
+            let_off = [(r, x) for r, x in moved if excused(r)]
+            for r, x in let_off:
+                print(f"  excused {r['key']}: ends {x:+.2f} cm nearer than the reference; room at the end: reference "
+                      f"{ref[start(r)]['room']:.2f}, dev at this rate {r['dev']['room']:.2f}, fix {r['fix']['room']:.2f}; "
+                      f"ticks at or under the line: dev {r['dev']['past']}, fix {r['fix']['past']}")
+            n["nearer"] = sum(x > 0 and not excused(r) for r, x in moved)
+            n["farther"] = sum(x < 0 and not excused(r) for r, x in moved)
+            n["excused"] = len(let_off)
+            if len(let_off) > EXCUSED * len(rs):
+                over.append(f"{stop:g}/{v}/{d}/{e}: {len(let_off)} of {len(rs)}")
             n["gap"] = sum(r["fix"]["gap"] < r["dev"]["gap"] - 1e-6 for r in rs)
-            n["refused"] = sum((r["fix"]["first"][0] == 0) != (r["dev"]["first"][0] == 0) for r in rs)
             # The body goes straight, so its travel IS the room it used: checked.
-            n["room"] = sum(abs((r[a]["room0"] - r[a]["room"]) - r[a]["travel"]) > 1e-3
-                            for r in rs for a in ARMS if r[a]["room0"] < 74.9)
+            n["room"] = sum(abs((r[a]["room0"] - r[a]["room"]) - r[a]["travel"]) > 1e-3 for r in rs for a in ARMS)
             dev += f", nearer {sum(x > SAME_CM for x in more['dev'])}, by up to {max(more['dev']):.2f} cm"
             if (stop, v) in ((20.0, 0.1), (20.0, 0.3)):
                 n["control"] = sum(r["dev"]["travel"] != r["fix"]["travel"] for r in rs)
         least = LEAST.get((kind, stop, v, d))
-        thin = scale == 1 and least is not None and act < least
-        n["short"] = thin
+        short = full and least is not None and act < least
+        if short:
+            thin[kind].append(f"{kind} {stop:g}/{v}/{d}/{e}: {act} of {least}")
         for k, x in n.items():
             total[k] += x
         print(f"{kind} stop {stop:g} v {v} {'ahead ' if d > 0 else 'astern'} every {e:3d}: n {len(rs)} | fix: "
-              + ", ".join(f"{k} {x}" for k, x in n.items() if k != "short")
+              + ", ".join(f"{k} {x}" for k, x in n.items())
               + f" | acting runs {act}, ticks {sum(r['fix']['act'] for r in rs)}"
-              + (f", least {least}{' UNDER' if thin else ''}" if least else "") + f" | {dev}", flush=True)
+              + (f", least {least}{' UNDER' if short else ''}" if least else "") + f" | {dev}", flush=True)
     if total["room"]:
         raise SystemExit(f"{total['room']} straight runs whose travel is not the room they used")
-    full = scale == 1
     print("the counted size" if full else f"scale {scale}: a trial, least counts not judged")
-    ok = [verdict(2, "runs that end nearer than dev's every 50 ms", total["nearer"] == 0, total["nearer"]),
-          verdict(2, "ticks driven at or under the asked line", total["past"] == 0, total["past"]),
-          verdict(2, "control runs that differ", total["control"] == 0, total["control"]),
-          verdict(3, "straight runs whose least gap is under dev's", total["gap"] == 0, total["gap"]),
-          verdict(3, "new contacts, straight and arc", total["contact"] == 0, total["contact"]),
-          verdict(5, "starts refused on one arm only", total["refused"] == 0, total["refused"]),
-          verdict(6, "runs that end farther than dev's every 50 ms", total["farther"] == 0, total["farther"])]
-    if full:
-        ok.append(verdict(2, "rows under their least count", not total["short"], total["short"]))
+    ok = []
+
+    def say(bar, what, held, detail, kinds=("line",)):
+        """A line judged on a row under its least count is not met."""
+        under = [x for k in kinds for x in thin[k]]
+        ok.append(verdict(bar, what, held and not under,
+                          f"{detail}; UNDER ITS LEAST COUNT: {under}" if under else detail))
+    both = ("line", "arc")
+    many = f"{total['excused']} excused" + (f"; OVER 1% OF A ROW: {over}" if over else "")
+    say(2, "runs that end nearer than dev's every 50 ms", not total["nearer"] and not over, f"{total['nearer']}, {many}")
+    say(2, "ticks driven at or under the asked line, straight and arc", not total["past"], total["past"], both)
+    say(2, "control runs that differ", not total["control"], total["control"])
+    say(3, "straight runs whose least gap is under dev's", not total["gap"], total["gap"])
+    say(3, "new contacts, straight and arc", not total["contact"], total["contact"], both)
+    say(5, "starts refused on one arm only, straight and arc", not total["refused"], total["refused"], both)
+    say(6, "runs that end farther than dev's every 50 ms", not total["farther"] and not over, f"{total['farther']}, {many}")
     return all(ok)
 
 
@@ -149,4 +201,5 @@ if __name__ == "__main__":
     scale = float(sys.argv[3]) if len(sys.argv) > 3 else 1
     common.check_arms(seed)
     common.size(seed, scale == 1)
-    report(common.sweep(path, seed, jobs(seed, scale), one, int(sys.argv[4]) if len(sys.argv) > 4 else 4), scale)
+    workers = int(sys.argv[4]) if len(sys.argv) > 4 else 4
+    sys.exit(not report(common.sweep(path, seed, jobs(seed, scale), one, workers), scale))
