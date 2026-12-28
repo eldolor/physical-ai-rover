@@ -1,0 +1,2 @@
+{"start": 32.3, "end": 6.5, "G0": 4.174326292948354, "worst_T": 6.510593390006387, "min_G": 3.4499999999999797, "T_end": 6.510593390006387, "travelled": 25.8394066099936, "test": "test_criterion_1_a_standing_forward_command_stops_short_of_the_wall"}
+{"start": 32.3, "end": 6.5, "G0": 4.174326292948354, "worst_T": 6.5584387379982285, "min_G": 3.4499999999999797, "T_end": 6.5584387379982285, "travelled": 25.791561262001757, "test": "test_criterion_1_progress_it_stops_within_2_cm_of_the_line"}
