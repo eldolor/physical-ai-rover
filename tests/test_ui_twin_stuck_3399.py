@@ -452,7 +452,8 @@ def test_drive_says_when_the_robot_stops_answering_and_stop_stays(home, servers)
 
 def test_a_stop_bar_tap_that_can_reach_nothing_says_so(home, servers):
     """A page that never reached the robot, over a search started elsewhere,
-    loses the autopilot: STOP sends nothing, as before, and says so."""
+    loses the autopilot: STOP tries the robot's address once, where nothing
+    listens, and says so (3.399.R, M98)."""
     robot, brain, ends = servers
     httpx.post(brain + "/mission/start", headers=HDR, timeout=30,
                json={"target_object": "unicorn", "policy": "frontier"}).raise_for_status()
@@ -463,7 +464,7 @@ def test_a_stop_bar_tap_that_can_reach_nothing_says_so(home, servers):
     text = card_says(page, "Lost contact with the robot and the autopilot", timeout=15000)
     assert "switch it off" in text, text
     got = stop_sends(page, dead, brain, lambda: page.click("#btn-stop-bar"))
-    assert got == [], got
+    assert got == [("POST", "robot", "/stop", "{}", "twin-dpad")], got
     expect(page.locator(".toast").last).to_contain_text("can't reach the robot or the autopilot")
     plain_home(page)
 
