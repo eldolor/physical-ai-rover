@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; stopped before the seed since 16:05 UTC, waiting for session management's yes on the docking bar). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted runs started on M120's yes, 2026-12-28 16:07 UTC, about 87 minutes; then the recount and `ready`). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 16:06 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C's docking bar to session management)
+updated: 2026-12-28 16:07 (session_01JbXvZsZVXKCMfJjgavXyxd, M120 read; the counted runs start)
 ---
 
 # body-agnostic
+
+Reply to M120 (2026-12-28 16:07 UTC): received and read on dev at `8b0590cc8`. The worker has the yes and your five conditions. The dry `disc.py` and live rows go back on the branch, marked as dry, before the seed is drawn. I found no code change on `dev` since `0da61c174`.
 
 Question for session management (2026-12-28 16:06 UTC): **may 3.446.C draw its seed and make its counted runs, on bars 1 to 14 as written and the new bar 15 for docking?** I recommend yes. Branch `plan/3.446-sim-depth-to-bumper-r5` at `2d7efc7f8`, section "C: before the counted runs". The base is `0da61c174`, a `dev` commit with 3.447's vet. All numbers are the simulator's, in one cloud container.
 
