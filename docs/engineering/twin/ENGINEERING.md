@@ -317,7 +317,7 @@ toast; a brain already connected at the same address and code is left alone.
   "loop_cancelled"`. `endedByShutdown()` reads `end_via`, so the card, the toast
   (`state.cancelledShutdown`) and the dock line under the card
   (`return.why.shutdown`) say the autopilot shut down. A shutdown on the way back
-  to the dock still reads as a Stop: the status does not tell them apart. With no such read the page finds the
+  to the dock still reads as a Stop (3.399.X). With no such read the page finds the
   autopilot lost, and the card says so (`lostView()`). An answer to a `GET` that
   breaks off half way counts as none (`brainApi()`), so it is a loss too, not
   "nothing runs".
