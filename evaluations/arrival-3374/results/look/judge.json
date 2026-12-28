@@ -1,0 +1,238 @@
+{
+ "L1": {
+  "n": 400,
+  "houses": 326,
+  "d": 0.0125,
+  "se_plain": 0.013,
+  "se_by_house": 0.013,
+  "lower": -0.0129,
+  "upper": 0.0379,
+  "base": 126,
+  "fix": 131,
+  "only_fix": [
+   "procthor:val:654 19.5 25.5 345",
+   "procthor:val:535 31.5 26.5 330",
+   "procthor:val:383 33.5 15.5 285",
+   "procthor:val:411 31.5 7.5 195",
+   "procthor:val:922 23.5 24.5 315",
+   "procthor:val:5 3.5 13.5 60",
+   "procthor:val:188 23.5 47.5 255",
+   "procthor:val:446 29.5 7.5 30",
+   "procthor:val:850 9.5 20.5 30",
+   "procthor:val:431 19.5 7.5 180",
+   "procthor:val:227 31.5 27.5 180",
+   "procthor:val:290 27.5 12.5 105",
+   "procthor:val:777 38.5 20.5 300",
+   "procthor:val:546 5.5 22.5 90",
+   "procthor:val:125 7.5 7.5 135",
+   "procthor:val:566 4.5 48.5 240"
+  ],
+  "only_base": [
+   "procthor:val:715 15.5 26.5 45",
+   "procthor:val:809 36.5 38.5 105",
+   "procthor:val:21 8.5 11.5 225",
+   "procthor:val:87 12.5 17.5 285",
+   "procthor:val:389 18.5 16.5 165",
+   "procthor:val:241 22.5 10.5 255",
+   "procthor:val:271 19.5 15.5 60",
+   "procthor:val:630 17.5 37.5 45",
+   "procthor:val:663 23.5 23.5 120",
+   "procthor:val:676 21.5 16.5 120",
+   "procthor:val:520 10.5 11.5 225"
+  ],
+  "limit": 0.06,
+  "judged": true,
+  "met": true
+ },
+ "L2": {
+  "n": 460,
+  "fix": [],
+  "base": [],
+  "met": true
+ },
+ "L3": {
+  "n": 382,
+  "houses": 315,
+  "d": -0.0105,
+  "se_plain": 0.0181,
+  "se_by_house": 0.0174,
+  "lower": -0.046,
+  "upper": 0.0251,
+  "base": 81,
+  "fix": 85,
+  "only_fix": [
+   "procthor:val:699 30.5 14.5 225",
+   "procthor:val:60 36.5 11.5 15",
+   "procthor:val:472 9.5 6.5 285",
+   "procthor:val:615 50.5 53.5 255",
+   "procthor:val:431 17.5 8.5 255",
+   "procthor:val:133 12.5 18.5 210",
+   "procthor:val:5 3.5 13.5 60",
+   "procthor:val:290 23.5 25.5 90",
+   "procthor:val:21 8.5 11.5 225",
+   "procthor:val:364 22.5 17.5 30",
+   "procthor:val:125 8.5 23.5 315",
+   "procthor:val:520 5.5 24.5 240",
+   "procthor:val:892 5.5 10.5 330",
+   "procthor:val:934 23.5 29.5 270",
+   "procthor:val:271 19.5 15.5 60",
+   "procthor:val:762 20.5 14.5 0",
+   "procthor:val:460 17.5 17.5 165",
+   "procthor:val:630 17.5 37.5 45",
+   "procthor:val:581 13.5 11.5 210",
+   "procthor:val:937 6.5 17.5 105",
+   "procthor:val:430 28.5 27.5 330",
+   "procthor:val:94 15.5 26.5 60",
+   "procthor:val:261 59.5 37.5 165",
+   "procthor:val:482 52.5 28.5 300",
+   "procthor:val:680 32.5 9.5 195",
+   "procthor:val:541 57.5 43.5 240"
+  ],
+  "only_base": [
+   "procthor:val:483 43.5 35.5 345",
+   "procthor:val:83 10.5 8.5 300",
+   "procthor:val:194 6.5 24.5 240",
+   "procthor:val:282 6.5 23.5 135",
+   "procthor:val:535 31.5 26.5 330",
+   "procthor:val:751 17.5 28.5 60",
+   "procthor:val:591 43.5 8.5 120",
+   "procthor:val:346 29.5 14.5 210",
+   "procthor:val:416 4.5 28.5 285",
+   "procthor:val:415 26.5 8.5 150",
+   "procthor:val:171 22.5 33.5 225",
+   "procthor:val:55 26.5 4.5 30",
+   "procthor:val:699 24.5 29.5 180",
+   "procthor:val:153 38.5 16.5 345",
+   "procthor:val:627 18.5 30.5 45",
+   "procthor:val:899 12.5 14.5 300",
+   "procthor:val:860 31.5 32.5 15",
+   "procthor:val:290 27.5 12.5 105",
+   "procthor:val:538 29.5 33.5 15",
+   "procthor:val:187 46.5 17.5 45",
+   "procthor:val:806 32.5 5.5 15",
+   "procthor:val:727 8.5 17.5 255"
+  ],
+  "limit": 0.08,
+  "judged": true,
+  "met": true
+ },
+ "L4": {
+  "n": 60,
+  "differ": {},
+  "errored_on_base": [],
+  "judged": true,
+  "met": true
+ },
+ "all_met": true,
+ "beside": {
+  "containers": [
+   "1e6bc70329d9"
+  ],
+  "repeat": {
+   "n": 60,
+   "held": 23
+  },
+  "base_missions": 1073,
+  "held": 400,
+  "wrong_with_no_held_turn": 113,
+  "no_held_turn": 673,
+  "capped": {
+   "base": [
+    "procthor:val:485 7.5 17.5 285",
+    "procthor:val:792 9.5 9.5 345",
+    "procthor:val:935 28.5 23.5 75",
+    "procthor:val:583 8.5 8.5 45",
+    "procthor:val:411 31.5 7.5 195",
+    "procthor:val:922 23.5 24.5 315",
+    "procthor:val:850 9.5 20.5 30",
+    "procthor:val:564 28.5 18.5 345",
+    "procthor:val:472 31.5 12.5 195",
+    "procthor:val:958 22.5 9.5 180",
+    "procthor:val:798 26.5 34.5 285",
+    "procthor:val:925 24.5 13.5 300",
+    "procthor:val:342 10.5 15.5 165",
+    "procthor:val:583 7.5 26.5 300",
+    "procthor:val:358 18.5 13.5 30",
+    "procthor:val:545 30.5 33.5 300",
+    "procthor:val:113 28.5 22.5 0",
+    "procthor:val:834 5.5 16.5 255"
+   ],
+   "fix": []
+  },
+  "errored_twice": {
+   "base": [],
+   "fix": []
+  },
+  "frames_at_the_look_alike": [
+   760,
+   1007
+  ],
+  "target_contacts": [
+   594,
+   656
+  ],
+  "low_contacts": [
+   2244,
+   3058
+  ],
+  "wrong_lifted_a_base_cap": [
+   "procthor:val:411 31.5 7.5 195",
+   "procthor:val:922 23.5 24.5 315",
+   "procthor:val:850 9.5 20.5 30"
+  ],
+  "A0": {
+   "n": 400,
+   "held": 378,
+   "errored_twice": [],
+   "wrong": {
+    "n": 400,
+    "houses": 326,
+    "d": -0.0075,
+    "se_plain": 0.0066,
+    "se_by_house": 0.0066,
+    "lower": -0.0205,
+    "upper": 0.0055,
+    "base": 14,
+    "fix": 11,
+    "only_fix": [
+     "procthor:val:227 31.5 27.5 180",
+     "procthor:val:414 48.5 24.5 135"
+    ],
+    "only_base": [
+     "procthor:val:351 26.5 14.5 240",
+     "procthor:val:21 8.5 11.5 225",
+     "procthor:val:396 33.5 35.5 30",
+     "procthor:val:751 6.5 19.5 75",
+     "procthor:val:146 13.5 14.5 165"
+    ]
+   },
+   "found": {
+    "n": 400,
+    "houses": 326,
+    "d": 0.005,
+    "se_plain": 0.0071,
+    "se_by_house": 0.0071,
+    "lower": -0.0089,
+    "upper": 0.0189,
+    "base": 11,
+    "fix": 9,
+    "only_fix": [
+     "procthor:val:762 20.5 14.5 0",
+     "procthor:val:630 17.5 37.5 45",
+     "procthor:val:788 23.5 11.5 135"
+    ],
+    "only_base": [
+     "procthor:val:277 8.5 11.5 0",
+     "procthor:val:194 6.5 24.5 240",
+     "procthor:val:159 18.5 9.5 15",
+     "procthor:val:591 31.5 25.5 120",
+     "procthor:val:290 27.5 12.5 105"
+    ]
+   },
+   "wrong_finds": {
+    "base": [],
+    "fix": []
+   }
+  }
+ }
+}
