@@ -1,0 +1,85 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178 b3b034fc6ab067b20bcccf6e4ab9abc3de1f51c0",
+ "seed": 9,
+ "divisor": 5,
+ "commands": [
+  [
+   "base",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "9",
+   "400"
+  ]
+ ],
+ "scripts": "84fd8d1eb220",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/cost.txt": "66004b3b8548cad41b0a127a35ffcde4a2177f03ffd26a0d50a285352872acf6",
+  "branch/cost.txt": "a18f28f535ba7ba5fbd61d7ddb60c86c4f79cd1ab2263c80eb8f9e6d8794efaf"
+ },
+ "container": "7b805a6c",
+ "seconds": 3.8
+}
