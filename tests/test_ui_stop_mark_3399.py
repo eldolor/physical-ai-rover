@@ -1172,16 +1172,17 @@ def test_a_stop_answered_at_5_s_replaces_the_words_and_counts(home, servers, con
     held = mark(s.robot)
     tap_control(s, control)
     after_tap(s, 5000)
-    assert shown(s, NO_ANSWER) == 1 and mark(s.robot) == held, toasts(s)
+    assert shown(s, "The robot " + NO_ANSWER) == 1 and mark(s.robot) == held, toasts(s)
     [route] = s.held
     quiet(lambda r: r.continue_())(route)
-    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=2000)
-    assert shown(s, NO_ANSWER) == 0, "the page still says that it had no answer"
+    now = GOT_IT if control in ("buttons", "joystick") else "The robot has stopped, but the autopilot"
+    expect(s.page.locator(".toast", has_text=now)).to_be_visible(timeout=2000)
+    assert shown(s, "The robot " + NO_ANSWER) == 0, "the page still says that it had no answer"
     assert mark(s.robot)["count"] == held["count"] + 1 and len(s.stop_asked) == 1
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
     r = a_start(s.brain, s.robot, held)
     assert r.status_code == 409, f"the start was accepted: {r.text}"
-    if control == "stop bar" and (shots := os.environ.get("UI_SHOTS")):
+    if control == "joystick" and (shots := os.environ.get("UI_SHOTS")):
         s.page.screenshot(path=f"{shots}/stop-answered-late-390.png")
 
 
@@ -1205,16 +1206,18 @@ def test_so_is_the_robot_is_said_only_once_the_robot_answered(home, servers, con
 
 
 @pytest.mark.parametrize("status", [504, 401])
-def test_a_late_failure_leaves_the_words_that_say_what_to_do(home, servers, status):  # noqa: F811
-    """Review: a tunnel gives up after the page has spoken. The robot never said
-    that it stopped, so the advice to switch it off stays."""
+def test_a_late_failure_leaves_the_advice(home, servers, status):  # noqa: F811
+    """Review: the request fails after the page has spoken. The robot never said
+    that it stopped, so the advice to switch it off stays; a refusal is said too,
+    also once the first words have gone by themselves."""
     s = up_scene(home, servers, "buttons")
     tap_control(s, "buttons")
-    after_tap(s, 3600)
+    after_tap(s, 3600 if status == 504 else 9000)
     quiet(lambda r: r.fulfill(status=status, body="<html>tunnel</html>"))(s.held[0])
     s.page.wait_for_timeout(700)
-    assert shown(s, NO_ANSWER) == 1, "the advice is gone"
-    assert len([w for _, w in toasts(s) if NO_ANSWER in w or "refused" in w]) == 1, toasts(s)
+    now = NO_ANSWER if status == 504 else "The robot refused your Stop"
+    assert shown(s, now + ".*switch it off") == 1, "the advice is gone"
+    assert len(toasts(s)) == (1 if status == 504 else 2), toasts(s)
 
 
 def test_a_tunnels_own_answer_is_a_stop_that_was_lost(home, servers):  # noqa: F811
@@ -1235,9 +1238,25 @@ def test_a_silent_autopilot_is_said_over_a_robot_that_stopped(home, servers, con
     after_tap(s, 4000)
     words = "The robot has stopped, but the autopilot hasn't answered"
     assert shown(s, words) == 1 and shown(s, "The robot hasn't answered") == 0, toasts(s)
+    if control == "stop bar" and (shots := os.environ.get("UI_SHOTS")):
+        s.page.screenshot(path=f"{shots}/stop-autopilot-silent-390.png")
     stop._end(lambda route: route.continue_())
     assert shown(s, words) == 0
-    assert shown(s, "so is the robot") == (0 if control == "close" else 1), toasts(s)
+    assert shown(s, "so is the robot") == 1, toasts(s)
+
+
+def test_with_no_robot_address_a_silent_autopilot_is_said(home, servers):  # noqa: F811
+    robot, brain, _ = servers
+    a_start(brain, robot, mark(robot)).raise_for_status()
+    page = with_no_robot(home, robot, brain)
+    expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+    stop = Held(page, brain + "/mission/stop", ask=False)
+    page.click(START)
+    told = page.locator(".toast", has_text="The autopilot hasn't answered your Stop")
+    expect(told).to_contain_text("switch it off", timeout=4000)
+    stop._end(lambda route: route.continue_())
+    expect(page.locator(".toast", has_text="The search has stopped.")).to_be_visible(timeout=3000)
+    expect(told).to_have_count(0)
 
 
 def test_a_held_drives_second_stop_keeps_the_page_from_saying_it_was_lost(home, servers):  # noqa: F811

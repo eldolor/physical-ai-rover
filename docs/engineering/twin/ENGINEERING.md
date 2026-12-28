@@ -418,16 +418,16 @@ toast; a brain already connected at the same address and code is left alone.
     whatever the link is marked (M101). It says one thing about both servers. The
     order: the autopilot's own failure, which `stopBrainMission()` and
     `stopGuidance()` say; else the robot's failure (`drive.stopLost`,
-    `drive.refused`), or `stop.noAnswer` after `STOP_SAY_MS` (3 s). A failure of
+    `stop.refused`), or `stop.noAnswer` after `STOP_SAY_MS` (3 s). A failure of
     the robot's part waits that long at most for the autopilot's.
   * "Stopped, and so is the robot" (`mission.stopped`) waits for the robot's
     answer. Where the robot was not asked, or a late start is stopped again and
     the robot answered no Stop since, it is `mission.searchStopped`.
   * The words only report. The request is left to run, so a late one still stops
-    and counts. Its answer takes "no answer" away and says `mission.stopped`, or
-    `stop.answeredLate` if the autopilot has not said that it stopped a search. If
-    the request fails after that, the first words stay. A 502, 503 or 504 is a
-    tunnel's, so it is a Stop that was lost, not one the robot refused.
+    and counts. Its answer takes "no answer" away. `stop.answeredLate` follows with
+    no autopilot asked, else the words of a prompt answer. A late refusal replaces
+    them with `stop.refused`. A request lost after that says nothing new. A 502, 503
+    or 504 is a tunnel's, so it is a Stop that was lost, not one the robot refused.
   * An autopilot that is silent for `STOP_SAY_MS` over a robot that answered is said
     too (`stop.autopilotSilent`; `stop.autopilotSilentAlone` with no robot address).
   * `stop.nothingReached` is for a page that could ask nothing, or whose robot
