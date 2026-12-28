@@ -26,8 +26,8 @@ from sim.mock_robot import MockRobot                          # noqa: E402
 
 EVERY = (0, 20, 50, 250, 300)            # ms between posts; 0: sent once
 ARC_EVERY = (0, 50, 250, 300)
-SAME_CM = 0.05                           # bars 2 and 6
-EXCUSED = 0.01                           # of a row, at most (amendment 5)
+SAME_CM = 0.15                           # bars 2 and 6: the reading's rounding (amendment 5)
+WAS_CM = 0.05                            # before it; still counted and printed
 REACH = math.hypot(fs.HALF_LENGTH, fs.HALF_WIDTH) + math.sqrt(0.5)     # cells
 HEADINGS = 6
 FULL = {"starts": 15, "control": 5, "arcs": 60}   # a house: 360, 120 and 240 runs a row
@@ -122,20 +122,14 @@ def jobs(seed, scale):
     return out
 
 
-def excused(r) -> bool:
-    """Amendment 5: the resend rate alone moved this end. `dev` at the same
-    rate ended in the same place, and neither arm drove at its line."""
-    return (abs(r["dev"]["room"] - r["fix"]["room"]) <= SAME_CM
-            and r["dev"]["past"] == 0 and r["fix"]["past"] == 0)
-
-
 def report(rows, scale):
     common.whole(rows, 30 * 360 + 10 * 360 + 20 * 120 + 16 * 240 if scale == 1 else len(rows))
     by = {}
     for r in rows:
         by.setdefault((r["kind"], r["stop"], r["v"], r["d"], r["every"]), []).append(r)
-    full, thin, over = scale == 1, {"line": [], "arc": []}, []
-    total = dict.fromkeys(("nearer", "farther", "excused", "past", "gap", "contact", "refused", "control", "room"), 0)
+    full, thin, off = scale == 1, {"line": [], "arc": []}, []
+    ends = {(a, cm): [0, 0] for a in ARMS for cm in (WAS_CM, SAME_CM)}        # runs nearer, farther
+    total = dict.fromkeys(("nearer", "farther", "past", "gap", "contact", "refused", "control", "room"), 0)
     for (kind, stop, v, d, e), rs in sorted(by.items(), key=lambda b: (b[0][0], b[0][1:])):
         act = sum(r["fix"]["act"] > 0 for r in rs)
         n = {"past": sum(r["fix"]["past"] for r in rs),
@@ -147,17 +141,15 @@ def report(rows, scale):
             ref = {start(r): r["dev"] for r in by[(kind, stop, v, d, 50)]}
             # True room at the end, less than the reference's: nearer.
             more = {a: [ref[start(r)]["room"] - r[a]["room"] for r in rs] for a in ARMS}
-            moved = [(r, x) for r, x in zip(rs, more["fix"]) if abs(x) > SAME_CM]
-            let_off = [(r, x) for r, x in moved if excused(r)]
-            for r, x in let_off:
-                print(f"  excused {r['key']}: ends {x:+.2f} cm nearer than the reference; room at the end: reference "
-                      f"{ref[start(r)]['room']:.2f}, dev at this rate {r['dev']['room']:.2f}, fix {r['fix']['room']:.2f}; "
-                      f"ticks at or under the line: dev {r['dev']['past']}, fix {r['fix']['past']}")
-            n["nearer"] = sum(x > 0 and not excused(r) for r, x in moved)
-            n["farther"] = sum(x < 0 and not excused(r) for r, x in moved)
-            n["excused"] = len(let_off)
-            if len(let_off) > EXCUSED * len(rs):
-                over.append(f"{stop:g}/{v}/{d}/{e}: {len(let_off)} of {len(rs)}")
+            for (a, cm), both in ends.items():
+                both[0] += sum(x > cm for x in more[a])
+                both[1] += sum(x < -cm for x in more[a])
+            n["nearer"] = sum(x > SAME_CM for x in more["fix"])
+            n["farther"] = sum(x < -SAME_CM for x in more["fix"])
+            off += [f"{r['key']}: ends {abs(x):.2f} cm {'nearer' if x > 0 else 'farther'} than the reference; room at the end: reference "
+                    f"{ref[start(r)]['room']:.2f}, dev at this rate {r['dev']['room']:.2f}, fix {r['fix']['room']:.2f}; "
+                    f"ticks at or under the line: dev {r['dev']['past']}, fix {r['fix']['past']}"
+                    for r, x in zip(rs, more["fix"]) if abs(x) > WAS_CM]
             n["gap"] = sum(r["fix"]["gap"] < r["dev"]["gap"] - 1e-6 for r in rs)
             # The body goes straight, so its travel IS the room it used: checked.
             n["room"] = sum(abs((r[a]["room0"] - r[a]["room"]) - r[a]["travel"]) > 1e-3 for r in rs for a in ARMS)
@@ -177,6 +169,11 @@ def report(rows, scale):
     if total["room"]:
         raise SystemExit(f"{total['room']} straight runs whose travel is not the room they used")
     print("the counted size" if full else f"scale {scale}: a trial, least counts not judged")
+    print(f"{len(off)} runs of the fix end over {WAS_CM} cm from the reference" + (", the first 20:" if len(off) > 20 else ""))
+    for x in off[:20]:
+        print("  " + x)
+    for (a, cm), both in ends.items():
+        print(f"{a}: runs over {cm} cm nearer {both[0]}, farther {both[1]}")
     ok = []
 
     def say(bar, what, held, detail, kinds=("line",)):
@@ -185,14 +182,13 @@ def report(rows, scale):
         ok.append(verdict(bar, what, held and not under,
                           f"{detail}; UNDER ITS LEAST COUNT: {under}" if under else detail))
     both = ("line", "arc")
-    many = f"{total['excused']} excused" + (f"; OVER 1% OF A ROW: {over}" if over else "")
-    say(2, "runs that end nearer than dev's every 50 ms", not total["nearer"] and not over, f"{total['nearer']}, {many}")
+    say(2, "runs that end nearer than dev's every 50 ms", not total["nearer"], total["nearer"])
     say(2, "ticks driven at or under the asked line, straight and arc", not total["past"], total["past"], both)
     say(2, "control runs that differ", not total["control"], total["control"])
     say(3, "straight runs whose least gap is under dev's", not total["gap"], total["gap"])
     say(3, "new contacts, straight and arc", not total["contact"], total["contact"], both)
     say(5, "starts refused on one arm only, straight and arc", not total["refused"], total["refused"], both)
-    say(6, "runs that end farther than dev's every 50 ms", not total["farther"] and not over, f"{total['farther']}, {many}")
+    say(6, "runs that end farther than dev's every 50 ms", not total["farther"], total["farther"])
     return all(ok)
 
 

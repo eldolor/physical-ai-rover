@@ -67,6 +67,11 @@ MUTATIONS = {
 }
 
 
+# Bar 1's cases on `dev`: red where the line moves with the speed, green at the 20 cm stop's flat line.
+BAR1_RED = {f"[{v}-{stop}-{way}]" for v, stop in (("0.1", "5.0"), ("0.3", "5.0"), ("0.6", "5.0"), ("0.6", "20.0"))
+            for way in ("ahead", "astern")}
+
+
 def mutated(name):
     if name.startswith("dev"):
         return common.source("dev")
@@ -121,5 +126,7 @@ if __name__ == "__main__":
             print("   ", x[:230])
     dead = [n for n, r in got.items() if not r["red"] and n != "the-fix"]
     green = not got["the-fix"]["red"]
-    print("the fix all green:", green, "| dev's three runs the same:", same, "| guarded by nothing:", dead or "none")
-    sys.exit(bool(dead) or not same or not green)
+    bar1 = {re.search(r"\[.*?\]", x)[0] for x in got["dev-1"]["red"] if x.startswith("test_bar1_")}
+    print("the fix all green:", green, "| dev's three runs the same:", same, "| guarded by nothing:", dead or "none",
+          "| bar 1's cases red on dev are the expected 8:", bar1 == BAR1_RED)
+    sys.exit(bool(dead) or not same or not green or bar1 != BAR1_RED)
