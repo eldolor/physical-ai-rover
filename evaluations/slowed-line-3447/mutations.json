@@ -1,11 +1,47 @@
 {
  "dev": "a08eca813",
- "fix": "358fbcfd8",
+ "fix": "edc1ebfed",
  "dev_runs_same_output": true,
  "runs": {
   "the-fix": {
    "rule": "none: the fix as it is",
    "red": [],
+   "green": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-20.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-20.0-astern]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-20.0-ahead]",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-20.0-astern]",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead]",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern]",
+    "test_slowed_by_a_cap_the_asked_line_holds[the-cap-alone]",
+    "test_slowed_by_a_cap_the_asked_line_holds[with-the-look-ahead]",
+    "test_a_command_under_a_live_cap_is_remembered_too",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered",
+    "test_slowed_by_the_retrace_the_asked_line_holds",
+    "test_the_tilt_back_off_keeps_its_own_line_each_tick",
+    "test_the_creep_margin_stays_the_asked_verbs_alone",
+    "test_a_new_command_replaces_it",
+    "test_rest_read_back_forgets_it",
+    "test_a_zero_command_forgets_it",
+    "test_a_veto_that_leaves_it_turning_forgets_it_when_the_zero_is_read_back",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses",
+    "test_a_change_of_direction_forgets_it",
+    "test_a_tilt_refusal_forgets_it",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop]",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post]",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog]",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop]",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post]",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog]"
+   ],
    "summary": "34 passed"
   },
   "dev-1": {
@@ -219,6 +255,20 @@
     "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: capped: the verb's"
    ],
    "summary": "4 failed, 30 passed"
+  },
+  "creep-for-anyone": {
+   "rule": "the creep margin is only for a verb asked at creep speed",
+   "red": [
+    "test_the_creep_margin_stays_the_asked_verbs_alone - assert 0.02 == 0.0"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "creep-for-nobody": {
+   "rule": "a verb asked at creep speed has the creep margin",
+   "red": [
+    "test_the_creep_margin_stays_the_asked_verbs_alone - assert 0.0 == 0.02 \u00b1 2.0e-08"
+   ],
+   "summary": "1 failed, 33 passed"
   }
  }
 }
