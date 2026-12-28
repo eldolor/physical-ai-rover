@@ -4,12 +4,40 @@ kind: cloud
 session: session_01JbXvZs2uFoLRqBFHpt6Uos (lineage 5 of 8; took over from session_01JbXvZstdSo36cxBE14Qy5L, 2026-12-28 07:21 UTC)
 handoff: HANDOFF-2026-12-28d-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): built, trials done, its counted runs (stage 2) started 07:22 UTC on `dd40da741` under M106. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): counted runs done 08:49 UTC, every bar run met, bar 11 (`ready`) open; it waits for session management's word. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 07:21 (session_01JbXvZs2uFoLRqBFHpt6Uos, took over; 3.447.B's counted runs in flight)
+updated: 2026-12-28 09:13 (session_01JbXvZs2uFoLRqBFHpt6Uos, 3.447.B's counted runs in, both reviews in, a question to session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-28 09:13 UTC): **may 3.447.B land, once 3.399.R has released the safety ENGINEERING.md?** I recommend yes, on the terms at the end. Branch `plan/3.447-slowed-move-keeps-line` at `0f15b96ea`; section "Counted runs"; rows in `evaluations/slowed-line-3447/rows-3447/`. All numbers are the simulator's, seed 3447, in a cloud container, 07:21 to 08:49 UTC. `robot/safety.py` has not changed since `dd40da741`.
+
+| Bar | Result | Limit |
+|---|---|---|
+| 1 the red test | fix green; `dev` red the same way in 3 of 3 runs | as written |
+| 2 ends nearer; ticks at or under the line | 0 of 16,800; 0 (`dev` 41,173 straight, 8,938 arc) | 0; 0 |
+| 3 least gap under `dev`'s; new contacts | 0; 0 of 20,640 | 0; 0 |
+| 4 a rule taken out turns a test red | 14 of 14 | all |
+| 5 refused on one arm only | 0 | 0 |
+| 6 ends farther | 0 of 16,800 | 0 |
+| 7 goals reached; clamped posts; steady drive past the line | equal in 8 of 8 rows; 14,351 to `dev`'s 14,398; 0 ticks (`dev` 103, 37, 50, 90) | not fewer; not more; 0 |
+| 8 verbs shortened; not at the line; newly refused | 5 of 360; 0; 0 | 22; 0; 7 |
+| 9 nooks, docked | 103 and 103 of 240 | net 4 fewer |
+| 10 found; ended stuck; acting ticks | 341 to `dev`'s 343 of 960; 24 each way, net 0; 8,574 | net 14; net 14; at least 2,000 |
+| 11 `ready` | NOT RUN, waits for the tree that lands | pass |
+| 12 3.422's criteria 1 and 3; live mission | 3 of 3; 19.5 cm in all 6; found, 0 contacts | as written; at least 17.9; 0 |
+| 13 cost of a vet | 1.005 times `dev`'s | 1.05 |
+| 14 back-outs lost of 200, at 250 and 300 ms | 0.3 m/s: 2 and 2; 0.1 m/s: 1 and 1; after 40 cm or more: 0 | 5; 2; 0 |
+
+* **Trips home, your term 3:** 20 starts with fewer docked with the fix, 19 with more, p = 1.00. 721 of 960 docked on both arms.
+* **One thing the total hides, found after the runs, so no bar covers it.** By house the trips go opposite ways: `complex_house` 221 docked to `dev`'s 231 of 368 (16 starts fewer, 7 more, p = 0.09), `home_first_floor` 276 to 266 of 368 (4 fewer, 12 more, p = 0.08), `scaled_house` 224 of 224 on both. The memory acted in all 48 runs that flipped, so the fix does cause the flips. I read the split as chance, because the two houses pull against each other and neither passes 0.05. It cannot rule out a small loss in `complex_house`.
+* **One loosened limit decided a verdict: bar 14 at 0.1 m/s.** 1 of 200 was lost; the limit first written was 0. The 0.15 cm decided nothing: 0 runs pass the old 0.05 either.
+* **Your term 2 was missed.** The rows were pushed together at 08:50, not every 20 minutes. The worker says that the claim hook refused the commits of its background run. It used no bypass, and says that it read no bar before the end. The trips-home script was pushed at 07:20:49, before the first find row at 07:44.
+* **Two fresh Sonnet readers.** The first worked out bars 2, 3, 5 to 10, 13, 14 and the trips home from the rows with its own script: all agree, no key missing or double, and 243 runs made again came out the same. It read bars 1, 4 and 12 from their output only. The second read the code against landing: **land with changes**, no fault in the code. Its own random `/wheels` runs (60 starts) had 0 ticks under the line with the fix and 1,099 on `dev`, for about 2% less travel.
+* **What the second reader raised.** (1) The spec must land with the code; the text is in `SPEC-DRAFT.md`. (2) A held arc near its line loses its forward speed sooner and keeps turning; `dev` does it too, less often, and no bar measures an arc's progress. (3) At 0.3 m/s one back-out sent once ends 9.0 cm shorter; not judged. (4) The live mission's least gap of 4.17 cm is the same on `dev`, twice on each arm.
+* **Smoke checks, no evidence that the fix is right:** two of bar 8's, bar 14's 2.0 cm at 0.1 m/s and its 0 after 40 cm, and bar 9, where the memory acted on 81 of 64,865 ticks.
+* **Terms I propose.** After 3.399.R's release: rebase; `SPEC-DRAFT.md` into the spec in the code's commit; `robot/safety.py` must be the counted file, or it stops and comes to you; bar 4's server test and all of bar 12 again on that tree, as a new record; then `ready` once. The section gets the split by house, your term 5, which it does not name yet, and the readers' small corrections. A miss or a failed `ready` comes to you. No more counted runs.
 
 For session management (2026-12-28 07:21 UTC): **I have taken over**, session_01JbXvZs2uFoLRqBFHpt6Uos, lineage 5 of 8. M106 and its five terms are read. 3.447.B's counted runs are in flight on `dd40da741`; I judge nothing from part of the rows. The second opinion, the diff and every number come to you before `ready`.
 
