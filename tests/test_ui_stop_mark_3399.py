@@ -897,6 +897,29 @@ def test_homes_stop_is_sent_with_the_robot_link_marked_down(home, servers):  # n
     assert mark(s.robot)["count"] == held["count"] + 1
 
 
+def test_a_stop_that_hangs_on_a_link_marked_down_frees_the_next_start(home, servers):  # noqa: F811
+    """Review: an address that drops packets would hold each Start until the
+    browser gave up. The page gives that try up itself, says so, and Start goes."""
+    s = scene_for(home, servers, "home stop")
+    frames = quiet(lambda route: route.abort())
+    s.page.route(s.robot + "/frame*", frames)
+    _settings_connect(s.page, "robot", s.robot)
+    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
+    s.page.wait_for_timeout(1000)
+    stop = Held(s.page, s.robot + "/stop", ask=False)
+    t0 = time.monotonic()
+    tap_control(s, "home stop")
+    stop.wait()
+    assert "switch it off" in s.words("didn't reach the robot", timeout=8000)
+    assert time.monotonic() - t0 < 6.0
+    s.page.unroute(s.robot + "/frame*", frames)
+    _settings_connect(s.page, "robot", s.robot)
+    expect(s.page.locator("#connection-status")).to_contain_text("Connected", timeout=15000)
+    s.tap_start(wait=False)
+    runs_on(s.page, s.brain)
+    stop.drop()
+
+
 @pytest.mark.parametrize("control", ["stop bar", *BOTH])
 def test_a_schedule_waits_after_the_stop_and_home_says_why(home, tmp_path, models, control):  # noqa: F811
     """A3: these Stops hold the schedules until the next Start, and Home says so
