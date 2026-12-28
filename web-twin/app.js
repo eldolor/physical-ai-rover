@@ -7376,7 +7376,7 @@ import { createReading, readingView } from "./js/reading.js";
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
     const words = await Promise.race([
       sendStop(stopTap(), !!autopilot).then(function () { return null; }, function (e) {
-        if (typeof e.status !== "number" && !state.brainConnected) return t("stop.nothingReached");
+        if (typeof e.status !== "number" && !autopilot && !state.brainConnected) return t("stop.nothingReached");
         return t(typeof e.status === "number" ? "drive.refused" : "drive.stopLost",
                  { action: actionWords("STOP"), status: e.status, why: e.message || e });
       }),

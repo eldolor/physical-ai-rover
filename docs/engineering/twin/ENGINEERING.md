@@ -414,7 +414,7 @@ toast; a brain already connected at the same address and code is left alone.
     asks the autopilot. It says one thing about both servers: what the page says
     of the autopilot's answer (Home's search: either way; a walk: a failure only),
     else the robot's failure, or `stop.noAnswer` after `STOP_SAY_MS` (3 s). `stop.nothingReached` is for a page that could ask
-    nothing, or whose robot failed with no autopilot connected. The request is
+    nothing, or whose robot failed with no autopilot connected and none asked. The request is
     left to run, so a late one still stops and counts. The connected bar goes
     through `manualAction("STOP")` as before.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
