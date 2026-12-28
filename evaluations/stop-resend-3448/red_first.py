@@ -7,7 +7,7 @@ whether the test named for that part then fails.
 
 `red` is true only when a test failed, and the same tests pass in a copy with nothing
 broken. A break whose text is no longer in the code is a row with `error`. A break that
-has a good row for this commit, test file and break is not made again, so a stopped run
+has a good row for this control/, test file and break is not made again, so a stopped run
 goes on with the same line; every other row of an older run leaves the file."""
 import argparse
 import concurrent.futures
@@ -455,9 +455,13 @@ def main():
     code = git("rev-parse", "HEAD:control").strip()[:12] + ("+" if git("status", "--porcelain", "control") else "")
     out = Path(a.out)
     of = {b[0]: made_of(b) for b in BREAKS}
-    kept = [r for r in rows_of(out) if r["code"] == code and not code.endswith("+") and "error" not in r
-            and r.get("of") == of.get(r["name"])]
-    out.write_text("".join(json.dumps(r) + "\n" for r in kept))
+    old = rows_of(out)
+    if code.endswith("+") or any(r["cell"] != "red" for r in old):
+        raise SystemExit("control/ is not committed, or the file holds other runs: nothing is made or changed")
+    kept = [r for r in old if r["code"] == code and "error" not in r and r.get("of") == of.get(r["name"])]
+    whole_file = out.with_suffix(".part")               # a kill here loses no row
+    whole_file.write_text("".join(json.dumps(r) + "\n" for r in kept))
+    whole_file.replace(out)
     done = {r["name"] for r in kept}
     breaks = [b for b in BREAKS if a.only in b[0] and b[0] not in done]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(out, "a", buffering=1) as f:
