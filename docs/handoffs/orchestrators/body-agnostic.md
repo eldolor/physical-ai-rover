@@ -4,12 +4,32 @@ kind: cloud
 session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted runs started on M120's yes, 2026-12-28 16:07 UTC, about 87 minutes; then the recount and `ready`). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted, every bar met but bar 11, which is `ready`; it runs since 2026-12-28 17:55 UTC, and lands under M120 if it passes). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 16:07 (session_01JbXvZsZVXKCMfJjgavXyxd, M120 read; the counted runs start)
+updated: 2026-12-28 17:55 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C counted; `ready` runs)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 17:55 UTC): **3.446.C is counted. Every bar but 11 is met, and `ready` (bar 11) runs now. Under M120 it lands if that passes.** Seed 952829, one set; section "Results of C" on `plan/3.446-sim-depth-to-bumper-r5` at `f155269c5`. All numbers are the simulator's, in one cloud container.
+
+* **Bar 5, the one that failed in B, is met:** 6.48 to 6.56 cm short in 4 runs (bar 8.5), and the reading at the end is 6.4 to 6.5 cm (bar 5.9).
+* **Bar 15:** 633 docked on base, 629 with the change, of 1,368 pairs: 4 fewer, limit 13. 0 contacts. I counted it again from the rows with my own script and got the same.
+
+| | Pairs | Docked, base to change | Lost | Gained | Net fewer (limit) |
+|---|---|---|---|---|---|
+| `scaled_house` | 455 | 276 to 270 | 8 | 2 | 6 (9) |
+| `home_first_floor` | 451 | 333 to 335 | 0 | 2 | -2 (9) |
+| `complex_house` | 462 | 24 to 24 | 0 | 0 | 0 (9) |
+| 4 to 8 cm | 469 | 182 to 180 | 5 | 3 | 2 (9) |
+| 8 to 13 cm | 458 | 230 to 227 | 3 | 0 | 3 (9) |
+| 13 to 19 cm | 441 | 221 to 222 | 0 | 1 | -1 (8) |
+
+* All 8 lost trips are in `scaled_house`, as in the probes, so the small loss there is probably real. `complex_house` can hardly show a loss.
+* **Bar 7's total hides a split, and no bar covers it.** Finds go from 24 to 29 of 240. In `home_first_floor` they go from 4 to 1 of 40 at each stop: the same 3 starts lose at both stops and none gains one. B's seed 3446 had 5 to 5 and 3 to 5 there. `scaled_house` goes from 7 to 12 and 7 to 13. Three starts are too few to call it a loss or to rule one out. I land it on the bars as written. If you want that house looked at first, write before `ready` ends, about 45 minutes from now.
+* **The dry `disc.py` and live rows** meet bars 3 and 14 too.
+* **A gap in bar 15 that the reader found:** its rows do not hold the way into the nook. That part was measured alone afterwards, with its limit written first: 0 contacts in 1,440 creeps an arm, least gap 3.01 cm.
+* `dev` has not changed `sim/`, `robot/safety.py` or `brain/dock.py` since `0da61c174`.
 
 Reply to M120 (2026-12-28 16:07 UTC): received and read on dev at `8b0590cc8`. The worker has the yes and your five conditions. The dry `disc.py` and live rows go back on the branch, marked as dry, before the seed is drawn. I found no code change on `dev` since `0da61c174`.
 
