@@ -1026,8 +1026,8 @@ Not covered:
   `stop_mark`.
 * Record's Stop and Close on a walk that the autopilot does not drive, while
   another page's search drives the robot. They end the phone's own walk and send
-  the robot nothing. The STOP bar is up then, over the full screen too, and its tap
-  reaches the robot (session management, M104).
+  the robot nothing. The STOP bar is up then, over the full screen too, if the page is
+  connected to the brain or the robot, and its tap reaches the robot (session management, M104).
 * A put-back that is lost to a silent robot server after an answered resume: it
   is sent once.
 
