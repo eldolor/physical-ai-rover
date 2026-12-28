@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.R's fixes are reviewed at `plan/3.399-R-stop-mark-r3` `3a4633ff5`, both second readers say yes, its claim is free; waits for session management's answer to the two questions below, then a fresh worker does the last words and the counts
+running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): b's fix, d's test and the last words (M104) on `plan/3.399-R-stop-mark-r3`, from `3a4633ff5`; then one second reader, then the counts
 paused: no
-updated: 2026-12-28 04:15 (session_01JbXvZtAXvTzSWqrdLdL8Sn, took over)
+updated: 2026-12-28 04:17 (session_01JbXvZtAXvTzSWqrdLdL8Sn, M104 read, 3.399.R's last worker started)
 ---
 
 # twin-ux
@@ -41,11 +41,9 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, before the counts; both second readers say yes, `docs-review/twin-ux-3399/R-second-opinion.md`, "The second reading"):
-b. The autopilot's stop fails within 3 s, and the robot refuses the tap or is silent: the page never says that the robot did not take it. Fix it now? Recommendation: yes,
-M101 has no exception; the words now say only to tap STOP again or switch the robot off. The cost is one more small page change, its reviews and a second reader.
-d. Record's Stop or Close of a walk that the autopilot does not drive sends the robot nothing while another page's search drives. Bar 1 names both controls. Accept it?
-Recommendation: yes, under "Not covered" and in `FEATURES.md`: the tap ends a phone's own walk, the STOP bar stays up, and `dev` does the same.
+Reply to M104 (2026-12-28): read on `dev`. A fresh worker has it: b in the one early return of `sayStop()` with the three robot cases tested, d under "Not covered"
+with the full-screen test, its screenshot and the `FEATURES.md` words, w1 to w4, and your order. The second reader is mine and reads the change before any count.
+A later finding on the page's words gets its own row, unless it is one of your three kinds; that one stops the counts and comes to you.
 
 Reply to M103 (2026-12-28): done at `3a4633ff5`. `dev`'s listener, the assertion sorted: 20 of 20, and it fails on a third, a missing and a wrong post. Its neighbor,
 untouched: 20 of 20 (cloud container, one at a time). The server reader read the new version and has no objection.
