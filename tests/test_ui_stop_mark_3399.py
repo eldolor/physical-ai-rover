@@ -1220,6 +1220,27 @@ def test_a_late_failure_leaves_the_advice(home, servers, status):  # noqa: F811
     assert len(toasts(s)) == (1 if status == 504 else 2), toasts(s)
 
 
+@pytest.mark.parametrize("late", ["refusal", "answer"])
+def test_a_late_robot_is_told_apart_from_its_autopilot(home, servers, late):  # noqa: F811
+    """Review: the autopilot stopped the search and the robot then refuses, or the
+    autopilot failed and the robot then answers. Each is said as it was."""
+    s = up_scene(home, servers, "home stop")
+    stop = None if late == "refusal" else Held(s.page, s.brain + "/mission/stop", ask=False)
+    tap_control(s, "home stop")
+    after_tap(s, 3600)
+    assert shown(s, "The robot " + NO_ANSWER) == 1, toasts(s)
+    if late == "refusal":
+        quiet(lambda r: r.fulfill(status=401, json={"detail": "Wrong header."}))(s.held[0])
+    else:
+        stop._end(lambda r: r.fulfill(status=500, body="broken"))
+        s.page.wait_for_timeout(300)
+        quiet(lambda r: r.continue_())(s.held[0])
+    s.page.wait_for_timeout(1000)
+    assert shown(s, "The robot refused your Stop.*[^.][.] If.*switch it off") == (late == "refusal"), toasts(s)
+    assert shown(s, GOT_IT) == (late == "answer"), toasts(s)
+    assert shown(s, "so is the robot") == 0, toasts(s)
+
+
 def test_a_tunnels_own_answer_is_a_stop_that_was_lost(home, servers):  # noqa: F811
     s = up_scene(home, servers, "buttons")
     s.page.route(s.robot + "/stop", quiet(lambda r: r.fulfill(status=502, body="<html>tunnel</html>")))
