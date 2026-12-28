@@ -422,13 +422,14 @@ def upper(ups, downs, n, houses):
     by_house = math.sqrt(sum((s - m * d) ** 2 for s, m in sums.values())) / n
     se = max(plain, by_house)
     return {"n": n, "houses": len(sums), "d": round(d, 4), "se_plain": round(plain, 4),
-            "se_by_house": round(by_house, 4), "upper": round(d + Z * se, 4), "raw": d + Z * se}
+            "se_by_house": round(by_house, 4), "lower": round(d - Z * se, 4),
+            "upper": round(d + Z * se, 4), "raw": d + Z * se}
 
 
 def bar(keys, units, has, limit, worse_up, enough=True):
     """One paired bar over `keys`: `has` of a row, base against fix. `enough`:
     whether the base had enough to compare; if not, the bar is
-    judged (and missed) only when `d` itself reaches the limit."""
+    judged only when it is missed and the interval's lower end is over 0."""
     base = {k for k in keys if has(units[k][0])}
     fix = {k for k in keys if has(units[k][1])}
     only_fix, only_base = [k for k in keys if k in fix - base], [k for k in keys if k in base - fix]
@@ -436,8 +437,8 @@ def bar(keys, units, has, limit, worse_up, enough=True):
     said = upper(set(ups), set(downs), len(keys), {k: k.split()[0] for k in keys}) if keys else None
     met = bool(said) and said.pop("raw") < limit
     # Too few can spoil a pass, and a miss that is only a wide interval; never
-    # one where the change itself is as large as the limit.
-    judged = bool(said) and (enough or said["d"] >= limit)
+    # one where the whole interval is above no change.
+    judged = bool(said) and (enough or (not met and said["lower"] > 0))
     return {**(said or {"n": 0}), "base": len(base), "fix": len(fix), "only_fix": only_fix,
             "only_base": only_base, "limit": limit, "judged": judged, "met": judged and met}
 

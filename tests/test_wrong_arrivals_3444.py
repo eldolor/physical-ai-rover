@@ -169,9 +169,10 @@ def test_a_bar_with_almost_nothing_on_the_base_is_not_judged_and_not_met(
     assert said["L1"]["base"] == 0 and said["L3"]["base"] == 3
 
 
-def test_too_few_on_the_base_never_hides_a_miss():
+@pytest.mark.parametrize("more", [17, 23, 60])
+def test_too_few_on_the_base_never_hides_a_clear_miss(more):
     keys = [w.key_of(s) for s in starts_of(400)]
-    units = {k: (row(1), row(1, wrong=i < 60)) for i, k in enumerate(keys)}
+    units = {k: (row(1), row(1, wrong=i < more)) for i, k in enumerate(keys)}
     said = w.bar(keys, units, w.wrong, w.L1_LIMIT, True, enough=False)
     assert said["judged"] and not said["met"]
     units = {k: (row(1), row(1)) for k in keys}
