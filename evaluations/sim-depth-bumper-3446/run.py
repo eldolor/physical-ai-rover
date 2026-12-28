@@ -68,8 +68,9 @@ def pieces(seed, n):
     out.append(("branch", "step", [["step", "same", "digest", s, str(500 // n)]], [f"step/digest-{s}.jsonl.gz"]))
     out.append(("both", "cost", [[arm, "same", "cost", s, str(2000 // n)] for _ in range(5) for arm in ("base", "branch")],
                 ["base/cost.txt", "branch/cost.txt"]))
-    for arm in ("base", "branch"):
-        out.append((arm, "live", [[arm, "live"]], [f"{arm}/live-scaled_house.jsonl.gz"]))
+    # On the clock like the cost, so both arms are one piece: never split between two containers.
+    out.append(("both", "live", [[arm, "live"] for arm in ("base", "branch")],
+                [f"{arm}/live-scaled_house.jsonl.gz" for arm in ("base", "branch")]))
     return out
 
 
