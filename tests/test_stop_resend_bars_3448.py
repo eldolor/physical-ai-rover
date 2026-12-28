@@ -58,7 +58,7 @@ def _row(arm, cell, mode, back):
         return {"exit_s": 2.6, "latch": "twin-dpad"}
     if cell == "term-stop":
         return {"exit_s": 6.2, "latch": None, "stop": UNHEARD}
-    newer = {"lifted": True, "counts": True, "void_said": [{"undone": True, "latched": False}]}
+    newer = {"lifted": True, "counts": True, "void_first": False, "void_said": [{"undone": True, "latched": False}]}
     return {**newer, **{
         "newer-stop": {"latch": "twin-dpad", "same_mark": True, **NEXT},
         "newer-dpad": {"void_said": [{"undone": True, "latched": True}], "distance_m": 0.59, "full_m": 0.594,
@@ -252,6 +252,14 @@ def test_what_an_uncounted_run_shows_is_said(cell, wrong):
     assert bars.uncounted([row])[1] == ([] if cell != "idle" else ["branch idle drop 6.0 0 "
                                                                   "a run of idle is never made again"])
     assert len(bars.uncounted([{**row, **wrong}])[1]) == 1
+
+
+def test_a_start_refused_by_a_stop_put_back_before_it_lost_nothing():
+    row = {**_one(_set(), "newer-start"), "cell": "newer-start-uncounted", "counts": False, "void_first": True,
+           "newer": 409, "latch": "twin-dpad", "moved_after": False, "newer_running": False}
+    assert bars.uncounted([row])[1] == []
+    for wrong in ({"void_first": False}, {"latch": None}, {"newer": 200}):
+        assert bars.uncounted([{**row, **wrong}])[1]
 
 
 def test_a_move_after_the_stop_makes_a_board_run_count():

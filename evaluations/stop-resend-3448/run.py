@@ -322,6 +322,7 @@ def newer_run(kind, tree, mode, back_s, pool, _rng):
             voids = stack.came("/autonomy/void", stack.t_back)[0]
             out["counts"] = bool(decided and voids and decided[0] < voids[0]
                                  and (kind != "dpad" or voids[0] - t_new < verb_s))      # inside the verb
+            out["void_first"] = bool(decided and voids and voids[0] <= decided[0])
             if kind == "stop":
                 out["same_mark"] = stack.mark() == mark
                 out["next"], out["next_moved"] = stack.fresh_start(c)

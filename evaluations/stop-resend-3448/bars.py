@@ -136,7 +136,9 @@ def uncounted(rows):
         many[r["arm"], cell, r["mode"]] += 1
         what = [f"a run of {cell} is never made again"]
         if cell in NEWER:
-            what = decision_lost(cell, r)
+            # The Stop was back before the start came, which has no mark: rightly refused.
+            refused = cell == "newer-start" and (r["void_first"], r["newer"], r["latch"]) == (True, 409, PERSON)
+            what = [] if refused else decision_lost(cell, r)
         elif cell == "board":
             moved = r["turning_at_stop"] or r["moved_after"] or any(a[1] or a[2] for a in r["after"])
             what = [f"the wheels turned, and stood at {r['still_at']} s"] if moved else []
