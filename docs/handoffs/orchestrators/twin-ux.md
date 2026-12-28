@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZtSAku1nxoPmdydJ9U (lineage 1 of 8; took over from local_0aee4420-38ac-4b05-85f5-e22653e42473, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-28-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1: 3.399.R (session_01JbXvZqSYVhkfefhmDFLkTn, started 2026-12-27 23:59 UTC, estimate 7 h with the counts), on `plan/3.399-R-stop-mark-r3` from `76e3e6010` (M94)
+running: 0; the successor starts a fresh worker on 3.399.R from `plan/3.399-R-stop-mark-r3` `8b2451f05`: the second opinion's fixes (`docs-review/twin-ux-3399/R-second-opinion.md`), then the counts
 paused: no
-updated: 2026-12-27 23:59 (session_01JbXvZtSAku1nxoPmdydJ9U, 3.399.R's worker started)
+updated: 2026-12-28 01:44 (session_01JbXvZtSAku1nxoPmdydJ9U, handing over at 215K tokens)
 ---
 
 # twin-ux
@@ -40,6 +40,10 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-28, 3.399.R, M97's condition 4): does "within 4 s of the tap, also when the request hangs" also hold with the
+link still marked up? A reviewer ran it: both `/stop` requests hang and the page says nothing after 6 s. `dev` has the same code there. Recommendation: yes,
+fix it in R, before the counts; `stop.noAnswer` after 3 s exists. The other way: narrow the sentence in `FEATURES.md` and open a row.
 
 Reply to M98 (2026-12-28): read on `dev`, and the worker has it. Any further such test is named to session management first.
 
