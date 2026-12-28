@@ -1,0 +1,27 @@
+seed 3448
+dev a08eca813, fix dd40da741, files b19e82b5e63a
+complex_house (judged): trips docked dev 243, fix 246 of 368; starts that lose a trip 12, gain one 14, the same 158; one-sided sign test p = 0.7214
+home_first_floor: trips docked dev 264, fix 266 of 368; starts that lose a trip 9, gain one 11, the same 164; one-sided sign test p = 0.7483
+scaled_house: trips docked dev 224, fix 224 of 224; starts that lose a trip 0, gain one 0, the same 112; one-sided sign test p = 1.0000
+  lost with the fix: find/complex_house/111/a failed nav2_aborted {'x': 29.072, 'y': 25.143, 'deg': 43.6, 'ahead_cm': 14.8, 'astern_cm': 75.0, 'from_dock_m': 1.663}
+  lost with the fix: find/complex_house/13/b failed nav2_aborted {'x': 32.566, 'y': 22.048, 'deg': 66.1, 'ahead_cm': 75.0, 'astern_cm': 3.2, 'from_dock_m': 5.83}
+  lost with the fix: find/complex_house/142/a failed nav2_aborted {'x': 55.926, 'y': 10.345, 'deg': 210.7, 'ahead_cm': 12.8, 'astern_cm': 75.0, 'from_dock_m': 1.78}
+  lost with the fix: find/complex_house/178/b failed no_motion: still stalled at one place after 3 shifts (the last: vetoed, refused 4.9 s (scan_footprint)) {'x': 39.064, 'y': 24.105, 'deg': 79.7, 'ahead_cm': 12.6, 'astern_cm': 49.4, 'from_dock_m': 3.421}
+  lost with the fix: find/complex_house/182/b failed nav2_aborted {'x': 54.119, 'y': 29.165, 'deg': 8.0, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 2.563}
+  lost with the fix: find/complex_house/25/a failed nav2_aborted {'x': 28.122, 'y': 12.18, 'deg': 7.7, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 4.054}
+  lost with the fix: find/complex_house/28/b failed nav2_aborted {'x': 51.065, 'y': 31.814, 'deg': 25.6, 'ahead_cm': 12.9, 'astern_cm': 17.3, 'from_dock_m': 2.832}
+  lost with the fix: find/complex_house/32/b failed nav2_aborted {'x': 19.159, 'y': 31.942, 'deg': 312.9, 'ahead_cm': 12.0, 'astern_cm': 75.0, 'from_dock_m': 2.848}
+  lost with the fix: find/complex_house/42/b failed nav2_aborted {'x': 44.117, 'y': 15.843, 'deg': 351.8, 'ahead_cm': 12.5, 'astern_cm': 49.8, 'from_dock_m': 2.57}
+  lost with the fix: find/complex_house/7/a failed nav2_aborted {'x': 40.13, 'y': 25.88, 'deg': 314.8, 'ahead_cm': 12.7, 'astern_cm': 75.0, 'from_dock_m': 1.238}
+  lost with the fix: find/complex_house/74/b failed nav2_aborted {'x': 16.943, 'y': 21.834, 'deg': 155.2, 'ahead_cm': 13.2, 'astern_cm': 16.9, 'from_dock_m': 3.427}
+  lost with the fix: find/complex_house/97/b failed nav2_aborted {'x': 16.108, 'y': 20.111, 'deg': 80.7, 'ahead_cm': 12.5, 'astern_cm': 75.0, 'from_dock_m': 2.757}
+  lost with the fix: find/home_first_floor/114/b failed nav2_aborted {'x': 25.109, 'y': 31.917, 'deg': 350.1, 'ahead_cm': 12.5, 'astern_cm': 19.1, 'from_dock_m': 2.586}
+  lost with the fix: find/home_first_floor/121/b failed nav2_aborted {'x': 26.883, 'y': 34.159, 'deg': 171.9, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 4.452}
+  lost with the fix: find/home_first_floor/155/b failed nav2_aborted {'x': 25.112, 'y': 31.895, 'deg': 350.6, 'ahead_cm': 12.5, 'astern_cm': 19.2, 'from_dock_m': 3.826}
+  lost with the fix: find/home_first_floor/19/a failed nav2_aborted {'x': 26.887, 'y': 34.114, 'deg': 170.8, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 1.098}
+  lost with the fix: find/home_first_floor/26/a failed nav2_aborted {'x': 26.924, 'y': 36.924, 'deg': 225.0, 'ahead_cm': 15.0, 'astern_cm': 63.9, 'from_dock_m': 5.245}
+  lost with the fix: find/home_first_floor/44/b failed nav2_aborted {'x': 25.107, 'y': 31.924, 'deg': 350.0, 'ahead_cm': 12.5, 'astern_cm': 19.0, 'from_dock_m': 1.87}
+  lost with the fix: find/home_first_floor/47/b failed nav2_aborted {'x': 26.879, 'y': 34.179, 'deg': 172.3, 'ahead_cm': 12.4, 'astern_cm': 75.0, 'from_dock_m': 2.27}
+  lost with the fix: find/home_first_floor/67/b failed nav2_aborted {'x': 26.922, 'y': 36.922, 'deg': 225.0, 'ahead_cm': 14.9, 'astern_cm': 64.0, 'from_dock_m': 4.387}
+  lost with the fix: find/home_first_floor/92/a failed nav2_aborted {'x': 23.923, 'y': 33.079, 'deg': 135.0, 'ahead_cm': 14.9, 'astern_cm': 75.0, 'from_dock_m': 2.3}
+complex_house: passes
