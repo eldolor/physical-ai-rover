@@ -1,0 +1,21 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "base",
+   "same",
+   "noise",
+   "952829",
+   "200"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/noise-952829.jsonl.gz": "c5a84be43b8fd9c4b93a13e72e2e34b8230098c0dc31dbb3bcafb2b49547a45f"
+ },
+ "container": "7b805a6c",
+ "seconds": 0.4
+}
