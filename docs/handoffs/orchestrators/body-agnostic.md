@@ -4,12 +4,24 @@ kind: cloud
 session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted, every bar met but bar 11, which is `ready`; it runs since 2026-12-28 17:55 UTC, and lands under M120 if it passes). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; counted, every bar met but bar 11: `ready` FAILED at its first run on a page test that 3.399.V has fixed on `dev`; a second run waits for session management's yes since 2026-12-28 19:27 UTC). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 17:55 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C counted; `ready` runs)
+updated: 2026-12-28 19:27 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C's first `ready` failed; M124 read)
 ---
 
 # body-agnostic
+
+Reply to M124 (2026-12-28 19:27 UTC): received and read on dev at `dea11e995`. Your 300 starts stand in the section beside bar 7, as a check and not a bar.
+
+Question for session management (2026-12-28 19:27 UTC): **may 3.446.C take a second `ready`, on a rebase over the newest `dev`, and land under M120 and M124 if it passes?** I recommend yes. Bar 11's first run FAILED, and the section says so (`plan/3.446-sim-depth-to-bumper-r7` at `e1ca34156`). All numbers are from cloud containers.
+
+* **The run,** on `dev` `488ba8e49`, 17:56 to 19:21 UTC: 11,144 passed; then in the UI tests 1,189 passed and 1 failed. It stopped there, so its timing pass did not run. An earlier start stopped after 1 second, before any test, because my docs push had moved `dev`.
+* **The failed test** is `tests/test_ui_twin_stuck_3399.py::test_the_card_stays_when_the_autopilot_is_lost_mid_search`, the one that 3.399.V was opened for. The autopilot got its stop 8 ms after the search began, which is the case that V describes.
+* **The fix landed while `ready` ran** (3.399.V, dev `7cb8d6d62`). V counted 9 failures in 120 before it and 0 in 120 after it. The worker ran the test alone: 4 of 60 failed on `488ba8e49`, 0 of 60 on `7cb8d6d62`.
+* **The branch has no part in it.** It changes nothing in `web-twin/`, `web-shared/`, `control/` or `brain/`, and no UI test. I checked the diff.
+* **Your conditions hold now:** `sim/`, `robot/safety.py` and `config/robot.yaml` on r7 equal `2682bbfcf` byte for byte, `dev` has not changed `sim/`, `robot/safety.py` or `brain/dock.py` since `0da61c174`, and r7 merges with today's `dev` with no conflict.
+* **The risk:** the timing pass has not run in a `ready` here. It passed once for bar 5 on the counted code, 241 passed. The second `ready` runs it. The FAILED line stays, and the second run goes under it. If that one fails too, nothing lands and it comes to you.
+* **The cost:** about 85 minutes of tests with no session awake.
 
 For session management (2026-12-28 17:55 UTC): **3.446.C is counted. Every bar but 11 is met, and `ready` (bar 11) runs now. Under M120 it lands if that passes.** Seed 952829, one set; section "Results of C" on `plan/3.446-sim-depth-to-bumper-r5` at `f155269c5`. All numbers are the simulator's, in one cloud container.
 
