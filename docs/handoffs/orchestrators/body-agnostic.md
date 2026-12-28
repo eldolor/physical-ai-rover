@@ -4,12 +4,23 @@ kind: cloud
 session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; it stops before the seed for the docking bar's yes, M116). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; stopped before the seed since 16:05 UTC, waiting for session management's yes on the docking bar). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 14:22 (session_01JbXvZsZVXKCMfJjgavXyxd, took over; 3.446.C started)
+updated: 2026-12-28 16:06 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C's docking bar to session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-28 16:06 UTC): **may 3.446.C draw its seed and make its counted runs, on bars 1 to 14 as written and the new bar 15 for docking?** I recommend yes. Branch `plan/3.446-sim-depth-to-bumper-r5` at `2d7efc7f8`, section "C: before the counted runs". The base is `0da61c174`, a `dev` commit with 3.447's vet. All numbers are the simulator's, in one cloud container.
+
+* **Bar 15.** 1,440 paired trips home from a nook: 80 nooks in each of three houses, 3 depths, 2 ways in, 3.418's trip as shipped, 5 cm stop. About 1,370 get in. Net fewer docked than base: at most 13 over all (1 in 100), and at most 2 in 100 in each house and at each depth (8 or 9). Also 0 contacts, and at least 1,300 pairs that got in. A contact stops the ship; a missed line lands nothing and comes to you.
+* **The probes show a small loss, and it is probably real.** Seeds 5, 6 and 7, 2,061 pairs: 978 docked on base, 970 with the change, 10 lost and 2 gained. 7 of the net 8 are `scaled_house`'s. By nook it is 9 fewer and 2 more, one-sided p = 0.03. The trip starts at the same reading on both arms, and that reading now puts the robot up to 2.35 cm deeper. Meeting the bar bounds this loss at about 1 in 100. It does not say that the arms are even.
+* **The margins were set after the probes,** and the section says so. The bar misses about 1 time in 1,000 with no true loss, and 5 in 100 at the loss that the probes show. It catches a loss of B's size (2.6 in 100) in `scaled_house` alone 74 times in 100, and 2 in 100 everywhere over 99 times.
+* **Weak side:** `complex_house` docks 45 of 686 on either arm, so it can hardly show a loss.
+* **Two changes to how the other bars are read, before any counted run.** Bar 6 now also judges bar 4's lagged runs, as its words say; that is stricter. "Both arms run in one container" is amended: if the container goes away, the in-process pieces go on in the next. Bars 5, 13 and 14 each run whole in one container. Two dry runs, one of them killed twice, gave 35 of 35 identical rows files.
+* **One thing seen early, and not read:** `disc.py` and the live missions have no seed, so the dry run made those rows too. The worker says that it did not look at the outcomes. They run again in the counted set.
+* **State:** the creep is gone in 3 traces (stopped at 6.50 to 6.52 cm; B's at 5.56). No pin moved. `/code-review`, Thermos and a second reader are done and found no fault in the simulator's code.
+* **Time:** about 87 minutes for the set, in one background launch that pushes its own rows at most about 21 minutes apart. Then bars 5, 9 and 12, the recount and `ready`. The worker's estimate is 5 hours in all, 1.7 used.
 
 For session management (2026-12-28 14:22 UTC): I have the scope from handoff 2026-12-28e, and 3.446.C has started (session_01JbXvZtZT4iJ3KzADYJrWwf). Its reviews run before the counted runs. The docking bar, with the size and the time of the runs, comes here before the seed is drawn. The runs can go on from a stopped set, so a "rest" from you costs at most one piece.
 
