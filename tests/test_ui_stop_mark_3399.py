@@ -881,15 +881,22 @@ def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F8
     assert s.sent(s.robot + "/stop") == []
 
 
+def link_down(s):
+    """One failed connect marks the robot's link down. Its other routes answer."""
+    frames = quiet(lambda route: route.abort())
+    s.page.route(s.robot + "/frame*", frames)
+    _settings_connect(s.page, "robot", s.robot)
+    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
+    s.page.wait_for_timeout(1000)
+    return frames
+
+
 def test_homes_stop_is_sent_with_the_robot_link_marked_down(home, servers):  # noqa: F811
     """Review: one failed connect marks the link down, and a Stop may still get
     through. It is sent, and counts."""
     s = scene_for(home, servers, "home stop")
     held = mark(s.robot)
-    s.page.route(s.robot + "/frame*", quiet(lambda route: route.abort()))
-    _settings_connect(s.page, "robot", s.robot)
-    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
-    s.page.wait_for_timeout(1000)
+    link_down(s)
     tap_control(s, "home stop")
     s.wait_for(s.robot + "/stop")
     search(s.page, s.brain, False)
@@ -899,18 +906,14 @@ def test_homes_stop_is_sent_with_the_robot_link_marked_down(home, servers):  # n
 
 def test_a_stop_that_hangs_on_a_link_marked_down_frees_the_next_start(home, servers):  # noqa: F811
     """Review: an address that drops packets would hold each Start until the
-    browser gave up. The page gives that try up itself, says so, and Start goes."""
+    browser gave up. The page says it has no answer, and Start goes."""
     s = scene_for(home, servers, "home stop")
-    frames = quiet(lambda route: route.abort())
-    s.page.route(s.robot + "/frame*", frames)
-    _settings_connect(s.page, "robot", s.robot)
-    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
-    s.page.wait_for_timeout(1000)
+    frames = link_down(s)
     stop = Held(s.page, s.robot + "/stop", ask=False)
     t0 = time.monotonic()
     tap_control(s, "home stop")
     stop.wait()
-    assert "switch it off" in s.words("didn't reach the robot", timeout=8000)
+    assert "switch it off" in s.words("hasn't answered your Stop. If", timeout=8000)
     assert time.monotonic() - t0 < 6.0
     s.page.unroute(s.robot + "/frame*", frames)
     _settings_connect(s.page, "robot", s.robot)
@@ -918,6 +921,25 @@ def test_a_stop_that_hangs_on_a_link_marked_down_frees_the_next_start(home, serv
     s.tap_start(wait=False)
     runs_on(s.page, s.brain)
     stop.drop()
+
+
+def test_a_slow_stop_on_a_link_marked_down_still_counts(home, servers):  # noqa: F811
+    """Review: the page stops waiting for that answer. It never takes the Stop
+    back: one that gets there after 5 s latches and counts."""
+    s = scene_for(home, servers, "home stop")
+    held = mark(s.robot)
+    link_down(s)
+    sent = []
+    s.page.route(s.robot + "/stop", quiet(sent.append))
+    tap_control(s, "home stop")
+    s.words("hasn't answered your Stop. If", timeout=8000)
+    s.page.wait_for_timeout(1000)
+    assert len(sent) == 1 and mark(s.robot)["count"] == held["count"]
+    quiet(lambda route: route.continue_())(sent[0])
+    s.page.wait_for_timeout(1500)
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    expect(s.page.locator(".toast", has_text="didn't reach the robot")).to_have_count(0)
 
 
 @pytest.mark.parametrize("control", ["stop bar", *BOTH])
