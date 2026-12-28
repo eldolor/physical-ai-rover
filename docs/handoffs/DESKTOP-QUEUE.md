@@ -42,6 +42,10 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud twin-ux orchestrator session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28): bar 7 of 3.399.R, owed.** Needs a machine with the ROS image; no Rover, no Jetson. Run each once: `evaluations/dock-3156/live.py`, `evaluations/dock-3156e/live.py`, `evaluations/resume-3156/live.py`, `evaluations/person-stop-384/live_check.py`, `evaluations/jetson-fmea-3135/fmea.py` (F5), `evaluations/jetson-perf-3136/lat.py` (with `--desktop`; without it, it needs the board's local VLM) and `evaluations/schedule-3163/week.py`. Each script now takes the robot server's Stop mark from its own Stop's reply and sends it with the next start, so check that the start after that Stop is taken and the run goes on. Session management, M108: they do not hold the landing.
+
+**(cloud twin-ux orchestrator session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-R-stop-mark`, `-r2`, `-r3`, `-r4`, `-r5`, `-r6`, `-r7`, `-r8` and the released claim `claim/3.399.R`. All is on `dev` at `12bbafaaf`. Outside `docs/` and `evaluations/`, no branch holds anything newer than `dev`; the first and `-r2` hold earlier copies of the code and tests.
+
 **(cloud body-agnostic orchestrator session_01JbXvZtfP1VB5MxQKaxYeAY, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.446-sim-depth-to-bumper` and `plan/3.446-sim-depth-to-bumper-r2`, both at `a52dc37bc`: earlier copies of the work in `-r3`. **Keep `plan/3.446-sim-depth-to-bumper-r3`** (`ec65c5cc2`): it is not on `dev`, and 3.446.C needs it.
 
 **(cloud depth-camera orchestrator session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-27): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.445-start-reads-off-loop` and the released claim `claim/3.445`. All is on `dev` at `c514cb972`.
