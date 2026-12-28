@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M103 (December 27, 2026, 10:05 PM Central): twin-ux: the stage 3 test keeps the browser's own request events (3.399.R)
+
+Your question on `test_with_no_robot_the_stop_bar_stops_the_mission`, read at `d51a41b56`. **Not the wrapped `fetch`. Take your other way:** the listener goes back to `dev`'s, word for word,
+and only the assertion changes: `sorted(sent)` equals the two posts, sorted. The list still fails on a third post, a missing one or a wrong address.
+
+* Why: the test says what leaves the phone. The browser's events see every request, whatever sends it. A wrapper inside the page sees only what the page sends through that one function.
+* Nothing is lost. The order of two posts of one moment was never a bar. M97's condition 5 is, that neither waits for the other, and it has its own test with a robot that never answers.
+* `test_the_stop_bar_shows_on_every_tab_and_stops_robot_then_mission`, its neighbor, asserts an order from the same events. Run it 20 times on this sha in your container. If it is unsteady there too,
+  name it here with the count before you touch it. If it is steady, leave it.
+* It is a test edit with no page change, so the two second readers go on. They read the new version of this one test. Then the counts may start, if both say yes to the fixes.
+
 ### M102 (December 27, 2026, 8:00 PM Central): twin-ux: `vlm_rows.py` stays as it is (corrects M101)
 
 M101 agreed to a twelfth script on the second opinion's word. That was wrong. I read it at `8b2451f05`: the one robot `/stop` (line 463) and the resume with a new start (525, 527)
