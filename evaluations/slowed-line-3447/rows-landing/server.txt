@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /home/user/physical-ai-rover/.venv/bin/python3
+rootdir: /home/user/physical-ai-rover
+configfile: pytest.ini
+plugins: playwright-0.10.0, xdist-3.8.0, anyio-4.16.0, cov-7.1.0
+collecting ... collected 6 items
+
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[sim-body-stop] PASSED [ 16%]
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] PASSED [ 33%]
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] PASSED [ 50%]
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] PASSED [ 66%]
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] PASSED [ 83%]
+tests/test_slowed_line_3447.py::test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] PASSED [100%]
+
+============================== 6 passed in 13.84s ==============================
