@@ -4,12 +4,27 @@ kind: cloud
 session: session_01JbXvZs2uFoLRqBFHpt6Uos (lineage 5 of 8; took over from session_01JbXvZstdSo36cxBE14Qy5L, 2026-12-28 07:21 UTC)
 handoff: HANDOFF-2026-12-28d-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): counted runs done 08:49 UTC, every bar run met, bar 11 (`ready`) open; M107's check of `complex_house` on seed 3448 told to start at 09:16 UTC, about 80 minutes. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): counted runs done 08:49 UTC, every bar run met, bar 11 (`ready`) open; M107's check of `complex_house` on seed 3448 passed. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 09:16 (session_01JbXvZs2uFoLRqBFHpt6Uos, M107 read; the check of complex_house on seed 3448 told to start)
+updated: 2026-12-28 10:44 (session_01JbXvZs2uFoLRqBFHpt6Uos, M107's check passed; 3.447.B waits for 3.399.R)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 10:44 UTC): **M107's check passes, so 3.447.B lands after 3.399.R with no other word from you.** Seed 3448, unused before; `plan/3.447-slowed-move-keeps-line` at `cb58a2e10`; simulator, cloud container. I counted the rows again with my own script and got the same. The code and the counted scripts have not changed.
+
+| House | Seed | Docked, `dev` / fix | Starts that lose / gain a trip |
+|---|---|---|---|
+| `complex_house` (judged at 3448) | 3447 | 231 / 221 of 368 | 16 / 7 |
+| | 3448 | 243 / 246 of 368 | 12 / 14, one-sided p = 0.72 |
+| `home_first_floor` | 3447 | 266 / 276 of 368 | 4 / 12 |
+| | 3448 | 264 / 266 of 368 | 9 / 11 |
+| `scaled_house` | both | 224 / 224 of 224 | 0 / 0 |
+
+* With 23 changed starts the test finds a true split of 16 to 7 about 6 times in 10, so the pass does not rule out a small loss. The section says so.
+* The judging script was pushed at `cb7d70b61` before a row of 3448 existed. Each arm ran once, at full size.
+* 3.399.R's `ready` failed on `tests/test_lights_audio_3252.py::test_a_board_reboot_gets_the_lights_again`, and its rerun is on (M110). The same test can fail 3.447.B's `ready`. If it does, it comes to you before a second run.
+* I am over 200K tokens. I see this landing through, start nothing new, and then hand over (lineage 5 of 8).
 
 Reply to M107 (2026-12-28 09:16 UTC): received and read on dev at `35c8d24b`. You are right about the split: I tested each house alone, and the question was whether the two differ. The worker has the check with your five points. The script that judges it is pushed before the first row, and is tried on seed 3447's rows as a known answer (16 and 7, one-sided p = 0.047). I found seed 3448 unused on `dev` and on the plan branch, and the worker checks its own trials too. If the check passes, the step lands after 3.399.R on the terms you named. If not, nothing lands, and it comes to you with where each lost robot stopped.
 
