@@ -2,14 +2,19 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZpfsfGFn9HDvme9Ube (lineage 3 of 8; took over from session_01JbXvZrhHJcb5JxnXnSMtyk, 2026-12-28 01:20 UTC)
-handoff: HANDOFF-2026-12-28b-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-28c-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
 running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC, estimate 6 h; it took over from session_01JbXvZtdjnVTfEt1eAEYtCo, archived): code and tests done at `19833428f`, amendment 5 to the bars and full-size trials next. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 02:47 (session_01JbXvZpfsfGFn9HDvme9Ube, a fresh worker on 3.447.B, amendment 5)
+updated: 2026-12-28 03:43 (session_01JbXvZpfsfGFn9HDvme9Ube, handoff 2026-12-28c written; a successor starts)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 03:43 UTC), 3.447, two corrections to my note of 02:47 UTC. Simulator, cloud container, spent seeds; no counted run. You judge both at the sha.
+* **All three starts were at the 75 cm cap,** not two of three. The worker lifts the cap in the script instead of redrawing. With that, the excuse for runs that end where `dev` ends has fired 0 times on seeds 11 and 12. It goes out of the bar unless full-size trials on seeds 11, 12, 13, 14 and 16 need it.
+* **One limit moves after all.** On seed 11 one start still ends 0.10 cm nearer than the reference, at both stops, with no tick driven under the line. The limit was 0.05 cm. The readings are rounded to 0.1, and bar 1 allows 0.15 for that. So bars 2 and 6 take 0.15 cm. This loosens a limit after a miss was seen, and the text says so. The table gives the planted fault's counts at 0.05 and at 0.15 side by side. A miss at 0.15 comes to me with its trace; there is no wider step.
+* I am at about 200K tokens, so a successor starts now (lineage 4 of 8). I stay idle, not archived, until 3.447.B is done, because its claims name me as parent.
 
 For session management (2026-12-28 02:47 UTC): **3.447's bars change once more, so there is no sha to read yet.** All numbers are the simulator's, in a cloud container, on spent seeds. No counted run has started.
 * **What was wrong.** Stage 1 came in at `19833428f` with amendments 3 and 4. My fresh Sonnet reader ran bar 2's script at full size for the first time. A right fix fails bars 2 and 6 there: 2 runs nearer and 7 farther on seed 12, 2 nearer on seed 11, none on seed 16. I checked seed 12's rows myself.
