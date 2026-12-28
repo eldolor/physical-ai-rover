@@ -5924,6 +5924,9 @@ import { createReading, readingView } from "./js/reading.js";
   function stuckView() {
     if (!still.ref || !state.brainMissionRunning || stillExcused(state.lastBrainStatus)) return null;
     if (Date.now() - (state.lastOdometryAt || 0) > ODOMETRY_FRESH_MS) return null;   // contact's to say
+    // 3.399.J: nor over an old status. The frames stop with it, but
+    // readWhileStuck()'s own reads would keep the odometry young.
+    if (Date.now() - (state.brainHeardAt || 0) > ODOMETRY_FRESH_MS) return null;
     const ms = Date.now() - still.since;
     if (ms < STUCK_AFTER_MS) return null;
     // Refused meanwhile: the robot's veto count rose (a person's or nav2's
@@ -5948,10 +5951,7 @@ import { createReading, readingView } from "./js/reading.js";
   var stuckReadTimer = null, stuckQuickFrom = null;
   function stuckReadWanted() {
     return !!state.stuckSaid && state.connected && state.brainMissionRunning
-      && !document.hidden && document.body.dataset.tab === "home" && !engineerMode()   // the card is seen
-      // An autopilot gone silent sends no frames, and the words go with the
-      // reading's age (stuckView()): these reads must not keep them up.
-      && Date.now() - (state.brainHeardAt || 0) < ODOMETRY_FRESH_MS;
+      && !document.hidden && document.body.dataset.tab === "home" && !engineerMode();   // the card is seen
   }
   function readWhileStuck(tookMs) {
     clearTimeout(stuckReadTimer);          // the wait counts from the last answer
