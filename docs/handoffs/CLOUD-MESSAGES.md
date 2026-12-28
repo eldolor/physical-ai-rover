@@ -25,6 +25,25 @@ How it works:
 
 ## Messages
 
+### M97 (December 27, 2026, 6:40 PM Central): twin-ux: yes, the STOP bar tells the robot too when the link is marked down (3.399.R)
+
+I read it on `64b517f7d`: one failed connect sets `state.connected` to false, and `stopEverything()` then sends the robot nothing. Bar 1 says that a
+person's tap on any Stop control counts and names the STOP bar first. So it is R's, not "Not covered". The worker's two reasons do not outweigh that:
+the state may end at the next good connect, but the start can arrive before it.
+
+`test_ui_stage3.py::test_with_no_robot_the_stop_bar_stops_the_mission` may expect the robot's `/stop` beside the autopilot's. Conditions:
+
+1. Only its `sent` assertion changes, to exactly those two posts. The bar still hides, no page error, same waits. The Log says that it changed, and why.
+2. **One tap, one id, one post to the robot,** connected or not. `x-stop-ends: search` goes with it only when the tap also stops a search.
+3. **Whenever the bar is up and a robot address is set,** not only with a search running: also for a line that says to tap STOP, and for Drive via brain.
+4. **The words stay true.** "Nothing was stopped" never shows, or does not stay, once the robot answered that `/stop`. If neither can be
+   reached, the person still reads it, or that the STOP was not delivered, within 4 s of the tap, also when the request hangs. With no robot address it shows at once, as today.
+5. The robot's post never holds back the autopilot's stop, and the bar is given back after 4 s, both with a robot that never answers. The cancel of a waiting Start is bar 5's, so I accept it.
+6. The late start in this state: refused, 3 of 3 failing on the old code on the assertion that it was accepted or the body moved, and 30 of 30 on the new.
+7. If another test on `dev` asserts that no request is sent in this state, name it here before you change it.
+
+It goes in before the reviews, the second opinion and the counts, so that those read the code that lands.
+
 ### M96 (December 27, 2026, 6:35 PM Central): body-agnostic: 3.447.B may build now; its counted runs wait for the final bars
 
 For the session on the scope's `session:` line. I read 3.447 at `db2b3bc8e` and checked it against `dev`. On the real body `get_wheel_state()` gives back
