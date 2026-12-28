@@ -38,7 +38,7 @@ BAD = {"outcome": "exception", "error": "x"}
 def small(monkeypatch):
     """40 starts, 10 held ones needed, samples of 4 and 5."""
     for name, value in (("NEED", 10), ("REPEAT_N", 4), ("REPEAT_FROM", 12), ("SCOPE_N", 5),
-                        ("FEWEST", 0)):
+                        ("FEWEST_WRONG", 0), ("FEWEST_FOUND", 0)):
         monkeypatch.setattr(w, name, value)
     monkeypatch.setattr(w.first_held, "__defaults__", (10,))
     starts = starts_of(40)
@@ -153,17 +153,27 @@ def test_l1_is_the_upper_end_under_six_points(more, fewer, met):
     assert said["met"] is met
 
 
-def test_a_bar_with_almost_nothing_on_the_base_is_not_judged_and_not_met():
-    keys = [w.key_of(s) for s in starts_of(400)]
-    units = {k: (row(1, wrong=i < 19), row(1, wrong=i < 19)) for i, k in enumerate(keys)}
-    said = w.bar(keys, units, w.wrong, w.L1_LIMIT, True)
-    assert not said["judged"] and not said["met"]
+@pytest.mark.parametrize("few_wrong,few_found", [(4, 3), (5, 3), (4, 4), (5, 4)])
+def test_a_bar_with_almost_nothing_on_the_base_is_not_judged_and_not_met(
+        tmp_path, small, monkeypatch, few_wrong, few_found):
+    """4 of the 19 base missions up to the last one needed have a wrong arrival,
+    none of them held (the look-alike works); 3 of the held ones are finds."""
+    monkeypatch.setattr(w, "FEWEST_WRONG", few_wrong)
+    monkeypatch.setattr(w, "FEWEST_FOUND", few_found)
+    sim = Sim(tmp_path, small, lambda arm, side, i: row(
+        held=i % 2, wrong=i in (0, 2, 4, 6), outcome="found" if i in (1, 3, 5) else "exhausted"))
+    assert sim.all() == [0, 0, 0, 0]
+    said = w.verdict(sim.keys, sim.store())
+    assert said["L1"]["judged"] is said["L1"]["met"] is (few_wrong == 4)
+    assert said["L3"]["judged"] is said["L3"]["met"] is (few_found == 3)
+    assert said["L1"]["base"] == 0 and said["L3"]["base"] == 3
 
 
 def test_l1_counts_missions_not_frames_and_an_errored_fix_against_it():
     assert w.wrong(row(1, wrong=9)) is True and w.wrong(row(1)) is False and w.wrong(BAD)
     assert not w.found(BAD) and not w.found(row(outcome="found", capped=True))
     assert w.wrong_find(BAD) and w.wrong_find(row(outcome="found", last_arrival_wrong=True))
+    assert not w.found(row(outcome="found", last_arrival_wrong=True)) and w.found(row(outcome="found"))
     assert not w.wrong_find(row(outcome="exhausted", last_arrival_wrong=True, wrong=3))
 
 
@@ -393,7 +403,7 @@ def test_errors_of_a_container_lost_inside_its_repeat_do_not_count(tmp_path, sma
 
 def test_the_workers_may_pick_while_another_adds_a_row(tmp_path, monkeypatch):
     """The race both reviews found: a walk over the rows while one is added."""
-    for name, value in (("REPEAT_N", 4), ("REPEAT_FROM", 12), ("FEWEST", 0)):
+    for name, value in (("REPEAT_N", 4), ("REPEAT_FROM", 12)):
         monkeypatch.setattr(w, name, value)
     starts = starts_of(300)
     sim = Sim(tmp_path, (starts, [w.key_of(s) for s in starts]))
@@ -565,7 +575,7 @@ def real(tmp_path, small, monkeypatch):
 
 
 def test_run_phase_goes_from_the_repeat_to_a0_and_status_knows_the_yes(real, tmp_path, capfd):
-    sim, roots = real
+    _, roots = real
     assert [w.run_phase(p, roots, out=tmp_path) for p in ("repeat", "pairs", "scope", "a0")] == [0] * 4
     assert w.status(tmp_path) == {} and not (tmp_path / "run.pid").exists()
     (tmp_path / "yes.json").write_text(json.dumps({"first_errors": {"pairs": -1}}))
@@ -573,7 +583,7 @@ def test_run_phase_goes_from_the_repeat_to_a0_and_status_knows_the_yes(real, tmp
 
 
 def test_a_fault_that_comes_while_stopping_is_not_lost(real, tmp_path, monkeypatch):
-    sim, roots = real
+    _, roots = real
     w.run_phase("repeat", roots, out=tmp_path)
 
     def stopped(self):
@@ -586,7 +596,7 @@ def test_a_fault_that_comes_while_stopping_is_not_lost(real, tmp_path, monkeypat
 
 
 def test_a_stop_while_the_workers_start_is_a_plain_stop(real, tmp_path, monkeypatch):
-    sim, roots = real
+    _, roots = real
     w.run_phase("repeat", roots, out=tmp_path)
     n, start = iter(range(99)), threading.Thread.start
 

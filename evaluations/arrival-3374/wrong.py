@@ -63,7 +63,8 @@ REPEAT_N, REPEAT_SEED, REPEAT_FROM = 60, "3444c-repeat", 800
 SCOPE_N, SCOPE_SEED = 60, "3444c-scope"
 L1_LIMIT = 0.06
 L3_LIMIT = 0.08                 # stricter than N1's 0.10: there are four times the missions
-FEWEST = 20                     # base missions with one, or L1 (L3) compared nothing
+FEWEST_WRONG = 20               # base missions, held or not, with a wrong arrival, or L1 is not judged
+FEWEST_FOUND = 60               # base finds among L3's missions, or L3 is not judged
 Z = 1.96
 MAX_FIRST_ERRORS = 5            # a phase; one more and it stops
 LOST_S = 3600                   # a mission with no row by then is killed and errored
@@ -395,13 +396,14 @@ def wrong(row):
     return pair.errored(row) or bool(row.get("arrived_wrong"))
 
 
-def found(row):
-    return not pair.errored(row) and row.get("outcome") == "found" and not row.get("capped")
-
-
 def wrong_find(row):
     """`found`, and the arrival that ended it was at the look-alike."""
     return pair.errored(row) or (row.get("outcome") == "found" and bool(row.get("last_arrival_wrong")))
+
+
+def found(row):
+    """The real target: a wrong find is none."""
+    return not wrong_find(row) and row.get("outcome") == "found" and not row.get("capped")
 
 
 def upper(ups, downs, n, houses):
@@ -422,14 +424,15 @@ def upper(ups, downs, n, houses):
             "se_by_house": round(by_house, 4), "upper": round(d + Z * se, 4), "raw": d + Z * se}
 
 
-def bar(keys, units, has, limit, worse_up):
-    """One paired bar over `keys`: `has` of a row, base against fix."""
+def bar(keys, units, has, limit, worse_up, enough=True):
+    """One paired bar over `keys`: `has` of a row, base against fix. `enough`:
+    whether the base had enough to compare; if not the bar is not judged."""
     base = {k for k in keys if has(units[k][0])}
     fix = {k for k in keys if has(units[k][1])}
     only_fix, only_base = [k for k in keys if k in fix - base], [k for k in keys if k in base - fix]
     ups, downs = (only_fix, only_base) if worse_up else (only_base, only_fix)
     said = upper(set(ups), set(downs), len(keys), {k: k.split()[0] for k in keys}) if keys else None
-    judged = bool(said) and len(base) >= FEWEST
+    judged = bool(said) and enough
     met = bool(said) and said.pop("raw") < limit
     return {**(said or {"n": 0}), "base": len(base), "fix": len(fix), "only_fix": only_fix,
             "only_base": only_base, "limit": limit, "judged": judged, "met": judged and met}
@@ -477,9 +480,11 @@ def verdict(keys, store):
                                                ("found", found, L3_LIMIT, False))},
                "wrong_finds": {side: [k for k in a0_ok if wrong_find(a0[k][i])]
                                for i, side in enumerate(("base", "fix"))}}}
-    said = {"L1": bar(held_keys, units, wrong, L1_LIMIT, True),
+    base_wrong = sum(wrong(a) for a, _ in units.values() if not pair.errored(a))
+    base_found = sum(found(units[k][0]) for k in finds)
+    said = {"L1": bar(held_keys, units, wrong, L1_LIMIT, True, base_wrong >= FEWEST_WRONG),
             "L2": {"n": len(held_keys) + len(scope), **bad, "met": not bad["fix"]},
-            "L3": bar(finds, units, found, L3_LIMIT, False),
+            "L3": bar(finds, units, found, L3_LIMIT, False, base_found >= FEWEST_FOUND),
             "L4": {"n": len(scope), "differ": differ, "met": not differ}}
     return {**said, "all_met": all(said[b]["met"] for b in ("L1", "L2", "L3", "L4")), "beside": beside}
 
