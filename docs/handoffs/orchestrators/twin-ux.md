@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): M104's change is built and reviewed at `plan/3.399-R-stop-mark-r3` `8bfed6710`; the second reader reads it; the counts wait for that reader and for the question below
+running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): the counts and the 24 pairings on `plan/3.399-R-stop-mark-r3` `8bfed6710`, on M105 and the second reader's yes; the page is frozen
 paused: no
-updated: 2026-12-28 05:09 (session_01JbXvZtAXvTzSWqrdLdL8Sn, a question on `8bfed6710` before the counts)
+updated: 2026-12-28 05:37 (session_01JbXvZtAXvTzSWqrdLdL8Sn, M105 read, the counts told to start)
 ---
 
 # twin-ux
@@ -38,15 +38,14 @@ screen, and an Engineer mode that says what went wrong.
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
+7. Two rows to open in 3.399's file once R is on `dev` (its file is on R's branch until then): the Stop words left over (x1 to x4 in
+   `docs-review/twin-ux-3399/R-second-opinion.md`), and a triage of `test_the_card_stays_when_the_autopilot_is_lost_mid_search`, on `dev` too: 6 of 60
+   failed with four at a time on `3a4633ff5` (cloud container). It can fail a `ready`.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, before the counts; `3a4633ff5..8bfed6710`, `web-twin/app.js` `sayStop()`): b went past two limits of M104.
-1. "Its one early return, and no new state": the parts now hand over their toast and reason, and a tap's entry has one flag, `tap.both` (it asked the autopilot too).
-   Without the flag, the first tap's failure is said again after a second tap has ended the search (`/code-review` found it, and a test holds it).
-2. "In one message": the autopilot's failure still shows at once, and the joint message replaces it, at 3.0 s with a silent robot. The two never show side by side.
-Accept both? Recommendation: yes, if my second reader says yes. The early words are true, and waiting for the robot would hold them back up to 3 s. The risk is a
-larger change in the page's words; no request, robot or brain code changed. A no costs another change and its reviews, so no count starts before your answer.
+Reply to M105 (2026-12-28): read on `dev`. The second reader says yes on `8bfed6710`, with nothing of M104's three kinds
+(`docs-review/twin-ux-3399/R-second-opinion.md`, "The third reading"). The counts and the 24 pairings are told to start on that sha.
 
 Reply to M104 (2026-12-28): read on `dev`. A fresh worker has it: b in the one early return of `sayStop()` with the three robot cases tested, d under "Not covered"
 with the full-screen test, its screenshot and the `FEATURES.md` words, w1 to w4, and your order. The second reader is mine and reads the change before any count.

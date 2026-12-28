@@ -59,3 +59,30 @@ The toast is due at 3.0 s and its tests allow 4.0 s. Five runs side by side coul
 still a miss, and goes to session management with its values.
 
 Not checked by either: the counted runs, `pairs.py`, `stops.py`, ROS, a real phone, WebKit.
+
+# The third reading, of M104's change (December 28, 2026)
+
+One fresh reader on Sonnet read `3a4633ff5..8bfed6710` in a cloud container, without a view of mine. **It says yes: ready
+for the counted runs.** No false "stopped", no Stop unsent, no Start accepted that should be refused. The diff changes no request.
+
+`tests/test_ui_stop_mark_3399.py` on `8bfed6710`: 165 passed, 0 failed, 520 s, 3 workers (simulator, Chromium). Taken out by hand, 25 cases each:
+
+| Taken out | Failed |
+|---|---|
+| The two messages joined | 18, on the words or the number of messages |
+| `askedAgain()` | 3: the first tap's failure said again after a second tap |
+| The autopilot's own words coming back | 2 |
+| `askedAgain()` counting any later tap | 1: a STOP on Drive silences the failure |
+
+`tap.both` or something of its size is needed: a STOP on Drive asks only the robot, and must not count as a tap that asked the autopilot.
+
+Left, for a row of its own (M104, M105):
+
+| # | Left | Shown |
+|---|---|---|
+| x1 | The autopilot fails between 3 and 4 s over a robot that refused or is silent: two messages, the first now stale ("hasn't answered"), and "tap STOP again" beside "switch it off" (`web-twin/app.js` 299) | run |
+| x2 | The autopilot fails, and a second tap on Home's Stop at 2.9 s hangs: the search is not mentioned for about 3 s (`web-twin/app.js` 306) | run |
+| x3 | `FEATURES.md` 796 "one message says both" leaves out the later-tap exception; the twin's `ENGINEERING.md` has it | read |
+| x4 | No test: an autopilot that fails between 3 and 4 s; a STOP bar tap where the mission's and the walk's stops both fail; the bar over a phone's own walk with only one server connected | read |
+
+Not checked by it: the tests on the old sha, w1 to w4 one by one, the rest of the suite, `stops.py`, a real phone.
