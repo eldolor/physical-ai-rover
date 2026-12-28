@@ -135,7 +135,7 @@ if __name__ == "__main__":
     common.check_arms(common.COUNTED_SEED if full else 0)
     if full and (ROOT / "robot/safety.py").read_text() != common.source("fix"):
         raise SystemExit("robot/safety.py is not the fix's: check that commit out")
-    common.size(0, full)
+    common.size(common.COUNTED_SEED if full else 0, full)
     out = {"at": common._git("rev-parse", "--short=9", "HEAD").strip(), "fix": common.sha("fix"), "counted": full,
            "held": [held(d) for d in (1, -1) for _ in range(n)], "mission": mission()}
     Path(sys.argv[1]).write_text(json.dumps(out, indent=1) + "\n")
