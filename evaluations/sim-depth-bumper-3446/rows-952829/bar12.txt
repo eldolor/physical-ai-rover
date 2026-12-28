@@ -1,0 +1,9 @@
+none (must pass): pytest exit 0, red none
+the march back in the row: pytest exit 1, red ['test_promise_1_no_reading_is_above_the_room_to_the_bumper', 'test_a_longer_body_moves_both_readings', 'test_promises_2_and_3_on_one_wall_ahead']
+half a cell back: pytest exit 1, red ['test_the_row_starts_at_the_bumper_and_not_at_half_a_cell', 'test_a_longer_body_moves_both_readings', 'test_promises_2_and_3_on_one_wall_ahead']
+the projection out: pytest exit 1, red ['test_promise_1_no_reading_is_above_the_room_to_the_bumper', 'test_a_longer_body_moves_both_readings', 'test_promises_2_and_3_on_one_wall_ahead']
+the projection always on the nose: pytest exit 1, red ['test_the_row_starts_at_the_bumper_and_not_at_half_a_cell', 'test_a_longer_body_moves_both_readings']
+round() back in the scalar: pytest exit 1, red ['test_promise_1_no_reading_is_above_the_room_to_the_bumper', 'test_a_longer_body_moves_both_readings', 'test_the_scalar_starts_at_the_half_cell_or_the_bumper_whichever_is_further', 'test_promises_2_and_3_on_one_wall_ahead', 'test_a_disc_mover_dead_ahead']
+no half cell under the scalar: pytest exit 1, red ['test_the_scalar_starts_at_the_half_cell_or_the_bumper_whichever_is_further']
+a 12.65 constant: pytest exit 1, red ['test_a_longer_body_moves_both_readings']
+bar 12: met
