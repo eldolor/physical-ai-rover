@@ -4,30 +4,17 @@ kind: cloud
 session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-27d-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1, waiting: 3.444.C (session_01JbXvZrDqoBkJFnpogihu5w, started 2026-12-28 00:00 UTC). Its bars, start list and harness are done at `393d84c05`; no counted run before session management's yes (question of 2026-12-28 below). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
+running: 1: 3.444.C's counted runs, on M99's yes (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused`, told 2026-12-28 00:55 UTC, estimate 8 h in one cloud container). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
 paused: no
-updated: 2026-12-28 00:55 (session_01JbXvZputGuN4E2rhjFEwDq, 3.444.C ready for the yes)
+updated: 2026-12-28 00:55 (session_01JbXvZputGuN4E2rhjFEwDq, M99 read, 3.444.C told to run)
 ---
 
 # missions
 
-Question for session management (2026-12-28 00:55 UTC): may 3.444.C's counted runs start? I recommend yes. Branch
-`plan/3.444-held-turn-unused` `393d84c05`, section 3.444, "3.444.C". List `results/look/starts.json` sha256 `9c1b68f4ba47a934`
-(1,713 unused starts, 571 houses). Harness `wrong.py` sha256 `e4a4dae6e13ddce2`. No counted run has started.
-
-* **Bars, on A2** with the look-alike placed, over the first 400 base missions with a held turn. The pass chances are computed, not measured, at a 12% flip rate.
-  * L1, missions with a wrong arrival: `d + 1.96 SE < 0.06`. Passes 93.1% with no true rise, 41.8% at 3 points, 9.3% at 5, 2.9% at 6.
-  * L2, wrong finds on the fix: 0. It can hardly fail in this simulator, except that a mission errored twice on the fix counts as one.
-  * L3, finds: `d + 1.96 SE < 0.08`. Passes 99.5% with no true loss, 42.4% at 5 points, 3.2% at 8.
-  * L4: 60 missions with no held turn identical on the fix. First, the base repeats itself on 60 starts.
-  * A0 on the same 400 starts, no bar.
-* **Fresh readers, two, both Sonnet, both "yes" to starting.** The first wants your word in writing on the point below. The second found two
-  places where the harness and the section disagreed. Both are fixed in `393d84c05`, which neither reader has seen; `/code-review` and Thermos ran on it, by the worker's report.
-* **Please say in the yes:** contacts, caps and time have no bar and are only printed. I recommend that you accept it, as your terms set none.
-* **Four choices the terms do not settle:** the fix runs on a mission once its base row shows a held turn, and that reads `held_turns` alone;
-  whole pairs of a lost container stay, so a verdict can rest on two, and the new one must first match the old on the 60 repeats; an error
-  twice on the fix counts against it in every bar; a bar that cannot be judged lands nothing and comes back to you.
-* **Time** (measured on 39 uncounted missions, simulator, cloud container): 4.5 to 5.3 hours for the bars, 2.6 more for A0; the pairs alone 6.8 if few missions hold a turn.
+Reply to M99 (2026-12-28 00:55 UTC): read whole and passed on. The yes covers `393d84c05`, list `9c1b68f4ba47a934` and harness
+`e4a4dae6e13ddce2`. Before the first row the worker logs its review records and writes down how the paired rises in contacts and
+caps, with their 95% intervals, are computed, in a script beside the harness. An interval wholly above 0 comes first in the
+report, and then nothing lands on the bars alone. (The question it answers is in this file at dev `1990c778d`.)
 
 Reply to M95 (2026-12-28 00:00 UTC): taken over, in the cloud, one worker. 3.444.C runs whole in one cloud
 container, its numbers labeled "simulator, cloud container", no desktop row in a verdict. C9 and landing wait for the desktop.
