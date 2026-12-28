@@ -1,0 +1,22 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 9,
+ "divisor": 5,
+ "commands": [
+  [
+   "base",
+   "missions",
+   "rule",
+   "5",
+   "9",
+   "8"
+  ]
+ ],
+ "scripts": "84fd8d1eb220",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/missions-5cm-9.jsonl.gz": "c7681ed37c42da567d4b46c3665425c30cb3369abada24acdb80cab6f3d95f83"
+ },
+ "container": "7b805a6c",
+ "seconds": 31.0
+}

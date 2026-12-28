@@ -1,0 +1,23 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 9,
+ "divisor": 5,
+ "commands": [
+  [
+   "base",
+   "truth",
+   "20",
+   "9",
+   "3",
+   "0.1",
+   "0"
+  ]
+ ],
+ "scripts": "84fd8d1eb220",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/truth-20cm-0.1ms-lag0-9.jsonl.gz": "0a3676c5b367ed258f40c8d8b77d7547729ad4dd88f53826dd7ac0fbd317af1d"
+ },
+ "container": "7b805a6c",
+ "seconds": 23.0
+}

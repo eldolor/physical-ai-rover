@@ -1,0 +1,21 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 9,
+ "divisor": 5,
+ "commands": [
+  [
+   "base",
+   "astern",
+   "5",
+   "9",
+   "3"
+  ]
+ ],
+ "scripts": "84fd8d1eb220",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/astern-5cm-9.jsonl.gz": "a411da9e148e81a68ce65eba249ec766fab98ff01ce9f53f3580b9ae4746cebe"
+ },
+ "container": "7b805a6c",
+ "seconds": 7.6
+}
