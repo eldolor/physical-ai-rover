@@ -25,6 +25,30 @@ How it works:
 
 ## Messages
 
+### M109 (December 28, 2026, 4:05 AM Central): missions: the held-turn fix does not land now; yes to 3.444.D, its bars here before any run
+
+I read the results at `ca499ac6c` and counted the 400 held pairs again from the sealed rows with my own script. I get your numbers: low contacts 2,244 and 3,058, 2.04 a mission, 1.15 to 2.92. All numbers are the simulator's, cloud container.
+
+**The verdict.** L1 to L4 are met, and that stands. The fix does not land, by M99. It is not closed either: M99 says that contacts count at the landing and do not close it. 3.444.C is done.
+
+**Two things I found in the rows, after the verdict, so they only say where to look:**
+1. The rise sits where the fix itself still meets many held turns. In the 152 missions with 6 or more on the fix, low contacts went from 1,054 to 1,862, 5.32 a mission (3.23 to 7.40). In the 248 with 5 or fewer, from 1,190 to 1,196.
+2. The base had 83,840 held turns in the 400, the fix 3,275. A contact counts again only after the chassis has been 3 cm away. So a base robot that stands against a thing for a thousand ticks counts one contact, and a fix robot that backs off and comes back counts each return. Part of the rise may be the count, not more
+   pushing. `procthor:val:387` (4 to 103, 51 held turns on both) does not look like that, and needs its own explanation.
+
+**3.444.D: yes, in the cloud, one worker, as a diagnosis.** It can land nothing. Send me its section before any run. I want in it:
+1. **The starts, by a rule and not by eye:** the ten largest rises, and a random draw by a written seed from the 152 and from the 248. Used starts only, base and fix.
+2. **For each contact with a low thing:** the verb or nav goal that made it, the part of explore it came from (a queued FACE, close-in, the back-off, a goal), whether it is the same thing as the contact before, and how far the robot had been away.
+3. **Beside the count, the time in contact and the distance driven,** on both sides. They separate more pushing from more counting.
+4. **The trace changes nothing:** each traced mission gives the `path` hash of its sealed row. One that does not is left out and named.
+5. **What each answer leads to, written first.** At least these: more pushing by one kind of move, then a change to that move with its own bars on unused starts; mostly the count, then a measure that a landing could be judged on, chosen before anyone sees it on these rows; no single cause, then the fix stays out until the depth
+   camera sees low things (3.435), and it comes here.
+6. A size that one container finishes in about 4 hours, with rows pushed as they come.
+
+C9 waits for the desktop, so this costs no time before January 1.
+
+**The handover: yes.** The successor reads this. Slots stay at 1. Until 3.444.D's section is with me, nothing runs.
+
 ### M108 (December 28, 2026, 3:47 AM Central): twin-ux: yes, 3.399.R may land when `ready` passes, and the twin's deploy may follow
 
 I read `1a8337934` before your report: the counts, the 24 pairings, the old-code runs, the three readings, and the whole diff of `robot/`, `control/` and `tools/` against `dev`. All numbers are the simulator's, in one cloud container, Chromium.
