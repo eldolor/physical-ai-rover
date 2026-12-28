@@ -530,3 +530,37 @@ def test_the_section_names_the_list_and_the_rules():
     assert f"`{m.unused.sha(HERE / 'moves.py')}`" in text
     assert (m.AWAY_CM, m.RETURNS_MIN, m.NOT_PRESSED_MIN, m.ONE_MIN, m.AHEAD, m.AGREE) == (
         60.0, 2 / 3, 0.5, 0.5, 2.0, 0.9)
+
+
+def test_the_recorded_answer_is_what_the_rows_give():
+    """The counted runs of 2026-12-28 UTC (simulator, cloud container), judged
+    again from the committed rows. By the marks they were written with: a later
+    edit of the harness must not fail this unless it changes the answer."""
+    ran = json.loads((m.OUT / "yes.json").read_text())
+    assert (ran["message"], ran["size"]) == ("M112", "all")
+    plan, rows = json.loads((m.OUT / "starts.json").read_text()), m.Rows(m.OUT, ran["harness"])
+    said = json.loads(json.dumps(m.verdict(plan, "all", rows)))
+    assert said == json.loads((m.OUT / "read.json").read_text())
+    assert [len(rows.tries[s]) for s in m.SIDES] == [400, 400] and rows.first_errors() == 0
+    assert (said["answer"], said["agree"], said["left_out"]) == ("no single cause", 0.966, {})
+    assert (said["rise"], said["returns"], said["press_s"]) == (814, 742, -245.59)
+    assert said["in_missions_that_pressed_no_longer"] == -85
+    assert {c: v for c, v in said["kinds"].items() if v} == {
+        "goal: approach": 8, "goal: other": 346, "close-in: forward": 2, "close-in: turn": -2,
+        "face": 15, "back-off: forward": 6, "escape": 439}
+    beside = said["beside"]
+    assert (beside["n"], beside["contacts"], beside["held_turns"]) == (400, [2244, 3058], [83840, 3275])
+    assert beside["encounters"] == {"10": [1813, 1952], "30": [1394, 1508], "60": [767, 839], "100": [718, 767]}
+    assert {s: g["contacts"] for s, g in said["strata"].items()} == {"many": [1054, 1862], "few": [1190, 1196]}
+    one = said["ten"]["procthor:val:387 36.5 15.5 270"]
+    assert (one["contacts"], one["encounters"]["60"], one["held_turns"]) == ([4, 103], [1, 1], [51, 51])
+
+
+def test_most_of_the_rise_is_turns_in_place():
+    """What the section says was looked at after the read: returns to a thing with
+    the body not driven 5 mm since. In no rule."""
+    rows = m.Rows(m.OUT, json.loads((m.OUT / "yes.json").read_text())["harness"])
+    still = {s: [c["cls"] for tries in rows.tries[s].values() for c in tries[-1]["moves"]["contacts"]
+                 if c["driven_m"] is not None and c["driven_m"] < 0.005] for s in m.SIDES}
+    assert (len(still["base"]), len(still["fix"])) == (143, 750)
+    assert (still["fix"].count("escape"), still["fix"].count("goal: other")) == (389, 345)
