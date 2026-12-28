@@ -206,8 +206,9 @@ def judge(rows):
     for k, n in again.items():
         if n > AGAIN:
             add(BAR[k[1]], k, f"was made again {n} times")
-    if any(r["cell"] == "moment2" for r in rows):
+    if any(r["cell"].startswith("moment2") for r in rows):
         add(5, "rows of the second count are among the first's")
+        rows = [r for r in rows if not r["cell"].startswith("moment2")]
     rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # `uncounted()` reads the rest of them
     keys = collections.Counter((r["arm"], r["cell"], r.get("mode"), r.get("back_s"), r.get("i")) for r in rows
                                if r["cell"] != "red")
@@ -294,8 +295,8 @@ def judge(rows):
 
 
 def judge_second(rows):
-    """Every miss of bar 5's second count: 60 runs an arm, on servers of their own. Not what `extra` holds."""
-    out = []
+    """Every miss of bar 5's second count: 60 runs an arm, on servers of their own. Not the extra starts'."""
+    out, rows = [], [r for r in rows if r["cell"] != "moment2-extra"]
     for arm in ("dev", "branch"):
         mine = [r for r in rows if r["arm"] == arm]
         made = collections.Counter(r["i"] for r in mine)
@@ -320,19 +321,22 @@ def extras(rows):
     """(what to print of the extra starts, the runs whose extra start stood where dev's brain moved)."""
     said, fault = [], []
     for arm in ("dev", "branch"):
-        got = [(r["i"], r.get("extra") or {}) for r in rows if r["arm"] == arm]
-        whole = [(i, x) for i, x in got if "first_turn_s" in x]
-        stood = [(i, x) for i, x in whole if x["first_turn_s"] is None]
+        of = {r["i"]: r for r in rows if r["arm"] == arm and r["cell"] == "moment2-extra"}
+        whole = {i: x for i, x in of.items() if "first_turn_s" in x}
+        stood = {i: x for i, x in whole.items() if x["first_turn_s"] is None}
         said.append(f"{arm}: {len(whole)} extra starts, {len(stood)} stood, "
-                    f"{sum(x['ended'] for _i, x in whole)} ended by themselves; no record in {len(got) - len(whole)}")
-        for i, x in stood:
+                    f"{sum(x['ended'] is True for x in whole.values())} ended by themselves within the watch")
+        for i in sorted({r["i"] for r in rows if r["arm"] == arm} - set(whole)):
+            said.append(f"{arm} {i}: NO RECORD of its extra start: {of.get(i, {}).get('broke', 'no row')}")
+        for i, x in stood.items():
             dev = x.get("dev") or {}
-            tried = dev.get("from") == x["from"] and 200 <= dev.get("start", 0) < 300
+            tried = dev.get("from") == x["from"] and 200 <= (dev.get("start") or 0) < 300
             end = "moved from there" if tried and dev["first_turn_s"] is not None else \
-                "stood there too" if tried else f"was not tried from there ({x.get('error') or dev})"
-            said.append(f"{arm} {i}: stood at {x['from']} (start {x['start']}, {x['outcome']}); dev's brain {end}")
+                "stood there too" if tried else f"was not tried from there ({x.get('broke') or dev})"
+            said.append(f"{arm} {i}: stood at {x['from']} (start {x['start']}, {x.get('error') or x['outcome']}); "
+                        f"dev's brain {end}")
             if end == "moved from there":
-                fault.append(f"{arm} {i}")
+                fault.append(f"{arm} {i}" + ("" if arm == "branch" else " (dev's own start stood: not the branch's)"))
     return said, fault
 
 
