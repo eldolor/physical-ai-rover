@@ -27,7 +27,7 @@ def ending(r, gap_s, timer_s):
     """False samples at one ending. The move is at 0."""
     # The page: reads start `gap_s` after the last landed (None: every 0.7 s).
     took = read_s(r)
-    period = 0.7 if gap_s is None else gap_s + took
+    period = 0.7 if gap_s is None else (max(0.010, took) if gap_s == "own" else gap_s) + took
     clear = r.uniform(0, period) + took / 2          # served after the move, then landed
     if timer_s:
         clear += r.uniform(0, timer_s)               # redrawn on the timer
@@ -45,12 +45,13 @@ def main(endings):
     for name, gap, timer in [("today: 0.7 s read, 1 s timer", None, 1.0),
                              ("redraw on landing alone", None, 0),
                              ("and 250 ms between reads", 0.25, 0), ("100 ms", 0.1, 0),
-                             ("50 ms", 0.05, 0), ("25 ms", 0.025, 0), ("10 ms", 0.01, 0), ("0 ms", 0.0, 0)]:
+                             ("50 ms", 0.05, 0), ("25 ms", 0.025, 0), ("10 ms", 0.01, 0), ("0 ms", 0.0, 0),
+                             ("10 ms, or as long as the read took", "own", 0)]:
         got = [ending(r, gap, timer) for _ in range(RUNS)]
         clean = sum(1 for g in got if not g) / RUNS
-        rate = 1 / 0.7 if gap is None else 1 / (gap + 0.0115)
+        rate = 1 / 0.7 if gap is None else 1 / ((0.0125 if gap == "own" else gap) + 0.0115)
         print(f"{name:34} {sum(got) / RUNS:12.3f} {clean ** endings:20.2f} {rate:8.1f}")
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 8)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 7)
