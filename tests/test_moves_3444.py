@@ -166,6 +166,24 @@ def test_a_trace_that_does_not_count_as_the_judge_does_is_refused():
         b.trace.said({"low_contacts": 2})
 
 
+def test_a_goal_is_one_move_however_many_polls_it_drives():
+    b = Bench()
+
+    def poll(n, gap):
+        with b.trace.moving("goal: other", "frontier", n=n, goal=[1, 2]):
+            b.to(gap)
+    for gap in (50, 40, 30):
+        poll(1, gap)
+    with b.trace.moving("face", "x", action="LEFT"):
+        b.to(30)
+    poll(1, 20)
+    poll(2, 0.5)
+    with b.trace.moving("goal: other", "frontier", n=3, goal=[1, 2]):
+        pass                                    # sent, and never drove
+    assert b.trace.by["goal: other"]["moves"] == 2 and b.trace.by["face"]["moves"] == 1
+    assert b.trace.contacts[0]["what"] == {"n": 2, "goal": [1, 2]}
+
+
 def test_a_move_that_raises_is_closed():
     b = Bench()
     with pytest.raises(ValueError):

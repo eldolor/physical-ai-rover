@@ -114,6 +114,7 @@ class Trace:
         self.at = 0.0
         self.stepped = (0.0, False, 0.0, 0.0)       # dt, blocked, metres, degrees
         self.driven = 0.0
+        self.goal, self.goal_n, self.goal_counted = None, 0, 0      # the agent's, and its number
         self.log = [] if log else None
 
     def tally(self, cls):
@@ -123,7 +124,8 @@ class Trace:
     @contextlib.contextmanager
     def moving(self, cls, detail, **what):
         """Everything the body does inside is this move's. `what`: the verb and
-        what it asked, or the goal's place."""
+        what it asked, or the goal's place and number. A goal drives in many
+        polls of a second and is one move."""
         move = {"cls": cls, "detail": detail, "steps": 0, "dist": 0.0, "turn": 0.0, "press": 0.0,
                 "what": what or None}
         world, t0 = (self.judge.world, self.judge.world.sim_time) if self.judge else (None, 0.0)
@@ -132,8 +134,9 @@ class Trace:
             yield move
         finally:
             self.movers.pop()
-            if move["steps"]:
+            if move["steps"] and what.get("n") != self.goal_counted:
                 self.tally(cls)["moves"] += 1
+                self.goal_counted = what.get("n", self.goal_counted)
             if self.log is not None and world is not None and (move["steps"] or "action" in what):
                 self.log.append([round(t0, 2), round(world.sim_time, 2), cls, detail, what or None,
                                  round(move["dist"], 3), round(move["turn"], 1), round(move["press"], 2),
@@ -216,7 +219,9 @@ class Trace:
             def get_goal():
                 goal = getattr(trace.agent, "_goal", None)
                 kind = goal["kind"] if goal else "not the agent's"
-                place = {"goal": [round(goal["x_m"], 2), round(goal["y_m"], 2)]} if goal else {}
+                if goal is not None and goal is not trace.goal:
+                    trace.goal, trace.goal_n = goal, trace.goal_n + 1
+                place = {"n": trace.goal_n, "goal": [round(goal["x_m"], 2), round(goal["y_m"], 2)]} if goal else {}
                 with trace.moving("goal: approach" if kind == "approach" else "goal: other", kind, **place):
                     return drive()
             nav.get_goal = get_goal
