@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.399.V criterion 5: the lost-autopilot test on pages broken as it exists to
-catch, and each of V's two page faults put back: every run must fail.
+catch, and each of V's two page faults put back: every run must
+fail in the test itself, not in its set-up.
 
     python evaluations/twin-ux-3399/V/broken_pages.py
 
@@ -39,8 +40,8 @@ for name, (path, old, new, test) in CASES.items():
         outs = [r.communicate()[0] for r in runs]
     finally:
         f.write_text(src)
-    failed = sum(r.returncode == 1 and " passed" not in o for r, o in zip(runs, outs))
-    why = sorted({m.group(0)[:110] for o in outs for m in re.finditer(r"(?<=: )\w*(Error|Exception)\b.*", o)})
+    failed = sum(r.returncode == 1 and " failed in " in o and " error" not in o.splitlines()[-1] for r, o in zip(runs, outs))
+    why = sorted({m.group(1)[:140] for o in outs for m in re.finditer(r"^/.*?:\d+: ([\w.]*(Error|Exception)\b.*)", o, re.M)})
     print(f"{name}: {failed} of 3 failed; {why}", flush=True)
     bad += failed != 3
 sys.exit(bad)
