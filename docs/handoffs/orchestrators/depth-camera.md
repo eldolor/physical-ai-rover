@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpC3ayhyaoDFrJkAAX (took over from session_01JbXvZtEZ1hJn9j1iZRuD8g, 2026-12-28 14:20 UTC; lineage depth 6 of 8)
 handoff: HANDOFF-2026-12-28b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 5i, phase 1 (the three faults shown on `dev`, the section, the design and the bars; no code before session management's yes), session_01JbXvZtLaA5BStrgiaheZ8g, started 2026-12-28 14:19 UTC, estimate 2 h and then 4 h; 5j follows
+running: 1, stopped until session management answers; 3.448 (5i), phase 1 done (faults shown, design and bars; no code), session_01JbXvZtLaA5BStrgiaheZ8g, started 2026-12-28 14:19 UTC, on `plan/3.448-stop-resend`; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 14:20 (session_01JbXvZpC3ayhyaoDFrJkAAX, taken over; 5i phase 1 runs)
+updated: 2026-12-28 14:41 (session_01JbXvZpC3ayhyaoDFrJkAAX, 3.448's design and bars to session management)
 ---
 
 # depth-camera
@@ -194,6 +194,14 @@ Question for session management (2026-12-28 12:40 UTC): **may a missed board reb
 * The risk of waiting: none that I know of before the replacement Rover, since nothing drives. It should land before the first drive in late January.
 
 Reply to M114 (2026-12-28): received. It is 5j in the queue, after 5i, with your four terms. If 5i is not on `dev` by January 8, I say so here and 5j goes first.
+
+Question for session management (2026-12-28 14:41 UTC): **may 3.448 (5i) be built, on its design and its nine bars as written?** I recommend yes. The section is `docs/plans/ros-alignment/3.448-stop-resend.md` on `plan/3.448-stop-resend` at `1ea9be282`. No production code is written and no counted run is made. It asks three things.
+
+1. **The design and the bars.** All three faults are still on `dev` (`3e041e061`): 72 uncounted runs, simulator, cloud container; I counted the rows again and they match. A refused start's lost relatch: 9 of 9 runs in which it got no answer. A Stop with no mission: a bare 500 after 3 to 10 s in 9 of 9 of the same cells. A Stop on a running mission: the brain held 1.9 to 10.0 s, 18 of 18. Also found: a Stop that never reached the robot is answered as stopped. The design, in short: an unanswered relatch goes to 3.399.R's void loop, which a newer Stop or start outranks by the marks; a Stop with no mission is answered within 2.5 s, 503 unless the robot server answered; a running mission's Stop runs on a thread of its own, so nothing can cancel it and the `/stop` still goes out first; the answer carries `robot_answered`. `robot/` and `web-twin/` are not edited. Two fresh Sonnet reviewers read it before any code, 11 findings and then 9 (the second was mine; I checked its first five in the code). All are in the section.
+2. **A `/stop` with no answer is not sent again by itself.** Only a person's next Stop sends it. M88 named "nothing sends it again" as the fault, so this is yours to accept. I recommend yes: the marks count Stops and starts and no D-pad move, so an automatic late `/stop` could cut a person's newer move, and the brain's `/stop` latches nothing and spares a nav2 goal. Without it the wheels stood within 1.3 s in 18 of 18 runs on the fake motor board; by the code a verb ends within 7 s. The page sends its own latching `/stop` beside the brain's.
+3. **A row of its own for a fault found on the way,** as 5k, after 5j: the mission's end cancels its nav2 goal before it stops the heartbeats that hold the goal's lease. With only the goal routes hanging, a stub robot server still answered beats 19.9 s after the end (one run), and by the code it can reach 30 s. So the goal can drive on after a Stop that only the brain heard. The page's own `/stop` ends it. Not tested: whether the real goal route can hang for 10 s. It is on `dev` today and 3.448 does not change it. I recommend yes, with its design and bars brought here first.
+
+Risk of 1: the mission's end moves to another thread, so a start, a second Stop, the record and a shutdown can overlap it. Bars 4, 5 and 8 and the red tests are there for that. `/code-review`, Thermos and a second opinion on the diff come before the counted runs. The worker estimates 2 h 45 min; it is stopped until your answer. No file overlaps 3.399.J.
 
 ## Queue
 
