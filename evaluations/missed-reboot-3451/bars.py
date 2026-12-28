@@ -576,8 +576,16 @@ def judge(rows):
     plan = cells(counted)
     print(f"{'COUNTED' if counted else 'NOT COUNTED (a try)'}: {len(rows)} rows of {len(plan)}")
 
-    def of(*names, **kw):
-        return [r for r in rows if r["cell"] in names and all(r.get(k) == v for k, v in kw.items())]
+    class Of(list):
+        """The rows of some cells, and how many the plan holds (`due`)."""
+        def __init__(self, *names, **kw):
+            def mine(xs):
+                return [r for r in xs if r["cell"] in names
+                        and all(r.get(k) == v for k, v in kw.items())]
+            super().__init__(mine(rows))
+            self.due = len(mine(plan))
+
+    of = Of
 
     def bar(name, rs, ok, note):
         def passes(r):
@@ -586,10 +594,8 @@ def judge(rows):
             except (KeyError, TypeError):       # a number that never came
                 return False
         good = sum(passes(r) for r in rs)
-        names, routes = {r["cell"] for r in rs}, {r.get("route") for r in rs}
-        due = sum(c["cell"] in names and c.get("route") in routes for c in plan)
-        met = rs and good == len(rs) == due
-        print(f"{'MET   ' if met else 'FAILED'} {name}: {good} of {due}; {note}")
+        met = good == len(rs) == rs.due > 0
+        print(f"{'MET   ' if met else 'FAILED'} {name}: {good} of {rs.due}; {note}")
 
     def span(rs, key):
         got = [r[key] for r in rs if r.get(key) is not None]

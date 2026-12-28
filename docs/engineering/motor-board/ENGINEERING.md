@@ -330,21 +330,26 @@ import time
 import robot.hardware_robot as hr
 hr.SET_UP_REFRESH_S = 0.05
 robot = hr.HardwareRobot("/dev/picar-motor-board")      # serial: no command_url
+sent, send = [], robot._send
+robot._send = lambda c: (sent.append(c), send(c))[1]
 time.sleep(3.0)                          # opening may reset the board
 w = 0.1 / robot.wheel_radius_m
 for run in range(5):
-    robot.set_wheel_velocity(w, w); t0 = time.monotonic(); turned = False
+    del sent[:]; robot.set_wheel_velocity(w, w); t0 = time.monotonic(); turned = False
     while time.monotonic() - t0 < 2.0:
         time.sleep(0.01)
         fast = max(abs(v) for v in robot._speed) > 0.01
         turned = turned or fast
         if turned and not fast: break
-    print(run, "turned" if turned else "NEVER TURNED: no test", round(time.monotonic() - t0, 2), "s")
+    took, got = round(time.monotonic() - t0, 2), list(sent)
+    ok = turned and sum(c["T"] == 1 for c in got) == 1 and any(c["T"] == 136 for c in got)
+    print(run, took, "s" if ok else "s VOID: never turned, no refresh, or the host sent a stop")
     robot.stop(); time.sleep(1.0)
 robot.close()
 ```
 
-It passes if all five turned and stopped within 0.5 s. A run of 2.0 s means
+It passes if five runs, none void, stopped within 0.5 s. A void run is run
+again: feedback lost for 0.25 s makes the host itself stop the wheels. A run of 2.0 s means
 that `T:136` feeds the heartbeat: set `ROBOT_SET_UP_REFRESH=off` and keep it
 off until that is explained.
 
