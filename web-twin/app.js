@@ -10880,7 +10880,8 @@ import { createReading, readingView } from "./js/reading.js";
 
   // 3.399.R: a tap on Record's Stop or Close. The page's own calls of
   // stopGuidance() are no tap, and send the robot nothing. Nor does a Close
-  // once the walk's search is over, or with the page on another robot.
+  // once the walk's search is over. With the page's robot address changed since
+  // the start it goes there: that may be the same robot (review).
   function stopWalkTapped() {
     if (state.guidanceViaBrain && !walkSearchOver) stopRobotToo();
     stopGuidance();
