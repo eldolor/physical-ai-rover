@@ -1,0 +1,23 @@
+{
+ "commit": "2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "branch",
+   "truth",
+   "5",
+   "952829",
+   "15",
+   "0.1",
+   "0"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "branch/truth-5cm-0.1ms-lag0-952829.jsonl.gz": "96a28e9615881c3c2af8f703076ef559262dd7dfc7d4c0dae45a443b96d73f22"
+ },
+ "container": "7b805a6c",
+ "seconds": 104.7
+}
