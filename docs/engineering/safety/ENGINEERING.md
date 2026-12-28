@@ -1027,9 +1027,9 @@ Not covered:
 
 * A robot server that hung, a brain that died, and a schedule after its restart
   may start over an earlier Stop.
-* A brain that ended (a deploy, a reboot, a crash) while its void had no answer.
-  The start had lifted the Stop and nothing puts it back. No search of that start
-  runs, but the next start with no mark, a schedule's too, meets no Stop.
+* A brain that ended (a deploy, a reboot, a crash) while its void or its put-back
+  had no answer. The start had lifted the Stop and nothing puts it back. No search
+  of that start runs, but the next start with no mark, a schedule's too, meets no Stop.
 * A Stop the robot never got. A start delayed past it is accepted if that Stop was
   tapped on another phone, or if the start's answer is lost too. (The phone that
   tapped both, and hears the answer, stops the search again.) The page of the Stop
@@ -1042,8 +1042,8 @@ Not covered:
   another page's search drives the robot. They end the phone's own walk and send
   the robot nothing. The STOP bar is up then, over the full screen too, if the page is
   connected to the brain or the robot, and its tap reaches the robot (session management, M104).
-* A put-back that is lost to a silent robot server after an answered resume: it
-  is sent once.
+* A second brain's schedule over a Stop whose put-back has no answer yet. It counts
+  as a later start, so the void then latches nothing (3.448).
 
 **The brain's goal lease** (3.145; 3.135.B's F6g/F7g). Under `drive: ros`
 nav2's wheel posts feed the watchdog, so a goal the brain sent drove on to

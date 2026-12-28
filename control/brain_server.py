@@ -117,7 +117,7 @@ from control.brain_config import load_allowed_origins, load_brain_config
 from control.inventory_store import _slug, inventory_store_from_config
 from control import inventory_store as inventory_store_mod
 from control import mission_policies
-from control.mission_runner import CANCEL_REASONS, MAX_REQUEST_CHARS, MissionRunner
+from control.mission_runner import CANCEL_REASONS, LOOP_CANCELLED_NOTE, MAX_REQUEST_CHARS, MissionRunner
 from control.reconfirm import CloudWatch, Reconfirmer, health_probe
 from control.recording_routes import (  # noqa: F401 -- re-exported, see above
     FRAME_SUFFIX,
@@ -138,6 +138,7 @@ from control.stream_recorder import MissionRecorder, StreamRecorder, record_name
 from control.walk_store import METRICS_PREFIX
 from control.remote_navigator import RemoteNavigator
 from control.shutdown_stop import ShutdownStop
+from control.stop_sent import GIVEN_UP_S, StopSent
 from control.remote_world import RemoteWorld
 from control.walk_store import LocalWalkStore, walk_store_from_config
 from robot.identity import (
@@ -151,6 +152,12 @@ from world.interface import NullWorld, WorldInterface
 logger = logging.getLogger("brain_server")
 # 3.81.E: how long a start waits for the ended mission to finish closing.
 PREVIOUS_CLOSE_WAIT_S = 10.0
+# 3.448: how long a Stop's answer waits for the robot server's, under the page's
+# own 3 s (STOP_SAY_MS); and how long a start waits for a `/stop` still out.
+STOP_ANSWER_S = 2.5
+STOP_OUT_WAIT_S = 10.0
+CLAIM_WAIT_S = 5.0              # 3.53: a Stop's claim on the late check, for the end's last act
+WAIT_STEP_S = 0.005
 # 3.434.B: every wait in the shutdown hooks runs to one deadline, this long after
 # the first begins: an ended mission's stop, saw, debrief (3.359) and record, and
 # the no-go keeper. 3.434.F: a mission still running is ended first, and its end
@@ -345,6 +352,26 @@ class StartNotMade(HTTPException):
         super().__init__(status_code=503 if refused in (NO_ANSWER, WAITING) else 409,
                          detail=START_REFUSALS[refused])
         self.refused, self.mark = refused, mark
+
+
+class StopStillOut(HTTPException):
+    """3.448: a start refused because an earlier `/stop` has no answer yet: handled
+    late, it would end the new mission's move."""
+
+    def __init__(self):
+        super().__init__(status_code=503, detail="The robot has not answered the last Stop yet, so "
+                         "nothing was started. Tap Start again in a moment.")
+
+
+async def _until_set(event, by: float) -> bool:
+    """Whether `event` was set by `by` (monotonic). On the event loop: the thread
+    pool can be full of requests to a robot server that does not answer (3.448)."""
+    while not event.wait(0):
+        left = by - time.monotonic()
+        if left <= 0:
+            return False
+        await asyncio.sleep(min(WAIT_STEP_S, left))
+    return True
 
 
 class PageStopMark(BaseModel):
@@ -1905,6 +1932,7 @@ def create_app(
 
     async def mission_loop(runner: MissionRunner, generation: int = 0):
         """Drives tick() off the event loop, with B3.3's dead-man on it."""
+        handed = False
         try:
             while runner.is_running():
                 try:
@@ -1928,22 +1956,129 @@ def create_app(
             # holds this loop or touches the robot.
             start_reconfirm(runner, generation)
         except asyncio.CancelledError:
-            # Synchronous on purpose: awaiting inside a cancellation
-            # handler is how a stop gets silently skipped. One localhost
-            # POST is a fine thing to block the loop for.
-            if not getattr(runner, "operator_stopped", False):
+            # Nothing is awaited here: awaiting inside a cancellation handler
+            # is how a stop gets silently skipped.
+            if getattr(runner, "operator_stopped", False):
+                # 3.448: a person's Stop. Its `/stop` is a request that a silent
+                # robot server holds for 10 s, and the whole brain with it. A
+                # thread once started cannot be cancelled.
+                handed = True
+                end_off_loop(runner)
+            else:
                 # 3.99: no person's Stop asked for this (the process shutting
-                # down), so it is no intervention.
+                # down), so it is no intervention. On this thread (M117): one
+                # started now can die with the process, its `/stop` unsent.
                 runner.loop_cancelled = True
-            runner.stop("mission loop cancelled")
+                runner.stop(LOOP_CANCELLED_NOTE)
             raise
         finally:
             # 3.373.B: the loop's last tick has returned (or was abandoned as
             # hung), so the record may finish: a step a tick in flight notes
             # after a Stop is not lost to an early finish (review).
-            rec = state.get("mission_recorder")
-            if rec is not None and rec.runner is runner:
-                rec.stop()
+            if not handed:          # 3.448: else once that thread has ended the mission
+                finish_record(runner)
+
+    def finish_record(runner) -> None:
+        rec = state.get("mission_recorder")
+        if rec is not None and rec.runner is runner:
+            rec.stop()
+
+    def end_off_loop(runner) -> threading.Event:
+        """3.448: end this mission for a person's Stop on a thread of its own, in
+        the order the event loop kept: the runner's end (no move passes from its
+        first step on), its `/stop`, the record, then the no-go zones. Once a
+        mission. The event is set when all of it is done."""
+        done = getattr(runner, "stop_work", None)
+        if isinstance(done, threading.Event):
+            return done
+        done = runner.stop_work = threading.Event()
+        sent = getattr(runner, "end_stop", None)
+        if isinstance(sent, StopSent):
+            sent.begin()                    # out from here on: a start waits for it (M117)
+
+        def end():
+            try:
+                try:
+                    runner.stop(LOOP_CANCELLED_NOTE)
+                except Exception as e:  # noqa: BLE001 -- the Stop's answer says it was not heard
+                    logger.exception("ending the mission for a Stop failed")
+                    if isinstance(sent, StopSent):
+                        sent.settle(e)
+                if isinstance(sent, StopSent):
+                    # Its own end may have begun first, on the tick's thread.
+                    sent.done.wait(GIVEN_UP_S)
+                finish_record(runner)
+                generation = getattr(runner, "restore_generation", None)
+                if generation is not None:
+                    # 3.161.B (R-a): a loop this Stop cancelled never reaches its
+                    # own restore. The Stop's generation: the loop's sends nothing.
+                    _nogo_restore(runner, generation)
+            except Exception as e:  # noqa: BLE001 -- the store keeps them; the keeper sends
+                logger.warning("no-go zones not restored to the robot server: %s", e)
+            finally:
+                done.set()
+
+        try:
+            threading.Thread(target=end, daemon=True, name="mission-stop").start()
+        except RuntimeError:                # no thread to be had: here, as before 3.448
+            logger.exception("no thread for a Stop: the event loop sends it")
+            end()
+        return done
+
+    stops_out: list = []        # 3.448: every `/stop` sent beside a mission's own end
+
+    def a_stop_is_out() -> bool:
+        stops_out[:] = [s for s in stops_out if s.out]
+        ended = getattr(state["runner"], "end_stop", None)
+        return bool(stops_out) or (isinstance(ended, StopSent) and ended.out)
+
+    def send_stop() -> StopSent:
+        """3.448: a `/stop` with no mission to end, on a thread of its own, once."""
+        sent = StopSent().begin()
+        stops_out.append(sent)              # before the thread, and before any 503 (M117)
+
+        def send():
+            error: Optional[BaseException] = RuntimeError("the /stop was cut short")
+            try:
+                robot().stop()
+                error = None
+            except Exception as e:  # noqa: BLE001 -- the answer says so
+                error = e
+                logger.warning("a Stop did not reach the robot: %s", e)
+            finally:
+                sent.settle(error)
+        try:
+            threading.Thread(target=send, daemon=True, name="brain-stop").start()
+        except RuntimeError as e:
+            sent.settle(e)
+        return sent
+
+    claims: set = set()         # 3.448: the event loop keeps no strong reference
+
+    def claim_failed(task) -> None:
+        if not task.cancelled() and task.exception() is not None:
+            logger.error("the late confirmation's claim failed", exc_info=task.exception())
+
+    def stop_unheard_words(sent: StopSent) -> str:
+        what = ("the robot has not answered the Stop" if not sent.done.is_set()
+                else f"the robot did not take the Stop ({sent.error})")
+        return f"{what}, so it may not have stopped. Tap Stop again to send it again."
+
+    async def settle_claim(runner, generation: int) -> None:
+        """3.53: the late confirmation this Stop claimed, once the end's last act is
+        done (the tick's thread may still be closing the policy)."""
+        try:
+            finished = getattr(runner, "finished", None)
+            if finished is not None:
+                await _until_set(finished, time.monotonic() + CLAIM_WAIT_S)
+            if state["reconfirm"] is _CLAIMED:
+                state["reconfirm"] = None
+                start_reconfirm(runner, generation)  # a no-op if a Start came in
+        finally:
+            # Whatever raised above, a claim still held is released, or no check
+            # could start until the next Start.
+            if state["reconfirm"] is _CLAIMED:
+                state["reconfirm"] = None
 
     async def close_opened(mission_id: Optional[int]) -> None:
         """3.163.B: a schedule's start that failed after it opened its mission
@@ -2027,11 +2162,15 @@ def create_app(
         relatch = getattr(robot(), "relatch_autonomy", None)
         if not lifted or relatch is None:
             return
+        start_id = getattr(robot(), "start_id", None)       # this start's: it holds the slot
         try:
             await asyncio.to_thread(relatch, lifted)
             stopping.lift_settled()
         except Exception as e:  # noqa: BLE001 -- the refusal stands either way
-            logger.warning("could not put back a person's Stop after a refused start: %s", e)
+            # 3.448: any failure, a 4xx too (a tunnel's reads the same here).
+            held = stopping.hold_put_back(start_id)
+            logger.warning("could not put back a person's Stop after a refused start%s: %s",
+                           " (asked again until it is answered)" if held else "", e)
 
     async def _discard_quietly(runner) -> None:
         """3.90 E: a runner refused after its build, discarded; a discard
@@ -2087,6 +2226,17 @@ def create_app(
         logger.info("mission %r starting as %s: policy=%s", state["naming"],
                     set_mission_id(state["naming"]), req.policy)
         try:
+            # 3.448: no mission beside a `/stop` with no answer yet: the robot
+            # server may handle it late. Before anything is asked or lifted.
+            by = time.monotonic() + STOP_OUT_WAIT_S
+            while a_stop_is_out():
+                if time.monotonic() >= by:
+                    raise StopStillOut()
+                await asyncio.sleep(WAIT_STEP_S)
+            refuse_if_stopping()
+            if build["stopped"]:
+                raise HTTPException(status_code=409,
+                                    detail="Stopped while the mission was being set up.")
             # 3.137: no autonomous mission starts on a low battery -- the
             # robot server's ladder at Low or worse, or a reading under this
             # brain's own floor. Before a person's Stop is lifted, so a
@@ -2336,9 +2486,16 @@ def create_app(
         """Always available. Stops the loop AND the car -- stopping the
         thinking is not stopping the robot.
 
+        3.448: answered within STOP_ANSWER_S or so whatever the robot server
+        does. `robot_answered`: whether it answered the `/stop` this Stop sent
+        or waited for; null when there was none (a mission that ended before,
+        its own `/stop` answered). A `/stop` with no answer is never sent again
+        by itself, only by the next Stop.
+
         3.373.I: `?reason=` says why (`CANCEL_REASONS`), for the mission's
         record. In the query, not a body, so nothing about it can refuse a
         Stop: a word not on the list is dropped."""
+        by = time.monotonic() + STOP_ANSWER_S
         runner = state["runner"]
         why = " ".join((reason or "").lower().split()) or None
         if why is not None and why not in CANCEL_REASONS:
@@ -2375,6 +2532,9 @@ def create_app(
         # 3.161.B (R-a): a loop this Stop cancels never reaches its own
         # restore of the zones; the Stop sends them below.
         cancelled = task is not None and not task.done()
+        if runner is not None and (cancelled or not ended_already):
+            runner.restore_generation = generation      # 3.448: before the cancel that reads it
+        claim = None
         try:
             if cancelled:
                 task.cancel()
@@ -2388,43 +2548,51 @@ def create_app(
             if state["task"] is task:
                 state["task"] = None
             if claimed:
-                # The tick thread may still be inside _finish (closing the
-                # policy, building the metrics row); wait for its last act.
-                finished = getattr(runner, "finished", None)
-                if finished is not None:
-                    await asyncio.to_thread(finished.wait, 5.0)
-                if state["reconfirm"] is _CLAIMED:
-                    state["reconfirm"] = None
-                    start_reconfirm(runner, generation)  # a no-op if a Start came in
+                claim = asyncio.create_task(settle_claim(runner, generation))
+                claims.add(claim)           # it outlives this answer if it must
+                claim.add_done_callback(claims.discard)
         finally:
-            # Whatever raised above (the awaited task, the wait), a claim
-            # still held is released, or no check could start until the
-            # next Start.
-            if claimed and state["reconfirm"] is _CLAIMED:
+            if claimed and claim is None and state["reconfirm"] is _CLAIMED:
                 state["reconfirm"] = None
 
         # 3.56 follow-up: the Stop's answer is the last status the twin draws
         # (its poll stops), so it carries `cloud` like every other status.
-        if runner is not None:
-            await asyncio.to_thread(runner.stop)
-            # 3.161.B (R-a): after the car's stop (review: never before it),
-            # and with the mission no longer running, so its own start-pose
-            # dock is out of the split and its late sends are shut out.
-            if cancelled or not ended_already:
-                try:
-                    await asyncio.to_thread(_nogo_restore, runner, generation)
-                except Exception as e:  # noqa: BLE001 -- the store keeps them; the next start sends
-                    logger.warning("no-go zones not restored to the robot server: %s", e)
-            # 3.70: the report is built after the stop, off this loop; give
-            # it a moment so the Stop's answer usually carries it.
-            done = getattr(runner, "report_done", None)
-            if done is not None:
-                await asyncio.to_thread(done.wait, 2.0)
-            return {"stopped": True, "status": {**runner.status(), "cloud": cloud_status()}}
+        if runner is None:
+            # No mission has ever run: stop the car anyway.
+            sent = send_stop()
+            if not await _until_set(sent.done, by) or not sent.heard:
+                return JSONResponse(status_code=503, content={
+                    "detail": stop_unheard_words(sent), "robot_answered": False})
+            return {"stopped": True, "robot_answered": True,
+                    "status": {**_idle_status(), "cloud": cloud_status()}}
 
-        # No mission has ever run: stop the car anyway.
-        await asyncio.to_thread(robot().stop)
-        return {"stopped": True, "status": {**_idle_status(), "cloud": cloud_status()}}
+        sent = getattr(runner, "end_stop", None)
+        if not isinstance(sent, StopSent) or (ended_already and sent.heard):
+            sent = None                         # answered before this Stop, or not known
+        elif ended_already and not sent.out:
+            # The mission's own `/stop` failed, and a person stops again.
+            sent = runner.end_stop = send_stop()
+        if cancelled or not ended_already:
+            # Begun by the loop's cancel, or here when no loop ran it. In order:
+            # the car's stop, then the zones (3.161.B R-a).
+            await _until_set(end_off_loop(runner), by)
+        answered = None
+        if sent is not None:
+            await _until_set(sent.done, by)
+            answered = sent.heard is True
+        if claim is not None:
+            if (await asyncio.wait({claim}, timeout=max(0.0, by - time.monotonic())))[0]:
+                claim.result()
+            else:
+                claim.add_done_callback(claim_failed)
+        # 3.70: the report is built after the stop, off this loop; give
+        # it a moment so the Stop's answer usually carries it. Not with the
+        # robot server silent: it reads the map there (3.448).
+        done = getattr(runner, "report_done", None)
+        if done is not None and answered is not False:
+            await _until_set(done, time.monotonic() + 2.0)
+        return {"stopped": True, "robot_answered": answered,
+                "status": {**runner.status(), "cloud": cloud_status()}}
 
     @app.post(prefix + "/mission/explore/pick", dependencies=[Depends(require_secret)])
     async def pick_goal(req: GoalPickRequest):
@@ -3183,6 +3351,8 @@ def create_app(
         except HTTPException as e:
             detail = str(e.detail)
             if isinstance(e, StartNotMade) and e.refused == WAITING:
+                raise SkipStart(ROBOT_UNREACHABLE, detail)
+            if isinstance(e, StopStillOut):         # 3.448
                 raise SkipStart(ROBOT_UNREACHABLE, detail)
             if e.status_code == 409 and detail.startswith("battery_low"):
                 raise SkipStart(BATTERY_NOT_NORMAL, detail)

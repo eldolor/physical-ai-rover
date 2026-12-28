@@ -596,9 +596,16 @@ def test_review_a_start_during_a_stop_never_checks_the_old_mission(reconfirm_app
     app, cloud, runners = reconfirm_app
 
     class SlowFinished:
+        """Set 1 s after it is first asked: the Stop's claim waits here while the
+        Start runs. The wait polls it on the event loop (3.448), so it keeps to
+        its timeout as an Event does."""
+        since = None
+
         def wait(self, timeout=None):
-            time.sleep(1.0)  # the Stop is parked here while the Start runs
-            return True
+            self.since = self.since or time.monotonic()
+            left = self.since + 1.0 - time.monotonic()
+            time.sleep(max(0.0, left if timeout is None else min(left, timeout)))
+            return time.monotonic() >= self.since + 1.0
 
         def is_set(self):
             return True

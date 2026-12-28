@@ -36,6 +36,8 @@ REPEAT_STOP_S = 1.0
 HOLDER_READ_S = 0.5
 # 3.399.R: a start whose resume got no answer is voided again this often.
 VOID_EVERY_S = 1.0
+# 3.448: the shutdown hook's tries at the same, to its own deadline.
+HOOK_VOID_EVERY_S = 0.5
 END_REASON = "the brain is shutting down"
 
 
@@ -243,6 +245,18 @@ class ShutdownStop:
                 self._run(self._void, e.start_id, name="void-start")
             raise
 
+    def hold_put_back(self, start_id: Optional[str]) -> bool:
+        """3.448: a refused start's put-back got no answer. The start's ID is held
+        as one with no answer is, and undone by the same thread: the robot server's
+        marks decide whether the Stop goes back, so a newer one, or a later start,
+        wins. False: this robot client cannot (it is as it was before 3.448)."""
+        if not start_id or getattr(self._state.get("robot"), "void_start", None) is None:
+            return False
+        self._voiding = start_id            # no start until it is answered
+        self._lifted = None                 # a shutdown undoes it by this ID, no other
+        self._run(self._void, start_id, name="void-start")
+        return True
+
     def _void(self, start_id: str) -> None:
         while not self._void_once(start_id):
             if self.over.wait(VOID_EVERY_S):
@@ -271,12 +285,7 @@ class ShutdownStop:
         if can_void and (not settled or self.waiting):
             # 3.399.R: its resume is still out, or got no answer. Voided first,
             # it lifts nothing when it lands; voided after, it is undone.
-            try:
-                return bool(call_with_timeout(self._void_once, start_id,
-                                              timeout_s=max(0.01, by - time.monotonic())))
-            except Exception as e:  # noqa: BLE001 -- named by the hook
-                logger.warning("a start could not be voided at shutdown: %s", e)
-                return False
+            return self._void_until(start_id, by)
         if not settled:
             return False
         lifted = self._lifted
@@ -287,9 +296,23 @@ class ShutdownStop:
             call_with_timeout(relatch, lifted, timeout_s=max(0.01, by - time.monotonic()))
         except Exception as e:  # noqa: BLE001 -- named by the hook
             logger.warning("a person's Stop could not be put back: %s", e)
-            return False
+            return can_void and self._void_until(start_id, by)
         self.lift_settled()
         return True
+
+    def _void_until(self, start_id: str, by: float) -> bool:
+        """3.448: the hook's void, tried until it is answered or `by`."""
+        while True:
+            try:
+                if call_with_timeout(self._void_once, start_id,
+                                     timeout_s=max(0.01, by - time.monotonic())):
+                    return True
+            except Exception as e:  # noqa: BLE001 -- named by the hook
+                logger.warning("a start could not be voided at shutdown: %s", e)
+            left = by - time.monotonic()
+            if left <= 0:
+                return False
+            time.sleep(min(HOOK_VOID_EVERY_S, left))
 
 
 def _not_finished(runner) -> bool:

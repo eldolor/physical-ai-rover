@@ -398,6 +398,9 @@ class RemoteRobot(RobotInterface):
             return False
         # A proxy's 404 is no answer: the robot server's own says exactly this.
         old = r.status_code == 404 and body.get("detail") == "Not Found"
+        if old:
+            logger.warning("this robot server cannot undo a start (no /autonomy/void): a person's "
+                           "Stop that start lifted stays lifted")
         return old or (r.status_code == 200 and "undone" in body)
 
     def sim_map(self) -> Optional[str]:
