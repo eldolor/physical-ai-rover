@@ -38,8 +38,9 @@ brain/control loop against real pixels.
   says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs; with no robot connected, only the
-  mission's stop. Home's Stop, and Record's Stop and Close while its search
-  runs, also reach the robot this way (3.399.R). After any of these, scheduled
+  mission's stop, and a try at the last robot's while a search runs. Home's Stop, and Record's Stop and Close while its search
+  runs, also reach the robot this way (3.399.R), unless this page has been
+  pointed at another robot since the search began. After any of these, scheduled
   runs stay held until the next Start. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
 - **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
