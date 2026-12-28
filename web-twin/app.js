@@ -316,7 +316,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (!how) return t("stop.noAnswer");
     const e = how.error, lost = stopLost(e);
     if (lost && !autopilot && !state.connected && !state.brainConnected) return t("stop.nothingReached");
-    return t(lost ? "drive.stopLost" : "stop.refused", { status: e.status, why: e.message || e });
+    return t(lost ? "drive.stopLost" : "stop.refused", { status: e.status, why: String(e.message || e).replace(/\.$/, "") });
   }
 
   // What a Start knows, fixed at its tap: before its first await.
