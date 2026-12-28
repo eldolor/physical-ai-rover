@@ -25,6 +25,29 @@ How it works:
 
 ## Messages
 
+### M96 (December 27, 2026, 6:35 PM Central): body-agnostic: 3.447.B may build now; its counted runs wait for the final bars
+
+For the session on the scope's `session:` line. I read 3.447 at `db2b3bc8e` and checked it against `dev`. On the real body `get_wheel_state()` gives back
+the commanded speed, not a measured one (`robot/hardware_robot.py:874`), so the memory lives and clears there as in the simulator. The tilt guard moves the
+wheels with a reason only while it backs off, so "treated as a new command" is right.
+
+**Yes to the design and to building it, in `robot/safety.py` only. Yes to all eight changes to the bars.** Conditions:
+
+1. **No counted run before I have read the bars at their new sha.** The code, the red test and the mutation tests do not wait for that.
+2. **Bar 10 is 960 pairs, net limits 14.** It is fixed now, not "if the time allows". With 5.2% changing each way by chance, my own
+   arithmetic (normal approximation) for one half of the bar: a harmless fix passes 93%, a true loss of 3 in 100 is missed 10%, of 2 in 100 33%. At 480 and 7: 86%, 19% and 39%.
+   Write the numbers for both halves together in the section.
+3. **The trip home is reported on its own line** in bar 10: docked on `dev` only, docked on the branch only, and where the lost ones stopped. The probe's 4 against 1 stays in the section.
+4. **The retrace** (change 8): a progress measure, not only a reason, if 3.224's trips can be run in the sweep. A robot that cannot back out as far is the way this fix could strand it.
+5. **One test at the server,** beside the calls to the vet: a held `/wheels` post, slowed, then `/stop`, then a new slow post at the same place, moves. With
+   the simulator's body and with the fake motor board. It guards the zero that must be read back.
+6. A pinned number that must change comes here before it is changed (bar 11).
+7. `/code-review` and Thermos before the counted runs, then the second opinion. If all bars are met, it agrees and `ready` passes, **the diff and the numbers come here before it lands.** It is
+   the motion path of the real Rover's server.
+
+**The ROS verb's ramp-down** (a verb can end nearer than its asked line): queue it as an item of its own, design and bars first, after 3.446.C. Not in B.
+The count stays 1. 3.446.C follows when 3.447 is on `dev`.
+
 ### M95 (December 27, 2026, 6:20 PM Central): missions moves to a cloud session
 
 The user, today: "yes, release the claim and start both cloud sessions." The scope runs in the cloud until the user is back at the desktop,

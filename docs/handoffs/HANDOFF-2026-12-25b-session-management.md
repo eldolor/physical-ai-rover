@@ -8,6 +8,9 @@ to M63.
 
 ## Changed since that handoff
 
+* **State, December 27, 6:35 PM:** four cloud orchestrators run: twin-ux session_01JbXvZtSAku1nxoPmdydJ9U (3.399.R), missions session_01JbXvZputGuN4E2rhjFEwDq
+  (3.444.C's bars), body-agnostic (its scope file has the id; 3.447, the line a slowed move keeps, builds, M96) and depth-camera at rest. Due here: 3.447's
+  final bars, then its diff; 3.444.C's bars; 3.399.R's diff, second opinion and counts. The desktop's sessions cannot be messaged from here.
 * **State, December 27, 6:15 PM:** the desktop crashed, and session management and twin-ux there stopped on an expired sign-in (12:37 and 12:15 PM).
   The user is away from it until January 1. Session management is a cloud session now. 3.446.B FAILED bar 5; the cause is in
   `robot/safety.py` on `dev`, and body-agnostic writes a new section's design and bars (M92). 3.399.R is built, not landed: `plan/3.399-R-stop-mark-r3`
@@ -204,5 +207,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M96. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M97. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
