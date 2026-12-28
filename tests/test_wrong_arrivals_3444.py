@@ -8,6 +8,7 @@ import importlib.util
 import json
 import math
 import random
+import sys
 import threading
 import time
 from pathlib import Path
@@ -336,7 +337,7 @@ def test_an_errored_mission_runs_once_more_alone_and_the_clean_row_stands(tmp_pa
 
 
 def test_errored_twice_counts_against_the_fix_and_is_left_out_on_the_base(tmp_path, small):
-    held5 = lambda arm, side, i: (dict(BAD) if arm == "A2" and (side, i) in (("fix", 5), ("base", 7))  # noqa: E731
+    held5 = lambda arm, side, i: (dict(BAD) if arm == "A2" and (side, i) in (("fix", 5), ("base", 7))
                                   else row(held=i % 2, outcome="found"))
     sim = Sim(tmp_path, small, held5)
     # 7 may sit in the repeat's sample; then the base is not readable
@@ -357,6 +358,72 @@ def test_more_than_five_first_errors_stop_the_phase(tmp_path, small):
     before = len(sim.flown)
     assert sim.go("pairs") == w.TOO_MANY_ERRORS and len(sim.flown) == before
     assert "pairs" in w.missing(sim.keys, sim.store())
+
+
+def test_a_phase_goes_on_past_five_only_when_allowed_to(tmp_path, small):
+    seen = set()
+
+    def once(arm, side, i):                 # the fix errors on its first try everywhere
+        first = side == "fix" and i not in seen
+        seen.add(i if side == "fix" else None)
+        return dict(BAD) if first else row(held=1)
+    sim = Sim(tmp_path, small, once)
+    sim.go("repeat")
+    assert sim.go("pairs") == w.TOO_MANY_ERRORS
+    store = sim.store()
+    store.allowed = {"pairs": 40}
+    assert sim.go("pairs", store) == 0
+
+
+def test_errors_of_a_container_lost_inside_its_repeat_do_not_count(tmp_path, small):
+    sim = Sim(tmp_path, small, lambda arm, side, i: dict(BAD))
+    stop, n = threading.Event(), iter(range(99))
+    says = sim.says
+    sim.says = lambda arm, side, i: says(arm, side, i) if next(n) < 4 else (stop.set(), None)[1]
+    sim.go("repeat", stopping=stop)
+    seen = set()
+
+    def once(arm, side, i):
+        first = (side, i) not in seen and len(seen) < 3
+        seen.add((side, i))
+        return dict(BAD) if first else row(held=i % 2)
+    sim.says, sim.where = once, "two"
+    assert sim.go("repeat") == 0
+
+
+def test_the_workers_may_pick_while_another_adds_a_row(tmp_path, monkeypatch):
+    """The race both reviews found: a walk over the rows while one is added."""
+    for name, value in (("REPEAT_N", 4), ("REPEAT_FROM", 12), ("FEWEST", 0)):
+        monkeypatch.setattr(w, name, value)
+    starts = starts_of(300)
+    sim = Sim(tmp_path, (starts, [w.key_of(s) for s in starts]))
+    sim.go("repeat")
+    was = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)             # else the race shows one time in three
+    try:
+        assert sim.go("pairs", workers=8) == w.SHORT    # every mission in, short of 400
+    finally:
+        sys.setswitchinterval(was)
+    assert len(sim.store().rows["A2", "base"]) == 300
+
+
+def test_a_worker_that_fails_while_picking_stops_the_run(tmp_path, small, monkeypatch):
+    sim = Sim(tmp_path, small)
+    sim.go("repeat")
+    monkeypatch.setattr(w.Run, "needed", lambda self, key: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        sim.go("pairs", workers=4)
+
+
+def test_only_a_phase_takes_a_cut_line_out_of_the_file(tmp_path, small):
+    sim = Sim(tmp_path, small)
+    sim.go("repeat")
+    path = tmp_path / "A2-again.sealed"
+    path.write_text(cut := path.read_text()[:-9])
+    sim.store()
+    assert path.read_text() == cut
+    w.Store(tmp_path, w.repeat_pick(sim.keys), NOW, repair=True)
+    assert path.read_text() == cut[:cut.rfind("\n") + 1]
 
 
 def test_a_run_goes_on_from_its_rows_and_starts_none_after_its_time(tmp_path, small):
@@ -438,7 +505,7 @@ def test_judge_reads_nothing_before_every_run_is_in(tmp_path, small, monkeypatch
     sim = Sim(tmp_path, small)
     monkeypatch.setattr(w, "harness", lambda: NOW)
     monkeypatch.setattr(w, "listed", lambda out: sim.starts)
-    monkeypatch.setattr(w, "need_yes", lambda *a: None)
+    monkeypatch.setattr(w, "need_yes", lambda *a: {})
     monkeypatch.setattr(w, "verdict", lambda *a: "read")
     order = ["repeat", "pairs", "scope", "a0"]
     for phase in order[:order.index(last) + 1]:
@@ -475,6 +542,14 @@ def test_no_run_without_a_yes_to_this_harness_and_list(tmp_path):
         w.need_yes(tmp_path, now, lambda p: p.name != "wrong.py")
 
 
+def test_the_section_names_this_list_and_the_yes_may_allow_more_errors(tmp_path):
+    text = (HERE.parents[1] / "docs/plans/ros-alignment/3.444-held-turn-unused.md").read_text()
+    assert w.LIST_SHA in text
+    now = {"wrong": "a"}
+    (tmp_path / "yes.json").write_text(json.dumps({"message": "M1", "harness": now, "first_errors": {"a0": 9}}))
+    assert w.need_yes(tmp_path, now, lambda p: True) == {"a0": 9}
+
+
 def test_rows_of_another_harness_are_refused(tmp_path, small):
     sim = Sim(tmp_path, small)
     sim.go("repeat")
@@ -488,6 +563,8 @@ def test_a_line_cut_short_is_dropped_and_runs_again(tmp_path, small):
     path = tmp_path / "A2-again.sealed"
     path.write_text(path.read_text()[:-9])
     sim.flown = []
+    store = w.Store(tmp_path, w.repeat_pick(sim.keys), NOW, repair=True)
+    assert sim.go("repeat", store) == 0 and len(sim.flown) == 1
     assert sim.go("repeat") == 0 and len(sim.flown) == 1
 
 

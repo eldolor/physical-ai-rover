@@ -20,8 +20,8 @@ The bars L1 to L4 and the definitions are in
 A phase goes on from its rows, starts no mission after M minutes and keeps
 every finished row on SIGTERM to the pid in results/look/run.pid. Exit codes:
 0 done, 3 missions are left, 4 the list ran out short of NEED, 5 the base does
-not repeat itself, 6 more than 5 of a phase's missions errored a first time, 1
-a refusal or a crash.
+not repeat itself, 6 more than 5 of a phase's missions errored a first time (yes.json may allow
+a phase more, on session management's word), 1 a refusal or a crash.
 
 Nothing here prints an outcome or an arrival. Rows are packed (`seal`), so a
 stray `cat` or `git diff` shows none either, and `judge` refuses until every
@@ -47,8 +47,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
-import pair  # noqa: E402
-import unused  # noqa: E402
+import pair
+import unused
 
 Refused = unused.Refused
 RESULTS = HERE / "results"
@@ -114,23 +114,29 @@ class Store:
     """The rows of every arm and side. Nothing is ever taken out: a mission may
     have rows of two containers, and two of one when the first errored."""
 
-    def __init__(self, out, sample, now=None):
-        self.out, self.now, self.lock = Path(out), now or harness(), threading.Lock()
+    def __init__(self, out, sample, now=None, repair=False, allowed=None):
+        # The workers read `rows` while another adds one: every walk over it
+        # holds this lock, and `Run` picks its next mission under it.
+        self.out, self.now, self.lock = Path(out), now or harness(), threading.RLock()
         self.sample = sample            # the repeat's missions (`repeat_pick`)
+        self.allowed = allowed or {}    # {phase: first errors it may have}
+        self.seen = None                # `containers()`, until the next row
         self.rows = {name: {} for name in FILES}
         for name in FILES:
-            for line in self.lines(self.path(name)):
+            for line in self.lines(self.path(name), repair):
                 self.keep(name, unseal(line))
 
     def path(self, name):
         return self.out / f"{'-'.join(name)}.sealed"
 
     @staticmethod
-    def lines(path):
-        """The whole lines; one cut short by a kill is dropped from the file."""
+    def lines(path, repair):
+        """The whole lines. One cut short by a kill is not read, and only a
+        phase, which holds run.lock, takes it out of the file (`repair`):
+        `status` may be reading while a row is being written."""
         text = path.read_text() if path.exists() else ""
         whole = text[:text.rfind("\n") + 1]
-        if whole != text:
+        if whole != text and repair:
             tmp = path.with_suffix(".tmp")
             tmp.write_text(whole)
             tmp.replace(path)
@@ -141,6 +147,7 @@ class Store:
         commit = FIX if name[1] == "fix" else BASE
         if ran["harness"] != self.now or ran["commit"] != commit:
             raise Refused(f"{self.path(name)} holds rows of other code; move it first")
+        self.seen = None
         self.rows[name].setdefault(row["key"], {}).setdefault(ran["container"], []).append(row)
 
     def add(self, name, row):
@@ -169,16 +176,30 @@ class Store:
     def containers(self):
         """Those that have repeated the base, in the order they began. A row of
         any other is used for nothing: it was lost before its check was in."""
-        said = {}
-        for name in FILES:
-            for by in self.rows[name].values():
-                for where, tries in by.items():
-                    said[where] = min(said.get(where, math.inf), tries[0]["ran"]["at"])
-        return [w for w in sorted(said, key=said.get) if self.repeated(w)]
+        with self.lock:
+            if self.seen is None:
+                said = {}
+                for name in FILES:
+                    for by in self.rows[name].values():
+                        for where, tries in by.items():
+                            said[where] = min(said.get(where, math.inf), tries[0]["ran"]["at"])
+                self.seen = [w for w in sorted(said, key=said.get) if self.repeated(w)]
+            return self.seen
 
-    def first_errors(self, phase):
-        return sum(pair.errored(tries[0]) and tries[0]["ran"]["phase"] == phase
-                   for by_key in self.rows.values() for by in by_key.values() for tries in by.values())
+    def too_many(self, phase, here=None):
+        """More first errors than the phase may have, over restarts. `here` and
+        the containers that repeated the base count; one lost before that does
+        not, as none of its rows is used."""
+        with self.lock:
+            count = {here, *self.containers()}
+            n = sum(pair.errored(tries[0]) and tries[0]["ran"]["phase"] == phase
+                    for by_key in self.rows.values() for by in by_key.values()
+                    for where, tries in by.items() if where in count)
+        return n > self.allowed.get(phase, MAX_FIRST_ERRORS)
+
+    def size(self):
+        with self.lock:
+            return sum(len(t) for by in self.rows.values() for w in by.values() for t in w.values())
 
 
 def held(row):
@@ -435,6 +456,8 @@ def verdict(keys, store):
     a0_ok = [k for k in held_keys if not pair.errored(a0[k][0])]
     beside = {
         "containers": store.containers(),
+        "repeat": {"n": len(store.sample), "held": sum(
+            held(store.row(("A2", "base"), k, store.containers()[0])) for k in store.sample)},
         "base_missions": len(units), "held": len(held_keys),
         "wrong_with_no_held_turn": sum(wrong(units[k][0]) for k in clean), "no_held_turn": len(clean),
         "capped": {side: [k for k in held_keys if units[k][i].get("capped")]
@@ -452,7 +475,8 @@ def verdict(keys, store):
                          if f not in ("met", "judged", "limit")}
                   for name, has, limit, up in (("wrong", wrong, L1_LIMIT, True),
                                                ("found", found, L3_LIMIT, False))},
-               "wrong_finds": [k for k in a0_ok if wrong_find(a0[k][1])]}}
+               "wrong_finds": {side: [k for k in a0_ok if wrong_find(a0[k][i])]
+                               for i, side in enumerate(("base", "fix"))}}}
     said = {"L1": bar(held_keys, units, wrong, L1_LIMIT, True),
             "L2": {"n": len(held_keys) + len(scope), **bad, "met": not bad["fix"]},
             "L3": bar(finds, units, found, L3_LIMIT, False),
@@ -471,13 +495,17 @@ def missing(keys, store):
     elif says:
         out["repeat"] = "the base does not repeat itself"
     for phase in PHASES:
-        if store.first_errors(phase) > MAX_FIRST_ERRORS:
-            out[phase] = f"more than {MAX_FIRST_ERRORS} first errors"
+        if store.too_many(phase):
+            out[phase] = "too many first errors"
     held_keys = first_held(keys, store)
     if held_keys is None:
         return {**out, "pairs": f"the first {NEED} held missions are not in",
                 "scope": "waits for pairs", "a0": "waits for pairs"}
-    for phase, want in (("scope", scope_pick(keys, store, held_keys)), ("a0", held_keys)):
+    try:
+        scope = scope_pick(keys, store, held_keys)
+    except Refused as e:
+        return {**out, "scope": str(e)}
+    for phase, want in (("scope", scope), ("a0", held_keys)):
         left = sum(unit(store, phase, k) is None for k in want)
         if left:
             out[phase] = f"{left} missions left"
@@ -486,7 +514,9 @@ def missing(keys, store):
 
 def need_yes(out, now, is_committed=unused.committed):
     """No counted run without session management's yes to this harness and this
-    list: yes.json names both, and is in git and pushed, as the list is."""
+    list: yes.json names both, and is in git and pushed, as the list is. Returns
+    its `first_errors`, {phase: n}: how session management lets a phase that
+    stopped on errors go on."""
     path = Path(out) / "yes.json"
     said = json.loads(path.read_text()) if path.exists() else {}
     if not said.get("message") or said.get("harness") != now:
@@ -495,6 +525,7 @@ def need_yes(out, now, is_committed=unused.committed):
                                                                            "diagnose"))):
         if not is_committed(p):
             raise Refused(f"{p} is not committed and pushed")
+    return said.get("first_errors") or {}
 
 
 def wanted(phase, keys, store, here):
@@ -570,11 +601,12 @@ class Run:
         self.fly, self.until, self.workers = fly, until, workers
         self.arm, self.sides, self.only_held = PHASES[phase]
         self.want = wanted(phase, keys, store, here)
-        self.lock, self.fault = threading.Lock(), None
+        self.lock, self.fault = store.lock, None
+        self.threads = []
         self.stopping = stopping or threading.Event()
 
     def too_many(self):
-        return self.store.first_errors(self.phase) > MAX_FIRST_ERRORS
+        return self.store.too_many(self.phase, self.here)
 
     def is_done(self, key):
         """`pairs` and `a0` keep a mission another container has whole; the
@@ -633,20 +665,19 @@ class Run:
         left = iter(todo)
 
         def work():
-            while True:
-                with self.lock:
-                    key = next((k for k in left), None)
-                    if key is None or not self.may_start() or not self.needed(key):
-                        return
-                try:
+            try:
+                while True:
+                    with self.lock:
+                        key = next(left, None)
+                        if key is None or not self.may_start() or not self.needed(key):
+                            return
                     self.do(key, again)
-                except BaseException as e:  # noqa: BLE001 -- raised again by `go`
-                    self.fault = self.fault or e
-                    return
-        threads = [threading.Thread(target=work, daemon=True) for _ in range(workers)]
-        for t in threads:
+            except BaseException as e:  # noqa: BLE001 -- raised again below; the others start no more
+                self.fault = self.fault or e
+        self.threads = [threading.Thread(target=work, daemon=True) for _ in range(workers)]
+        for t in self.threads:
             t.start()
-        for t in threads:
+        for t in self.threads:
             while t.is_alive():         # so that a signal reaches the main thread
                 t.join(0.5)
         if self.fault:
@@ -654,20 +685,19 @@ class Run:
 
     def go(self):
         while True:
-            before = sum(len(t) for by in self.store.rows.values() for w in by.values() for t in w.values())
+            before = self.store.size()
             self.sweep([k for k in self.want if self.owes(k)], 1, True)
             self.sweep([k for k in self.want if not self.is_done(k) and not self.owes(k)],
                        self.workers, False)
             self.sweep([k for k in self.want if self.owes(k)], 1, True)
-            after = sum(len(t) for by in self.store.rows.values() for w in by.values() for t in w.values())
             # A second try may move which missions are the first NEED.
-            if after == before or not self.may_start():
+            if self.store.size() == before or not self.may_start():
                 return self.code()
 
     def code(self):
         if self.too_many():
-            print(f"{self.phase}: more than {MAX_FIRST_ERRORS} missions errored a first time. The phase "
-                  "stops; session management says what next.", file=sys.stderr, flush=True)
+            print(f"{self.phase}: too many missions errored a first time. The phase stops; session "
+                  "management says what next.", file=sys.stderr, flush=True)
             return TOO_MANY_ERRORS
         if self.phase == "pairs":
             if first_held(self.keys, self.store) is not None:
@@ -684,7 +714,7 @@ class Run:
 def run_phase(phase, roots, minutes=None, out=OUT):
     now = harness()
     starts = listed(out)
-    need_yes(out, now)
+    allowed = need_yes(out, now)
     for side, commit in (("base", BASE), ("fix", FIX)):
         if side in roots and commit_at(roots[side]) != commit:
             raise Refused(f"{roots[side]} is not at {commit[:9]}")
@@ -708,12 +738,14 @@ def run_phase(phase, roots, minutes=None, out=OUT):
         return row and {**row, "ran": {"container": here, "commit": commit, "harness": now}}
     pid = Path(out) / "run.pid"
     pid.write_text(f"{os.getpid()}\n")
+    run = None
     try:
         keys = [key_of(s) for s in starts]
-        store = Store(out, repeat_pick(keys), now)
+        store = Store(out, repeat_pick(keys), now, True, allowed)
         until = math.inf if minutes is None else time.time() + minutes * 60
         workers = int(os.environ.get("SWEEP_WORKERS", "4"))
-        code = Run(phase, keys, starts, store, here, fly, until, workers, stopping).go()
+        run = Run(phase, keys, starts, store, here, fly, until, workers, stopping)
+        code = run.go()
         status(out, store)
         return code
     except KeyboardInterrupt:           # SIGTERM or Ctrl-C (`pair.listen`)
@@ -722,6 +754,8 @@ def run_phase(phase, roots, minutes=None, out=OUT):
         stopping.set()
         for proc in list(running):
             end(proc)
+        for t in run.threads if run else ():    # one may hold a finished mission's row
+            t.join(30)
         pid.unlink(missing_ok=True)
 
 
@@ -766,8 +800,8 @@ def judge(out=OUT, is_committed=unused.committed):
     out = Path(out)
     keys = [key_of(s) for s in listed(out)]
     now = harness()
-    need_yes(out, now, is_committed)
-    store = Store(out, repeat_pick(keys), now)
+    allowed = need_yes(out, now, is_committed)
+    store = Store(out, repeat_pick(keys), now, allowed=allowed)
     left = missing(keys, store)
     if left:
         raise Refused(f"not every run is in, so nothing is read: {left}")
@@ -800,7 +834,7 @@ def main(argv):
         if commit_at(flags["--base"]) != BASE:
             raise Refused(f"the list is built on the base {BASE[:9]}")
         raise SystemExit(subprocess.run([sys.executable, str(Path(__file__).resolve()), "child-starts"],
-                                        env=env_for(flags["--base"])).returncode)
+                                        env=env_for(flags["--base"]), check=False).returncode)
     if cmd in PHASES and "--base" in flags:
         pair.listen()
         roots = {n: Path(flags[f"--{n}"]).resolve() for n in ("base", "fix") if f"--{n}" in flags}
