@@ -494,7 +494,7 @@ def test_the_judge_gives_both_counts_and_mixes_neither(tmp_path):
     second.write_text("".join(json.dumps(r) + "\n" for r in _second(STOOD, TURNED)))
     code, out, _err = _judge_says(second)
     assert code == 1 and "A START OF THE BRANCH'S STOOD, for session management: branch 5" in out
-    second.write_text(json.dumps({"arm": "dev", "cell": "moment2", "seed": 1}) + "\n")            # a row without a number
+    second.write_text(json.dumps({"arm": "dev", "cell": "moment2", "seed": 1}) + "\n")       # a row without a number
     code, out, err = _judge_says(second)
     assert code == 1 and not err and "dev -1 is there 1 times" in out
     assert bars.judge(_set() + _second(error="x")) == [(5, "rows of the second count are among the first's")]
