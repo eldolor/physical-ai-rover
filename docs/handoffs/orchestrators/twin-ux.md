@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
+session: session_01JbXvZtZfxcKBWCwwBM5hSR (lineage 4 of 8; took over from session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28 12:26 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.R is on `dev` `12bbafaaf` (2026-12-28); its twin deploy (M108) is blocked by the app and waits for the user; next 3.399.J in a fresh worker
+running: 1; 3.399.J (the stuck card redrawn when an odometry read lands; session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC, estimate 4 h), on `plan/3.399-J-stuck-redraw`. 3.399.R's twin deploy (M108) is blocked by the app and waits for the user's own yes
 paused: no
-updated: 2026-12-28 12:26 (session_01JbXvZtAXvTzSWqrdLdL8Sn, 3.399.R landed, handing over at about 260K tokens)
+updated: 2026-12-28 12:28 (session_01JbXvZtZfxcKBWCwwBM5hSR, taken over; 3.399.J started)
 ---
 
 # twin-ux
