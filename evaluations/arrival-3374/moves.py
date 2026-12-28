@@ -475,6 +475,8 @@ def workers(todo, do, stop, n=4):
 
 def run(roots, minutes=None, out=OUT, one=fly):
     out, now = Path(out), harness()
+    if (out / "read.json").exists():
+        raise Refused(f"{out / 'read.json'} exists: the rows are read, and none is added")
     plan = listed(out)
     size = need_yes(out, now)
     for side in SIDES:
@@ -664,10 +666,11 @@ def decide(d, weight, drawn):
             "point": "neither" if point is None else point, "agree": round(agree, 3)}
 
 
-def carriers(units, cls):
+def carriers(units, cls, weights):
     """How few pairs, largest rise first, hold half of a kind's rise, and in how
-    many houses."""
-    rose = {k: b["moves"]["by"].get(cls, {}).get("contacts", 0) - a["moves"]["by"].get(cls, {}).get("contacts", 0)
+    many houses. Weighted as the rule is."""
+    rose = {k: weights[k] * (b["moves"]["by"].get(cls, {}).get("contacts", 0)
+                             - a["moves"]["by"].get(cls, {}).get("contacts", 0))
             for k, (a, b) in units.items()}
     half, got, keys = sum(rose.values()) / 2, 0, []
     for k in sorted(rose, key=lambda k: -rose[k]):
@@ -678,16 +681,17 @@ def carriers(units, cls):
     return {"pairs": len(keys), "houses": len({str(k).split()[0] for k in keys})}
 
 
-def details(units):
-    """{finer name: contacts, encounters}, both sides, from the contacts themselves."""
+def details(units, weights):
+    """{finer name: contacts, encounters}, both sides, from the contacts themselves.
+    Weighted as the rule is."""
     out = {}
-    for pair_ in units.values():
+    for k, pair_ in units.items():
         for i, row in enumerate(pair_):
             for c in row["moves"]["contacts"]:
                 got = out.setdefault(f"{c['cls']} | {c['detail']}", {"contacts": [0, 0], "encounters": [0, 0]})
-                got["contacts"][i] += 1
-                got["encounters"][i] += c["away_cm"] is None or c["away_cm"] >= AWAY_CM
-    return dict(sorted(out.items()))
+                got["contacts"][i] += weights[k]
+                got["encounters"][i] += weights[k] * (c["away_cm"] is None or c["away_cm"] >= AWAY_CM)
+    return {k: {f: [round(v, 2) for v in by] for f, by in got.items()} for k, got in sorted(out.items())}
 
 
 def beside(units, weights=None):
@@ -735,8 +739,8 @@ def verdict(plan, size, rows):
     return {"size": size, **said, "left_out": left_out,
             "rise": round(float(rose), 2), "returns": round(float(returns), 2),
             "in_missions_that_pressed_no_longer": round(float(quiet), 2),
-            "press_s": round(float(pressed), 2), "carriers": {c: carriers(every, c) for c in CLASSES},
-            "details": details(every),
+            "press_s": round(float(pressed), 2), "carriers": {c: carriers(every, c, weights) for c in CLASSES},
+            "details": details(every, weights),
             "kinds": {c: round(float(v), 2) for c, v in zip(CLASSES, kinds)},
             "beside": beside(every, weights),
             "strata": {s: beside(u) for s, u in got.items()},

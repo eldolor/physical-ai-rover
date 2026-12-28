@@ -306,8 +306,8 @@ def test_other_is_no_move_to_change():
 
 def test_how_few_pairs_carry_a_kind():
     units = pairs_of([("face", 10, 0, 1.0)] * 3 + [("face", 1, 0, 1.0)] * 20 + [("escape", 9, 0, 1.0)])
-    assert m.carriers(units, "face")["pairs"] == 3
-    assert m.carriers(units, "close-in: turn")["pairs"] == 0
+    assert m.carriers(units, "face", dict.fromkeys(units, 1.0))["pairs"] == 3
+    assert m.carriers(units, "close-in: turn", dict.fromkeys(units, 1.0))["pairs"] == 0
 
 
 def test_one_kind_needs_half_and_twice_the_next():
@@ -402,6 +402,8 @@ def test_a_whole_run_goes_ten_first_and_reads(lab, capfd):
     (lab.out / "read.json").write_text("{}")
     with pytest.raises(m.Refused):
         m.read(lab.out, lambda p: True)         # one reading
+    with pytest.raises(m.Refused):
+        lab.go()
     text = capfd.readouterr().err + "".join(p.read_text() for p in lab.out.glob("*.sealed"))
     assert "contact" not in text
 
@@ -413,6 +415,7 @@ def test_the_draws_alone_are_weighted_to_their_strata(lab):
     want = sum(len(lab.plan["strata"][s]) / 4 * sum(m.rise(lab.units[k]) for k in lab.plan["drawn"][s])
                for s in ("many", "few"))
     assert said["rise"] == pytest.approx(want, abs=0.01) and said["beside"]["n"] == 8
+    assert said["details"]["face | d"]["contacts"] == pytest.approx(said["beside"]["contacts"], abs=0.02)
 
 
 def test_a_row_that_is_not_its_sealed_one_is_out_and_named(lab, capfd):
