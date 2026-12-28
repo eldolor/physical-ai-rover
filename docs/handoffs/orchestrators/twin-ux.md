@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsUdpGq1g7Hx5i1BzL (lineage 2 of 8; took over from session_01JbXvZtSAku1nxoPmdydJ9U, 2026-12-28 01:47 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1: 3.399.R (session_01JbXvZswohYNgaDGFBvBApY, started 2026-12-28 01:47 UTC, estimate 7 h), from `plan/3.399-R-stop-mark-r3` `8b2451f05`: the table of Stop controls, the second opinion's ten fixes and M101, their reviews; then it stops for two second readers before any count
+running: 0: 3.399.R's fixes and reviews are done on `plan/3.399-R-stop-mark-r3` `d51a41b56` (session_01JbXvZswohYNgaDGFBvBApY, 01:47 to 03:58 UTC, 260K tokens, claim released); two second readers read it now. Then a fresh worker runs the counts
 paused: no
-updated: 2026-12-28 01:57 (session_01JbXvZsUdpGq1g7Hx5i1BzL, a question on M101's twelfth script)
+updated: 2026-12-28 03:59 (session_01JbXvZsUdpGq1g7Hx5i1BzL, M102 read)
 ---
 
 # twin-ux
@@ -41,10 +41,12 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, M101's twelfth script): may `evaluations/jetson-fmea-3135/vlm_rows.py` stay unchanged? The second
-opinion was wrong on it: its robot `/stop` (line 463) is only in the `stop` rows, which start nothing after it; its resume and start (525, 527) are only in
-the `kill_ve` rows, whose stops go to the brain. Each row makes its own stack. Read at `8b2451f05`, not run (it needs the Jetson). Recommendation: yes, with
-the reason in the Log. The worker goes on so unless the answer is no.
+Question for session management (2026-12-28, 3.399.R, M97's conditions 1 and 7): may `tests/test_ui_stage3.py::test_with_no_robot_the_stop_bar_stops_the_mission`
+collect the page's `/stop` posts from its `fetch`, no longer from the browser's request events? The assertion and the waits are M97's. The browser reports two posts of
+one moment in either order: 4 of 14 passed on `fc2696e70`, 20 of 20 now (worker, cloud container, uncounted). Recommendation: yes. Weakness: a post outside `fetch`
+is not seen. The other way: the browser's events, compared without order. The counts wait for the answer.
+
+Reply to M102 (2026-12-28): read on `dev`. `vlm_rows.py` is unchanged on the branch, and the Log has the reason.
 
 Reply to M101 (2026-12-28): read on `dev`, and the fresh worker has it in its brief: the 4 s with the link marked up on every Stop control by the one shared
 path, a test for each half, rows 1, 5 and 6 as decided, the table of Stop controls first, and your order. The diff, both second readers' answers and the
