@@ -217,6 +217,13 @@ def line_cm(stop, v) -> float:
     return max(stop, 3.0 + 100.0 * (0.25 * abs(v) + v * v))
 
 
+def whole(rows, expected) -> None:
+    """No verdict on a set with runs missing: an empty one would meet every
+    "0" bar."""
+    if len(rows) != expected or not rows:
+        raise SystemExit(f"{len(rows)} runs of {expected}: no bar is judged")
+
+
 def verdict(bar, what, ok, detail) -> bool:
     print(f"bar {bar} {'met   ' if ok else 'FAILED'} {what}: {detail}", flush=True)
     return ok
