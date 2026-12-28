@@ -4894,7 +4894,12 @@ import { createReading, readingView } from "./js/reading.js";
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
     });
-    const data = await res.json().catch(function () { return {}; });
+    const data = await res.json().catch(function (e) {
+      // 3.399.V: a read whose answer broke off (the brain died sending it) got
+      // no answer. As {} it said that no search runs. Not JSON is an answer.
+      if (method === "GET" && res.ok && !(e instanceof SyntaxError)) throw e;
+      return {};
+    });
     if (!res.ok) {
       const detail = errorDetail(data);
       const err = new Error(detail || ("HTTP " + res.status));

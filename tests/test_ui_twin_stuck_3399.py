@@ -265,6 +265,19 @@ def test_the_card_stays_when_the_autopilot_is_lost_mid_search(home, servers):
     plain_home(page)
 
 
+def test_a_status_cut_off_as_the_autopilot_dies_is_contact_lost(home, tmp_path):
+    """3.399.V: the answer's first bytes came and the rest never did. The page
+    read that as "nothing runs" and said Ready over a search under way."""
+    with _servers(tmp_path, brain_app="tests.cut_status_brain:app") as (robot, brain, _):
+        page = home((robot, brain))
+        start_search(page)
+        text = card_says(page, "Lost contact with the autopilot", timeout=15000)
+        assert "searching for the red backpack" in text and "Tap STOP" in text, text
+        _rises(page)
+        expect(page.locator("#stop-bar")).to_be_visible()
+        plain_home(page)
+
+
 @pytest.mark.parametrize("engineer", [False, True])
 def test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop(
         home, shut_down_in_a_read, engineer):
