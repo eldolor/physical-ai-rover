@@ -450,6 +450,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 | [3.446](3.446-sim-depth-to-bumper.md) | The simulator's distances, measured to the bumper |
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
+| [3.448](3.448-stop-resend.md) | A Stop a silent robot server did not hear |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 <!-- /sections -->
 
@@ -518,6 +519,7 @@ board --category <name>` lists one category's open steps.
 | [3.443](3.443-mission-start-gap.md) | A mission start holds its slot until its runner is in |
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
+| [3.448](3.448-stop-resend.md) | A Stop a silent robot server did not hear |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 

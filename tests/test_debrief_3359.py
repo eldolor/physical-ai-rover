@@ -632,7 +632,7 @@ def test_review_a_clock_that_fails_at_the_end_still_stops_the_robot():
                            world=mock_world_for(robot), clock=clock)
     stops = []
     real_stop = runner._safe_stop
-    runner._safe_stop = lambda: (stops.append(1), real_stop())
+    runner._safe_stop = lambda *a: (stops.append(1), real_stop(*a))
     runner.start()
     runner.tick()
     calls["fail"] = True

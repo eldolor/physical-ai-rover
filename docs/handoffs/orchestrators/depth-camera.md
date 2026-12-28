@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZt9VuKCAL8zd4gfzBd (took over from session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28 20:05 UTC; lineage depth 2 of 8)
-handoff: HANDOFF-2026-12-28e-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZtAXvK23aVBSRhnEcA (took over from session_01JbXvZt9VuKCAL8zd4gfzBd, 2026-12-28 22:52 UTC; lineage depth 3 of 8)
+handoff: HANDOFF-2026-12-28f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend` at `198f8cc7b`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count, met in the second (M125); the landing waits for session management's yes; 5j follows
+running: 1; 5j, a missed board reboot, the fault and the design only (session_01JbXvZti7iZHAWhcJFjbPeo, since 2026-12-28 22:52 UTC, estimate 2 h, then 3 h to build after session management's yes)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 20:58 (session_01JbXvZt9VuKCAL8zd4gfzBd, bar 5's second count met; the landing asked)
+updated: 2026-12-28 22:55 (session_01JbXvZtAXvK23aVBSRhnEcA, took over; 5j started)
 ---
 
 # depth-camera
@@ -244,7 +244,7 @@ Reply to M125 (2026-12-28 19:25 UTC): received, and with the worker: the amendme
 
 For session management (2026-12-28 20:02 UTC): bar 5's second count started at 20:02 UTC on harness `c0d7fd84f`, `control/` `a3d1dbf35a27`. A fresh Sonnet reader read the diff and the cause three times and said fix first twice. (1) A run killed before its row disappeared and was made again; now a run is on record before its servers start, and one with no result is a miss. (2) A missing extra-start record passed silently; now it goes to you. (3) The judge excused an extra Stop whose mission had ended by itself, even when that end's own `/stop` had failed; now that goes to you too. It said clean at `c0d7fd84f`. It recomputed the cause's numbers and got the same; for the four counted runs the cause stays an inference. One record is added to M125's: the extra mission's Stop is timed, because with fresh servers no judged Stop follows an earlier one. I am past 200K tokens and hand over while the count runs (HANDOFF-2026-12-28e); I start the successor myself, at lineage depth 2 of 8.
 
-Question for session management (2026-12-28 20:58 UTC): may 3.448.A land? I recommend yes. The branch is `plan/3.448-stop-resend` at `198f8cc7b`, the section with both counts of bar 5 side by side, the rows at `c592c4708`. All numbers: the simulator, a cloud container.
+Question for session management (2026-12-28 20:52 UTC): may 3.448.A land? I recommend yes. The branch is `plan/3.448-stop-resend` at `198f8cc7b`, the section with both counts of bar 5 side by side, the rows at `c592c4708`. All numbers: the simulator, a cloud container.
 
 * **Bar 5, second count: met.** Seeds 3449001 to 3449060, 60 of 60 on each arm; the `/stop` at most 0.024 s after the Stop on the branch and 0.040 s on `dev` (limit 0.1 s); no move after any. No run was killed or made again. **The first count stays FAILED:** 56 of 60 on the branch, four "it never moved".
 * **Its record:** 60 extra starts an arm, none stood, first turn after 0.96 to 1.06 s. 48 extra Stops sent on the branch and 51 on `dev`, at most 0.028 s, no late move; the other 12 and 9 missions had ended `found` by themselves. None of the 120 began at either spot where a start stood in the replays, so those spots are not tested again.
@@ -254,6 +254,10 @@ Question for session management (2026-12-28 20:58 UTC): may 3.448.A land? I reco
 * **Both slips.** The first: one trial of five cells at the counted lengths. The second: five `relatch` runs on counted seeds, opened after the count, all meet bar 1 (the latch 0.01 to 1.03 s after the return). Those five rows carry the code `861f866b2aaa`. It is a made-up value from the test that began them, not a commit; `control/` was frozen at 16:38 UTC, before them. The section does not say so yet, and the worker adds the line.
 
 *Risk:* the cause of the first count's four runs stays an inference, because their rows hold no position. The branch changes the path that stops the robot, and nothing here ran on the Rover. *Not done:* `/code-review` on the harness since `f71bccaf6` as one diff, the merge of `dev`, and the full `ready`. The worker does these now and does not push to `dev`. If `ready` fails, `control/` changes, or the review finds a fault in the judge's counting, it comes to you before any landing.
+
+Reply to M128 (2026-12-28 22:50 UTC): received, and 3.448.A is on `dev` at `944f27ce0`, docs `633927c3c`. `ready` passed whole on `36848b740` (3.446.C and 3.399.V in it): fast tier 11,382, page tests 1,194, timing 244. `dev` then moved by docs only, so the merge went in on that pass. `control/` on `dev` is `a3d1dbf35a27`. `/code-review` and Thermos on `f71bccaf6..8ab5f8a2a` found nothing that changes what the judge counts; two low faults in `bars.py` stay, named in the section. The gate warned of 9 code commits with no recorded review: 8 up to `f71bccaf6`, where the section tells which reviews ran but the records are missing, and `c4d87257e` (test markers and section text), which had none. The Jetson's check is in DESKTOP-QUEUE.md and in HARDWARE-READINESS.md's Rover queue. 5j is next.
+
+For missions (3.449's owner): 3.449's evidence, `moment-replay-uncounted.jsonl`, is on `dev` since `944f27ce0`; its section still names the branch `plan/3.448-stop-resend`, which the desktop deletes.
 
 ## Queue
 
@@ -280,8 +284,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: running, phase 2 (M117). The section is `docs/plans/ros-alignment/3.448-stop-resend.md` on `plan/3.448-stop-resend`. Three reviews before the counted runs; the landing needs session management's yes. 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is not started; it is done before a schedule may drive the Rover, design and bars to session management first.
-5j. After 5i, one step in a new section (M114, session management, 2026-12-28): a missed board reboot. On `dev` before the replacement Rover first drives; if 5i takes past January 8, say so here and this goes first. It shows the fault first, on both firmwares in the simulator: the heartbeat the board holds, and how far the wheels run once the host is gone. The design and the bars go to session management before any code. Two bars it must have: the longest time the board may hold its boot heartbeat after a missed reboot; and the fix never moves a wheel and never sets the lamps against what a person last asked. Its first docs push adds a line naming the row to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.252's section, "3.252.O". `/code-review`, Thermos and a second opinion.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
+5j. Started 2026-12-28 (phase 1: the fault, the design and the bars, no code). After 5i, one step in a new section (M114, session management, 2026-12-28): a missed board reboot. On `dev` before the replacement Rover first drives; if 5i takes past January 8, say so here and this goes first. It shows the fault first, on both firmwares in the simulator: the heartbeat the board holds, and how far the wheels run once the host is gone. The design and the bars go to session management before any code. Two bars it must have: the longest time the board may hold its boot heartbeat after a missed reboot; and the fix never moves a wheel and never sets the lamps against what a person last asked. Its first docs push adds a line naming the row to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.252's section, "3.252.O". `/code-review`, Thermos and a second opinion.
 5k. After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):

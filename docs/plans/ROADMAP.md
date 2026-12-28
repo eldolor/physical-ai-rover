@@ -123,6 +123,7 @@ Built or designed; the next step is a measurement on the real robot.
 
 | Area | Work | Result | Sections |
 |---|---|---|---|
+| Safety and motion | A Stop right after a start, counted 60 times | Failed in the simulator: 56 of 60, four starts never moved, so no Stop was judged. Met in a second count on the same code, 60 of 60, with servers of its own for each run (2026-12-28, dev `944f27ce0`). The cause of the four, a start from where the mission before had left the robot, is an inference; the corner is 3.449 | 3.448.A, 3.449 |
 | Safety and motion | The tilt guard on rugs, carpet and tile | Stopped at 10 of 10 crossings; the bar was not met | 3.315.C, 3.353.D |
 | Safety and motion | Getting out of corners on the real body | Not met on the Rover | 3.248.B, 3.253.B, 3.256.B |
 | Safety and motion | Back up when the lidar sees clear floor behind | Failed in the simulator (4 of 8 criteria); dropped 2026-12-22, not merged | 3.248.C, 3.376.B |

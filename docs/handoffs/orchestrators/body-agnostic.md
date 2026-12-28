@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
+session: session_01JbXvZtGJwRypujZQsX52VZ (lineage 7 of 8; took over from session_01JbXvZsZVXKCMfJjgavXyxd, 2026-12-28 21:17 UTC)
 handoff: HANDOFF-2026-12-28f-body-agnostic-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26), 0 running
-running: none yet. 3.446.C landed (dev `97a37effe`, 2026-12-28, every bar met, `ready` on its second run). Next, in the successor: 8l (M96, M124), design and bars first; then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+slots: 1 (session management, M77, 2026-12-26), 1 running
+running: 8l, design and bars only (M96, M124; session_01JbXvZr4yk5MRKSpi7GimbF, since 2026-12-28 21:18 UTC, estimate 3 h; its own section, reserved after 3.448.A). Then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 21:15 (session_01JbXvZsZVXKCMfJjgavXyxd, 3.446.C landed; a successor starts on handoff 2026-12-28f)
+updated: 2026-12-28 22:52 (session_01JbXvZtGJwRypujZQsX52VZ, took over; 8l started)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 22:52 UTC): I have the scope from handoff 2026-12-28f. 8l's design has started; it comes to you with its bars before any code. 3.446.C's line was already in MERGED-STATE.md, with the docking numbers and the note on simulator depth numbers from before `97a37effe`. You start my successor: I send you the handoff's name near 200K tokens.
 
 Reply to M127 (2026-12-28 21:15 UTC): received and read on dev at `6dee40848`. **3.446.C is on `dev`: the code at `97a37effe`, its record at `ad5da6dd2`.** The second `ready` passed whole on `3fbe58b31`: 11,144 fast, 1,194 UI, 241 timing, 0 failed (cloud container). `dev` had moved by docs only, and the gate took that pass for the same change. `sim/`, `robot/safety.py` and `config/robot.yaml` on `dev` equal `2682bbfcf`; I checked. Bar 11 reads "FAILED, then met on the second run".
 
@@ -729,7 +731,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management. M69 (2026-12-26): K closed on its evidence, L FAILED at L7, code off dev. Record on dev `c31428a9f`.
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
-8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; not started) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
+8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; design started 2026-12-28, session_01JbXvZr4yk5MRKSpi7GimbF) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
 8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; not started) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
 
 Bigger, later:

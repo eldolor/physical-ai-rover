@@ -22,7 +22,8 @@ import time
 from typing import Callable, Optional
 
 from control.mission_runner import call_with_timeout
-from control.remote_robot import StartUnanswered
+from control.remote_robot import VOID_TIMEOUT_S, StartUnanswered
+from control.stop_sent import StopSent
 from robot.interface import DRIVER_MANUAL, driver_priority
 
 logger = logging.getLogger("shutdown_stop")
@@ -36,6 +37,12 @@ REPEAT_STOP_S = 1.0
 HOLDER_READ_S = 0.5
 # 3.399.R: a start whose resume got no answer is voided again this often.
 VOID_EVERY_S = 1.0
+# 3.448: the shutdown hook's tries at the same, to its own deadline.
+HOOK_VOID_EVERY_S = 0.5
+# The hook's one relatch, and never over half of what is left: the void after it
+# needs the rest.
+HOOK_RELATCH_S = 2.0
+JOIN_SLACK_S = 0.05
 END_REASON = "the brain is shutting down"
 
 
@@ -142,18 +149,21 @@ class ShutdownStop:
         if not paused:
             # Its own, whatever the runner does: an end already begun sends no
             # second one, and a start has no runner yet.
-            self._run(self._stop_once, robot, name="shutdown-stop")
+            self._run_or_here(self._stop_once, robot, name="shutdown-stop")
         if alive:
-            self._run(self._end, runner, name="shutdown-end")
+            self._run_or_here(self._end, runner, name="shutdown-end")
         if in_flight and not paused:
-            self._run(self._repeat, robot, door, name="shutdown-repeat")
+            try:
+                self._run(self._repeat, robot, door, name="shutdown-repeat")
+            except RuntimeError:        # each repeat needs a thread too
+                logger.exception("no thread to repeat the shutdown's /stop")
 
     def end_late(self, runner) -> None:
         """A runner that started as the signal landed, after `begin()` had
         looked: by its own start, and again by the hook. The door was shut, so it has not moved."""
         if runner is not None and runner.is_running():
             self._no_person(runner)
-            self._run(self._end, runner, name="shutdown-end")
+            self._run_or_here(self._end, runner, name="shutdown-end")
 
     def settle(self, within_s: float) -> bool:
         """Whether the direct stop and the repeats are done, waited for."""
@@ -165,9 +175,18 @@ class ShutdownStop:
 
     def _run(self, fn: Callable, *args, name: str) -> threading.Thread:
         thread = threading.Thread(target=fn, args=args, daemon=True, name=name)
-        self._threads.append(thread)
         thread.start()
+        self._threads.append(thread)        # started: `settle()` joins it
         return thread
+
+    def _run_or_here(self, fn: Callable, *args, name: str) -> None:
+        """With no thread to be had, on this one: a `/stop` never sent is the worse
+        error, and one that raised here would end the hook before its other waits."""
+        try:
+            self._run(fn, *args, name=name)
+        except RuntimeError:
+            logger.exception("no thread for %s: it runs here", name)
+            fn(*args)
 
     @staticmethod
     def _no_person(runner) -> None:
@@ -176,16 +195,27 @@ class ShutdownStop:
             runner.loop_cancelled = True
 
     def _end(self, runner) -> None:
-        if not self.over.is_set():
-            runner.stop(END_REASON)
-
-    def _stop_once(self, robot) -> None:
         if self.over.is_set():
             return
+        try:
+            runner.stop(END_REASON)
+        except Exception:  # noqa: BLE001 -- the hook's other waits still have to come
+            # It starts threads before its `/stop`: with none to be had it sends none.
+            logger.exception("ending the mission at the shutdown failed")
+            sent = getattr(runner, "end_stop", None)
+            if isinstance(sent, StopSent) and not sent.done.is_set():
+                sent.settle(self._stop_once(self._state.get("robot")))
+
+    def _stop_once(self, robot) -> Optional[BaseException]:
+        """Why the robot server did not take it, or None."""
+        if self.over.is_set():
+            return RuntimeError("the brain is gone")
         try:
             robot.stop()
         except Exception as e:  # noqa: BLE001 -- the robot server's watchdog is what is left
             logger.warning("the shutdown's /stop did not reach the robot: %s", e)
+            return e
+        return None
 
     def _repeat(self, robot, door) -> None:
         """A move on the wire when the door shut may be handled after the
@@ -243,6 +273,22 @@ class ShutdownStop:
                 self._run(self._void, e.start_id, name="void-start")
             raise
 
+    def hold_put_back(self, start_id: Optional[str]) -> bool:
+        """3.448: a refused start's put-back got no answer. The start's ID is held
+        as one with no answer is, and undone by the same thread: the robot server's
+        marks decide whether the Stop goes back, so a newer one, or a later start,
+        wins. False: this robot client cannot (it is as it was before 3.448)."""
+        if not start_id or getattr(self._state.get("robot"), "void_start", None) is None:
+            return False
+        self._voiding = start_id            # no start until it is answered
+        try:
+            self._run(self._void, start_id, name="void-start")
+        except RuntimeError:                # no thread to be had: nothing would ever answer it
+            self._voiding = None
+            return False
+        self._lifted = None                 # a shutdown undoes it by this ID, no other
+        return True
+
     def _void(self, start_id: str) -> None:
         while not self._void_once(start_id):
             if self.over.wait(VOID_EVERY_S):
@@ -271,25 +317,67 @@ class ShutdownStop:
         if can_void and (not settled or self.waiting):
             # 3.399.R: its resume is still out, or got no answer. Voided first,
             # it lifts nothing when it lands; voided after, it is undone.
-            try:
-                return bool(call_with_timeout(self._void_once, start_id,
-                                              timeout_s=max(0.01, by - time.monotonic())))
-            except Exception as e:  # noqa: BLE001 -- named by the hook
-                logger.warning("a start could not be voided at shutdown: %s", e)
-                return False
+            return self._void_until(start_id, by)
         if not settled:
             return False
         lifted = self._lifted
         relatch = getattr(robot, "relatch_autonomy", None)
         if not lifted or relatch is None:
             return True
+        left = by - time.monotonic()
+        # 3.448: handled late, with a void after it, it undoes the start once.
+        wait_s = min(HOOK_RELATCH_S, left / 2) if can_void else left
         try:
-            call_with_timeout(relatch, lifted, timeout_s=max(0.01, by - time.monotonic()))
+            call_with_timeout(relatch, lifted, timeout_s=max(0.01, wait_s))
         except Exception as e:  # noqa: BLE001 -- named by the hook
             logger.warning("a person's Stop could not be put back: %s", e)
-            return False
+            return can_void and self._void_until(start_id, by)
         self.lift_settled()
         return True
+
+    def put_back_beside(self, within_s: float) -> Callable[[], bool]:
+        """3.448: `put_back_lifted()` on a thread of its own. The answer waits for
+        it, to the same deadline. With no thread to be had, one void at once."""
+        by, got = time.monotonic() + within_s, []
+        try:
+            thread = self._run(lambda: got.append(self.put_back_lifted(within_s)), name="shutdown-put-back")
+        except RuntimeError:
+            done = self._void_inline(within_s)
+            return lambda: done
+
+        def answer() -> bool:
+            thread.join(max(0.0, by - time.monotonic()) + JOIN_SLACK_S)
+            return got == [True]
+        return answer
+
+    def _void_inline(self, within_s: float) -> bool:
+        """One void on this thread, bounded by its own limit alone: none is sent with
+        less than that left. False: not known put back."""
+        if not (self._lifted or self.waiting or not self._no_lift_in_flight.is_set()):
+            return True
+        robot = self._state.get("robot")
+        start_id = getattr(robot, "start_id", None)
+        if start_id is None or not hasattr(robot, "void_start") or within_s < VOID_TIMEOUT_S:
+            return False
+        try:
+            return self._void_once(start_id)
+        except Exception as e:  # noqa: BLE001 -- named by the hook
+            logger.warning("a start could not be voided at shutdown: %s", e)
+            return False
+
+    def _void_until(self, start_id: str, by: float) -> bool:
+        """3.448: the hook's void, tried until it is answered or `by`."""
+        while True:
+            try:
+                if call_with_timeout(self._void_once, start_id,
+                                     timeout_s=max(0.01, by - time.monotonic())):
+                    return True
+            except Exception as e:  # noqa: BLE001 -- named by the hook
+                logger.warning("a start could not be voided at shutdown: %s", e)
+            left = by - time.monotonic()
+            if left <= 0:
+                return False
+            time.sleep(min(HOOK_VOID_EVERY_S, left))
 
 
 def _not_finished(runner) -> bool:

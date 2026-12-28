@@ -94,6 +94,7 @@ from brain.room_labels import RoomLabeller, frame_room
 from brain.request import check_hint
 from control.remote_robot import MissionHalted, RobotUnreachable
 from control.remote_world import WorldUnreachable
+from control.stop_sent import StopSent
 from control.stream_recorder import TickReads
 from robot.interface import (AUTONOMY_LAPSED, BATTERY_CHECK, BATTERY_POWEROFF, BATTERY_RESERVE,
                              DRIVER_MANUAL, PERSON_STOP,
@@ -1766,6 +1767,8 @@ class MissionRunner:
         # Set as _finish's LAST act -- after the policy is closed and the
         # metrics row built -- so a late check never starts beside them.
         self.finished = threading.Event()
+        # 3.448: how the END's `/stop` went. A stop in mid-mission writes nothing here.
+        self.end_stop = StopSent()
         # 3.70: set once `status.report` is final (built, or none is due).
         self.report_done = threading.Event()
         # 3.359: the end-of-mission debrief. The recorder is built at start;
@@ -4787,6 +4790,7 @@ class MissionRunner:
             # (an arrival's wait, the last frame's call). Taken before the
             # end is visible, so the stream recorder's finish can read them.
             self.unfiled_cloud_answers = self._take_cloud_answers(final=True)
+            self.end_stop.begin()       # before a start can see this mission as over
             self._running = False
             self._ended_mono = time.monotonic()     # 3.373.H: `_tick_time_summary`
             self._outcome = outcome
@@ -4869,7 +4873,7 @@ class MissionRunner:
         # the server's hang bar. On its own thread, and it reports only.
         self._close_mission()
         # Outside the lock: this is an HTTP call when the robot is remote.
-        self._safe_stop()
+        self._safe_stop(self.end_stop)
         self._db_close(outcome)     # 3.359: after the stop; no I/O, never raises
         # 3.252.J: after the stop; a thread, never raises. Silent when a
         # person's Stop or D-pad ended the trip home (Thermos): the decided
@@ -5296,13 +5300,20 @@ class MissionRunner:
         self.hazard_eye = None
         _close_quietly(getattr(self, "stairs", None))    # 3.244
 
-    def _safe_stop(self) -> None:
+    def _safe_stop(self, sent: Optional[StopSent] = None) -> None:
+        """`sent` (3.448): the end's own, told whether the robot server answered."""
+        error: Optional[BaseException] = RuntimeError("the /stop was cut short")
         try:
             self.robot.stop()
+            error = None
         except Exception as e:  # noqa: BLE001
+            error = e
             # A failsafe that raises is not a failsafe.
             logger.error(f"could not stop the robot: {e}")
             self._log_line(f"WARNING: stop command failed: {e}")
+        finally:
+            if sent is not None:
+                sent.settle(error)
 
     def _close_mission(self) -> None:
         """3.171: the robot server's record that this mission is over, on a
