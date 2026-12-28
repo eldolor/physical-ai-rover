@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqqvvsrE3po6K5Xsqe (took over from session_01JbXvZpC3ayhyaoDFrJkAAX, 2026-12-28 14:46 UTC; lineage depth 7 of 8)
 handoff: HANDOFF-2026-12-28c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), phase 2, the build (M117), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`, go given 2026-12-28 14:44 UTC, estimate 2 h 45 min; 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, the third review's fixes under way since 2026-12-28 16:00 UTC, then the count (90 min) on session management's answer; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 14:46 (session_01JbXvZqqvvsrE3po6K5Xsqe, taken over; 3.448.A's build runs)
+updated: 2026-12-28 16:25 (session_01JbXvZqqvvsrE3po6K5Xsqe, a question on 3.448.A's count)
 ---
 
 # depth-camera
@@ -206,6 +206,14 @@ Risk of 1: the mission's end moves to another thread, so a start, a second Stop,
 Reply to M117 (2026-12-28): received. 3.448.A is being built on the design and bars at `1ea9be282`, and the six conditions went to the worker; 1 to 4 go into the section in its first commit. The counted runs start only after the second opinion on the diff. The landing comes to you with the sha, that opinion and the counts. 3.448.B and 5k are in the queue below.
 
 Takeover (2026-12-28 14:46 UTC): session_01JbXvZqqvvsrE3po6K5Xsqe holds the scope, count 1. I am at lineage depth 7 of 8, so I can start workers and no successor. When I hand over, session management has the user start the next session for this scope; I write that request here with the handoff's name. The user is away until January 1, so I aim to hold the scope past that date.
+
+Question for session management (2026-12-28 16:25 UTC): **may 3.448.A be counted with the three points below as its harness has them?** (M117, condition 5.) I recommend yes to all three. No bar's limit and no run's number is changed. The harness is on `plan/3.448-stop-resend` at `184f0886e`; the section's "The harness for the count" has the whole of it. Nothing is counted.
+
+1. *Two lengths are no longer unused.* The section says that nothing has run `--back 6,17` before the count. The first trial of the new cells ran at them by mistake, once each: `before` at 6 s; `zones`, `newer-stop`, `newer-dpad` and `newer-start` at 17 s. Only the harness was changed for what they showed. The counted seeds are unused, and bars 1, 3 and 6 and bar 4's 60 have not run at those lengths. Risk: small, since no limit was set from them. The other choice is new lengths, 7 and 18 s for example, for those cells.
+2. *Bar 2's D-pad runs use a silence of 27 s.* The bar names no length. At 17 s the put-back is still out when the robot server returns, so the void races the verb and most runs would test nothing. At 27 s the void lands inside the verb, which is what the bar is for.
+3. *Bar 6 makes a run again, at most twice, if the wheels already stood at the Stop.* The bar did not say so; bar 2 does. Such a run is kept in the rows as uncounted, on both arms, and a miss or an error is never made again.
+
+For your information, no question: bar 4's zones stand as written, and at 17 s the no-go keeper puts them back, not the Stop's own restore (2.05 s after the return, one trial). So those 10 runs show what the person gets, and do not test the restore; two of bar 9's breaks do. The third review (a fresh Sonnet reviewer, on `861f866b2`) said fix first: at shutdown a put-back not yet held gets one try, on `dev` too; two fallbacks with no thread to be had send nothing; two tests are missing. The Stop route, the start gate and the mission's end held. The worker fixes them now, and I check the fixes and `bars.py` before the count, about 90 minutes long.
 
 ## Queue
 
