@@ -1,0 +1,11 @@
+{"house": "starter_house", "turn": "0", "outcome": "out_of_budget", "steps": 277, "ran_s": 90.0, "longest_still_s": 66.9, "report_samples": 83, "first_report": {"t": 43.4, "still_s": 20.4, "excused": false}, "false": []}
+{"house": "scaled_house", "turn": "36", "outcome": "out_of_budget", "steps": 261, "ran_s": 90.4, "longest_still_s": 1.2, "report_samples": 0, "first_report": null, "false": []}
+{"house": "home_first_floor", "turn": "72", "outcome": "out_of_budget", "steps": 237, "ran_s": 90.3, "longest_still_s": 1.5, "report_samples": 0, "first_report": null, "false": []}
+{"house": "complex_house", "turn": "108", "outcome": "out_of_budget", "steps": 230, "ran_s": 89.8, "longest_still_s": 0.9, "report_samples": 0, "first_report": null, "false": []}
+{"house": "starter_house", "turn": "144", "outcome": "out_of_budget", "steps": 283, "ran_s": 89.9, "longest_still_s": 1.2, "report_samples": 0, "first_report": null, "false": []}
+{"house": "scaled_house", "turn": "180", "outcome": "out_of_budget", "steps": 283, "ran_s": 90.1, "longest_still_s": 0.6, "report_samples": 0, "first_report": null, "false": []}
+{"house": "home_first_floor", "turn": "216", "outcome": "out_of_budget", "steps": 242, "ran_s": 90.2, "longest_still_s": 1.1, "report_samples": 0, "first_report": null, "false": []}
+{"house": "complex_house", "turn": "252", "outcome": "out_of_budget", "steps": 236, "ran_s": 90.1, "longest_still_s": 1.2, "report_samples": 0, "first_report": null, "false": []}
+{"house": "starter_house", "turn": "288", "outcome": "out_of_budget", "steps": 285, "ran_s": 90.3, "longest_still_s": 1.4, "report_samples": 0, "first_report": null, "false": []}
+{"house": "scaled_house", "turn": "324", "outcome": "out_of_budget", "steps": 277, "ran_s": 90.0, "longest_still_s": 0.6, "report_samples": 0, "first_report": null, "false": []}
+{"page": "after2-1", "searches": 10, "false_reports": 0, "searches_with_a_report": 1, "lanes": 4, "insisting": false, "endings": 0}
