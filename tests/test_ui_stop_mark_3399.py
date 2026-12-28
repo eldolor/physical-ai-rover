@@ -34,7 +34,7 @@ from tests.test_ui_stage3b import _live  # noqa: E402
 from tests.test_ui_survey import takes_goals  # noqa: E402
 from tests.test_ui_twin_status_3399 import CODE, RAW, START, _env, home  # noqa: F401,E402
 from tests.test_ui_twin_stuck_3399 import (  # noqa: F401,E402
-    HDR, Held, _connected_to, _servers, _settings_connect, _status, quiet)
+    HDR, Held, _another, _connected_to, _servers, _settings_connect, _status, quiet)
 
 expect = sync_api.expect
 WATCH_S, STILL_CM, STILL_DEG = 20.0, 2.0, 2.0
@@ -264,9 +264,10 @@ def test_a_start_that_arrives_after_a_stop_is_refused(home, servers, models, via
     s.shows_no_search()
 
 
-def test_a_stop_before_the_request_leaves_cancels_the_start(home, servers):  # noqa: F811
+@pytest.mark.parametrize("via", ["find", "survey"])
+def test_a_stop_before_the_request_leaves_cancels_the_start(home, servers, via):  # noqa: F811
     """A4, a guard: the page still waits, so it posts nothing at all."""
-    s = Scene(home, servers)
+    s = Scene(home, servers, via)
     hold = Held(s.page, s.robot + "/health")
     s.tap_start(wait=False)
     hold.wait()
@@ -518,23 +519,21 @@ def test_an_older_answer_never_lowers_the_mark(marks):
 
 
 def test_a_late_answer_of_an_earlier_run_never_replaces_the_new_one(marks):
-    """A6: the Start's own read of /health, out since before the restart."""
+    """A6: a read of /health that is out since before the restart. It is the one
+    the page sends once a Start is refused, which has no time limit, so the page
+    does take its late answer."""
     s, m = marks
-    m.hold = True                                  # the Start's read, or the page's own
-    s.page.fill("#brain-target", "unicorn")
-    expect(s.page.locator(START)).to_be_enabled(timeout=15000)
-    s.start.on = False
-    s.page.route(s.brain + "/mission/start", quiet(lambda r: r.fulfill(status=409, json={"detail": "a test"})))
-    m.hold_one()
-    route, body = m.kept[0]
+    s.tap_start()
+    m.read(1)                                      # the next 2 s read is not due yet
+    m.hold = True
+    s.start._end(lambda route: route.fulfill(status=409, json={
+        "detail": "a test", "refused": "stopped_since", "stop_mark": {"run": "r1", "count": 3}}))
+    [(route, body)] = m.kept
     assert body["stop_mark"]["run"] == "r1"
-    m.say("r2", 1, wait=False)
-    s.page.wait_for_timeout(4000)                  # the held one's limit, and a new read
-    m.read()
-    with contextlib.suppress(sync_api.Error):
-        m.let_go()
-    s.page.unroute(s.brain + "/mission/start")
-    s.page.route(s.brain + "/mission/start", quiet(s.start._meet))
+    m.say("r2", 1)
+    s.page.wait_for_timeout(4000)                  # longer than any limit on a read
+    with s.page.expect_event("requestfinished", lambda r: r == route.request, timeout=5000):
+        m.let_go()                                 # taken by the page, not aborted before
     assert sent_mark(s) == {"run": "r2", "count": 1}
 
 
@@ -589,7 +588,7 @@ def test_a_stop_with_no_answer_in_4_s_cancels_the_start(home, servers, via):  # 
     s.back()
     t0 = time.monotonic()
     s.tap_start(wait=False)
-    s.words("hasn't answered your Stop", timeout=10000)
+    s.words("hasn't answered your Stop yet, so nothing started", timeout=10000)
     assert 3.5 < time.monotonic() - t0 < 8.0
     stop.release()
     s.page.wait_for_timeout(1500)
@@ -718,6 +717,36 @@ def test_a_stop_after_the_tap_counts_however_long_the_page_waits(home, servers, 
         s.page.wait_for_timeout(50)
     s.refused(s.answers[-1], models)
     assert s.bodies[-1]["stop_mark"] == at_tap
+
+
+@pytest.mark.parametrize("since", ["another phone's Stop", "this page's own"])
+def test_drive_via_brains_mark_and_stops_are_those_of_its_tap(home, servers, models, since):  # noqa: F811
+    """The same on Record, where the page reads the robot's /health and sends it a
+    frame between the tap and the start. This page's own later Stop cancels it."""
+    s = Scene(home, servers, "drive", hold=False)
+    s.drive_tab_stop()                             # one Stop of its own before the tap
+    s.wait_for(s.robot + "/stop")
+    s.page.wait_for_timeout(2500)                  # and its mark read
+    s.back()
+    at_tap = mark(s.robot)
+    frame = Held(s.page, s.robot + "/teleop/frame", ask=False)
+    s.tap_start(wait=False)
+    frame.wait()
+    if since == "this page's own":
+        s.page.evaluate("() => document.getElementById('btn-stop').click()")
+        until(s.page, lambda: mark(s.robot)["count"] == at_tap["count"] + 1, 5)
+    else:
+        another_phone_stops(s.robot)
+    s.page.wait_for_timeout(2500)                  # the page has read the new mark
+    frame._end(lambda route: route.fallback())
+    if since == "this page's own":
+        said(s.page, "Start canceled")
+        s.page.wait_for_timeout(1000)
+        assert s.answers == [] and _status(s.brain)["running"] is False
+        return
+    until(s.page, lambda: s.answers, 10)
+    s.refused(s.answers[-1], models)
+    assert s.bodies[-1]["stop_mark"] == at_tap and len(s.bodies[-1]["own_stops"]) == 1
 
 
 # ---------- bars 7 and 8: a page, an autopilot or a robot that is older ----------
@@ -872,13 +901,79 @@ def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F8
     else:
         s.tap_start(wait=False)
         runs_on(s.page, s.brain, 0.5)
-        httpx.post(s.brain + "/mission/stop", headers=HDR, timeout=10)      # ended elsewhere
-        expect(s.page.locator("#btn-guidance-resume")).to_have_class(re.compile("visible"), timeout=15000)
+        ended_elsewhere(s)
     held = mark(s.robot)
     s.page.click("#btn-guidance-close")
     s.page.wait_for_timeout(1000)
     assert latch(s.robot) is None and mark(s.robot) == held
     assert s.sent(s.robot + "/stop") == []
+
+
+def ended_elsewhere(s):
+    """The walk's search is ended by another page, and this one has read it."""
+    httpx.post(s.brain + "/mission/stop", headers=HDR, timeout=10)
+    expect(s.page.locator("#btn-guidance-resume")).to_have_class(re.compile("visible"), timeout=15000)
+
+
+def test_records_stop_counts_once_the_walks_search_ended_elsewhere(home, servers):  # noqa: F811
+    """Second opinion: only Close is let off then (A3). Stop is a Stop."""
+    s = scene_for(home, servers, "record stop")
+    ended_elsewhere(s)
+    held = mark(s.robot)
+    tap_control(s, "record stop")
+    s.page.wait_for_timeout(1000)
+    r = a_start(s.brain, s.robot, held)
+    assert r.status_code == 409, f"the start was accepted: {r.text}"
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+
+
+def test_a_close_counts_when_only_another_autopilot_has_no_search(home, servers):  # noqa: F811
+    """The page has turned to another autopilot, whose status says no search. The
+    walk's own still runs one, so its Close is a Stop."""
+    s = scene_for(home, servers, "close")
+    other = _another(s.page, s.brain, running=False, outcome="cancelled")
+    _settings_connect(s.page, "brain", other)
+    _connected_to(s.page, other)
+    expect(s.page.locator("#btn-guidance-resume")).to_have_class(re.compile("visible"), timeout=15000)
+    assert _status(s.brain)["running"] is True
+    held = mark(s.robot)
+    tap_control(s, "close")
+    s.page.wait_for_timeout(1000)
+    r = a_start(s.brain, s.robot, held)
+    assert r.status_code == 409, f"the start was accepted: {r.text}"
+    assert mark(s.robot)["count"] == held["count"] + 1
+
+
+def no_video(page):
+    """The camera's picture never comes, as while it still loads."""
+    page.evaluate("""() => {
+        Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', {get: () => 0});
+        window.addEventListener('loadedmetadata', (e) => e.stopImmediatePropagation(), true); }""")
+
+
+def test_a_close_while_the_camera_still_loads_counts(home, servers):  # noqa: F811
+    """Second opinion: a walk tapped with Drive via brain on is starting from its
+    tap. Nothing was asked of the autopilot yet, so the Stop says it ends no
+    search. Record's own button still reads Start then, so Close is the control."""
+    s = Scene(home, servers, "drive", hold=False)
+    no_video(s.page)
+    asked = []
+    s.page.on("request", lambda r: asked.append(r.headers)
+              if r.method == "POST" and r.url == s.robot + "/stop" else None)
+    s.tap_start(wait=False)
+    expect(s.page.locator("#guide-fullscreen")).to_have_class(re.compile("active"), timeout=15000)
+    s.page.wait_for_timeout(500)
+    expect(s.page.locator(RECORD)).to_have_text("Start")
+    held = mark(s.robot)
+    s.page.click("#btn-guidance-close")
+    s.page.wait_for_timeout(1000)
+    r = a_start(s.brain, s.robot, held)
+    assert r.status_code == 409, f"the start was accepted: {r.text}"
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert len(asked) == 1 and "x-stop-ends" not in asked[0], asked
+    assert s.answers == [] and s.sent(s.brain + "/mission/stop") == []
+    s.shows_no_search()
 
 
 def link_down(s):
@@ -924,10 +1019,14 @@ def watch_the_bar(s):
     """From here: each /stop's headers, and by the page's own clock each toast,
     each request and the moment the bar's button is back."""
     expect(s.page.locator("#btn-stop-bar")).to_be_visible(timeout=5000)
+    watch(s, "#btn-stop-bar")
+
+
+def watch(s, button):
     s.stop_asked = []
     s.page.on("request", lambda r: s.stop_asked.append(r.headers)
               if r.method == "POST" and r.url == s.robot + "/stop" else None)
-    s.page.evaluate("""() => { window.said = []; window.asked = []; window.backAt = null;
+    s.page.evaluate("""(button) => { window.said = []; window.asked = []; window.backAt = null;
         const own = window.fetch, btn = document.getElementById('btn-stop-bar');
         window.fetch = function (url, how) {
             window.asked.push([performance.now(), String(url)]); return own.call(window, url, how); };
@@ -936,8 +1035,8 @@ def watch_the_bar(s):
         new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(
             (n) => window.said.push([performance.now(), n.textContent]))))
             .observe(document.getElementById('toast-stack'), {childList: true});
-        document.getElementById('btn-stop-bar').addEventListener('click',
-            () => { window.tappedAt = performance.now(); }, true); }""")
+        document.querySelectorAll(button).forEach((b) => b.addEventListener('click',
+            () => { window.tappedAt = performance.now(); }, true)); }""", button)
 
 
 def toasts(s):
@@ -987,10 +1086,8 @@ def test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back(home, ser
     assert asked < 100 and back < 4500, (asked, back)
     s.page.wait_for_timeout(1000)
     said = [w for _, w in toasts(s) if "frames recorded" not in w]         # the walk's own line
-    if up == "drive":                              # its autopilot's stop says nothing when it works
-        assert len(said) == 1 and "switch it off" in said[0], said
-    else:
-        assert said == ["Stopped — and so is the robot."], said
+    assert len(said) == 1 and "switch it off" in said[0], said
+    assert "so is the robot" not in said[0] and "nothing was stopped" not in said[0], said
     assert len(s.stop_asked) == 1
 
 
@@ -1011,7 +1108,7 @@ def test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s(home, servers, up,
 
 def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, servers):  # noqa: F811
     """Its answer comes after the page has spoken. The Stop is not taken back:
-    it counts, and nothing said "nothing was stopped"."""
+    it counts, the words give way, and nothing said "nothing was stopped"."""
     s = bar_scene(home, servers, "line")
     held, out = mark(s.robot), []
     s.page.route(s.robot + "/stop", quiet(out.append))
@@ -1023,7 +1120,122 @@ def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, 
     until(s.page, lambda: mark(s.robot)["count"] == held["count"] + 1, 5)
     s.page.wait_for_timeout(500)
     said = [w for _, w in toasts(s)]
-    assert len(said) == 1 and "may not have arrived" in said[0], said
+    assert len(said) == 2 and "may not have arrived" in said[0], said
+    assert said[1] == GOT_IT, said
+
+
+# ---------- M101: a Stop with no answer is said within 4 s, with the link marked up ----------
+
+BUTTONS = {"stop bar": "#btn-stop-bar", "drive screen": "#btn-stop-bar", "buttons": "#btn-stop",
+           "joystick": "#btn-joystick-stop", "home stop": START, "record stop": RECORD, "close": "#btn-guidance-close"}
+GOT_IT, NO_ANSWER = "The robot got your Stop after all, and it has stopped.", "hasn't answered your Stop"
+
+
+def up_scene(home, servers, control):
+    """A search under way, the link marked up, and this control watched."""
+    s = scene_for(home, servers, control)
+    expect(s.page.locator("#connection-status")).to_contain_text("Connected", timeout=10000)
+    watch(s, BUTTONS[control])
+    s.held = []                                    # the robot's /stop, unanswered
+    s.page.route(s.robot + "/stop", quiet(s.held.append))
+    return s
+
+
+def after_tap(s, ms):
+    """Waits until `ms` after the tap by the page's own clock."""
+    s.page.wait_for_function("(ms) => performance.now() - window.tappedAt >= ms", arg=ms, timeout=ms + 5000)
+
+
+def shown(s, rx):
+    return s.page.locator(".toast:not(.leaving)", has_text=re.compile(rx)).count()
+
+
+@pytest.mark.parametrize("control", CONTROLS)
+def test_a_stop_that_neither_answers_is_said_within_4_s(home, servers, control):  # noqa: F811
+    s = up_scene(home, servers, control)
+    s.page.route(s.brain + "/mission/stop", quiet(lambda route: None))
+    tap_control(s, control)
+    after_tap(s, 5000)
+    said = [(at, w) for at, w in toasts(s) if "frames recorded" not in w]     # the walk's own line
+    assert said and said[0][0] < 4000 and NO_ANSWER in said[0][1] and "switch it off" in said[0][1], said
+    assert len(said) == 1 and len(s.stop_asked) == 1, (said, s.stop_asked)
+    if shots := os.environ.get("UI_SHOTS"):
+        if control in ("stop bar", "close"):
+            s.page.screenshot(path=f"{shots}/stop-no-answer-link-up-{control.replace(' ', '-')}-390.png")
+
+
+@pytest.mark.parametrize("control", CONTROLS)
+def test_a_stop_answered_at_5_s_replaces_the_words_and_counts(home, servers, control):  # noqa: F811
+    """The request is neither canceled nor sent again. The autopilot stays silent."""
+    s = up_scene(home, servers, control)
+    s.page.route(s.brain + "/mission/stop", quiet(lambda route: None))
+    held = mark(s.robot)
+    tap_control(s, control)
+    after_tap(s, 5000)
+    assert shown(s, NO_ANSWER) == 1 and mark(s.robot) == held, toasts(s)
+    [route] = s.held
+    quiet(lambda r: r.continue_())(route)
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=2000)
+    assert shown(s, NO_ANSWER) == 0, "the page still says that it had no answer"
+    assert mark(s.robot)["count"] == held["count"] + 1 and len(s.stop_asked) == 1
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    r = a_start(s.brain, s.robot, held)
+    assert r.status_code == 409, f"the start was accepted: {r.text}"
+    if control == "stop bar" and (shots := os.environ.get("UI_SHOTS")):
+        s.page.screenshot(path=f"{shots}/stop-answered-late-390.png")
+
+
+@pytest.mark.parametrize("control", ["stop bar", "home stop"])
+@pytest.mark.parametrize("robot_is", ["silent", "gone"])
+def test_so_is_the_robot_is_said_only_once_the_robot_answered(home, servers, control, robot_is):  # noqa: F811
+    """The autopilot stopped the search and says so, over a robot that has not
+    answered the Stop: that word on a STOP would be a false one."""
+    s = up_scene(home, servers, control)
+    if robot_is == "gone":
+        s.page.route(s.robot + "/stop", quiet(lambda route: route.abort()))
+    tap_control(s, control)
+    search(s.page, s.brain, False)
+    after_tap(s, 5000)
+    said = [w for _, w in toasts(s)]
+    assert len(said) == 1 and "so is the robot" not in said[0] and "switch it off" in said[0], said
+    if robot_is == "silent":
+        quiet(lambda r: r.continue_())(s.held[0])
+        expect(s.page.locator(".toast", has_text="Stopped — and so is the robot.")).to_be_visible(timeout=2000)
+        assert shown(s, NO_ANSWER) == 0
+
+
+def test_a_held_drives_second_stop_keeps_the_page_from_saying_it_was_lost(home, servers):  # noqa: F811
+    """The tap's first request is lost and its second gets through: the robot has
+    the Stop, so nobody is sent to switch it off."""
+    s = Scene(home, servers, hold=False)
+    page = s.page
+    wheels = Held(page, s.robot + "/wheels", on=False)
+    page.route(s.robot + "/wheels", quiet(lambda r: r.fallback() if r.request.method == "POST" else r.continue_()))
+    page.click("#tab-btn-drive")
+    page.wait_for_function("() => document.getElementById('joystick').getAttribute('aria-disabled') === 'false'",
+                           timeout=10000)
+    watch(s, "#btn-joystick-stop, #btn-stop")
+    box = page.locator("#joystick").bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    wheels.on = True
+    page.mouse.move(x, y - box["height"] * 0.4, steps=4)
+    wheels.wait()
+    held, n = mark(s.robot), []
+
+    def stop(route):
+        n.append(route)
+        route.abort() if len(n) == 1 else route.continue_()
+    page.route(s.robot + "/stop", quiet(stop))
+    page.evaluate("() => document.getElementById('btn-stop').click()")
+    page.mouse.up()
+    page.wait_for_timeout(500)
+    wheels.release()
+    until(page, lambda: mark(s.robot)["count"] == held["count"] + 1, 5)
+    page.wait_for_timeout(500)
+    said = [w for _, w in toasts(s)]
+    assert len(n) == 2 and not [w for w in said if "switch it off" in w], said
 
 
 def test_nothing_was_stopped_is_not_said_over_a_walk_the_autopilot_stopped(home, servers):  # noqa: F811
@@ -1117,6 +1329,34 @@ def test_with_no_robot_address_a_start_after_a_stop_says_what_it_needs(home, ser
     expect(told).to_contain_text("Add it in Settings", timeout=8000)
     assert "reload" not in told.inner_text()
     assert _status(brain)["running"] is False
+
+
+def test_with_no_robot_address_homes_stop_speaks_only_of_the_search(home, servers):  # noqa: F811
+    """That page asked the robot nothing, so it does not say how the robot is."""
+    robot, brain, _ = servers
+    a_start(brain, robot, mark(robot)).raise_for_status()
+    page = with_no_robot(home, robot, brain)
+    expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+    page.click(START)
+    expect(page.locator(".toast", has_text="The search has stopped.")).to_be_visible(timeout=8000)
+    expect(page.locator(".toast", has_text="so is the robot")).to_have_count(0)
+
+
+@pytest.mark.parametrize("robot_is", ["answers", "gone"])
+def test_a_late_start_stopped_again_says_the_robot_stopped_only_if_it_did(home, servers, robot_is):  # noqa: F811
+    """The start was taken before the STOP and is heard of after it (3.399.Q)."""
+    s = Scene(home, servers)
+    s.tap_start()
+    taken = Held(s.page, s.brain + "/mission/stop", ask=False)
+    if robot_is == "gone":
+        s.page.route(s.robot + "/stop", quiet(lambda route: route.abort()))
+    s.tap_stop()
+    s.page.wait_for_timeout(500)
+    s.take()
+    taken.wait()
+    taken._end(lambda route: route.fulfill(json={"stopped": True, "status": _status(s.brain)}))
+    text = said(s.page, "stopped")
+    assert ("so is the robot" in text) == (robot_is == "answers"), text
 
 
 def test_with_no_robot_address_a_stop_bar_tap_says_so_at_once(home, servers):  # noqa: F811

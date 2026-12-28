@@ -407,6 +407,10 @@ opposite is a real failure (`AGENT-HARNESS.md` 4.1):
    A person's Stop also holds over every start tapped before it, however late
    that start arrives (3.399.R). The robot server counts the taps, and a start
    says which ones its page knew of. No clock is compared.
+   The exception is a start that says nothing of Stops, from an older page or a
+   script: it is refused only while a person's Stop still holds. Delayed past a
+   Stop that a later start has lifted, or past a restart, it is taken. The safety
+   engineering spec lists what else is not covered.
 2. **Stop claims nothing.** Otherwise the loser of an arbitration takes the
    robot back by giving up.
 3. **People share; autonomy is exclusive.** Two taps of a person pass. At

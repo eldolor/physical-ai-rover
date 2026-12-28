@@ -3,7 +3,7 @@
 """3.399.R bar 10 and M94's 30 runs: a set of tests run 30 times, `--side` at a
 time, with a looping copy of its page module beside them the whole time.
 
-    count.py <dir for logs> <result file> [--what new|stuck] [--runs 30] [--side 3] [--try]
+    count.py <dir for logs> <result file> --expect N [--what new|stuck] [--runs 30] [--side 3] [--try]
 
 `new`: the two new modules, whole and in their order. `stuck`: the one test of
 test_ui_twin_stuck_3399.py whose robot `/stop` is held too. `--try`: one run, no
@@ -11,7 +11,9 @@ copy, to see that it runs the tests.
 
 Every run's own JUnit file says what ran. The end line names each test's passes,
 and says NOT WHOLE if any collected test did not pass in every run, a skip
-included: an earlier copy of this script ran no test at all and looked clean.
+included, or if there were not `--expect` tests to collect: an earlier copy of
+this script ran no test at all and looked clean, and a test gone missing would
+not show either.
 A round waits (at most 60 min in all) for no `ready` or fast tier; past that it
 runs one at a time, without a copy, and says so."""
 import argparse
@@ -67,6 +69,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("logs", type=Path)
     ap.add_argument("out", type=Path)
+    ap.add_argument("--expect", type=int, required=True, help="how many tests there must be")
     ap.add_argument("--what", choices=WHAT, default="new")
     ap.add_argument("--runs", type=int, default=30)
     ap.add_argument("--side", type=int, default=3)
@@ -89,6 +92,9 @@ def main():
 
     git = lambda *x: subprocess.run(["git", *x], cwd=ROOT, capture_output=True, text=True).stdout.strip()  # noqa: E731
     want = collected(tests)
+    if len(want) != a.expect:
+        say(f"NOT WHOLE: {len(want)} tests collected, {a.expect} expected; nothing was run")
+        return 1
     say(f"{a.what}: sha {git('rev-parse', 'HEAD')}{' EDITED' if git('status', '--porcelain') else ''}, "
         f"{len(want)} tests, {a.runs} runs, {a.side} at a time, {os.cpu_count()} cores")
     tally, waited, beside, n, rnd = collections.Counter(), 0, None, 0, 0
