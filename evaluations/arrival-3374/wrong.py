@@ -423,7 +423,7 @@ def upper(ups, downs, n, houses):
     se = max(plain, by_house)
     return {"n": n, "houses": len(sums), "d": round(d, 4), "se_plain": round(plain, 4),
             "se_by_house": round(by_house, 4), "lower": round(d - Z * se, 4),
-            "upper": round(d + Z * se, 4), "raw": d + Z * se}
+            "upper": round(d + Z * se, 4), "raw": d + Z * se, "raw_lower": d - Z * se}
 
 
 def bar(keys, units, has, limit, worse_up, enough=True):
@@ -435,10 +435,11 @@ def bar(keys, units, has, limit, worse_up, enough=True):
     only_fix, only_base = [k for k in keys if k in fix - base], [k for k in keys if k in base - fix]
     ups, downs = (only_fix, only_base) if worse_up else (only_base, only_fix)
     said = upper(set(ups), set(downs), len(keys), {k: k.split()[0] for k in keys}) if keys else None
-    met = bool(said) and said.pop("raw") < limit
+    raw, lower = (said.pop("raw"), said.pop("raw_lower")) if said else (math.inf, 0.0)
+    met = raw < limit
     # Too few can spoil a pass, and a miss that is only a wide interval; never
     # one where the whole interval is above no change.
-    judged = bool(said) and (enough or (not met and said["lower"] > 0))
+    judged = bool(said) and (enough or (not met and lower > 0))
     return {**(said or {"n": 0}), "base": len(base), "fix": len(fix), "only_fix": only_fix,
             "only_base": only_base, "limit": limit, "judged": judged, "met": judged and met}
 

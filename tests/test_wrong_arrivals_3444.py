@@ -179,6 +179,14 @@ def test_too_few_on_the_base_never_hides_a_clear_miss(more):
     assert not w.bar(keys, units, w.wrong, w.L1_LIMIT, True, enough=False)["judged"]
 
 
+def test_the_lower_end_is_read_unrounded():
+    keys = [w.key_of(s) for s in starts_of(340)]
+    yes = row(1, outcome="found")
+    units = {k: (yes if i < 57 else row(1), yes if 57 <= i < 95 else row(1)) for i, k in enumerate(keys)}
+    said = w.bar(keys, units, w.found, w.L3_LIMIT, False, enough=False)
+    assert said["lower"] == 0.0 and said["judged"] and not said["met"]
+
+
 def test_too_few_and_a_wide_interval_with_no_change_is_not_a_miss():
     keys = [w.key_of(s) for s in starts_of(50)]
     yes = row(1, outcome="found")
