@@ -131,7 +131,7 @@ def stop_run(tree, case, mode, pool):
             out["stop_answered_s"] = round(answered - t, 3)
             out["held_after_stop"] = not first.done()
             if out["held_after_stop"]:
-                second = c2.post("/mission/start", json=gap.MISSION)
+                second = stack.start(c2)
                 out["second"], out["second_s"] = second.status_code, round(time.time() - answered, 3)
             stack.back()
             answer = first.result(LIMIT_S)

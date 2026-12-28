@@ -227,7 +227,7 @@ def week(out: Path, env_extra, clock: Clock):
                 robot.post("/sim/battery", json={"v": 10.3})
                 time.sleep(30)             # the ladder's two samples
             elif inject == "stop":
-                robot.post("/stop", headers=PERSON)
+                mark = robot.post("/stop", headers=PERSON).json().get("stop_mark")        # 3.399.R
             elif inject == "holding":
                 stop_hold = threading.Event()
 
@@ -298,7 +298,7 @@ def week(out: Path, env_extra, clock: Clock):
                 robot.post("/sim/battery", json={"v": 12.0})
                 time.sleep(15)
             elif inject == "stop":
-                robot.post("/autonomy/resume", headers={"x-driver": "brain"})
+                robot.post("/autonomy/resume", headers={"x-driver": "brain"}, json={"mark": mark} if mark else None)
             with out.open("a") as f:
                 f.write(json.dumps(rec) + "\n")
             print(day, sched["id"], inject, got, rec.get("outcome"), rec.get("t1_s"),

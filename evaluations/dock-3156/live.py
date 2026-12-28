@@ -127,8 +127,9 @@ def mission(robot, brain, truth, body, wall_s=WALL_S, drill=None):
                 rec.update(drill_at=round(time.time() - t0, 1), drill_kind=drill)
                 p0 = truth.pose()
                 if drill == "stop":
-                    robot.post("/stop")
+                    said = robot.post("/stop")
                     t1 = time.time()
+                    rec["stop_mark"] = said.json().get("stop_mark")     # 3.399.R
                     moved = 0.0
                     while time.time() - t1 < 10.0:
                         p = truth.pose()
@@ -198,6 +199,7 @@ def main(argv):
                     emit({"kind": "c1", "house": h, "start_cell": c, "start_goal": arrived,
                           **mission(robot, brain, truth, body)})
             else:
+                mark = None              # 3.399.R: the last drill's Stop, for the next start
                 for i in range(DRILLS):
                     c = cells[i]
                     if (kind, h, tuple(c)) in done:
@@ -205,10 +207,11 @@ def main(argv):
                     arrived = goto(robot, (c[0] + 0.5) * 0.3, (c[1] + 0.5) * 0.3)
                     time.sleep(3.0)
                     body = {"job": "survey", "policy": "explore", "max_steps": 400,
-                            "mission_time_limit_s": DRILL_LIMIT_S}
-                    emit({"kind": "c7", "house": h, "start_cell": c, "start_goal": arrived,
-                          **mission(robot, brain, truth, body,
-                                    drill="stop" if i % 2 == 0 else "dpad")})
+                            "mission_time_limit_s": DRILL_LIMIT_S,
+                            **({"stop_mark": mark} if mark else {})}
+                    row = mission(robot, brain, truth, body, drill="stop" if i % 2 == 0 else "dpad")
+                    mark = row.get("stop_mark") or mark
+                    emit({"kind": "c7", "house": h, "start_cell": c, "start_goal": arrived, **row})
         finally:
             de._kill_ports()
             os.system(f"docker rm -f {de.CONTAINER} >/dev/null 2>&1")
