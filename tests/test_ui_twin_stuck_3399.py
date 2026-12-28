@@ -10,6 +10,8 @@ Each test was seen to fail on the page before 3.399.C, and
 """
 
 import contextlib
+import json
+import pathlib
 import re
 import time
 
@@ -1655,6 +1657,24 @@ def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
     page.wait_for_timeout(2500)
     ended = _reads_in(cooling, cool, 3000)
     assert ended <= 2.5, ended
+
+
+@pytest.mark.parametrize("run,false,least_chances", [
+    ("dev-1", 0, 0), ("after-1", 0, 0),             # the criterion's run: no regression, no proof
+    ("dev-insist", 11, 7), ("after-insist", 0, 6),  # with C's stand-stills back
+])
+def test_the_recorded_searches_have_no_false_stuck_report(run, false, least_chances):
+    """3.399.J's numbers: C's `false_reports.py`, its 10 starts, on `dev`'s
+    page and on J's. A chance is a stuck card that was up when the robot moved
+    again; the after run needed at least 6, set before it ran."""
+    here = pathlib.Path(__file__).parents[1] / "evaluations/twin-ux-3399/J"
+    rows = [json.loads(x) for x in (here / f"false_reports-{run}.jsonl").read_text().splitlines()]
+    searches, total = rows[:-1], rows[-1]
+    timing = [json.loads(x) for x in (here / f"timing-{run}.jsonl").read_text().splitlines()]
+    assert len(searches) == len(timing) == total["searches"] == 10
+    assert sum(len(s["false"]) for s in searches) == total["false_reports"] == false
+    assert sum(len(t["clear_ms"]) for t in timing) >= least_chances
+    assert all(t["loop_s"]["p50"] < 0.3 and t["card_s"]["p50"] < 0.6 for t in timing)   # its sampling held
 
 
 def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers):
