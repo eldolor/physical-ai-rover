@@ -3267,7 +3267,7 @@ import { createReading, readingView } from "./js/reading.js";
       return;
     }
     const gen = ++connectGen;
-    if (url !== state.serverUrl) robotTurn++;
+    if (url !== state.serverUrl) { robotTurn++; still.ref = null; }   // 3.399.J: another body
     state.serverUrl = url;
     redrawStartLines();                // 3.399.T
     // 3.132 Stage 3 (review): another server's mode is unknown until its
@@ -5787,11 +5787,14 @@ import { createReading, readingView } from "./js/reading.js";
     const s = state.lastBrainStatus, o = state.lastOdometry;
     const ok = o && o.usable && Number.isFinite(o.distance_m) && Number.isFinite(o.heading_deg);
     if (!state.brainMissionRunning || stillExcused(s)) { still.ref = null; return; }
-    // 3.399.J: a short gap in the wheels' feedback is no move. The quick reads
-    // meet gaps the frame's own reads mostly missed.
-    if (!ok) { if (Date.now() - still.readAt > ODOMETRY_FRESH_MS) still.ref = null; return; }
-    still.readAt = Date.now();
     const id = s.mission_id || s.target_object || s.job;
+    // 3.399.J: a short gap in the wheels' feedback is no move, in one search.
+    // The quick reads meet gaps the frame's own reads mostly missed.
+    if (!ok) {
+      if (still.mission !== id || Date.now() - still.readAt > ODOMETRY_FRESH_MS) still.ref = null;
+      return;
+    }
+    still.readAt = state.lastOdometryAt || 0;       // the reading's own time: a status calls this too
     const moved = still.ref && (Math.abs(o.distance_m - still.ref.d) >= STILL_M
                                 || headingApart(o.heading_deg, still.ref.h) >= STILL_DEG);
     if (!still.ref || still.mission !== id || moved) {

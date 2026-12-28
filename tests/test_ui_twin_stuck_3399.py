@@ -1703,8 +1703,9 @@ def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers
 
 def test_a_short_gap_in_the_odometry_leaves_the_words_up(home, servers):
     """3.399.J's review: the real board's odometry reads unusable while its
-    frames pause. The robot has not moved, so stuck stays said; a gap of more
-    than 3 s says nothing of now, and the words go."""
+    frames pause. The robot has not moved, so stuck stays said. With no usable
+    reading for more than 3 s, whatever the reads answered, the words go and
+    an unusable one does not bring them back."""
     robot, brain, _ = servers
     page = home((robot, brain))
     start_search(page, "unicorn")
@@ -1712,6 +1713,8 @@ def test_a_short_gap_in_the_odometry_leaves_the_words_up(home, servers):
 
     @quiet
     def gaps(route):
+        if gap.get("failing"):
+            return route.fulfill(status=500, json={"detail": "no"})
         out = time.monotonic() < gap["until"]
         gap["met"] += out
         route.fulfill(json={"usable": False, "distance_m": None, "heading_deg": None} if out else body)
@@ -1722,8 +1725,28 @@ def test_a_short_gap_in_the_odometry_leaves_the_words_up(home, servers):
     page.wait_for_timeout(3000)
     assert gap["met"] and re.search(STUCK, card(page)), (gap, card(page))
     assert page.evaluate("() => window.__cleared") is None
-    gap["until"] = time.monotonic() + 30
+    gap["failing"] = True                          # the autopilot's status still comes
     card_says(page, "Searching for the unicorn", timeout=6000)
+    page.wait_for_timeout(1000)
+    gap.update(until=time.monotonic() + 30, failing=False)
+    end = time.monotonic() + 3
+    while time.monotonic() < end:
+        assert not re.search(STUCK, card(page)), card(page)
+        page.wait_for_timeout(100)
+
+
+def test_a_new_search_in_an_odometry_gap_is_not_said_stuck(home, servers):
+    """3.399.J's review: the gap keeps one search's stand-still, not the next's."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    body, now = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json(), {}
+    page.route(robot + "/odometry", quiet(lambda route: route.fulfill(
+        json={"usable": False, "distance_m": None, "heading_deg": None} if now else body)))
+    card_says(page, STUCK, timeout=40000)
+    now["gap"] = True
+    _excuse(page, brain, {"mission_id": "another-search"})
+    card_says(page, "Searching for the unicorn", timeout=2000)       # a gap alone would keep them 3 s
 
 
 def test_a_slow_robot_is_not_read_without_a_pause(home, servers):
