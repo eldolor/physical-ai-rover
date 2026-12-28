@@ -129,9 +129,14 @@ def mission():
 
 
 if __name__ == "__main__":
+    # It has no seed: it is the counted run at 3 runs, on the fix's commit.
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 3
-    out = {"at": common._git("rev-parse", "--short=9", "HEAD").strip(),
-           "changed": common._git("status", "--porcelain", "--", *common.SHARED).split("\n")[:-1],
+    full = n == 3 and common.sha("fix") != "worktree"
+    common.check_arms(common.COUNTED_SEED if full else 0)
+    if full and (ROOT / "robot/safety.py").read_text() != common.source("fix"):
+        raise SystemExit("robot/safety.py is not the fix's: check that commit out")
+    common.size(0, full)
+    out = {"at": common._git("rev-parse", "--short=9", "HEAD").strip(), "fix": common.sha("fix"), "counted": full,
            "held": [held(d) for d in (1, -1) for _ in range(n)], "mission": mission()}
     Path(sys.argv[1]).write_text(json.dumps(out, indent=1) + "\n")
     for r in out["held"]:

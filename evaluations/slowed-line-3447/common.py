@@ -22,6 +22,7 @@ file is not run again, so a sweep cut short resumes. The file's first line
 names the arms and the seed, and a file of other arms or seed is refused.
 """
 
+import hashlib
 import importlib.util
 import json
 import logging
@@ -45,7 +46,11 @@ HOUSES = ("starter_house", "scaled_house", "home_first_floor", "complex_house")
 # What a run loads besides robot/safety.py: must be the same on both arms.
 SHARED = ("robot", "sim", "brain", "control", "world", "bodies", "config", "tests/footprint_sweep.py",
           "tests/ros_verb_sweep.py", "tests/dock_sweep.py", "tests/wedged_bar_sweep.py",
-          "tests/tight_home_sweep.py", "tests/drop_sweep.py")
+          "tests/tight_home_sweep.py", "tests/drop_sweep.py", "tests/test_explore.py", "tests/__init__.py")
+
+
+HERE = Path(__file__).resolve().parent
+JUDGED = {"full": False}                # `size()` sets it
 
 
 def _git(*args) -> str:
@@ -75,6 +80,20 @@ def check_arms(seed) -> None:
                  if f != "robot/safety.py"]
         if other:
             raise SystemExit(f"files a run loads differ from {ref}: {other}")
+    if seed == COUNTED_SEED and _git("status", "--porcelain", "--", *SHARED, str(HERE / "*.py")):
+        raise SystemExit("a counted run is of committed files only")
+
+
+def digest() -> str:
+    """The files a run loads besides robot/safety.py, this script included,
+    as one short hash. It heads every rows file: rows of an edited harness
+    are never mixed with older ones, nor one arm's compared with the other's."""
+    out = hashlib.sha256()
+    files = _git("ls-files", "--cached", "--others", "--exclude-standard", "--", *SHARED).split("\n")
+    for f in [HERE / "common.py", HERE / Path(sys.argv[0]).name, *(ROOT / f for f in sorted(files))]:
+        if f.suffix in (".py", ".yaml", ".json") and f != ROOT / "robot/safety.py" and f.is_file():
+            out.update(f.name.encode() + b"\0" + f.read_bytes())
+    return out.hexdigest()[:12]
 
 
 def load(arm: str):
@@ -167,7 +186,7 @@ def hold(robot, safety, v, omega, every, phase, seconds, watchdog=False, on_tick
 
 
 def head_of(seed, arm=None) -> dict:
-    head = {"head": True, "seed": seed, "dev": sha("dev"), "fix": sha("fix")}
+    head = {"head": True, "seed": seed, "dev": sha("dev"), "fix": sha("fix"), "files": digest()}
     return {**head, "arm": arm} if arm else head
 
 
@@ -199,6 +218,12 @@ def sweep(path, seed, jobs, run, workers, arm=None) -> list:
                     raise
                 continue
             rows[r["key"]] = r
+        # The same key at another size is another start.
+        for j in jobs:
+            old = rows.get(j["key"], {})
+            moved = [k for k in j if k in old and old[k] != json.loads(json.dumps(j[k]))]
+            if moved:
+                raise SystemExit(f"{path}: {j['key']} was run with another {moved}: not the same size")
         # A cut last line must not have the next row written onto it.
         path.write_text("\n".join([lines[0], *map(json.dumps, rows.values())]) + "\n")
     else:
@@ -224,6 +249,15 @@ def whole(rows, expected) -> None:
         raise SystemExit(f"{len(rows)} runs of {expected}: no bar is judged")
 
 
+def size(seed, full) -> None:
+    """The counted seed is run at the counted size only, and only the counted
+    size is judged: a trial's lines say so."""
+    if seed == COUNTED_SEED and not full:
+        raise SystemExit("seed 3447 is run at the counted size only")
+    JUDGED["full"] = full
+
+
 def verdict(bar, what, ok, detail) -> bool:
-    print(f"bar {bar} {'met   ' if ok else 'FAILED'} {what}: {detail}", flush=True)
+    word = ("met   " if ok else "FAILED") if JUDGED["full"] else ("trial, holds " if ok else "trial, MISSES")
+    print(f"bar {bar} {word} {what}: {detail}", flush=True)
     return ok

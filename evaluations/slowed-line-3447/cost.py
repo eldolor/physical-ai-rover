@@ -48,6 +48,7 @@ def run(module, places) -> float:
 if __name__ == "__main__":
     seed = int(sys.argv[1])
     common.check_arms(seed)
+    common.size(seed, seed == common.COUNTED_SEED)
     rng = random.Random(f"3447-cost-{seed}")
     places = {h: [(x, y, rng.uniform(0, 2 * math.pi), rng.choice((-0.3, -0.1, 0.1, 0.3)))
                   for x, y in fs.starts(h, POSES, f"3447-cost-{seed}")] for h in HOUSES}
