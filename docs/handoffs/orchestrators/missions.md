@@ -2,11 +2,11 @@
 scope: missions
 kind: cloud
 session: session_01JbXvZscpgw2MmaZuEtfsoP (lineage 2 of 8; took over from session_01JbXvZputGuN4E2rhjFEwDq, 2026-12-28 10:06 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-28-missions-orchestrator.md
+handoff: HANDOFF-2026-12-28b-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
 running: 1; 3.444.D (which moves make the extra contacts with low things; session_01JbXvZsefKmaBJKL5urmZj4, started 2026-12-28 10:08 UTC, on `plan/3.444-held-turn-unused`): a diagnosis, lands nothing. The counted runs, all 400 used pairs, were told to start at 11:04 UTC on M112's yes (`cd51d9069`, `moves.py` `665ab2601b81381b`); about 4 hours with the write-up. The report goes to session management. The fix does not land now and is not closed (M109). C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
 paused: no
-updated: 2026-12-28 11:04 (session_01JbXvZscpgw2MmaZuEtfsoP, M112 read; 3.444.D's counted runs told to start)
+updated: 2026-12-28 11:05 (session_01JbXvZscpgw2MmaZuEtfsoP, handing over while 3.444.D runs)
 ---
 
 # missions
