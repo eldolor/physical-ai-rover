@@ -312,6 +312,7 @@ def test_the_sweep_one_nook_before_and_after(monkeypatch):
     with an escape. This one parks at a seeded 13 to 19 cm."""
     from tests import tight_home_sweep, wedged_bar_sweep
     monkeypatch.setattr(docking, "WEDGED_AHEAD_CM", docking.WEDGED_AHEAD_CM)     # nook_trip sets it per arm
+    monkeypatch.setattr(docking.ReturnTrip, "_move", docking.ReturnTrip._move)           # and counts through it
     args = ("fix", 40, 2, "long", tight_home_sweep.nooks(41)[40])
     after = wedged_bar_sweep.nook_trip(args)
     monkeypatch.setattr(docking, "ESCAPE_BACKS", 0)

@@ -10,8 +10,8 @@ one moves neither arm. Run it again with the same words to go on:
 
 * A piece writes to a folder of its own. Its rows are moved in when it ends well, and its stamp
   (`<arm>/<piece>.done.json`) is written last. Rows with no stamp are thrown away and run again.
-* A stamp holds the arm's commit, the seed, the command with its size, the scripts' hash and the
-  rows' hash. If one differs from today's, the runner refuses the whole folder.
+* A stamp holds the arm's commit, the seed, the command with its size, the scripts' hash, the
+  Python and numpy versions and the rows' hash. It also names the container. If one of the first differs from today's, the runner refuses the whole folder.
 * Finished pieces are committed and pushed by the runner, 10 minutes or more apart, and at the end.
   A commit or push that fails stops it.
 * `--minutes`: no new piece starts after that long. `--dry N` divides every size, never counts.
@@ -23,11 +23,13 @@ import fcntl
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import time
+from importlib.metadata import version
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -76,6 +78,40 @@ def die_with_parent():
     ctypes.CDLL(None).prctl(1, 9)
 
 
+def stop_leftovers(part):
+    """Kill what a killed runner left behind (pool workers, `live.py`'s servers): the processes
+    that carry this folder's own `PICAR_3446_ROWS`, and no others."""
+    mark, left = f"PICAR_3446_ROWS={part}/".encode(), set()
+    for _ in range(50):
+        left = set()
+        for p in Path("/proc").glob("[0-9]*"):
+            try:
+                if any(v.startswith(mark) for v in (p / "environ").read_bytes().split(b"\0")):
+                    left.add(int(p.name))
+            except OSError:
+                continue
+        for pid in left:
+            try:
+                os.kill(pid, 9)
+            except ProcessLookupError:
+                pass
+        if not left:
+            return
+        time.sleep(0.1)
+    sys.exit(f"processes of a stopped run do not end: {sorted(left)}")
+
+
+def scripts_hash():
+    """The scripts that make rows. `judge.py` makes none."""
+    return hashlib.sha256(b"".join(p.name.encode() + p.read_bytes() for p in sorted(HERE.glob("*.py"))
+                                   if p.name != "judge.py")).hexdigest()[:12]
+
+
+def container():
+    """Which boot of which machine, as a short hash: told in the stamp, not judged."""
+    return hashlib.sha256(Path("/proc/sys/kernel/random/boot_id").read_bytes()).hexdigest()[:8]
+
+
 def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -85,28 +121,37 @@ class Runner:
         self.a, self.rows, self.t0, self.pushed = a, a.rows.resolve(), time.time(), time.time()
         self.trees = {"base": a.base.resolve(), "branch": a.branch.resolve()}
         self.trees["step"] = self.trees["branch"]
-        dirty = [f"{arm}: {x}" for arm in ("base", "branch")
-                 for x in git(self.trees[arm], "status", "--porcelain", "--", *LOADED).splitlines()]
-        if dirty:
-            sys.exit(f"an arm is not a clean commit: {dirty[:5]}")
         self.commit = {arm: git(t, "rev-parse", "HEAD").strip() for arm, t in self.trees.items()}
         self.commit["both"] = self.commit["base"] + " " + self.commit["branch"]
         if self.commit["base"] == self.commit["branch"]:
             sys.exit("both arms are the same commit")
         if REPO in self.trees.values():
             sys.exit("an arm is this checkout: committing rows would move it")
-        self.scripts = hashlib.sha256(b"".join(p.name.encode() + p.read_bytes() for p in sorted(HERE.glob("*.py"))
-                                               if p.name != "judge.py")).hexdigest()[:12]
-        self.env = {k: v for k, v in os.environ.items() if k not in ("PICAR_3446", "PICAR_3446_STEP")}
+        self.scripts = scripts_hash()
+        self.unmoved()
+        # Not the shell's settings (dozens change the brain or the simulator): a set goes on as it began.
+        self.env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "VIRTUAL_ENV")}
         out = subprocess.run([sys.executable, "tools/plan_section.py", "env", "3.446"], cwd=REPO,
                              check=True, capture_output=True, text=True).stdout
         self.env.update(re.findall(r"^export (\w+)=(\S+)$", out, re.M))
+
+    def unmoved(self):
+        """Before every piece: the arms are clean and where they were, and so are the scripts."""
+        for arm in ("base", "branch"):
+            dirty = git(self.trees[arm], "status", "--porcelain", "--", *LOADED)
+            if dirty or git(self.trees[arm], "rev-parse", "HEAD").strip() != self.commit[arm]:
+                sys.exit(f"{arm} is not a clean checkout of {self.commit[arm]}: {dirty[:200]}")
+        if scripts_hash() != self.scripts:
+            sys.exit("the scripts were edited during the run")
+        if self.a.dry == 1 and git(REPO, "status", "--porcelain", "--", str(HERE / "*.py")):
+            sys.exit("a counted run is of committed scripts only")
 
     def stamp_path(self, arm, name):
         return self.rows / arm / f"{name}.done.json"
 
     def want(self, arm, cmds):
-        return {"commit": self.commit[arm], "seed": self.a.seed, "divisor": self.a.dry, "commands": cmds, "scripts": self.scripts}
+        return {"commit": self.commit[arm], "seed": self.a.seed, "divisor": self.a.dry, "commands": cmds,
+                "scripts": self.scripts, "python": f"{platform.python_version()} numpy {version('numpy')} {platform.machine()}"}
 
     def look(self, todo):
         """Refuse a folder of other runs; throw away what has no stamp. Returns the pieces left."""
@@ -139,6 +184,7 @@ class Runner:
         return left
 
     def run(self, arm, name, cmds, files):
+        self.unmoved()
         part, t = self.rows / ".part", time.time()
         shutil.rmtree(part, ignore_errors=True)
         said = {}
@@ -161,7 +207,7 @@ class Runner:
         stamp = self.stamp_path(arm, name)
         stamp.parent.mkdir(parents=True, exist_ok=True)
         text = json.dumps({**self.want(arm, cmds), "rows": {f: sha(self.rows / f) for f in files},
-                           "seconds": round(time.time() - t, 1)}, indent=1)
+                           "container": container(), "seconds": round(time.time() - t, 1)}, indent=1)
         (part / "stamp").parent.mkdir(parents=True, exist_ok=True)
         (part / "stamp").write_text(text + "\n")
         os.replace(part / "stamp", stamp)
@@ -197,6 +243,7 @@ class Runner:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
                 sys.exit("another runner has these rows")
+            stop_leftovers(self.rows / ".part")
             todo = pieces(self.a.seed, self.a.dry)
             left = self.look(todo)
             for arm in ("base", "branch"):
