@@ -444,9 +444,10 @@ toast; a brain already connected at the same address and code is left alone.
     back beside `stop.answeredLate`. An autopilot that fails later than that,
     while the robot's message shows, is joined in the same way (3.399.U), so "hasn't
     answered" does not stand beside its failure. Once the message has gone, or a later
-    tap has asked the autopilot again, the autopilot's own stands as it is; joined words
-    whose message has gone do not come back with a late answer of the robot. Once a later tap has asked the autopilot
-    again (`tap.search`), a failure of the first tap's autopilot part is neither joined nor said
+    tap has asked the autopilot again, the autopilot's own stands as it is, and the
+    message is not changed. Words joined that late, whose message has gone, do not come
+    back when the robot takes the Stop; a late refusal says both again. Once a later tap has asked the autopilot
+    again (`tap.search`), a failure of the first tap's autopilot part from before its message is neither joined nor said
     again. While every later tap's autopilot part is out, the first tap's message ends
     with `stop.autopilotToo`; at the first answer its words change in place, and it
     speaks of the robot alone. A STOP on Drive asks only the robot, so it changes none of this.
