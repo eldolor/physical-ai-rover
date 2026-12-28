@@ -1,0 +1,18 @@
+{
+ "commit": "2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "branch",
+   "disc"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "branch/disc.jsonl.gz": "d3241258afe0ffb61f78127ff55699e61966d09e2b76ac6befe93a88442a3d79"
+ },
+ "container": "7b805a6c",
+ "seconds": 0.2
+}
