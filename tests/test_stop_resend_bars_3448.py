@@ -412,7 +412,8 @@ def test_the_first_count_stands_as_it_was_eight_bars_met_and_bar_5_failed():
 
 TURNED = {"from": [0.75, 2.25, 270.0], "start": 200, "first_turn_s": 1.0, "watched_s": 9.0, "ended": True,
           "outcome": "found"}
-STOPPED = {"arrived_s": 0.006, "late_moves": []}
+STOPPED = {"arrived_s": 0.006, "late_moves": [], "stop": {"code": 200, "outcome": "cancelled"}}
+NOTHING_SENT = {"arrived_s": None, "late_moves": None, "stop": {"code": 200, "outcome": "found"}}
 STOOD = {**TURNED, "first_turn_s": None, "watched_s": 15.0, "ended": False, "outcome": "running"}
 
 
@@ -480,7 +481,8 @@ def test_an_extra_start_that_stands_is_said_and_one_where_dev_moved_is_for_sessi
 
 @pytest.mark.parametrize("stop, says", [
     ({**STOPPED, "arrived_s": 0.2}, "the /stop came: 0.2"),
-    ({"arrived_s": None, "late_moves": None}, "the /stop came: None"),
+    ({**STOPPED, "arrived_s": None, "late_moves": None}, "the /stop came: None"),
+    ({**NOTHING_SENT, "stop": {"code": 503, "outcome": "found"}}, "the /stop came: None"),
     ({**STOPPED, "late_moves": [0.4]}, "moves after it: [0.4]"), ({"broke": "hung"}, "['hung']"),
     (None, "no row")], ids=str)
 def test_the_extra_missions_stop_is_no_bar_and_a_late_one_is_for_session_management(stop, says):
@@ -489,6 +491,11 @@ def test_the_extra_missions_stop_is_no_bar_and_a_late_one_is_for_session_managem
     assert len(tell) == 1 and tell[0].startswith("branch 5: ") and says in tell[0]
     said, tell = bars.extras(_second(stop=stop, arm="dev"))
     assert tell == [] and any(says in line for line in said)
+
+
+def test_a_stop_after_the_extra_missions_own_end_sends_nothing_and_is_only_said():
+    said, tell = bars.extras(_second({**TURNED, "ended": True}, stop=NOTHING_SENT))
+    assert tell == [] and "branch 5: the extra mission had ended before its Stop, which sent no /stop" in said
 
 
 def test_a_count_with_no_extra_start_on_record_is_not_passed_over(tmp_path):

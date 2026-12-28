@@ -320,6 +320,12 @@ def judge_second(rows):
     return out
 
 
+def after_its_end(r):
+    """A Stop of a mission that had ended by itself sends nothing: the end's own /stop was answered."""
+    return r.get("arrived_s", 0) is None and r["stop"]["code"] == 200 and r["stop"]["outcome"] not in (
+        "cancelled", "running")
+
+
 def extras(rows):
     """(what to print of the extra starts, what of it is for session management): of the branch's, a start
     that stood where dev's brain moved or was not tried, a Stop outside bar 5's limits, and any not on record."""
@@ -343,7 +349,9 @@ def extras(rows):
                  for i in ran if i not in whole]
         for i in ran:
             stops = of["moment2-extra-stop"][i]
-            if len(stops) == 1 and "arrived_s" in stops[0]:
+            if len(stops) == 1 and after_its_end(stops[0]):
+                said.append(f"{arm} {i}: the extra mission had ended before its Stop, which sent no /stop")
+            elif len(stops) == 1 and "arrived_s" in stops[0]:
                 lines += [f"{arm} {i}: the extra mission's Stop: {m}" for m in misses({**stops[0], "cell": "moment2"})]
             else:
                 lines.append(f"{arm} {i}: NO RECORD of the extra mission's Stop: "
