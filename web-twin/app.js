@@ -278,21 +278,21 @@ import { createReading, readingView } from "./js/reading.js";
   // { spoke: true } if it failed and said so, { worked: true } if its success is to
   // be said. "So is the robot" is said only once the robot has answered. The words
   // only report: no request is canceled or sent again, and a late answer of the
-  // robot replaces "no answer".
+  // robot replaces "no answer". An autopilot that is silent over a robot that
+  // answered, or was not asked, is said too; its own late answer is said after it.
   const STOP_SAY_MS = 3000;
   async function sayStop(tap, autopilot) {
     let part = null;
     const heard = autopilot && autopilot.then(function (p) { part = p || {}; });
-    if (!tap) {
-      if (heard) await heard;
-      if (part && part.worked) showToast(t("mission.searchStopped"), "ok");
-      return;
-    }
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
-    const how = await Promise.race([tap.over, late]);
-    if (how && !how.error) {
-      if (heard) await heard;
-      if (part && part.worked) showToast(t("mission.stopped"), "ok");
+    const how = tap && await Promise.race([tap.over, late]);
+    if (!tap || how && !how.error) {
+      if (!heard) return;
+      await Promise.race([heard, late]);
+      const waits = part ? null : showToast(t(tap ? "stop.autopilotSilent" : "stop.autopilotSilentAlone"), "warn");
+      await heard;
+      if (waits) waits.remove();
+      if (part.worked) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
       return;
     }
     if (heard) await Promise.race([heard, late]);
@@ -300,16 +300,16 @@ import { createReading, readingView } from "./js/reading.js";
     const told = showToast(stopFailedWords(how, !!autopilot), "err");
     if (how) return;
     const then = await tap.over;
-    // Lost after all: "it may not have arrived" still says it.
-    if (then.error && typeof then.error.status !== "number") return;
+    // Lost or refused after all: "it may not have arrived", and what to do, stand.
+    if (then.error) return;
     if (told) told.remove();
-    if (then.error) showToast(stopFailedWords(then, !!autopilot), "err");
-    else showToast(t(part && part.worked ? "mission.stopped" : "stop.answeredLate"), "ok");
+    showToast(t(part && part.worked ? "mission.stopped" : "stop.answeredLate"), "ok");
   }
   // `how`: what tap.over gave, or nothing for no answer yet.
   function stopFailedWords(how, autopilot) {
     if (!how) return t("stop.noAnswer");
-    const e = how.error, lost = typeof e.status !== "number";
+    // A 502, 503 or 504 is a tunnel's: nothing behind it answered (review).
+    const e = how.error, lost = !e.status || e.status >= 502 && e.status <= 504;
     if (lost && !autopilot && !state.connected && !state.brainConnected) return t("stop.nothingReached");
     return t(lost ? "drive.stopLost" : "drive.refused",
              { action: actionWords("STOP"), status: e.status, why: e.message || e });
@@ -4071,7 +4071,9 @@ import { createReading, readingView } from "./js/reading.js";
     // Best effort, not waited on: the robot's own Stop ends the mission too,
     // and a brain that is down must not hold this up.
     if (state.brainConnected && state.brainMissionRunning) {
-      sayStop(null, stopBrainMission());        // no tap on a Stop: the robot is not asked here
+      stopBrainMission().then(function (p) {      // no tap on a Stop: the robot is not asked here
+        if (p.worked) showToast(t("mission.searchStopped"), "ok");
+      });
     }
     if (driveViaBrainMoving()) stopGuidance();
     shutdownSave({ url: url, phase: "stopping", settleS: null, quietAt: null, confirmed: false,

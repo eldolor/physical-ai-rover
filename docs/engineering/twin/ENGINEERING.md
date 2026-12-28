@@ -426,7 +426,10 @@ toast; a brain already connected at the same address and code is left alone.
   * The words only report. The request is left to run, so a late one still stops
     and counts. Its answer takes "no answer" away and says `mission.stopped`, or
     `stop.answeredLate` if the autopilot has not said that it stopped a search. If
-    the request fails after that, the first words stay.
+    the request fails after that, the first words stay. A 502, 503 or 504 is a
+    tunnel's, so it is a Stop that was lost, not one the robot refused.
+  * An autopilot that is silent for `STOP_SAY_MS` over a robot that answered is said
+    too (`stop.autopilotSilent`; `stop.autopilotSilentAlone` with no robot address).
   * `stop.nothingReached` is for a page that could ask nothing, or whose robot
     failed with its link marked down, no autopilot connected and none asked.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
