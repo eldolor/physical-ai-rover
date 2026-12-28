@@ -26,6 +26,8 @@ from sim.mock_robot import MockRobot                          # noqa: E402
 BOX = (-7.1, 3.2, -10.7, 8.5)            # 3.224's: the Rover's mast
 WORKS_CM = 15.0                          # 3.224's own bar
 FORWARD_M_S = 0.1
+# (v, every): back-outs lost in all, of 200, and cm lost in one, at most. The other rows: 0 lost.
+LIMITS = {(0.1, 250): (2, 2.0), (0.1, 300): (2, 2.0), (0.3, 250): (5, 3.5), (0.3, 300): (5, 3.5)}
 ROWS = [(v, e) for v in (0.1, 0.3) for e in (50, 250, 300, 0)]
 
 
@@ -77,7 +79,7 @@ def report(rows, n, only):
         print(f"v {v} every {e:3d}: n {len(rs)}, driven >= 40 cm {len(far)}, >= 34.5 "
               f"{sum(r['dev']['driven'] >= 34.5 for r in rs)}, not by the track "
               f"{sum('retrace' not in r['dev']['source'] for r in rs)} | works dev {len(works['dev'])}"
-              f" (>= 40: {len(works['dev'] & far)}) fix {len(works['fix'])} | lost {len(lost)}"
+              f" (>= 40: {len(works['dev'] & far)}) fix {len(works['fix'])} | the arms differ in {sum(r['dev']['back'] != r['fix']['back'] for r in rs)} | lost {len(lost)}"
               f" (>= 40: {len(lost & far)}) gained {len(works['fix'] - works['dev'])} | most ground lost "
               f"{lose:.2f} cm | acting back-outs {acts}, ticks {sum(r['fix']['act'] for r in rs)}", flush=True)
         what = f"v {v} every {e}"
@@ -89,10 +91,11 @@ def report(rows, n, only):
             ok.append(verdict(14, f"{what}, {line}", held and not thin,
                               f"{detail}; UNDER A LEAST COUNT: {counts}" if thin else detail))
         say("lost after a forward of 40 cm or more", not lost & far, len(lost & far))
-        if gaps:
-            say("lost in all", len(lost) <= 5, f"{len(lost)}, at most 5 of 200")
-            say("ground lost in one", lose <= 3.5, f"{lose:.2f} cm, at most 3.5")
-            if full:
+        if (v, e) in LIMITS:
+            most, cm = LIMITS[(v, e)]
+            say("lost in all", len(lost) <= most, f"{len(lost)}, at most {most} of 200")
+            say("ground lost in one", lose <= cm + 1e-6, f"{lose:.2f} cm, at most {cm}")
+            if full and gaps:
                 say("least counts", True, counts)
         elif e == 50 or v == 0.1:
             say("lost in all", not lost, len(lost))
