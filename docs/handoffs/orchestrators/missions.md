@@ -2,11 +2,11 @@
 scope: missions
 kind: cloud
 session: session_01JbXvZsMsmxNkDFjqroVTor (lineage 3 of 8; took over from session_01JbXvZscpgw2MmaZuEtfsoP, 2026-12-28 11:06 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-28b-missions-orchestrator.md
+handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 0; 3.444.D is done (2026-12-28 14:07 UTC, `plan/3.444-held-turn-unused` `6484ed477`, a diagnosis, lands nothing): no single cause for the extra contacts, in 96.6% of 2,000 resamples (simulator, cloud container). The held-turn fix stays out until 3.435, unless session management answers the question below otherwise. C9 and any landing wait for the desktop (M95). Next 3.369.J, its bars to session management first. Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+running: 0; 3.444.D is done (2026-12-28 14:07 UTC, `plan/3.444-held-turn-unused` `274f26082`, a diagnosis, lands nothing; claim released, worker archived): no single cause for the extra contacts, in 96.6% of 2,000 resamples (simulator, cloud container). The held-turn fix stays out until 3.435, unless session management answers the question below otherwise. C9 and any landing wait for the desktop (M95). Next 3.369.J, its bars to session management first. Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2026-12-28 14:09 (session_01JbXvZsMsmxNkDFjqroVTor, 3.444.D checked, its answer sent to session management)
+updated: 2026-12-28 14:10 (session_01JbXvZsMsmxNkDFjqroVTor, handing over, no worker running)
 ---
 
 # missions
