@@ -26,8 +26,11 @@ _spec.loader.exec_module(ramp)
 
 FLOOR_CM = 4.5          # 3.450 bar 5: the 5 cm stop, less rounding
 FAST_CM = 23.0          # and at 0.6 m/s
-# speed %, room at the start: the last stretch of the 30 cm runs into the stop
-SLOW_STARTS = [(17, 32.4), (20, 32.6), (50, 34.6)]
+# speed %, room at the start, the least room at the end. The last stretch of the
+# 30 cm runs into the stop. At 0.3 m/s a verb slips past its line with 15 cm to
+# go at most, so it cannot end under 4.5 cm whatever the ramp's line is: with
+# the 3 cm fault this start ends at 4.63, so it has a tighter floor (5.05 now).
+SLOW_STARTS = [(17, 32.4, FLOOR_CM), (20, 32.6, FLOOR_CM), (50, 34.6, 4.8)]
 
 
 def _end(action, speed, room, duration=0.5, fault=""):
@@ -44,10 +47,10 @@ def _end(action, speed, room, duration=0.5, fault=""):
 
 
 @pytest.mark.parametrize("action", ["FORWARD", "REVERSE"])
-@pytest.mark.parametrize("speed,room", SLOW_STARTS)
-def test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop(action, speed, room):
+@pytest.mark.parametrize("speed,room,floor", SLOW_STARTS)
+def test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop(action, speed, room, floor):
     end = _end(action, speed, room)
-    assert FLOOR_CM <= end < ramp.line_cm(ramp.SPEEDS[speed]) - 0.3
+    assert floor <= end < ramp.line_cm(ramp.SPEEDS[speed]) - 0.3
 
 
 @pytest.mark.parametrize("action", ["FORWARD", "REVERSE"])
@@ -61,5 +64,6 @@ def test_a_fast_verb_ends_far_from_the_wall(action):
 
 @pytest.mark.parametrize("action", ["FORWARD", "REVERSE"])
 def test_the_starts_catch_both_planted_faults(action):
-    assert _end(action, 17, 32.4, fault="ramp-3cm") < FLOOR_CM
+    for speed, room, floor in SLOW_STARTS:
+        assert _end(action, speed, room, fault="ramp-3cm") < floor, speed
     assert _end(action, 100, 66.0, duration=1.0, fault="gain-1") < FAST_CM
