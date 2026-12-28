@@ -1141,6 +1141,13 @@ def up_scene(home, servers, control):
     return s
 
 
+def shot(page, name):
+    """Evidence at 390 px, only when asked for."""
+    if folder := os.environ.get("UI_SHOTS"):
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.screenshot(path=f"{folder}/{name}")
+
+
 def after_tap(s, ms):
     """Waits until `ms` after the tap by the page's own clock."""
     s.page.wait_for_function("(ms) => performance.now() - window.tappedAt >= ms", arg=ms, timeout=ms + 5000)
@@ -1159,9 +1166,8 @@ def test_a_stop_that_neither_answers_is_said_within_4_s(home, servers, control):
     said = [(at, w) for at, w in toasts(s) if "frames recorded" not in w]     # the walk's own line
     assert said and said[0][0] < 4000 and NO_ANSWER in said[0][1] and "switch it off" in said[0][1], said
     assert len(said) == 1 and len(s.stop_asked) == 1, (said, s.stop_asked)
-    if shots := os.environ.get("UI_SHOTS"):
-        if control in ("stop bar", "close"):
-            s.page.screenshot(path=f"{shots}/stop-no-answer-link-up-{control.replace(' ', '-')}-390.png")
+    if control in ("stop bar", "close"):
+        shot(s.page, f"stop-no-answer-link-up-{control.replace(' ', '-')}-390.png")
 
 
 @pytest.mark.parametrize("control", CONTROLS)
@@ -1182,8 +1188,8 @@ def test_a_stop_answered_at_5_s_replaces_the_words_and_counts(home, servers, con
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
     r = a_start(s.brain, s.robot, held)
     assert r.status_code == 409, f"the start was accepted: {r.text}"
-    if control == "joystick" and (shots := os.environ.get("UI_SHOTS")):
-        s.page.screenshot(path=f"{shots}/stop-answered-late-390.png")
+    if control == "joystick":
+        shot(s.page, "stop-answered-late-390.png")
 
 
 @pytest.mark.parametrize("control", ["stop bar", "home stop"])
@@ -1241,8 +1247,8 @@ def test_a_silent_autopilot_is_said_over_a_robot_that_failed(home, servers, cont
     robot = {"gone": "didn't reach the robot", "silent": "The robot " + NO_ANSWER}.get(robot_is, "The robot refused")
     assert shown(s, robot + ".*switch it off.*autopilot hasn't answered,") == 1, toasts(s)
     assert shown(s, "hasn't answered") == 1, toasts(s)
-    if control == "home stop" and robot_is == "refuses late" and (shots := os.environ.get("UI_SHOTS")):
-        s.page.screenshot(path=f"{shots}/stop-both-{robot_is}-{control}-390.png".replace(" ", "-"))
+    if control == "home stop" and robot_is == "refuses late":
+        shot(s.page, f"stop-both-{robot_is}-{control}-390.png".replace(" ", "-"))
     stop._end(lambda route: route.continue_())
     expect(s.page.locator(".toast", has_text="The search has stopped.")).to_be_visible(timeout=4000)
     assert shown(s, "so is the robot") == 0, toasts(s)
@@ -1251,6 +1257,56 @@ def test_a_silent_autopilot_is_said_over_a_robot_that_failed(home, servers, cont
         quiet(lambda r: r.continue_())(s.held[0])
         expect(s.page.locator(".toast", has_text="so is the robot")).to_be_visible(timeout=3000)
         assert shown(s, "The robot " + NO_ANSWER) == 0, toasts(s)
+
+
+def failed_both(s, control, robot_is):
+    """The autopilot's stop fails at once, and the robot's part as `robot_is`."""
+    if robot_is != "silent":
+        s.page.unroute(s.robot + "/stop")
+        s.page.route(s.robot + "/stop", quiet(lambda r: r.abort() if robot_is == "gone"
+                                              else r.fulfill(status=401, json={"detail": "Wrong header."})))
+    s.page.route(s.brain + "/mission/stop", quiet(lambda r: r.fulfill(status=500, json={"detail": "It broke."})))
+    tap_control(s, control)
+
+
+FAILED_TOO = "The autopilot's stop failed too: It broke. The search may still be running."
+
+
+@pytest.mark.parametrize("control", ["home stop", "stop bar", "close"])
+@pytest.mark.parametrize("robot_is", ["refuses", "gone", "silent"])
+def test_a_failed_autopilot_and_a_robot_that_did_not_stop_are_one_message(home, servers, control, robot_is):  # noqa: F811
+    """M104: both are said, within 4 s, and what to do is the robot's part: the
+    autopilot's own words alone hid that the robot did not take the tap."""
+    s = up_scene(home, servers, control)
+    failed_both(s, control, robot_is)
+    after_tap(s, 3900)
+    robot = {"refuses": "The robot refused your Stop", "gone": "Stop didn't reach the robot",
+             "silent": "The robot " + NO_ANSWER}[robot_is]
+    now = [w for w in s.page.locator(".toast:not(.leaving)").all_text_contents() if "frames recorded" not in w]
+    assert len(now) == 1 and robot in now[0] and FAILED_TOO in now[0], (now, toasts(s))
+    assert now[0].count("switch it off") == 1 and "Tap STOP again" not in now[0], now
+    assert "stopped" not in now[0] and jargon_hits(now[0]) == [], now
+    assert len(s.stop_asked) == 1
+    if control == "stop bar" and robot_is == "silent":
+        shot(s.page, "stop-both-failed-stop-bar-390.png")
+
+
+@pytest.mark.parametrize("late", ["answer", "refusal"])
+def test_a_late_robot_leaves_the_autopilots_failure_said(home, servers, late):  # noqa: F811
+    """M104: the one message goes with the robot's late answer, and the search may
+    still be running, so the autopilot's own words come back. A late refusal
+    says both again."""
+    s = up_scene(home, servers, "home stop")
+    failed_both(s, "home stop", "silent")
+    after_tap(s, 3900)
+    assert shown(s, NO_ANSWER + ".*" + FAILED_TOO) == 1, toasts(s)
+    quiet(lambda r: r.continue_() if late == "answer"
+          else r.fulfill(status=401, json={"detail": "Wrong header."}))(s.held[0])
+    s.page.wait_for_timeout(700)
+    assert shown(s, NO_ANSWER) == 0 and shown(s, "so is the robot") == 0, toasts(s)
+    assert shown(s, "Couldn't stop: It broke. .*Tap STOP again") == (late == "answer"), toasts(s)
+    assert shown(s, GOT_IT) == (late == "answer"), toasts(s)
+    assert shown(s, "The robot refused your Stop.*switch it off.*" + FAILED_TOO) == (late == "refusal"), toasts(s)
 
 
 @pytest.mark.parametrize("late", ["refusal", "answer"])
@@ -1292,8 +1348,8 @@ def test_a_silent_autopilot_is_said_over_a_robot_that_stopped(home, servers, con
     after_tap(s, 4000)
     words = "The robot has stopped, but the autopilot hasn't answered"
     assert shown(s, words) == 1 and shown(s, "The robot hasn't answered") == 0, toasts(s)
-    if control == "stop bar" and (shots := os.environ.get("UI_SHOTS")):
-        s.page.screenshot(path=f"{shots}/stop-autopilot-silent-390.png")
+    if control == "stop bar":
+        shot(s.page, "stop-autopilot-silent-390.png")
     stop._end(lambda route: route.continue_())
     assert shown(s, words) == 0
     assert shown(s, "so is the robot") == 1, toasts(s)
@@ -1388,6 +1444,34 @@ def test_a_walk_the_autopilot_does_not_drive_asks_only_the_robot(home, servers):
     assert len(s.stop_asked) == 1 and "x-stop-ends" not in s.stop_asked[0], s.stop_asked
     assert s.sent(s.brain + "/mission/stop") == []
     assert [w for _, w in toasts(s) if "didn't reach the robot" in w and "switch it off" in w], toasts(s)
+
+
+def test_the_stop_bar_over_a_phones_own_walk_ends_another_pages_search(home, servers):  # noqa: F811
+    """M104: Record's Stop and Close end such a walk and send the robot nothing, so
+    the bar must be there over the full screen, and its tap must reach the robot."""
+    s = Scene(home, servers, "drive", hold=False)
+    page = s.page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.evaluate("() => { const b = document.getElementById('cfg-drive-via-brain'); if (b.checked) b.click(); }")
+    page.route("http://127.0.0.1:8080/**", quiet(lambda r: r.fulfill(status=503, json={"detail": "busy"})))
+    page.click(RECORD)
+    expect(page.locator(RECORD)).to_have_text("Stop", timeout=10000)
+    expect(page.locator("#guide-fullscreen")).to_have_class(re.compile("active"))
+    a_start(s.brain, s.robot, mark(s.robot)).raise_for_status()
+    search(page, s.brain, True)
+    watch_the_bar(s)
+    page.wait_for_timeout(500)
+    bar = page.locator("#btn-stop-bar").bounding_box()
+    on_top = page.evaluate("([x, y]) => document.elementFromPoint(x, y).closest('button')?.id",
+                           [bar["x"] + bar["width"] / 2, bar["y"] + bar["height"] / 2])
+    assert on_top == "btn-stop-bar"
+    shot(page, "stop-bar-over-own-walk-390.png")
+    held = mark(s.robot)
+    page.click("#btn-stop-bar")
+    search(page, s.brain, False)
+    until(page, lambda: mark(s.robot)["count"] == held["count"] + 1, 5)
+    assert len(s.stop_asked) == 1 and latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    expect(page.locator("#guide-fullscreen")).to_have_class(re.compile("active"))      # the walk goes on
 
 
 def test_records_stop_reaches_the_same_robot_at_a_new_address(home, servers):  # noqa: F811
@@ -1512,10 +1596,11 @@ def test_a_schedule_waits_after_the_stop_and_home_says_why(home, tmp_path, model
         s.page.click("#tab-btn-home")
         expect(s.page.locator("#mission-schedule")).to_contain_text("someone had pressed Stop", timeout=10000)
         assert _status(s.brain)["running"] is False and latch(s.robot)["by"] == "twin-dpad"
-        if shots := os.environ.get("UI_SHOTS"):
+        if os.environ.get("UI_SHOTS"):
             s.page.wait_for_timeout(5000)                  # the toasts go
+            s.page.set_viewport_size({"width": 390, "height": 844})
             s.page.locator("#mission-schedule").scroll_into_view_if_needed()
-            s.page.screenshot(path=f"{shots}/home-schedule-waits-after-{control.replace(' ', '-')}-390.png")
+            shot(s.page, f"home-schedule-waits-after-{control.replace(' ', '-')}-390.png")
         s.page.fill("#brain-target", "unicorn")
         expect(s.page.locator(START)).to_be_enabled(timeout=15000)
         s.page.click(START)

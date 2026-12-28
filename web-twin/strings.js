@@ -521,6 +521,7 @@
     "stop.autopilotSilent": "The robot has stopped, but the autopilot hasn't answered your Stop.",
     "stop.autopilotSilentAlone": "The autopilot hasn't answered your Stop, so the search may still be running. If the robot is still moving, go to it and switch it off.",
     "stop.autopilotToo": "The autopilot hasn't answered, so the search may still be running.",
+    "stop.autopilotFailed": "The autopilot's stop failed too: {why}. The search may still be running.",
     "stop.nothingReached": "This phone can't reach the robot or the autopilot, so nothing was stopped. If the robot is still moving, go to it and switch it off.",
     "drive.lost": "Lost contact with the robot {ago} ago. If nothing else is driving it, it stops by itself after {n} s without a command. If it is still moving, go to it and switch it off.",
     "drive.lostNoLapse": "Lost contact with the robot {ago} ago. If it is still moving, go to it and switch it off.",
