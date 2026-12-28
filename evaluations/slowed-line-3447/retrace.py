@@ -15,7 +15,7 @@ import random
 import sys
 
 import common
-from common import HOUSES, hold
+from common import HOUSES, hold, verdict
 
 DEV = common.install("dev")
 FIX = common.load("fix")
@@ -60,7 +60,9 @@ def jobs(seed, n, rows=ROWS):
             for v, e in rows for h, i, x, y, th, ask, ph in base]
 
 
-def report(rows):
+def report(rows, n, only):
+    common.whole(rows, 4 * n * len(only))
+    full, ok = n == 50 and only == ROWS, []
     for v, e in ROWS:
         rs = [r for r in rows if (r["v"], r["every"]) == (v, e)]
         if not rs:
@@ -68,13 +70,27 @@ def report(rows):
         works = {a: {r["key"] for r in rs if r[a]["back"] >= WORKS_CM} for a in ("dev", "fix")}
         far = {r["key"] for r in rs if r["dev"]["driven"] >= 40.0}
         lost = works["dev"] - works["fix"]
+        lose = max(r["dev"]["back"] - r["fix"]["back"] for r in rs)
+        acts = sum(r["fix"]["act"] > 0 for r in rs)
+        gaps = v == 0.3 and e in (250, 300)
         print(f"v {v} every {e:3d}: n {len(rs)}, driven >= 40 cm {len(far)}, >= 34.5 "
               f"{sum(r['dev']['driven'] >= 34.5 for r in rs)}, not by the track "
               f"{sum('retrace' not in r['dev']['source'] for r in rs)} | works dev {len(works['dev'])}"
               f" (>= 40: {len(works['dev'] & far)}) fix {len(works['fix'])} | lost {len(lost)}"
               f" (>= 40: {len(lost & far)}) gained {len(works['fix'] - works['dev'])} | most ground lost "
-              f"{max(r['dev']['back'] - r['fix']['back'] for r in rs):.2f} cm | acting back-outs "
-              f"{sum(r['fix']['act'] > 0 for r in rs)}, ticks {sum(r['fix']['act'] for r in rs)}", flush=True)
+              f"{lose:.2f} cm | acting back-outs {acts}, ticks {sum(r['fix']['act'] for r in rs)}", flush=True)
+        what = f"v {v} every {e}"
+        ok.append(verdict(14, f"{what}, lost after a forward of 40 cm or more", not lost & far, len(lost & far)))
+        if gaps:
+            ok.append(verdict(14, f"{what}, lost in all", len(lost) <= 5, f"{len(lost)}, at most 5 of 200"))
+            ok.append(verdict(14, f"{what}, ground lost in one", lose <= 3.5, f"{lose:.2f} cm, at most 3.5"))
+            if full:
+                ok.append(verdict(14, f"{what}, least counts",
+                                  len(works["dev"]) >= 35 and len(works["dev"] & far) >= 25 and acts >= 65,
+                                  f"works on dev {len(works['dev'])} (35), after 40 cm {len(works['dev'] & far)} (25), acts {acts} (65)"))
+        elif e == 50 or v == 0.1:
+            ok.append(verdict(14, f"{what}, lost in all", not lost, len(lost)))
+    return all(ok)
 
 
 if __name__ == "__main__":
@@ -84,4 +100,4 @@ if __name__ == "__main__":
     # A trial may run some rows alone; the counted run names none and gets all.
     only = [(float(v), int(e)) for v, e in (a.split(":") for a in sys.argv[5:])] or ROWS
     common.check_arms(seed)
-    report(common.sweep(path, seed, jobs(seed, n, only), one, workers))
+    report(common.sweep(path, seed, jobs(seed, n, only), one, workers), n, only)
