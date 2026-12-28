@@ -411,9 +411,9 @@ toast; a brain already connected at the same address and code is left alone.
   * The STOP bar tells the robot whenever it is up and a robot address is set
     (session management's M97). With the link marked down `stopUnheardRobot()`
     sends the tap's one `/stop`, with `x-stop-ends: search` only if the tap also
-    stops a search. It says one thing about both servers: the autopilot's own
-    answer if there is one, else the robot's failure, or `stop.noAnswer` after
-    `STOP_SAY_MS` (3 s). `stop.nothingReached` is for a page that could ask
+    asks the autopilot. It says one thing about both servers: what the page says
+    of the autopilot's answer (Home's search: either way; a walk: a failure only),
+    else the robot's failure, or `stop.noAnswer` after `STOP_SAY_MS` (3 s). `stop.nothingReached` is for a page that could ask
     nothing, or whose robot failed with no autopilot connected. The request is
     left to run, so a late one still stops and counts. The connected bar goes
     through `manualAction("STOP")` as before.
@@ -425,7 +425,8 @@ toast; a brain already connected at the same address and code is left alone.
     button says `mission.waitStop` meanwhile, and its tap cancels. A request that
     hangs holds up each Start until the browser ends it, or a reload.
   * A refusal is worded by its `refused` (`mission.refused.*`,
-    `startRefusedWords()`). The page takes the mark in it and reads `/health` at
+    `startRefusedWords()`). A page with no robot address holds no mark, so its
+    `no_mark` asks for that address (`mission.refused.no_robot`). The page takes the mark in it and reads `/health` at
     once, so the next tap goes.
   * An older brain takes no mark. Under a person's Stop on a robot that keeps
     marks no start could go, so the page asks that brain's `/health` once more
@@ -441,7 +442,7 @@ toast; a brain already connected at the same address and code is left alone.
     every Start is refused as `restarted`, and Home's Stop stops the page's robot
     beside the autopilot's search, as the STOP bar does. The page cannot tell
     another robot from the same one at a new address, and a Stop too many is the
-    safe side.
+    safe side. Record's Stop and Close do the same.
 - **After an ending (3.399.M).** Home's Start, and Drive via brain's since
   3.399.P, moves `reportToken` on only once it is taken, so a refused one leaves an ending that still waits for its frame to
   be told; an ending whose frame lands while a Start is out waits for that
