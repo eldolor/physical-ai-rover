@@ -416,10 +416,15 @@ toast; a brain already connected at the same address and code is left alone.
     only if the tap also asks the autopilot.
   * Every Stop control says how its tap went through one function, `sayStop()`,
     whatever the link is marked (M101). It says one thing about both servers. The
-    order: the autopilot's own failure, which `stopBrainMission()` and
-    `stopGuidance()` say; else the robot's failure (`drive.stopLost`,
-    `stop.refused`), or `stop.noAnswer` after `STOP_SAY_MS` (3 s). A failure of
-    the robot's part waits that long at most for the autopilot's.
+    order: the robot's failure (`drive.stopLost`, `stop.refused`), or
+    `stop.noAnswer` after `STOP_SAY_MS` (3 s); else the autopilot's own failure,
+    which `stopBrainMission()` and `stopGuidance()` say. A failure of the robot's
+    part waits that long at most for the autopilot's.
+  * If both failed by then (M104), the autopilot's own message goes, and the robot's
+    ends with it (`stop.autopilotFailed`), so what to do is the robot's part: switch
+    it off. If a silent robot then takes the Stop, the autopilot's own message comes
+    back beside `stop.answeredLate`. An autopilot that fails later than that has its
+    own message beside the robot's.
   * "Stopped, and so is the robot" (`mission.stopped`) waits for the robot's
     answer. Where the robot was not asked, or a late start is stopped again and
     the robot answered no Stop since, it is `mission.searchStopped`.
