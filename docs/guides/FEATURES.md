@@ -532,9 +532,10 @@ If only the robot's address changed meanwhile, the page stops that search, says
 why, and the walk does not begin. After Close, Start says that it waits for the
 autopilot's answer.
 
-Close is a Stop while the walk's search starts or runs. If the search has just
-ended by itself and the page has not read that yet, Close still counts as a Stop.
-Scheduled runs then wait for the next Start (3.399.R). Later, Close only closes.
+Close is a Stop while the walk's search starts or runs, from the tap on Start on.
+If the search has just ended by itself and the page has not read that yet, Close
+still counts as a Stop. Scheduled runs then wait for the next Start (3.399.R).
+Later, Close only closes. Record's Stop counts as a Stop at any time in such a walk.
 
 If a Stop came after the Start, from this phone or another one, the robot
 refuses the Start when it arrives, and the page says so (3.399.R). Tap Start
@@ -778,8 +779,10 @@ mid-search the card stays: "Lost contact with the autopilot 12 s ago. It was
 searching for the unicorn, and the robot may still be moving. Tap STOP to stop
 the robot.", or the same for the robot, or for both, with the seconds
 counting up; the STOP bar stays. A STOP that fails says to go to the robot and
-switch it off if it is still moving, and a STOP bar tap that can reach neither
-says so within 4 s. Under it,
+switch it off if it is still moving. A tap on any Stop that gets no answer says so
+within 4 s, also when the page still shows the robot as connected. If the answer
+comes later, those words go and the page says that the robot has stopped. "Stopped
+— and so is the robot." shows only once the robot has answered (3.399.R). Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was

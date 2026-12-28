@@ -7,6 +7,7 @@ tests/test_ui_stop_mark_3399.py. The simulated house, no model, no network."""
 
 import threading
 import time
+import types
 
 import httpx
 import pytest
@@ -128,6 +129,89 @@ def test_a_mark_of_an_earlier_run_is_refused_whatever_its_count(robot):
     assert resume(robot, mark=ahead)["refused"] == "restarted"
 
 
+def test_the_check_and_the_lift_are_one_step(monkeypatch):
+    """A Stop pressed while a start is being checked waits, and then holds: the
+    latch is lifted in the same hold of the lock as the check was made in."""
+    holds = []                                      # every lock the server makes
+
+    class Traced:
+        def __init__(self):
+            self.lock, self.taken, self.held = threading.Lock(), 0, False
+            holds.append(self)
+
+        def acquire(self, *a, **kw):
+            got = self.lock.acquire(*a, **kw)
+            if got:
+                self.taken, self.held = self.taken + 1, True
+            return got
+
+        def release(self):
+            self.held = False
+            self.lock.release()
+
+        def locked(self):
+            return self.lock.locked()
+
+        def __enter__(self):
+            return self.acquire()
+
+        def __exit__(self, *_):
+            self.release()
+
+    def now():
+        return {(i, x.taken) for i, x in enumerate(holds) if x.held}
+
+    monkeypatch.setattr(server, "threading", types.SimpleNamespace(**{**vars(threading), "Lock": Traced}))
+    marks, seen, stops = server.StopMarks, {}, []
+    check, keep = marks.refusal, marks.keep
+    with quiet_robot_client(server.create_app()) as client:
+        stop(client, tap(1))
+
+        def checked(self, *a):
+            seen["check"] = now()
+            pressed = threading.Thread(target=lambda: stops.append(stop(client, tap(2))), daemon=True)
+            pressed.start()
+            pressed.join(0.5)
+            seen["waited"] = pressed.is_alive() and self.count == 1
+            seen["thread"] = pressed
+            return check(self, *a)
+
+        def kept(self, *a, **kw):                   # right after the lift
+            seen["lift"] = now()
+            return keep(self, *a, **kw)
+        monkeypatch.setattr(marks, "refusal", checked)
+        monkeypatch.setattr(marks, "keep", kept)
+        r = resume(client, mark=mark(client))
+        seen["thread"].join(10)
+        assert seen["waited"], "a Stop got in while the start was checked"
+        assert seen["check"] & seen["lift"], ("the lock was let go in between", seen["check"], seen["lift"])
+        assert r["resumed"] is True and stops[0]["stop_mark"]["count"] == 2
+        assert latch(client) == {"by": "twin-dpad", "lapsed": False}
+
+
+def a_lapse(client, bridge):
+    """A brain's goal, and then its silence: autonomy latched by no person."""
+    goal_lease._beat(client)
+    goal_lease._goal(client, bridge, BRAIN)
+    assert goal_lease._watch(client, bridge, 3.0) is not None
+    wait(lambda: (latch(client) or {}).get("lapsed") is True)
+
+
+def test_a_refused_start_leaves_a_trip_as_it_was(live):  # noqa: F811
+    """The watchdog's last trip is the last mission's until a start goes."""
+    client, bridge = live
+    held = mark(client)
+    a_lapse(client, bridge)
+    stop(client, tap(1))
+    trip = health(client)["watchdog"]["trip"]
+    assert trip["how"] == "lease", trip
+    for body in ({"mark": held}, {}):
+        assert resume(client, **body)["refused"] in ("stopped_since", "no_mark")
+        assert (health(client)["watchdog"]["trip"] or {}).get("how") == "lease", body
+    assert resume(client, mark=mark(client))["resumed"] is True
+    assert health(client)["watchdog"]["trip"] is None
+
+
 # ---------- bar 7: no mark ----------
 
 def test_a_start_with_no_mark_lifts_no_persons_stop(robot):
@@ -239,6 +323,25 @@ def test_an_undo_after_a_later_start_or_stop_touches_neither(robot, route):
     robot.post("/stop", headers={**DPAD, "x-stop-tap": tap(3)})
     assert undo(robot, "start-0003", route)["latched"] is False
     assert latch(robot)["by"] == "twin-dpad"
+
+
+@pytest.mark.parametrize("route", ["void", "relatch"])
+def test_a_start_undone_closes_its_mission(robot, route):
+    stop(robot, tap(1))
+    made = resume(robot, mark=mark(robot), start_id="start-0001")["mission_id"]
+    undo(robot, "start-0001", route)
+    assert robot.post("/autonomy/mission-closed", json={"mission_id": made},
+                      headers=BRAIN).json()["closed"] is False, "it was still open"
+
+
+@pytest.mark.parametrize("route", ["void", "relatch"])
+def test_an_undo_puts_a_persons_stop_back_over_a_later_lapse(live, route):  # noqa: F811
+    client, bridge = live
+    stop(client, tap(1))
+    assert resume(client, mark=mark(client), start_id="start-0001")["resumed"] is True
+    a_lapse(client, bridge)
+    assert undo(client, "start-0001", route)["latched"] is True
+    assert latch(client) == {"by": "twin-dpad", "lapsed": False}
 
 
 def test_a_void_met_by_a_new_run_of_the_robot_server_changes_nothing(robot):
