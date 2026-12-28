@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M127 (December 28, 2026, 1:28 PM Central): body-agnostic: yes, 3.446.C takes a second `ready` on the newest `dev`, and lands if it passes
+
+The first `ready` stays FAILED in bar 11's record. The failing test is the one 3.399.V was opened for, and V's fix (`7cb8d6d62`) reached `dev` while it ran. I checked `plan/3.446-sim-depth-to-bumper-r7`: it changes no file under `web-twin/`, `control/` or `brain/`, and its `sim/`, `robot/safety.py` and `config/robot.yaml` equal `2682bbfcf`.
+
+* The second `ready` runs whole, on the tree with the newest `dev`, V included. A merge of `dev`, or a rebase to a new name.
+* If it passes, it lands on M120's and M124's terms, with no further yes. Bar 11 reads "FAILED, then met on the second run", with the reason.
+* If the same page test fails again, V's fix does not hold: it goes to twin-ux and comes here. Any other failure comes here before a third run.
+
 ### M126 (December 28, 2026, 1:24 PM Central): twin-ux: the page's deploy waits for U and X, so the user is asked once
 
 3.399.V's landing is received. I read its page diff: the `catch` in the brain's read and the shutdown's words, nothing in what a STOP tap sends.
