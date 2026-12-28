@@ -15,7 +15,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import control.brain_server as bs
-from control import shutdown_stop
+from control import nogo_store, shutdown_stop
 from control.mission_runner import CameraUnavailable, LinkLost, MissionRunner
 from control.remote_robot import VOID_TIMEOUT_S, RemoteRobot, StartUnanswered
 from control.shutdown_stop import ShutdownStop
@@ -598,12 +598,14 @@ def test_with_no_thread_a_running_missions_end_still_stops(brain, monkeypatch, p
     runner, _d = _running(client, app, robot)
     monkeypatch.setattr(MissionRunner, "paused", property(lambda self: paused), raising=False)
     monkeypatch.setattr(runner, "_navigator", type("Nav", (), {"end": lambda self: None})())
-    n = robot.calls.count("stop")
+    # Counted by thread: a tick with no thread to be had stops the car too.
+    here, by = threading.current_thread(), []
+    robot.at_stop = lambda: by.append(threading.current_thread())
     with monkeypatch.context() as m:
         _no_thread(m)
         app.state.stopping.begin("a test")                  # raises nothing
     assert not runner.is_running() and runner.end_stop.heard is True
-    assert robot.calls.count("stop") == n + (1 if paused else 2)
+    assert by.count(here) == (1 if paused else 2)
 
 
 def test_a_put_back_held_is_the_voids_alone():
@@ -690,8 +692,8 @@ def test_a_shutdown_right_after_a_stop_waits_for_the_zones(rig, monkeypatch):  #
     go = threading.Event()
     with TestClient(rig["make"](tick=_slow)) as c:
         assert c.post("/mission/start", json=ZONE_START).status_code == 200
-        real = runner.robot.stop
-        monkeypatch.setattr(runner.robot, "stop", lambda: (go.wait(SILENT_S), real())[1])
+        real = nogo_store.push              # held until the hook waits for it
+        monkeypatch.setattr(nogo_store, "push", lambda *a, **k: (go.wait(SILENT_S), real(*a, **k))[1])
         c.post("/mission/stop")
         waited, work = [], runner.stop_work
         wait = work.wait
