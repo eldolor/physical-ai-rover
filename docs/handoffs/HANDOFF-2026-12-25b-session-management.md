@@ -30,8 +30,8 @@ to M63.
 * **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
   No progress reports to the user. physics-sim stays paused (the user, the same day).
 * **Quota, December 28, 7:22 AM: 40% (the user's reading).** 27% at 10:45 AM the day before, so about 0.63% an hour; the even
-  pace to the reset (January 2, 7:00 AM) is 0.50%. At 0.63% it runs out about 6:30 AM on January 1. No worker is added, and missions goes
-  to 0 after 3.444.D's report. A cloud session cannot read the week's percent; the user gives it.
+  pace to the reset (January 2, 7:00 AM) is 0.50%. At 0.63% it runs out about 6:30 AM on January 1. No worker is added, and missions is
+  at 0 since M115; its next step, 3.369.J (cloud), starts on session management's word when a reading shows room. A cloud session cannot read the week's percent; the user gives it.
 * **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
   1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
 * **A start can undo a person's STOP** (twin-ux, simulator, December 26, 5 PM, one uncounted run): a start held in transit
@@ -210,5 +210,5 @@ to M63.
 * One background loop on `dev`, 5 minutes: questions, awaited replies, failed `ready` runs
   and the claims of 3.427, 3.428 and 3.429. If it is gone, start it again.
 
-The next cloud message is M115. A message to a cloud session goes by `SendMessage` to its
+The next cloud message is M116. A message to a cloud session goes by `SendMessage` to its
 name in `ListAgents`; read its answer in its scope file, or with the cloud `list_events`.
