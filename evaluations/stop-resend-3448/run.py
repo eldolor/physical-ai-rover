@@ -598,6 +598,14 @@ def main():
             f.write(json.dumps(row) + "\n")
             print(json.dumps({k: v for k, v in row.items() if not k.endswith("_ms")}), flush=True)
 
+    timed = "time" in a.cells.split(",") and (code, a.arm, "time", None, None, 0) not in done
+    if timed:
+        # Before anything runs: a wrong tree is a mistake in the line, not a miss.
+        assert a.dev, "`time` needs --dev"
+        dev_code = reads.code_of(a.dev)
+        if a.n >= TIME_PAIRS:
+            import bars
+            assert (dev_code, code) == (bars.CODE["dev"], bars.CODE["branch"]), f"timed on {dev_code} and {code}"
     if a.set:
         assert a.set != "alone" or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
         import bars
@@ -632,14 +640,15 @@ def main():
         moments = moments[made:]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as lanes:
         list(lanes.map(one, [j for j in jobs if j[0] != "moment"]))
-    if "time" in a.cells.split(",") and (code, a.arm, "time", None, None, 0) not in done:
+    if timed:
         try:
-            row = {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)}
+            row = {"dev_code": dev_code, **time_run(a.dev, a.repo, a.n)}
         except Exception as e:  # noqa: BLE001 -- a miss, and never made again
             row = {"error": repr(e)}
         note("time", None, None, 0, 0, row)
 
 
+TIME_PAIRS = 100        # bar 7's: so many, and the timing is the counted one
 TRIES = 3               # of a run that tests nothing (`counts` false); a miss or an error is never made again
 
 

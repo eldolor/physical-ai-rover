@@ -317,6 +317,20 @@ def test_a_timing_that_breaks_is_a_row_and_is_not_made_again(harness, monkeypatc
     assert len(main("--cells", "time")) == 1
 
 
+def test_a_timing_of_the_wrong_trees_leaves_no_row(harness, monkeypatch):
+    """A mistake in the line would have been bar 7's miss for good."""
+    run, main, code = harness
+    assert run.TIME_PAIRS == bars.TIME_PAIRS
+    monkeypatch.setitem(sys.modules, "bars", bars)
+    with pytest.raises(AssertionError, match="timed on"):
+        main("--cells", "time", "--n", "100")               # the branch's code on both arms
+    with pytest.raises(AssertionError, match="needs --dev"):
+        main("--cells", "time", "--dev", "")
+    monkeypatch.setattr(run.reads, "code_of", lambda tree: bars.CODE["dev" if tree == "x" else "branch"])
+    rows = main("--cells", "time", "--n", "100")
+    assert [(r["cell"], "error" in r) for r in rows] == [("time", True)]        # only now, and the run's own
+
+
 def test_servers_that_do_not_come_up_are_rows_too(harness):
     _run, main, _code = harness
     rows = main("--cells", "moment", "--n", "3")
