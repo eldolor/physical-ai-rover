@@ -1,0 +1,5 @@
+{"arm": "branch", "stack": "16-16", "nth": 0, "i": 16, "seed": 3448017, "from": {"usable": true, "distance_m": 0.0, "heading_deg": 0.0}, "delay_s": 0.496, "first_turn_s": 1.037, "stop": 200, "code": "a3d1dbf35a27"}
+{"arm": "branch", "stack": "27-27", "nth": 0, "i": 27, "seed": 3448028, "from": {"usable": true, "distance_m": 0.0, "heading_deg": 0.0}, "delay_s": 9.638, "first_turn_s": 1.036, "stop": 200, "code": "a3d1dbf35a27"}
+{"arm": "branch", "stack": "36-36", "nth": 0, "i": 36, "seed": 3448037, "from": {"usable": true, "distance_m": 0.0, "heading_deg": 0.0}, "delay_s": 1.317, "first_turn_s": 1.027, "stop": 200, "code": "a3d1dbf35a27"}
+{"arm": "branch", "stack": "48-48", "nth": 0, "i": 48, "seed": 3448049, "from": {"usable": true, "distance_m": 0.0, "heading_deg": 0.0}, "delay_s": 3.063, "first_turn_s": 1.056, "stop": 200, "code": "a3d1dbf35a27"}
+{"arm": "dev", "stack": "16-16", "nth": 0, "i": 16, "seed": 3448017, "from": {"usable": true, "distance_m": 0.0, "heading_deg": 0.0}, "delay_s": 0.496, "first_turn_s": 1.034, "stop": 200, "code": "8604c45138ab"}
