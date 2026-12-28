@@ -1245,6 +1245,7 @@ def test_a_silent_autopilot_is_said_over_a_robot_that_failed(home, servers, cont
     stop._end(lambda route: route.continue_())
     expect(s.page.locator(".toast", has_text="The search has stopped.")).to_be_visible(timeout=4000)
     assert shown(s, "so is the robot") == 0, toasts(s)
+    assert shown(s, robot + ".*switch it off") == 1 and shown(s, "may still be running") == 0, toasts(s)
     if robot_is == "silent":
         quiet(lambda r: r.continue_())(s.held[0])
         expect(s.page.locator(".toast", has_text="so is the robot")).to_be_visible(timeout=3000)
