@@ -1674,7 +1674,7 @@ def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers
     assert 0 < rate <= 2.5, rate
     held = []
     page.route(brain + "/mission/status", lambda route: held.append(route))   # never answered
-    card_says(page, "Searching for the unicorn", timeout=6000)
+    card_says(page, "Searching for the unicorn", timeout=5000)
     assert held and _reads_in(page, steps, 2000) <= 0.5
     for route in held:
         with contextlib.suppress(sync_api.Error):

@@ -61,7 +61,8 @@ the robot answered says what it said) · stuck, refused and out of contact
 (3.399.C: `trackStill()` keeps where the robot last moved from each odometry
 read and each status, `stillExcused()` the seven states it stands still on
 purpose (not a cooldown: that is the mission's retry, stuck), `stuckView()`
-says it after `STUCK_AFTER_MS` with odometry younger than `ODOMETRY_FRESH_MS`,
+says it after `STUCK_AFTER_MS` with odometry and a status (3.399.J) younger
+than `ODOMETRY_FRESH_MS`,
 naming a refusal when `/health`'s `refusal_counts.safety_distance` rose
 (`noteVetoes()`, `state.vetoAt`) within `VETO_SLACK_MS` before its last move, or
 the autopilot's status shows its back-off (`cooling_down_s`, or
@@ -90,8 +91,7 @@ refusal's words; 3.399.J: `refreshOdometry()` redraws the card when the reading
 that lands ends the stuck words, and `readWhileStuck()` asks for the next one
 soon after each answer while `renderMissionCard()` last said stuck
 (`state.stuckSaid`), Home is the open tab, the page is seen, it is not
-Engineer mode (which has no such card), the search runs and the autopilot's
-status is younger than `ODOMETRY_FRESH_MS`: one read out at a time
+Engineer mode (which has no such card) and the search runs: one read out at a time
 (`readBeside()`), none after a failed read until the next frame's. That read is the only request here: a STOP sends what it
 did) ·
 Engineer mode's result line (3.399.D: `renderResultLine()` draws
