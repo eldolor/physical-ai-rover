@@ -1583,7 +1583,7 @@ def test_the_old_failure_does_not_come_back_once_the_second_tap_was_taken(home, 
     one_tap_each(s, 2)
 
 
-def test_a_second_tap_does_not_bring_back_a_failure_long_gone(home, servers):  # noqa: F811
+def test_a_second_tap_does_not_bring_back_a_failure_already_read(home, servers):  # noqa: F811
     """3.399.U, review: the first tap's message had gone before the second tap."""
     s = up_scene(home, servers, "home stop")
     out = []
