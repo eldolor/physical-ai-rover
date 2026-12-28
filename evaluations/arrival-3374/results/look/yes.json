@@ -1,0 +1,11 @@
+{
+ "message": "M100",
+ "harness": {
+  "wrong": "d16daddff49237ff",
+  "unused": "5b54941b533043be",
+  "pair": "fa849fb80a3f19ec",
+  "diagnose": "5da6c9fc6070c6b2",
+  "list": "9c1b68f4ba47a934"
+ },
+ "rises": "472faf4e1b98f170"
+}
