@@ -282,7 +282,8 @@ import { createReading, readingView } from "./js/reading.js";
   // answered, or was not asked, is said too, and one that is silent over a robot
   // that failed is said in the robot's own message. Its late answer is said after it.
   // An autopilot that failed in that time over such a robot: its words go into the
-  // robot's message, and come back if the robot then takes the Stop (M104).
+  // robot's message, and come back if the robot then takes the Stop (M104), unless
+  // Stop was tapped again.
   const STOP_SAY_MS = 3000;
   async function sayStop(tap, autopilot) {
     let part = null;
@@ -294,10 +295,15 @@ import { createReading, readingView } from "./js/reading.js";
         : part.spoke ? "stop.autopilotFailed" : part.worked || asked ? "mission.searchStopped" : null;
       return showToast(stopFailedWords(how, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
     };
+    // A later Stop of this page says how both servers are now (review).
+    const tappedAgain = function () { return ownStops[ownStops.length - 1] !== tap; };
     let told = null, asked = false;       // asked: "may still be running" was said
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
-      if (part && part.spoke) part.spoke.forEach(function (own) { own.remove(); });
+      if (part && part.spoke) {
+        if (tappedAgain()) return;
+        part.spoke.forEach(function (own) { own.remove(); });
+      }
       told = robotFailed(how);
       let took = false, failed = how;
       // "May still be running" was said: so is the end of it, in the same message
@@ -325,7 +331,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (waits) waits.remove();
     // Words that were taken away are always followed by others.
     if (part.spoke) {
-      if (told && !asked) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
+      if (told && !asked && !tappedAgain()) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
       if (told) showToast(t("stop.answeredLate"), "ok");
     } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }
