@@ -1,0 +1,10 @@
+page                               false/ending    P(0 in 7 endings)  reads/s
+today: 0.7 s read, 1 s timer              1.486                 0.00      1.4
+redraw on landing alone                   0.598                 0.00      1.4
+and 250 ms between reads                  0.209                 0.19      3.8
+100 ms                                    0.077                 0.57      9.0
+50 ms                                     0.034                 0.79     16.3
+25 ms                                     0.014                 0.91     27.4
+10 ms                                     0.004                 0.97     46.5
+0 ms                                      0.001                 0.99     87.0
+10 ms, or as long as the read took        0.006                 0.96     41.7
