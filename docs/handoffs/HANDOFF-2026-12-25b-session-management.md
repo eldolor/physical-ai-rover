@@ -29,6 +29,9 @@ to M63.
   The Lab page check is done (the user, December 26).
 * **The user, December 26, ~11:30 AM: only questions reach them, and only through session management** (M76).
   No progress reports to the user. physics-sim stays paused (the user, the same day).
+* **Quota, December 28, 7:22 AM: 40% (the user's reading).** 27% at 10:45 AM the day before, so about 0.63% an hour; the even
+  pace to the reset (January 2, 7:00 AM) is 0.50%. At 0.63% it runs out about 6:30 AM on January 1. No worker is added, and missions goes
+  to 0 after 3.444.D's report. A cloud session cannot read the week's percent; the user gives it.
 * **Slowed down, December 26, 11:30 AM (M77):** 14% of the week in 4 h 20 min. Counts now body-agnostic 1, depth-camera
   1, missions 1, twin-ux 1, Desktop 0. The pace is about 13% a day; read `get_usage` and change the counts to hold it.
 * **A start can undo a person's STOP** (twin-ux, simulator, December 26, 5 PM, one uncounted run): a start held in transit
