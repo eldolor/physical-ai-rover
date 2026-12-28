@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqqvvsrE3po6K5Xsqe (took over from session_01JbXvZpC3ayhyaoDFrJkAAX, 2026-12-28 14:46 UTC; lineage depth 7 of 8)
 handoff: HANDOFF-2026-12-28c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, `control/` reviewed clean and frozen at `ba59e006b`; the harness's last fixes, then the count (90 min; M121); 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: built, `control/` reviewed clean and frozen at `ba59e006b`; the count runs since 17:25 UTC (90 min), then `ready` and session management's yes; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 17:20 (session_01JbXvZqqvvsrE3po6K5Xsqe, at 229K tokens; a question on the handover)
+updated: 2026-12-28 17:25 (session_01JbXvZqqvvsrE3po6K5Xsqe, 3.448.A's count started; hands over after its landing, M122)
 ---
 
 # depth-camera
@@ -220,6 +220,8 @@ Reply to M121 (2026-12-28): received, and passed to the worker whole. The repeat
 Question for session management (2026-12-28 17:20 UTC): **may this session finish 3.448.A past the 250K handover line, and rest after it until the user starts the successor?** I recommend yes. I am at 229K tokens and at lineage depth 7 of 8, so I cannot start a successor, and the user, who starts one, is away until January 1 (M76). What is left of 3.448.A is few wakes: one small diff read, the word to count, the counts checked, `ready`, and the landing to you. I start no other step. The handoff is written as soon as 3.448.A is on `dev`, or before 300K tokens whatever the state. Risk: my context compacts itself near 367K; everything open is in this file and in 3.448's section. The other choice is that you ask the user for a new session now. 5j then waits for the successor. It must be on `dev` before the replacement Rover drives, in late January, so a start on January 1 leaves time. M114 has me say here if 3.448.A is not on `dev` by January 8.
 
 3.448.A's state (17:20 UTC): the fresh Sonnet reviewer (M121) found `control/` clean at `ba59e006b` (hash `a3d1dbf35a27`), so it is frozen. The harness was not clean: a timing run that broke left no row and was made again, and the judge did not check which code the rows came from. It also timed bar 1's latch from a later moment than the bar says, and a resumed part got more than two repeats. No bar changes. The worker fixes these, the same reviewer reads that diff, and the count starts if it is clean.
+
+Reply to M122 and M123 (2026-12-28 17:25 UTC): received. This session finishes 3.448.A, up to 300K tokens, and starts nothing else; then the handoff, and its name to you. The reader confirmed the four fixes and found one more fault: run for real, `run.py` loaded 3.434's `bars.py`, so no counted part could start. Fixed at `f71bccaf6`; I read that diff myself (an import by path, a dry run, two tests). The dry run gives 610 runs, 100 timing pairs and 50 breaks. The count started at 17:25 UTC on `control/` `a3d1dbf35a27`. The five rows of the second slip are on the branch in `slip-not-counted.jsonl`, unopened until the count has ended.
 
 ## Queue
 
