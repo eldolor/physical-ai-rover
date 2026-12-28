@@ -81,14 +81,18 @@ def stack_of(a, runs, note):
         with httpx.Client(base_url=st.brains[0], timeout=60) as c:
             for i in runs:
                 seed = run.COUNTED["seed"] + i
-                row = {"arm": a.arm, "stack": f"{runs[0]}-{runs[-1]}", "nth": i - runs[0], "i": i, "seed": seed, "rep": a.rep,
-                       "from": pose(st)}
+                row = {"arm": a.arm, "stack": f"{runs[0]}-{runs[-1]}", "nth": i - runs[0], "i": i, "seed": seed,
+                       "rep": a.rep, "from": pose(st)}
                 t0 = time.time()
                 try:
                     row["delay_s"] = run.moving_mission(st, c, random.Random(seed))
                     row["first_turn_s"] = first_turn(st, t0)
+                    row["stop_at"] = round(time.time() - t0, 4)
                     row["stop"] = c.post("/mission/stop").status_code
                     time.sleep(gap.QUIET_S)
+                    row["asked"] = [[round(p["t"] - t0, 4), p["path"]] for p in st.posts()
+                                    if p["t"] >= t0 and p["path"] in ("/action", "/stop")][-8:]
+                    row["last_turn_s"] = round(gap.old.json_rows(st.root / "motion")[-1]["t"] - t0, 4)
                     note(row)
                     continue
                 except AssertionError as e:
