@@ -286,33 +286,37 @@ import { createReading, readingView } from "./js/reading.js";
     const heard = autopilot && autopilot.then(function (p) { part = p || {}; });
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
     const how = tap && await Promise.race([tap.over, late]);
-    if (!tap || how && !how.error) {
-      if (!heard) return;
-      await Promise.race([heard, late]);
-      const waits = part ? null : showToast(t(tap ? "stop.autopilotSilent" : "stop.autopilotSilentAlone"), "warn");
-      await heard;
-      if (waits) waits.remove();
-      if (part.worked) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
-      return;
+    let told = null;
+    if (tap && !(how && !how.error)) {
+      if (heard) await Promise.race([heard, late]);
+      if (part && part.spoke) return;
+      told = showToast(stopFailedWords(how, !!autopilot), "err");
+      if (how) return;
+      const then = await tap.over;
+      // Lost after all: "it may not have arrived", and what to do, stand.
+      if (then.error && stopLost(then.error)) return;
+      if (told) told.remove();
+      if (then.error) showToast(stopFailedWords(then, !!autopilot), "err");
+      else if (!heard) showToast(t("stop.answeredLate"), "ok");
+      if (then.error || !heard) return;
     }
-    if (heard) await Promise.race([heard, late]);
-    if (part && part.spoke) return;
-    const told = showToast(stopFailedWords(how, !!autopilot), "err");
-    if (how) return;
-    const then = await tap.over;
-    // Lost or refused after all: "it may not have arrived", and what to do, stand.
-    if (then.error) return;
-    if (told) told.remove();
-    showToast(t(part && part.worked ? "mission.stopped" : "stop.answeredLate"), "ok");
+    if (!heard) return;
+    await Promise.race([heard, late]);
+    const waits = part ? null : showToast(t(tap ? "stop.autopilotSilent" : "stop.autopilotSilentAlone"), "warn");
+    await heard;
+    if (waits) waits.remove();
+    // Words that were taken away are always followed by others.
+    if (part.spoke) { if (told) showToast(t("stop.answeredLate"), "ok"); }
+    else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }
+  // Nothing answered. A 502, 503 or 504 is a tunnel's: nothing is behind it (review).
+  function stopLost(e) { return !e.status || e.status >= 502 && e.status <= 504; }
   // `how`: what tap.over gave, or nothing for no answer yet.
   function stopFailedWords(how, autopilot) {
     if (!how) return t("stop.noAnswer");
-    // A 502, 503 or 504 is a tunnel's: nothing behind it answered (review).
-    const e = how.error, lost = !e.status || e.status >= 502 && e.status <= 504;
+    const e = how.error, lost = stopLost(e);
     if (lost && !autopilot && !state.connected && !state.brainConnected) return t("stop.nothingReached");
-    return t(lost ? "drive.stopLost" : "drive.refused",
-             { action: actionWords("STOP"), status: e.status, why: e.message || e });
+    return t(lost ? "drive.stopLost" : "stop.refused", { status: e.status, why: e.message || e });
   }
 
   // What a Start knows, fixed at its tap: before its first await.
