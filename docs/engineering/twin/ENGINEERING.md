@@ -425,8 +425,8 @@ toast; a brain already connected at the same address and code is left alone.
     it off. If a silent robot then takes the Stop, the autopilot's own message comes
     back beside `stop.answeredLate`. An autopilot that fails later than that has its
     own message beside the robot's. Once a later tap has asked the autopilot
-    again, the first tap's message speaks of the robot alone, and nothing comes
-    back. A STOP on Drive asks only the robot, so it changes none of this.
+    again, a failure of the first tap's autopilot part is neither joined nor said
+    again: the first tap's message speaks of the robot alone. A STOP on Drive asks only the robot, so it changes none of this.
   * "Stopped, and so is the robot" (`mission.stopped`) waits for the robot's
     answer. Where the robot was not asked, or a late start is stopped again and
     the robot answered no Stop since, it is `mission.searchStopped`.
