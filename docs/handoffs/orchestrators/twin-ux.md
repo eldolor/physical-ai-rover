@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZsUdpGq1g7Hx5i1BzL (lineage 2 of 8; took over from session_01JbXvZtSAku1nxoPmdydJ9U, 2026-12-28 01:47 UTC; in the cloud until the user is back at the desktop, M94)
+session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.R's fixes are reviewed at `plan/3.399-R-stop-mark-r3` `3a4633ff5`, both second readers say yes, its claim is free; two questions below, then the successor starts a fresh worker for the last words and the counts
+running: 0; 3.399.R's fixes are reviewed at `plan/3.399-R-stop-mark-r3` `3a4633ff5`, both second readers say yes, its claim is free; waits for session management's answer to the two questions below, then a fresh worker does the last words and the counts
 paused: no
-updated: 2026-12-28 04:14 (session_01JbXvZsUdpGq1g7Hx5i1BzL, handing over at about 210K tokens)
+updated: 2026-12-28 04:15 (session_01JbXvZtAXvTzSWqrdLdL8Sn, took over)
 ---
 
 # twin-ux
