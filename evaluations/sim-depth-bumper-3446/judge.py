@@ -7,6 +7,7 @@ are commands of their own; every other bar is here. Exit 1 if any misses.
 """
 import gzip
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -123,6 +124,29 @@ for arm in ("base", "branch"):
     bar(14, len(rows) == 4 and all(r["clean"] and not r["contact"] and r["reads_per_s"] >= 10 and r["longest_wait_s"] <= 0.5 for r in rows), arm)
     for r in rows:
         print("   ", {k: r[k] for k in ("stop_cm", "turn_deg", "outcome", "path_m", "least_gap_cm", "reads_per_s", "longest_wait_s")})
+
+# 15: trips home from a nook, a pair where either arm got in; a pair is one nook, depth and way in
+if SEED != "3446":
+    DEPTHS = ("4 to 8 cm", "8 to 13 cm", "13 to 19 cm")
+    b, a = load("base", f"nooks-{SEED}"), load("branch", f"nooks-{SEED}")
+    same = ("house", "nook", "seed", "depth", "runway", "want_cm")
+    assert [[r[k] for k in same] for r in b] == [[r[k] for k in same] for r in a], "the two arms made other trips"
+    assert len({(r["house"], r["seed"], r["depth"], r["runway"]) for r in a}) == len(a) == 1440
+    docked, trips = lambda r: r["return"] == "docked", [(x, y) for x, y in zip(b, a) if x["in_nook"] or y["in_nook"]]  # noqa: E731
+    touch = sum(y["min_gap_cm"] <= 0.0 for _, y in trips)
+    bar(15, touch == 0 and len(trips) >= 1300, f"{len(trips)} pairs, {touch} contacts on the branch; in the nook on one arm only "
+        f"{sum(x['in_nook'] != y['in_nook'] for x, y in trips)}")
+    split = [("all", 0.01, trips)]
+    split += [(h, 0.02, [t for t in trips if t[0]["house"] == h]) for h in sorted({r["house"] for r in a})]
+    split += [(name, 0.02, [t for t in trips if t[0]["depth"] == k]) for k, name in enumerate(DEPTHS)]
+    for name, share, some in split:
+        lost, won = sum(docked(x) > docked(y) for x, y in some), sum(docked(y) > docked(x) for x, y in some)
+        most, by = math.floor(share * len(some)), {}
+        for x, y in some:
+            by[x["house"], x["seed"]] = by.get((x["house"], x["seed"]), 0) + docked(y) - docked(x)
+        bar(15, lost - won <= most, f"{name}: docked {sum(docked(x) for x, _ in some)} to {sum(docked(y) for _, y in some)} of {len(some)}; "
+            f"lost {lost}, gained {won}, net {lost - won} fewer (at most {most}); nooks with fewer {sum(v < 0 for v in by.values())}, "
+            f"with more {sum(v > 0 for v in by.values())}")
 
 print("MISSED: bars " + ", ".join(map(str, sorted(set(missed)))) if missed else "every bar judged here is met")
 sys.exit(bool(missed))
