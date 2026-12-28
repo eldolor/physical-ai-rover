@@ -42,7 +42,10 @@ TRAILER = os.environ.get("PICAR_3446_TRAILER", "")
 
 
 def git(tree, *args):
-    return subprocess.run(["git", "-C", str(tree), *args], check=True, capture_output=True, text=True).stdout
+    r = subprocess.run(["git", "-C", str(tree), *args], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"git {' '.join(args)}: exit {r.returncode}\n{r.stderr[-2000:]}")
+    return r.stdout
 
 
 def pieces(seed, n):
@@ -159,7 +162,7 @@ class Runner:
         known = {f for *_, files in todo for f in files} | {f"{arm}/{name}.done.json" for arm, name, *_ in todo}
         stray = [str(p.relative_to(self.rows)) for p in self.rows.rglob("*") if p.is_file()
                  and p.name != "runner.log" and ".part" not in p.parts and str(p.relative_to(self.rows)) not in known]
-        stray = [p for p in stray if p not in ("base/commit", "branch/commit")]
+        stray = [p for p in stray if Path(p).name not in ("commit", "commit.new")]
         if stray:
             sys.exit(f"{self.rows} holds files of another seed or size: {stray[:5]}")
         left, half = [], []
@@ -202,6 +205,7 @@ class Runner:
             for who, text in said.items():
                 (part / who).mkdir(parents=True, exist_ok=True)
                 (part / who / "cost.txt").write_text(text)
+        self.unmoved()                  # and nothing moved while it ran
         for f in files:
             (self.rows / f).parent.mkdir(parents=True, exist_ok=True)
             os.replace(part / f, self.rows / f)
@@ -249,8 +253,11 @@ class Runner:
             left = self.look(todo)
             for arm in ("base", "branch"):
                 (self.rows / arm).mkdir(exist_ok=True)
-                (self.rows / arm / "commit").write_text(self.commit[arm] + "\n")
+                new = self.rows / arm / "commit.new"
+                new.write_text(self.commit[arm] + "\n")
+                os.replace(new, self.rows / arm / "commit")
             print(f"{len(todo) - len(left)} of {len(todo)} pieces are there; {len(left)} to run", flush=True)
+            self.push(f"{len(todo) - len(left)} of {len(todo)} pieces")     # git's trouble shows now, not later
             for i, piece in enumerate(left):
                 if time.time() - self.t0 > self.a.minutes * 60:
                     self.push(f"{len(todo) - len(left) + i} of {len(todo)} pieces")
