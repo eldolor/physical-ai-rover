@@ -516,6 +516,7 @@
     "ago.s": "{n} s",
     "ago.min": "{n} min",
     "stop.noAnswer": "The robot hasn't answered your Stop, so it may not have arrived. If the robot is still moving, go to it and switch it off.",
+    "stop.refused": "The robot refused your Stop (HTTP {status}): {why}. If it is still moving, go to it and switch it off.",
     "stop.answeredLate": "The robot got your Stop after all, and stopped.",
     "stop.autopilotSilent": "The robot has stopped, but the autopilot hasn't answered your Stop.",
     "stop.autopilotSilentAlone": "The autopilot hasn't answered your Stop, so the search may still be running. If the robot is still moving, go to it and switch it off.",
