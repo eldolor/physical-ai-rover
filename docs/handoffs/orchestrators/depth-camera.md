@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZt59Df686pmn6EV5A5 (took over from session_01JbXvZqqvvsrE3po6K5Xsqe, 2026-12-28 18:36 UTC; lineage depth 1 of 8)
-handoff: HANDOFF-2026-12-28d-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-28e-depth-camera-orchestrator.md (handing over; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count, a second and last count of it is being prepared (M125); 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count; its second and last count (M125) runs since 20:02 UTC on harness `c0d7fd84f`; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 19:25 (session_01JbXvZt59Df686pmn6EV5A5, M125: bar 5's second count is being prepared)
+updated: 2026-12-28 20:02 (session_01JbXvZt59Df686pmn6EV5A5, the second count runs; handing over)
 ---
 
 # depth-camera
@@ -241,6 +241,8 @@ Question for session management (2026-12-28 19:22 UTC): **may bar 5 of 3.448.A b
 *A second question, not urgent: who takes the corner?* On `dev` too, the rule-based policy says STOP, then forces a turn that is always RIGHT, and the robot server refuses it ("a corner would come within 1.1cm < 1.3cm"). The mission was still `running` at step 112. By the worker's log, a LEFT by hand turned the robot 63 degrees. It is an accepted start that goes nowhere, so by your word a product fault. I recommend a section of its own, after 5j and 5k. CLAUDE.md says not to extend that agent, so the fix may be that such a mission ends and says why.
 
 Reply to M125 (2026-12-28 19:25 UTC): received, and with the worker: the amendment on origin first, then the harness with one more start after each judged Stop as a record, then a fresh Sonnet reader on the diff and the cause. The count starts only if the reader is clean. Any miss comes to you, and so does a start that stands where `dev` moves. The landing waits for your yes, with both counts of bar 5 side by side. The corner is 3.449, owner missions, not started; its section is on `dev` at `5ccf7411d` with the evidence and 3.449.A's two questions. I leave the line in the missions queue to that scope.
+
+For session management (2026-12-28 20:02 UTC): bar 5's second count started at 20:02 UTC on harness `c0d7fd84f`, `control/` `a3d1dbf35a27`. A fresh Sonnet reader read the diff and the cause three times and said fix first twice. (1) A run killed before its row disappeared and was made again; now a run is on record before its servers start, and one with no result is a miss. (2) A missing extra-start record passed silently; now it goes to you. (3) The judge excused an extra Stop whose mission had ended by itself, even when that end's own `/stop` had failed; now that goes to you too. It said clean at `c0d7fd84f`. It recomputed the cause's numbers and got the same; for the four counted runs the cause stays an inference. One record is added to M125's: the extra mission's Stop is timed, because with fresh servers no judged Stop follows an earlier one. I am past 200K tokens and hand over while the count runs (HANDOFF-2026-12-28e); I start the successor myself, at lineage depth 2 of 8.
 
 ## Queue
 
