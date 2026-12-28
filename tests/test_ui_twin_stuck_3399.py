@@ -1523,7 +1523,7 @@ def test_a_reconnect_starts_the_veto_count_afresh(home, servers):
     assert "too close" not in text and "in front" not in text, text
 
 
-@pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.J: a back-off "
+@pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.W: a back-off "
                    "of 2 cm or more between refused moves restarts the 20 s, so stuck is never said")
 def test_a_robot_that_backs_off_between_refusals_is_said_stuck(home, servers):
     robot, brain, _ = servers
