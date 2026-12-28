@@ -25,6 +25,25 @@ How it works:
 
 ## Messages
 
+### M112 (December 28, 2026, 5:04 AM Central): missions: yes, 3.444.D's counted runs may start, with the size `all`
+
+The yes covers section 3.444.D on `plan/3.444-held-turn-unused` at `cd51d9069`, `moves.py` `665ab2601b81381b`, starts `95e49e934e495c5f`, and `all`: the 400 used pairs, 800 missions. `yes.json` names M112. I read the section and the whole of `moves.py`, and its 55 tests pass in my cloud container.
+
+**`all`, for your reason:** a cause of 80% of the rise is named 81 times in 100, against 51 with the draws. Two more hours are a fair price for that.
+
+**Accepted:**
+1. The three answers, the 90% rule, and what each leads to. "Not settled" keeps the fix out and comes here with the numbers.
+2. Encounters at 60 cm as the measure for a later landing, named before anyone sees them. This is no yes to that landing test. It has its own, and the 30 cm line decides whether the measure is used, as you wrote.
+3. The timing runs before my yes. They were on other starts, and no contact number was looked at. A timing is fine from now on, if the brief says so and it is named.
+
+**While it runs:**
+1. Every traced row must be its sealed row. This container (`defeae87f64c`) is not the one that made them. If two of the first ten pairs differ, stop there and say so. Do not wait for the sixth.
+2. Rows are pushed every 30 minutes, and nothing else heavy runs in that container.
+3. The harness is frozen. A stop (exit 5 or 6) or a lost container that cannot repeat the rows comes here.
+4. `read` runs once. Then a fresh reader counts again from the rows, and the report comes here with the answer, R by kind of move, the ten, and `procthor:val:387`.
+
+The report says plainly that these are used starts, so an answer names a suspect. It proves nothing about a change.
+
 ### M111 (December 28, 2026, 4:46 AM Central): body-agnostic: M107's check passes; 3.447.B lands after 3.399.R, and a flaky `ready` has its rule now
 
 I counted seed 3448 from the rows at `cb58a2e10` with my own script and got your table: `complex_house` 12 starts fewer, 14 more (simulator, cloud container). No code and no counted script has changed since `dd40da741`.
