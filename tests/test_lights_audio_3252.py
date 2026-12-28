@@ -54,9 +54,9 @@ def _wait(cond, timeout=2.0, step=0.005):
     return cond()
 
 
-def _car(route, delay_s=0.0, firmware=None):
+def _car(route, delay_s=0.0, firmware=None, millis_at_boot=0):
     body = MockRobot(build_scaled_world(), render=False)
-    board = FakeEsp32(body, firmware=firmware)
+    board = FakeEsp32(body, firmware=firmware, millis_at_boot=millis_at_boot)
     face = FakeEsp32Http(board, delay_s=delay_s) if route == "http" else None
     robot = HardwareRobot(board.path, sensors=body,
                           command_url=face.url if face is not None else None)
@@ -184,8 +184,11 @@ def test_the_start_switches_the_lights_off(route):
 
 def test_a_board_reboot_gets_the_lights_again():
     """The firmware switches both off at boot; the host still wants them on.
-    Our fork's board clock is what makes a standing board's reboot seen."""
-    robot, board, face = _car("serial", firmware="fork")
+    Our fork's board clock is what makes a standing board's reboot seen.
+
+    3.252.O: the clock starts at 10 s (the reboot puts it back to 0), so a
+    late first frame after the reboot still shows it going back."""
+    robot, board, face = _car("serial", firmware="fork", millis_at_boot=10_000)
     try:
         robot.set_lights(40, 50)
         assert _wait(lambda: board.lights == [40, 50])
