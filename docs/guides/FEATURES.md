@@ -798,8 +798,8 @@ Stop and the autopilot's own stop failed too, one message says both, also when t
 autopilot fails while the message about the robot already shows (3.399.U). If that
 message has gone, the autopilot's failure has a message of its own. The exception is a later
 tap that asked the autopilot again: the first tap's message then leaves the old
-failure out, and says that the search may still be running until the later tap is
-answered. Under it,
+failure out, and says that the search may still be running until the autopilot answers
+the later tap. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was

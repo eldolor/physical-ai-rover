@@ -1463,8 +1463,68 @@ def test_the_search_is_said_while_a_second_tap_is_out(home, servers, second):  #
         search(s.page, s.brain, False)
         s.page.wait_for_timeout(500)
         assert shown(s, MAY_RUN) == 0 and shown(s, "The robot " + NO_ANSWER + ".*switch it off") == 1, up_now(s)
+        # Review: the words change where they stand; no old alarm comes up anew.
+        if second == "is taken":
+            assert len([w for _, w in toasts(s) if NO_ANSWER in w]) == 1, toasts(s)
     assert "so is the robot" not in str(toasts(s))
     one_tap_each(s, 2)
+
+
+def test_a_late_failure_never_takes_a_later_taps_failure_away(home, servers):  # noqa: F811
+    """3.399.U, review: both taps fail at the autopilot with the same words, the
+    later one first, and the robot took the later one. The search may still be
+    running, and nothing else on the page would say so."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+    s.page.route(s.brain + "/mission/stop", quiet(out.append))
+    tap_control(s, "home stop")
+    after_tap(s, 3300)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    IT_BROKE(out[1])
+    s.held[1].fulfill(json={"executed": True, "action": "STOP"})
+    s.page.wait_for_timeout(300)
+    IT_BROKE(out[0])
+    s.page.wait_for_timeout(500)
+    assert shown(s, "Couldn't stop: It broke. The " + MAY_RUN) == 1, up_now(s)
+
+
+def test_the_words_of_a_message_long_gone_do_not_come_back(home, servers):  # noqa: F811
+    """3.399.U, review: the robot takes the Stop long after both failures were
+    read, and by then the search may be over."""
+    s = up_scene(home, servers, "home stop")
+    fails_late(s, "home stop", "silent")
+    after_tap(s, 9800)
+    assert up_now(s) == []
+    s.page.evaluate("() => { window.said.length = 0; }")
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
+
+
+def test_any_later_taps_answer_ends_may_still_be_running(home, servers):  # noqa: F811
+    """3.399.U, review: the second tap hangs and the third is taken."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1:
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 1000)
+    s.page.evaluate("() => { window.first = window.tappedAt; }")
+    tap_control(s, "home stop")
+    until(s.page, lambda: len(out) == 2, 5)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 3, 5)
+    s.page.wait_for_function("() => performance.now() - window.first >= 3200")
+    assert shown(s, NO_ANSWER + ".*" + MAY_RUN) == 1, up_now(s)
+    quiet(lambda r: r.continue_())(out[2])
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(300)
+    assert shown(s, MAY_RUN) == 0 and shown(s, NO_ANSWER) == 1, up_now(s)
 
 
 def test_a_stop_bar_tap_whose_mission_and_walk_stops_both_fail_is_one_message(home, servers):  # noqa: F811

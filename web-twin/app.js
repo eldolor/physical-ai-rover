@@ -308,23 +308,28 @@ import { createReading, readingView } from "./js/reading.js";
         : !part || out ? "stop.autopilotToo"
         : part.spoke ? "stop.autopilotFailed" : part.worked || asked ? "mission.searchStopped" : null;
       if (told) told.remove();
-      const mine = told = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
-      // The later tap's answer ends "may still be running", and is said by that tap.
-      if (out) again[0].search.heard.then(function () { if (told === mine && mine.isConnected) sayFailed(); });
+      const mine = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
+      told = mine;
+      // A later tap's answer ends "may still be running", and is said by that tap. The
+      // words change where they stand: an old alarm is not put up anew (review).
+      if (out) Promise.race(again.map(function (s) { return s.search.heard; })).then(function () {
+        mine.lastElementChild.textContent = stopFailedWords(failed, true);
+      });
     };
     const takeOwnWords = function () { part.spoke.forEach(function (own) { own.remove(); }); };
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
       if (part && part.spoke) takeOwnWords();
       sayFailed();
-      let took = false;
+      let took = false, joined = false;
       // "May still be running" was said: so is the end of it, in the same message
       // while it shows. Unless the robot's answer came first, which is said below.
       asked = !!heard && !part;
       if (asked) heard.then(function () {
         const shows = told.isConnected;
-        if (took || part.spoke && !shows) return;
-        if (part.spoke) { takeOwnWords(); asked = false; }        // as if it had failed in time
+        // Its own words stand if they may be the only ones about the search (review).
+        if (took || part.spoke && (!shows || askedAgain().length)) return;
+        if (part.spoke) { takeOwnWords(); joined = true; asked = false; }      // as if it had failed in time
         if (shows) sayFailed();
         else showToast(t("mission.searchStopped"), "ok");
       });
@@ -334,6 +339,7 @@ import { createReading, readingView } from "./js/reading.js";
       // Lost after all: "it may not have arrived", and what to do, stand.
       if (!took && stopLost(then.error)) return;
       if (!took) { failed = then; sayFailed(); return; }
+      if (joined && !told.isConnected) asked = true;       // read, and gone: not said again
       told.remove();
       if (!heard) { showToast(t("stop.answeredLate"), "ok"); return; }
     }

@@ -15,17 +15,19 @@ import sys
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-DEV = "5ccf7411d"
 TESTS = "tests/test_ui_stop_mark_3399.py"
 X1 = "after_the_page_has_spoken"
 X2 = "second_tap_is_out"
-# page: (what is changed, or None for dev's; cases that must fail; cases that must pass)
+# page: (what is changed, or whose `app.js` it is; cases that must fail; cases that must pass)
 PAGES = {
-    "dev": (None, f"{X1} or {X2} or (late_robot_after and refusal)",
-            "(late_robot_after and answer) or words_are_gone or both_fail_is or one_server_connected"),
-    "asked-stays": (("takeOwnWords(); asked = false; }", "takeOwnWords(); }"), f"{X1} or late_robot_after", ""),
-    "never-redrawn": (("      if (out) again[0]", "      if (false) again[0]"),
-                      f"{X2} and (taken or fails)", f"{X2} and hangs"),
+    "dev": ("5ccf7411d", f"{X1} or {X2} or (late_robot_after and refusal) or any_later_taps",
+            "(late_robot_after and answer) or words_are_gone or both_fail_is or one_server_connected"
+            " or takes_a_later_taps or long_gone"),
+    "before-the-review": ("179366906", f"({X2} and taken) or any_later_taps or takes_a_later_taps or long_gone",
+                          f"{X2} and (hangs or fails)"),
+    "asked-stays": (("joined = true; asked = false; }", "joined = true; }"), f"{X1} or late_robot_after", ""),
+    "never-redrawn": (("      if (out) Promise.race", "      if (false) Promise.race"),
+                      f"({X2} and (taken or fails)) or any_later_taps", f"{X2} and hangs"),
     "one-of-two-taken": (("part.spoke.forEach(function (own) { own.remove(); })", "part.spoke[0].remove()"),
                          "both_fail_is", ""),
     "bar-skips-a-robot-marked-down": (("      tap = stopRobotToo(search);\n      if (tap) stops",
@@ -64,8 +66,8 @@ def main():
             subprocess.run(["git", "worktree", "add", "-q", "--detach", tree, "HEAD"], cwd=ROOT, check=True)
             try:
                 app = tree / "web-twin/app.js"
-                if change is None:
-                    app.write_bytes(subprocess.run(["git", "show", f"{DEV}:web-twin/app.js"], cwd=ROOT,
+                if isinstance(change, str):
+                    app.write_bytes(subprocess.run(["git", "show", f"{change}:web-twin/app.js"], cwd=ROOT,
                                                    capture_output=True, check=True).stdout)
                 else:
                     text = app.read_text()
