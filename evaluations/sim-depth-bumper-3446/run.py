@@ -256,6 +256,8 @@ class Runner:
                     self.push(f"{len(todo) - len(left) + i} of {len(todo)} pieces")
                     print(f"time is up: {len(left) - i} pieces left")
                     return 4
+                if piece[1] == "nooks":         # 20 minutes long: what is done goes out first
+                    self.push(f"{len(todo) - len(left) + i} of {len(todo)} pieces")
                 self.run(*piece)
                 if time.time() - self.pushed > PUSH_EVERY_S:
                     self.push(f"{len(todo) - len(left) + i + 1} of {len(todo)} pieces")
