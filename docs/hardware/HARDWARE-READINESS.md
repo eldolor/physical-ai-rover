@@ -718,6 +718,10 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   while running. The battery ladder is built (3.137.A-B) but its levels
   are placeholders until 3.137.E: finish it before running on battery
   unattended.
+* Before the first drive (session management, M114, 2026-12-28): 3.451.A, a
+  missed board reboot, is on `dev` and in the build on the robot. Without it a
+  board that rebooted unseen keeps its 3 s boot heartbeat, and a robot server
+  that dies can leave the wheels running that long (simulator, not the Rover).
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
