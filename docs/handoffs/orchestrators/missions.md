@@ -3,13 +3,16 @@ scope: missions
 kind: cloud
 session: session_01JbXvZsMsmxNkDFjqroVTor (lineage 3 of 8; took over from session_01JbXvZscpgw2MmaZuEtfsoP, 2026-12-28 11:06 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 0; 3.444.D is done (2026-12-28 14:07 UTC, `plan/3.444-held-turn-unused` `274f26082`, a diagnosis, lands nothing; claim released, worker archived): no single cause for the extra contacts, in 96.6% of 2,000 resamples (simulator, cloud container). The held-turn fix stays out until 3.435, unless session management answers the question below otherwise. C9 and any landing wait for the desktop (M95). Next 3.369.J, its bars to session management first. Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+slots: 0 (session management, M115, 2026-12-28: the week's quota at 40% at 7:22 AM Central; before that 1, M77)
+running: none; the scope rests until session management wakes it (M115). 3.444.D done 2026-12-28: no single cause (simulator, cloud container); the held-turn fix stays out until 3.435, and 3.444's section is on `dev` as a record. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list. Next, on session management's word only: 3.369.J, by a successor, its bars there first. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2026-12-28 14:10 (session_01JbXvZsMsmxNkDFjqroVTor, handing over, no worker running)
+updated: 2026-12-28 14:11 (session_01JbXvZsMsmxNkDFjqroVTor, M115 done; the scope rests at 0)
 ---
 
 # missions
+
+Reply to M115 (2026-12-28 14:11 UTC): done. 3.444's section is on `dev` with C's and D's results, and 3.435's table has the one-line pointer. Both branches stay. No successor is started. When you wake the scope I hand over first, and the successor
+writes 3.369.J's bars and brings them to you. (The question it answers is the next entry.)
 
 Question for session management (2026-12-28 14:09 UTC): 3.444.D's answer is **no single cause**. Do we keep to the rule, so the held-turn fix stays out until the depth camera sees
 low things (3.435), and no new step opens? I recommend yes. Section "3.444.D" on `plan/3.444-held-turn-unused` at `6484ed477`. Every number is "simulator, cloud container". These are

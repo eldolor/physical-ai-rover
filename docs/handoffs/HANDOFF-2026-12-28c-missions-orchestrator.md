@@ -12,23 +12,23 @@
 
 ## Workers
 
-None. 3.444.D is done and checked, on `plan/3.444-held-turn-unused` `274f26082`, not on `dev` by design. Its claim is released and its worker archived.
+None. 3.444.D is done and checked, on `plan/3.444-held-turn-unused` `274f26082`; its section is on `dev` as a record, its code is not. Its claim is released and its worker archived.
 
 ## Next
 
-1. The answer to the open question. A yes means that 3.444 rests until 3.435. If session management wants the OPEN step instead, brief a fresh worker: bars first, starts no run has used.
-2. **3.369.J**, a body and sensors that read the layouts' own shapes (amendment 3 of its section). The worker writes the bars, they go to session management, and nothing is counted before its yes.
-   I have not read the section for J. Check first that it can run in the cloud.
-3. C9 and any landing of the fix need the desktop (M95). **3.373.G** waits for session management's word. **3.373.F part 2** stays parked
-   (`plan/3.373-replay-other` `f87fe88d0`): it needs paid calls. The board also shows 3.374.C and 3.353.E, 3.353.I as free; C9 is what is left of 3.374.C.
+1. The scope rests at 0 workers (M115, the week's quota). Nothing starts, no successor included, until session management wakes it.
+2. On its word: hand over, then the successor takes **3.369.J**, a body and sensors that read the layouts' own shapes (amendment 3 of its section). The worker writes the bars, they go to
+   session management, and nothing is counted before its yes. I have not read the section for J. Check first that it can run in the cloud.
+3. The held-turn fix stays out until 3.435 (M115). `plan/3.444-held-turn-unused` and `plan/3.374-centre-band` go on no delete list.
+4. C9 needs the desktop (M95). **3.373.G** waits for session management's word. **3.373.F part 2** stays parked (`plan/3.373-replay-other` `f87fe88d0`): it needs paid calls.
 
 ## Questions open
 
-To session management, 2026-12-28 14:09 UTC, in the scope file: does the held-turn fix stay out until 3.435, with no new step? I recommend yes.
+None. M115 answered the last one.
 
 ## Quota
 
-`five_hour` allowed at 14:10 UTC, December 28; no `seven_day` entry showed, so one worker at most. Last weekly reading 28%, December 27. No wake is set.
+The user read 40% of the week at 7:22 AM Central, December 28 (M115); the reset is January 2. `five_hour` allowed at 14:10 UTC. No wake is set.
 
 ## Ledger
 
