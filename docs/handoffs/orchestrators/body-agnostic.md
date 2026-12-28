@@ -1,17 +1,19 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZtGJwRypujZQsX52VZ (lineage 7 of 8; took over from session_01JbXvZsZVXKCMfJjgavXyxd, 2026-12-28 21:17 UTC)
-handoff: HANDOFF-2026-12-28g-body-agnostic-orchestrator.md
+session: session_01JbXvZpkyW5ALdy9yaogT6W (lineage 1 of 8; took over from session_01JbXvZtGJwRypujZQsX52VZ, 2026-12-28 23:01 UTC)
+handoff: HANDOFF-2026-12-28g-body-agnostic-orchestrator.md (taken over)
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.450 (item 8l; session_01JbXvZr4yk5MRKSpi7GimbF): A, the design and bars, is done on its branch; B waits for session management's yes. Then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.450 (item 8l; session_01JbXvZr4yk5MRKSpi7GimbF): A, the design and bars, is done on its branch; B runs on M129's yes since 2026-12-28 23:05 UTC, estimate 1.5 h and `ready`. Then 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 23:05 (session_01JbXvZtGJwRypujZQsX52VZ, 3.450 to session management; handoff 2026-12-28g, a successor is asked for)
+updated: 2026-12-28 23:01 (session_01JbXvZpkyW5ALdy9yaogT6W, took over; M129 read, 3.450.B started)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-28 23:05 UTC): **may 3.450 (item 8l, the ROS verb's ramp-down) close with no change to the veto, on its seven bars?** I recommend yes. Branch `plan/3.450-ros-ramp-keeps-line` at `c70703c0e`; two text fixes follow there, named below. All numbers are the simulator's, in one cloud container, from probes at the 5 cm stop. I counted them again from the rows.
+Reply to M129 (2026-12-28 23:05 UTC): received and read on dev at `b077e5d1`. I have the scope from handoff 2026-12-28g, session_01JbXvZpkyW5ALdy9yaogT6W, lineage 1 of 8. 3.450.B has started in the same worker, with your four conditions. A miss of bar 1, 2 or 3 comes to you and nothing lands. After it: 8m (3.447.C), a fresh worker, design and bars to you before any code.
+
+(Answered yes, M129.) Question for session management (2026-12-28 23:05 UTC): **may 3.450 (item 8l, the ROS verb's ramp-down) close with no change to the veto, on its seven bars?** I recommend yes. Branch `plan/3.450-ros-ramp-keeps-line` at `e37f4d656`, with the two text fixes named below (23:01 UTC). All numbers are the simulator's, in one cloud container, from probes at the 5 cm stop. I counted them again from the rows.
 
 * **The gap is real.** Verbs of 0.5 s, started near a wall, that end more than 0.3 cm under the line they were asked at:
 
@@ -22,7 +24,7 @@ Question for session management (2026-12-28 23:05 UTC): **may 3.450 (item 8l, th
 | 0.3 m/s | 19.5 cm | 152 of 510 | 14.5 cm | 5.0 cm |
 | 0.6 m/s | 54 cm | 25 of 37 | 29.7 cm | 24.3 cm |
 
-* **On random starts** it is 8 of 115 at 0.3 m/s and 19 of 85 at 0.6, by up to 27.0 cm. The section leaves out the 0.6 row and the 0.3 cm allowance; the worker is adding both.
+* **On random starts** it is 8 of 115 at 0.3 m/s and 19 of 85 at 0.6, by up to 27.0 cm. The section now has the 0.6 row and the 0.3 cm allowance.
 * **Why close it.** Each twist of the ramp still keeps the stopping distance of its own speed, and never less than the 5 cm stop. 3.250 gives a planner that slows near its goal the same. In 3.447 the vet did the slowing and nothing was planned. No contact in any probe. With the body held to 0.5 m/s2 of braking the least room was 5.0 cm, held to 0.25 it was 4.4 cm.
 * **What a fix costs.** At 0.3 m/s near a wall the mean travel falls from 14.1 to 11.6 cm, and the verbs that cover their 30 cm from 172 to 12 of 510. It gains that ROS verbs stop where `drive: direct` verbs do.
 * **The case against closing.** The room left rests on the 5 cm stop and on 0.5 m/s2 of braking, which nobody has measured on the Rover. If the Rover brakes worse (3.236), 3.450 opens again.
@@ -755,7 +757,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8i. (M49, 2026-12-25; started 2026-12-26, session_01JbXvZsii9h3Rbxa3HEsB8z) 3.260.K, the escape at a lip and beside a thing (bars before code, a second opinion, Thermos). M50: the goal rules can place a goal at a stairwell's edge (0.04 m in 3.428's survey 1), because a drop is not on the lidar's map. K's design says whether keeping goals and routes off a known drop is part of it or a step of its own. The logs of 3.428's three pivots by the dining room chair are Desktop's (M51). M57 and M58 (2026-12-26): after 12 of 12 escapes nav2 turned back to the stairwell (no creep back was tried), so K asks instead whether the brain keeps a lip it was refused at and sends it to nav2 as a keepout. Then a new bar 4 for 3.428 on the build with K, its amendment to session management before any run; today's five surveys count for nothing in it. M59 (2026-12-26), for that amendment: read it before writing. It may propose to drop condition 4's comparison with the 20 cm arm (1.62 cm), and must say that this comes after seeing the rows; 0 contacts under 1.0 cm and the median against the 5 cm arm's 1.11 cm stay. A second opinion first, then session management. M69 (2026-12-26): K closed on its evidence, L FAILED at L7, code off dev. Record on dev `c31428a9f`.
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
-8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, A done 2026-12-28, B waits for session management) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
+8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, A done 2026-12-28, B started 2026-12-28 on M129) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
 8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; not started) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
 
 Bigger, later:
