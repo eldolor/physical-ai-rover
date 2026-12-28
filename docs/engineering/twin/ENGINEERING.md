@@ -405,9 +405,11 @@ toast; a brain already connected at the same address and code is left alone.
     Stop, and Record's Stop and Close while the walk's search runs or starts,
     also send the robot's `/stop` (`stopRobotToo()`), at once and beside
     `/mission/stop`. Neither waits for the other. They try the
-    robot also with its link marked down, which one failed connect does. That try
-    is given up after `OWN_STOP_WAIT_MS` (4 s), and the page says that the Stop did
-    not reach the robot. The STOP bar does not try: with the link down it stops the
+    robot also with its link marked down, which one failed connect does. With no
+    answer to that try after `OWN_STOP_WAIT_MS` (4 s) the page says so
+    (`drive.stopNoAnswer`) and holds up no Start for it any longer. The request is
+    left to run, since a late Stop still stops: one that lands after the next Start
+    ends that search. The STOP bar does not try: with the link down it stops the
     mission alone. The page's own calls of `stopBrainMission()` and
     `stopGuidance()` send the robot nothing.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
@@ -416,8 +418,8 @@ toast; a brain already connected at the same address and code is left alone.
     `OWN_STOP_WAIT_MS` (4 s) from the tap at most, and is canceled with
     `mission.stopNotHeard` after that. A failed request counts as answered. Home's
     button says `mission.waitStop` meanwhile, and its tap cancels. A request that
-    hangs on a connected robot holds up each Start until the browser ends it, or a
-    reload.
+    hangs, sent while the robot was connected, holds up each Start until the browser
+    ends it, or a reload.
   * A refusal is worded by its `refused` (`mission.refused.*`,
     `startRefusedWords()`). The page takes the mark in it and reads `/health` at
     once, so the next tap goes.
