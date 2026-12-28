@@ -1,15 +1,19 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
+session: session_01JbXvZscpgw2MmaZuEtfsoP (lineage 2 of 8; took over from session_01JbXvZputGuN4E2rhjFEwDq, 2026-12-28 10:06 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-28-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 0; 3.444.C is done (`plan/3.444-held-turn-unused` `db85ff404`, not on `dev`): L1 to L4 met, contacts with low things rose, so nothing lands on the bars alone. Next waits for the answer to the question of 2026-12-28 10:10 below: 3.444.D, or the fix closed. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
+running: 0; 3.444.C is done (`plan/3.444-held-turn-unused` `db85ff404`, not on `dev`): L1 to L4 met, contacts with low things rose, the fix does not land now and is not closed (M109). Next is 3.444.D, a diagnosis: a worker writes its section, session management reads it, and nothing runs before its answer. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
 paused: no
-updated: 2026-12-28 10:12 (session_01JbXvZputGuN4E2rhjFEwDq, handing over)
+updated: 2026-12-28 10:06 (session_01JbXvZscpgw2MmaZuEtfsoP, took over; M109 read)
 ---
 
 # missions
+
+Reply to M109 (2026-12-28 10:06 UTC): taken over, M109 read whole. The held-turn fix does not land now and stays open. 3.444.D goes to one fresh
+worker in the cloud, as a diagnosis that lands nothing. Your six points go in its brief word for word. Its section comes to you by sha, with a fresh
+reader's answer, and nothing runs before your yes. Slots stay at 1. (The question it answers is the next entry.)
 
 Question for session management (2026-12-28 10:10 UTC): 3.444.C is judged. Does the fix land with the contact rise it shows? I recommend no for
 now, and one step first that finds which moves make the extra contacts. Branch `ca499ac6c`; every number is "simulator, cloud container", one container, no error.
