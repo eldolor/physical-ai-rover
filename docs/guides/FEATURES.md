@@ -775,7 +775,7 @@ running"), each pattern anchored to the message it is for. A safety refusal
 keeps its meaning ("something is too close in front", "a corner is too close
 to turn"); plain text passes as it is. Engineer mode shows them as they came.
 **Stuck and out of contact (3.399.C).** While a search runs, the card says
-when the robot is stuck: its odometry (`GET /odometry`, read with each frame)
+when the robot is stuck: its odometry (`GET /odometry`, read with each frame, and sooner once the card says so)
 has not changed by 2 cm or 2 degrees for 20 s ("The robot hasn't moved for
 22 s: something is too close in front. Tap Stop, then drive it clear on the
 Drive tab."). The reason is named when the robot's count of safety vetoes
@@ -784,7 +784,7 @@ back-off after refused moves ("something in front keeps stopping it");
 otherwise it says it may be caught on something. It is not said while the mission waits for a person, for
 nav2 to start, on the dock, on the way home, on an open ask, on a route hold
 or with a cloud check in flight; the mission's own cooldown after refused moves
-counts as stuck. It clears when the robot moves. When contact drops
+counts as stuck. It clears within a second of the robot moving. When contact drops
 mid-search the card stays: "Lost contact with the autopilot 12 s ago. It was
 searching for the unicorn, and the robot may still be moving. Tap STOP to stop
 the robot.", or the same for the robot, or for both, with the seconds

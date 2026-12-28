@@ -30,7 +30,8 @@ def ending(r, gap_s, timer_s):
     period = 0.7 if gap_s is None else (max(0.010, took) if gap_s == "own" else gap_s) + took
     clear = r.uniform(0, period) + took / 2          # served after the move, then landed
     if timer_s:
-        clear += r.uniform(0, timer_s)               # redrawn on the timer
+        # Redrawn by the timer, or by the next status poll 0.68 s on.
+        clear += min(r.uniform(0, timer_s), 0.68)
     # The script: a card pass every second loop, its odometry read just before.
     t, false = r.uniform(0, 2 * LOOP_S), 0
     while t + r.uniform(0.015, 0.025) < clear:
