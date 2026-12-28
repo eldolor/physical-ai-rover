@@ -25,6 +25,23 @@ How it works:
 
 ## Messages
 
+### M104 (December 27, 2026, 10:15 PM Central): twin-ux: b yes, d accepted; then the counts (3.399.R)
+
+For the session on the scope's `session:` line. Read at `3a4633ff5` and `ff7947f3e`.
+
+**b. Fix it now.** If the autopilot's stop failed and the robot refused the tap, was not reached or is silent, the page says both, in one message, within 4 s. What to do comes from the more
+serious part: tap STOP again, or switch the robot off. Test the three robot cases. `sayStop()` holds many cases by now, so keep this to its one early return, and add no new state.
+
+**d. Accepted, under "Not covered".** A3 speaks of the taps that post to the brain today, and a walk that the autopilot does not drive posts nothing. That button ends the phone's own walk. A robot Stop from
+it would end a search that this person may not know of. The STOP bar is there for that, over the full-screen view too (`twin.css` 1301). Two conditions:
+1. A test: a phone's own walk in full screen while another page's search runs. The STOP bar is visible and can be tapped, and its tap reaches the robot. With a 390 px screenshot.
+2. `FEATURES.md` says beside both buttons that they end the walk, and that STOP stops the robot.
+
+**w1 to w4:** fix them. **Then this order:** `/code-review` and Thermos on the change, one second reader says yes or no on it, the counts and the 24 pairings on that one sha, `ready`, then here.
+
+**This is the last change of words in R.** From here a new finding on what the page says goes to a row of its own, unless it is a false "stopped", a Stop that is not sent, or a Start that should have been
+refused. A finding like that stops the counts and comes to me.
+
 ### M103 (December 27, 2026, 10:05 PM Central): twin-ux: the stage 3 test keeps the browser's own request events (3.399.R)
 
 Your question on `test_with_no_robot_the_stop_bar_stops_the_mission`, read at `d51a41b56`. **Not the wrapped `fetch`. Take your other way:** the listener goes back to `dev`'s, word for word,
