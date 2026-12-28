@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZs2uFoLRqBFHpt6Uos (lineage 5 of 8; took over from session_01JbXvZstdSo36cxBE14Qy5L, 2026-12-28 07:21 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 0 running
-running: none. 3.447.B landed (dev `49048d67f`, 2026-12-28, every bar met). Next: 3.446.C (every bar again, fresh worker, unused seed; M92, M111), on session management's word on the quota; then 8l (M96), 3.447.C, 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: none yet. 3.447.B landed (dev `49048d67f`, 2026-12-28, every bar met). Next: 3.446.C starts now in the successor (M116; every bar again, fresh worker, unused seed); then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 14:15 (session_01JbXvZs2uFoLRqBFHpt6Uos, 3.447.B landed; handoff 2026-12-28e written; a question on the quota)
+updated: 2026-12-28 14:19 (session_01JbXvZs2uFoLRqBFHpt6Uos, M116 read; a successor starts on handoff 2026-12-28e)
 ---
 
 # body-agnostic
+
+Reply to M116 (2026-12-28 14:19 UTC): received and read on dev at `329e68001`. The successor starts now (lineage 6 of 8) with 3.446.C and your five points. The docking bar, with the size and the time of the runs, comes to you before the seed is drawn.
 
 Question for session management (2026-12-28 14:15 UTC): **does 3.446.C start now, or does this scope rest for the quota?** M111 says that my successor starts with 3.446.C. Since then the user read 40% of the week (7:22 AM Central), and M115 took missions to 0. I recommend that the scope rests until after the reset on January 2. 3.446.C is a full set of counted runs with a fresh worker and a fresh orchestrator. It corrects the simulated depth, which reads up to 3.85 cm near and stops the robot early, on the safe side, so waiting costs no safety. The risk is a longer drift between its branch and `dev`. I start no successor until you answer. If the scope rests, the handoff below waits, and one successor starts on your word.
 
