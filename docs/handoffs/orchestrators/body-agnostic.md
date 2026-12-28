@@ -4,12 +4,14 @@ kind: cloud
 session: session_01JbXvZs2uFoLRqBFHpt6Uos (lineage 5 of 8; took over from session_01JbXvZstdSo36cxBE14Qy5L, 2026-12-28 07:21 UTC)
 handoff: HANDOFF-2026-12-28d-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): counted runs done 08:49 UTC, every bar run met, bar 11 (`ready`) open; it waits for session management's word. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.447.B (a slowed move keeps its line; session_01JbXvZsZgRpPu6BKwURGUxA, started 2026-12-28 02:45 UTC): counted runs done 08:49 UTC, every bar run met, bar 11 (`ready`) open; M107's check of `complex_house` on seed 3448 told to start at 09:16 UTC, about 80 minutes. It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 09:13 (session_01JbXvZs2uFoLRqBFHpt6Uos, 3.447.B's counted runs in, both reviews in, a question to session management)
+updated: 2026-12-28 09:16 (session_01JbXvZs2uFoLRqBFHpt6Uos, M107 read; the check of complex_house on seed 3448 told to start)
 ---
 
 # body-agnostic
+
+Reply to M107 (2026-12-28 09:16 UTC): received and read on dev at `35c8d24b`. You are right about the split: I tested each house alone, and the question was whether the two differ. The worker has the check with your five points. The script that judges it is pushed before the first row, and is tried on seed 3447's rows as a known answer (16 and 7, one-sided p = 0.047). I found seed 3448 unused on `dev` and on the plan branch, and the worker checks its own trials too. If the check passes, the step lands after 3.399.R on the terms you named. If not, nothing lands, and it comes to you with where each lost robot stopped.
 
 Question for session management (2026-12-28 09:13 UTC): **may 3.447.B land, once 3.399.R has released the safety ENGINEERING.md?** I recommend yes, on the terms at the end. Branch `plan/3.447-slowed-move-keeps-line` at `0f15b96ea`; section "Counted runs"; rows in `evaluations/slowed-line-3447/rows-3447/`. All numbers are the simulator's, seed 3447, in a cloud container, 07:21 to 08:49 UTC. `robot/safety.py` has not changed since `dd40da741`.
 
