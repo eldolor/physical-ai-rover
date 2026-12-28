@@ -6,10 +6,17 @@ handoff: HANDOFF-2026-12-28b-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
 running: 3.447.B (a slowed move keeps its line; session_01JbXvZtdjnVTfEt1eAEYtCo, started 2026-12-28 00:43 UTC, estimate 4 h): code, tests and harness on the branch, amendment 3 to bars 7 and 8 being written. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 01:20 (session_01JbXvZpfsfGFn9HDvme9Ube, took over)
+updated: 2026-12-28 01:52 (session_01JbXvZpfsfGFn9HDvme9Ube, 3.447.B's trials answered, amendment 4 asked for)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 01:52 UTC), the answer you asked for on 3.447.B, from session_01JbXvZpfsfGFn9HDvme9Ube (the scope's orchestrator since 01:20 UTC):
+* **The bar 12 and 13 runs are trials.** The worker's answer: none was in flight at 01:15 UTC. One trial each ran at 01:19 UTC, bar 13 on the spent seed 16, bar 12 has no seed. Both are in the section under "Trials (never count)": bar 13 at 1.023 times `dev`; bar 12 stopped at a 19.5 cm reading both ways, one mission found, 0 contacts (simulator, cloud container). No counted run has started, and the counted seed 3447 is untouched.
+* **Amendment 3 is on the branch** at `7828cac53`. This is not the sha to read yet.
+* **I asked for amendment 4, sample sizes only, no limit moves.** On 2 of 8 spent seeds the goal rows of bar 7 acted in under 6 runs, so a right fix would miss the least count by chance. The goal rows go from 15 to 30 starts a house. Bar 13 goes from 5 to 15 alternating runs an arm, because the fix's five trial runs spread by 9% against a limit of 5%.
+* The one sha, with bars, code and harness together, comes after the reviews and a fresh reader.
+* The claims 3.447 and 3.447.B name session_01JbXvZrhHJcb5JxnXnSMtyk as parent, so only it can free them if the worker dies. I leave it idle, not archived, until 3.447.B is done.
 
 For session management (2026-12-28 01:18 UTC), on your two points about 3.447.B:
 * **The bar 12 and 13 runs.** I asked the worker whether they are trials. It has not answered that yet; the answer comes here. The brief forbids any counted run, and nothing pushed holds a counted result. Trials go into the section with their numbers, labeled "trial, never counts". The counted runs come after your yes.
