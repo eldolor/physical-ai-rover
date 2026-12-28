@@ -64,6 +64,12 @@ MUTATIONS = {
     "line-of-the-scaled-speed": ("the line is the asked speed's, not the capped one's",
                                  "            need = self.required_clearance_cm(v_bar, creep=self._creep_asked)\n",
                                  "            need = self.required_clearance_cm(v if cap is not None else v_bar, creep=self._creep_asked)\n"),
+    "creep-for-anyone": ("the creep margin is only for a verb asked at creep speed",
+                         "            need = self.required_clearance_cm(v_bar, creep=self._creep_asked)\n",
+                         "            need = self.required_clearance_cm(v_bar, creep=True)\n"),
+    "creep-for-nobody": ("a verb asked at creep speed has the creep margin",
+                         "            need = self.required_clearance_cm(v_bar, creep=self._creep_asked)\n",
+                         "            need = self.required_clearance_cm(v_bar, creep=False)\n"),
 }
 
 
@@ -93,7 +99,7 @@ def run(name):
                 (Path(d) / f).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(common.ROOT / f, Path(d) / f)
         (Path(d) / "robot/safety.py").write_text(mutated(name))
-        p = subprocess.run([sys.executable, "-m", "pytest", TEST, "-q", "-p", "no:cacheprovider", "-rfE"],
+        p = subprocess.run([sys.executable, "-m", "pytest", TEST, "-q", "-p", "no:cacheprovider", "-rfEp"],
                            cwd=d, capture_output=True, text=True, timeout=600,
                            env={**os.environ, "COLUMNS": "400"})      # each failure's message, uncut
     red = [re.sub(rf"^(FAILED|ERROR) {TEST}::", "", x) for x in p.stdout.splitlines()
@@ -101,9 +107,10 @@ def run(name):
     if p.returncode not in (0, 1) or any(x.startswith("ERROR") for x in p.stdout.splitlines()):
         # Not a test turned red: the copy did not run.
         raise SystemExit(f"{name}: pytest did not run its tests\n{p.stdout[-2000:]}{p.stderr[-2000:]}")
+    ran = [x.split("::", 1)[1] for x in p.stdout.splitlines() if x.startswith("PASSED")]
     rule = {"the-fix": "none: the fix as it is"}.get(name, "all: dev's code")
     return name, {"rule": MUTATIONS[name][0] if name in MUTATIONS else rule,
-                  "red": red, "summary": re.sub(r" in [\d.]+s.*", "", p.stdout.splitlines()[-1])}
+                  "red": red, **({"green": ran} if name == "the-fix" else {}), "summary": re.sub(r" in [\d.]+s.*", "", p.stdout.splitlines()[-1])}
 
 
 if __name__ == "__main__":
@@ -127,6 +134,10 @@ if __name__ == "__main__":
     dead = [n for n, r in got.items() if not r["red"] and n != "the-fix"]
     green = not got["the-fix"]["red"]
     bar1 = {re.search(r"\[.*?\]", x)[0] for x in got["dev-1"]["red"] if x.startswith("test_bar1_")}
+    # Bar 4: each of its tests is red under some rule taken out (bar 1's 20 cm cases are green on both arms by design).
+    reds = {x.split(" - ")[0] for n, r in got.items() if n in MUTATIONS for x in r["red"]}
+    vacuous = [x for x in got["the-fix"]["green"] if x not in reds and not x.startswith("test_bar1_")]
     print("the fix all green:", green, "| dev's three runs the same:", same, "| guarded by nothing:", dead or "none",
-          "| bar 1's cases red on dev are the expected 8:", bar1 == BAR1_RED)
-    sys.exit(bool(dead) or not same or not green or bar1 != BAR1_RED)
+          "| bar 1's cases red on dev are the expected 8:", bar1 == BAR1_RED,
+          "| tests no rule turns red:", vacuous or "none")
+    sys.exit(bool(dead) or bool(vacuous) or not got["the-fix"]["green"] or not same or not green or bar1 != BAR1_RED)
