@@ -1,0 +1,21 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 9,
+ "divisor": 5,
+ "commands": [
+  [
+   "base",
+   "same",
+   "noise",
+   "9",
+   "40"
+  ]
+ ],
+ "scripts": "84fd8d1eb220",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/noise-9.jsonl.gz": "55a6818909fb2cc341acfba664bf3fe057cba58a4c2361c48f954bc78f3dcbf5"
+ },
+ "container": "7b805a6c",
+ "seconds": 0.2
+}
