@@ -449,6 +449,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 | [3.445](3.445-start-reads-off-loop.md) | A mission start asks the robot server off the event loop |
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
+| [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 <!-- /sections -->
 
 ## By category
@@ -663,6 +664,7 @@ board --category <name>` lists one category's open steps.
 | [3.436](3.436-boxed-in-longer-line.md) | A longer line for the boxed-in search rule |
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
 | [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
+| [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
