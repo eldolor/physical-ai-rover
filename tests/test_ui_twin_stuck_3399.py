@@ -1662,6 +1662,7 @@ def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
 @pytest.mark.parametrize("run,false,least_chances", [
     ("dev-1", 0, 0), ("after-1", 0, 0),             # the criterion's run: no regression, no proof
     ("dev-insist", 11, 7), ("after-insist", 0, 6),  # with C's stand-stills back
+    ("after2-1", 0, 0), ("after2-insist", 0, 6),    # again, on the page as it landed
 ])
 def test_the_recorded_searches_have_no_false_stuck_report(run, false, least_chances):
     """3.399.J's numbers: C's `false_reports.py`, its 10 starts, on `dev`'s
