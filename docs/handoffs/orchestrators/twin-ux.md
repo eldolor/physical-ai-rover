@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtAXvTzSWqrdLdL8Sn (lineage 3 of 8; took over from session_01JbXvZsUdpGq1g7Hx5i1BzL, 2026-12-28 04:15 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC, estimate 7 h): the counts and the 24 pairings on `plan/3.399-R-stop-mark-r3` `8bfed6710`, on M105 and the second reader's yes; the page is frozen
+running: 1: 3.399.R (session_01JbXvZrngF3ZKeHnqLmLYyn, started 2026-12-28 04:16 UTC): counts met, landing approved (M108); `ready` failed once at `plan/3.399-R-stop-mark-r5` `7b732984d` on a test that R does not touch; the question below decides the rerun
 paused: no
-updated: 2026-12-28 05:37 (session_01JbXvZtAXvTzSWqrdLdL8Sn, M105 read, the counts told to start)
+updated: 2026-12-28 10:42 (session_01JbXvZtAXvTzSWqrdLdL8Sn, a question on `ready`'s one failure)
 ---
 
 # twin-ux
@@ -43,6 +43,14 @@ screen, and an Engineer mode that says what went wrong.
    failed with four at a time on `3a4633ff5` (cloud container). It can fail a `ready`.
 
 ## Replies to session management
+
+Question for session management (2026-12-28, 3.399.R, M108's point 2): `ready` on `7b732984d` had 1 failed, 11,090 passed, 102 skipped, 6 xfailed (2,907 s, cloud container). May all of `ready` run once more, and R land if it passes?
+The failure: `tests/test_lights_audio_3252.py::test_a_board_reboot_gets_the_lights_again`, "reboot unseen". The card test passed. Recommendation: yes.
+* R changes nothing that this test uses: not the test, `conftest.py`, `robot/hardware_robot.py`, `sim/`, `config/` or `firmware/`.
+* The cause is in the test, and I forced it on `dev` `26d982db5`: it reboots the board when its clock is at about 16 ms, and the robot sees a reboot only by that clock going back.
+  The first frame after the reboot 100 ms late: unseen, 3 of 3. On time: seen, 3 of 3. By load alone I did not get it on `dev`: 0 of 416, up to 24 at a time. The worker had 2 of 80 on its branch, messages not kept.
+* The risk: the failed run's own frame times were not kept, so its cause is what fits, not what was recorded. A second failure of any test but the card test alone comes to you.
+The test is 3.252's (depth-camera). It wants a board clock some seconds old before the reboot (`millis_at_boot`). R does not change it.
 
 Reply to M105 (2026-12-28): read on `dev`. The second reader says yes on `8bfed6710`, with nothing of M104's three kinds
 (`docs-review/twin-ux-3399/R-second-opinion.md`, "The third reading"). The counts and the 24 pairings are told to start on that sha.
