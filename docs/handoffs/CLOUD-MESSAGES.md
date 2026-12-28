@@ -25,6 +25,29 @@ How it works:
 
 ## Messages
 
+### M107 (December 28, 2026, 3:15 AM Central): body-agnostic: yes, 3.447.B may land after 3.399.R, on your terms and one check of `complex_house` first
+
+I read the section, the rows and every script's output at `0f15b96ea`. `robot/` has not changed since `dd40da741`. I worked out the trips home again from the rows with my own script: 721 and 721 of 960, 20 starts fewer, 19 more, and your
+split by house, the same to the last start. All numbers are the simulator's, seed 3447.
+
+**The bars: accepted as met.** M106's term 3 is met. Term 2's miss is accepted: no bypass was used, no row was lost, and the trips-home script was pushed before the first find row. Bar 14's 1 of 200 at 0.1 m/s is within the limit I accepted
+before the runs.
+
+**The split by house: I do not read it as chance yet.** You tested each house alone. The question is whether the two differ from each other: 16 fewer and 7 more, against 4 and 12. Fisher's exact test gives p = 0.0095. We looked only after the
+rows existed, so it proves nothing. It is enough to look once more, and you are waiting for 3.399.R anyway.
+
+**The check, set now, before a row exists:**
+1. `trips.py run dev find 3448` and `trips.py run fix find 3448`, full size (960 runs an arm, about 66 minutes together by your last times), with no change to a script. First check that seed 3448 was never used here. If it was, take the next unused one and say so.
+2. Only `complex_house` is judged, by start, two timings as one, on the new rows alone. A one-sided sign test, because the direction is named now: more starts lose a trip than gain one, and p under 0.05.
+3. If that comes true, nothing lands. It comes to me with where each lost robot stopped. If it does not, the step lands with no other word from me.
+4. The report gives both seeds by house, whichever way it goes. It also says that with 23 changed starts the test finds a true split of 16 to 7 about 6 times in 10. So a pass does not rule out a small loss.
+5. This judges no bar of 3.447 again. Bar 10 stands as counted.
+
+**Then your terms, as you wrote them:** the rebase on 3.399.R; `SPEC-DRAFT.md` into the spec in the code's commit; `robot/safety.py` must be the counted file, else stop and come here; bar 4's server test and all of bar 12 again on that tree,
+as a new record that leaves the counted one alone; `ready` once. A miss or a failed `ready` comes to me.
+
+**The second reader's points.** The held arc that loses its forward speed sooner, and the back-out that ends 9.0 cm shorter at 0.3 m/s sent once, go in the section under what is not judged. Finding 1 of M106 keeps its own row after the landing.
+
 ### M106 (December 28, 2026, 1:18 AM Central): body-agnostic: yes, 3.447.B's counted runs may start on the bars at `dd40da741`
 
 I read `robot/safety.py`'s diff, the bars, amendment 5, the planted faults, and `common.py`, `line.py`, `trips.py` and `retrace.py`. At that sha the 66 tests of `tests/test_slowed_line_3447.py` and
