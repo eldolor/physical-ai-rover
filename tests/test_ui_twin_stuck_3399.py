@@ -1591,7 +1591,7 @@ def test_the_stuck_card_clears_within_1_s_of_a_move(home, servers):
 
 def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
     """Quicker only while Home's card says stuck: one read out at a time,
-    slower while the autopilot cools down, and back to the frame's own reads
+    slower while the autopilot cools down and after 5 s of it, and back to the frame's own reads
     (about 1.4 a second) on another tab, on a hidden page, when reads fail,
     when the robot moves and when the search ends."""
     robot, brain, _ = servers
@@ -1618,6 +1618,9 @@ def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
     assert fast >= 6, fast
     assert 2.5 < cooled <= 6, cooled
     assert page.evaluate("() => window.__most") == 1
+    page.wait_for_timeout(1000)
+    slow = _reads_in(page, steps, 3000)
+    assert 2.5 < slow <= 6, slow             # still stuck: quick for 5 s, no longer
 
     def back_to_the_frames_own(why):
         page.wait_for_timeout(300)
@@ -1652,6 +1655,57 @@ def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
     page.wait_for_timeout(2500)
     ended = _reads_in(cooling, cool, 3000)
     assert ended <= 2.5, ended
+
+
+def test_no_quick_reads_for_a_card_not_seen_nor_a_silent_autopilot(home, servers):
+    """3.399.J's Thermos pass. Engineer mode has no such card. And while the
+    autopilot's status hangs the words go after 3 s, as before J: the quick
+    reads must not keep them up over an old status."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    engineer = home((robot, brain), engineer=True)
+    steps, eng = _stepped_odometry(page, robot, body), _stepped_odometry(engineer, robot, body)
+    engineer.wait_for_timeout(2000)
+    card_says(page, STUCK, timeout=40000)
+    page.wait_for_timeout(1500)
+    rate = _reads_in(engineer, eng, 3000)
+    assert 0 < rate <= 2.5, rate
+    held = []
+    page.route(brain + "/mission/status", lambda route: held.append(route))   # never answered
+    card_says(page, "Searching for the unicorn", timeout=6000)
+    assert held and _reads_in(page, steps, 2000) <= 0.5
+    for route in held:
+        with contextlib.suppress(sync_api.Error):
+            route.abort()
+
+
+def test_a_slow_robot_is_not_read_without_a_pause(home, servers):
+    """3.399.J's review: each odometry answer takes 0.4 s, longer than a
+    cooldown's wait. The frame's own reads land in the middle of the stuck
+    card's, and must not chain them back to back."""
+    robot, brain, _ = servers
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    _hold_odometry(page, robot)
+    _excuse(page, brain, {"cooling_down_s": 25.0, "stuck_episodes": 1})
+    page.evaluate("""() => {
+      const real = window.fetch; window.__busy = 0;
+      window.fetch = async function (url) {
+        if (!String(url).endsWith('/odometry')) return real.apply(this, arguments);
+        const t = performance.now();
+        const r = await real.apply(this, arguments);
+        await new Promise((ok) => setTimeout(ok, 400));
+        window.__busy += performance.now() - t;
+        return r;
+      };
+    }""")
+    card_says(page, STUCK, timeout=40000)
+    busy = page.evaluate("() => window.__busy")
+    page.wait_for_timeout(8000)
+    share = (page.evaluate("() => window.__busy") - busy) / 8000
+    assert share <= 0.85, share
 
 
 @pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.W: a back-off "

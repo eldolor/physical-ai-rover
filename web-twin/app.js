@@ -5938,24 +5938,34 @@ import { createReading, readingView } from "./js/reading.js";
 
   // 3.399.J: while Home's card says stuck the odometry is read again soon
   // after each answer, so the words go when the robot moves and not up to
-  // 1.4 s later. One read out at a time (readBeside()). While the autopilot
-  // cools down it moves nothing, so the reads are slower until just before
-  // its retry; a slow robot is left alone at least as long as its answer took.
-  var STUCK_READ_MS = 10, STUCK_READ_COOLING_MS = 250, STUCK_RETRY_SOON_MS = 500;
-  var stuckReadTimer = null;
+  // 1.4 s later. One read out at a time (readBeside()), and never sooner than
+  // the last answer took, so a slow robot is not asked without a pause.
+  // Quick only for STUCK_QUICK_FOR_MS: from when the autopilot's cooldown is
+  // about to end, or from the words where there is none. In a cooldown it
+  // moves nothing, and a robot still stuck after that may stay so for long.
+  var STUCK_READ_MS = 10, STUCK_READ_SLOW_MS = 250;
+  var STUCK_QUICK_FOR_MS = 5000, STUCK_RETRY_SOON_MS = 500;
+  var stuckReadTimer = null, stuckQuickFrom = null;
   function stuckReadWanted() {
     return !!state.stuckSaid && state.connected && state.brainMissionRunning
-      && !document.hidden && document.body.dataset.tab === "home";
+      && !document.hidden && document.body.dataset.tab === "home" && !engineerMode()   // the card is seen
+      // An autopilot gone silent sends no frames, and the words go with the
+      // reading's age (stuckView()): these reads must not keep them up.
+      && Date.now() - (state.brainHeardAt || 0) < ODOMETRY_FRESH_MS;
   }
   function readWhileStuck(tookMs) {
-    if (stuckReadTimer || !stuckReadWanted()) return;
-    const s = state.lastBrainStatus;
-    const coolingMs = s && s.cooling_down_s > 0
-      ? s.cooling_down_s * 1000 - (Date.now() - (state.brainHeardAt || 0)) : 0;
+    clearTimeout(stuckReadTimer);          // the wait counts from the last answer
+    if (!stuckReadWanted()) { stuckQuickFrom = null; return; }
+    const s = state.lastBrainStatus, now = performance.now();
+    const cooling = !!s && s.cooling_down_s > 0
+      && s.cooling_down_s * 1000 - (Date.now() - (state.brainHeardAt || 0)) > STUCK_RETRY_SOON_MS;
+    if (cooling) stuckQuickFrom = null;
+    else if (stuckQuickFrom === null) stuckQuickFrom = now;
+    const quick = !cooling && now - stuckQuickFrom < STUCK_QUICK_FOR_MS;
     stuckReadTimer = setTimeout(function () {
-      stuckReadTimer = null;
-      if (stuckReadWanted()) readBeside("odometry", refreshOdometry);
-    }, Math.max(tookMs, coolingMs > STUCK_RETRY_SOON_MS ? STUCK_READ_COOLING_MS : STUCK_READ_MS));
+      // A read already out (a frame's) brings the next one when it lands.
+      if (stuckReadWanted() && !sideReads.odometry) readBeside("odometry", refreshOdometry);
+    }, Math.max(tookMs, quick ? STUCK_READ_MS : STUCK_READ_SLOW_MS));
   }
 
   // Why a move was refused, for a person; the server's own text in Engineer mode.
