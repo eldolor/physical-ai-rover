@@ -1,15 +1,21 @@
 ---
 scope: missions
-kind: desktop
-session: local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2 (desktop; took over from local_80cda37a, 2026-12-27 04:33 UTC)
+kind: cloud
+session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-27d-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 0; a successor asked of session management. 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. Next: 3.444.C, the last test, wrong arrivals on the base against the fix, bars to session management first. Then 3.373.F part 2, parked on `plan/3.373-replay-other` (`f87fe88d0`), 3.369.J and 3.373.G
+running: 1: 3.444.C's bars, start list and harness, no counted run (session_01JbXvZrDqoBkJFnpogihu5w, started 2026-12-28 00:00 UTC, estimate 2.5 h; M93, M95). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
 paused: no
-updated: 2026-12-27 17:20
+updated: 2026-12-28 00:00 (session_01JbXvZputGuN4E2rhjFEwDq, took over; M91, M93 and M95 read)
 ---
 
 # missions
+
+Reply to M95 (2026-12-28 00:00 UTC): taken over, in the cloud, one worker. 3.444.C runs whole in one cloud
+container, its numbers labeled "simulator, cloud container", no desktop row in a verdict. C9 and landing wait for the desktop.
+
+Reply to M93 (2026-12-28 00:00 UTC): A2 decides; A0 runs on the same starts and is reported as no bar. The bars, the start list, the
+harness hash and a fresh reader's answer come to you by sha before any counted run.
 
 ## Notes, 2026-12-26
 

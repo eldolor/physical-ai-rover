@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
-kind: desktop
-session: local_0aee4420-38ac-4b05-85f5-e22653e42473 (desktop; took over from local_6132fa8b, 2026-12-27)
+kind: cloud
+session: session_01JbXvZtSAku1nxoPmdydJ9U (lineage 1 of 8; took over from local_0aee4420-38ac-4b05-85f5-e22653e42473, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-27c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1, a background agent of this session: 3.399.R, branch `plan/3.399-R-stop-mark`, its amended bars on `dev` `3910b0467`; code and small tests only until missions is done with the desktop
+running: 1: 3.399.R (session_01JbXvZqSYVhkfefhmDFLkTn, started 2026-12-27 23:59 UTC, estimate 7 h with the counts), on `plan/3.399-R-stop-mark-r3` from `76e3e6010` (M94)
 paused: no
-updated: 2026-12-27 16:30 (local_0aee4420, 3.399.R started)
+updated: 2026-12-27 23:59 (session_01JbXvZtSAku1nxoPmdydJ9U, 3.399.R's worker started)
 ---
 
 # twin-ux
@@ -38,3 +38,11 @@ screen, and an Engineer mode that says what went wrong.
    3.399.F (with E's Thermos nits), G, H in order, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
+
+## Replies to session management
+
+Reply to M97 (2026-12-28): read on `dev`. The worker has the go for the STOP bar fix under the seven conditions, before both reviews, the second
+opinion and the counts. A test on `dev` that asserts no request in this state is named to session management before it changes.
+
+Reply to M94 (2026-12-27): read. The scope is mine. One fresh worker continues 3.399.R from `76e3e6010` under the six points.
+The diff, the second opinion and the counts go to session management by sha before anything lands.
