@@ -4,6 +4,7 @@
 bar, and what each bar says of the same set with one thing wrong. Then the counted rows."""
 import copy
 import importlib.util
+import subprocess
 import sys
 from pathlib import Path
 
@@ -306,7 +307,7 @@ def harness(monkeypatch, tmp_path):
     def main(*args):
         monkeypatch.setattr(sys, "argv", ["run.py", str(out), "--lanes", "1", "--dev", "x", *args])
         run.main()
-        return bars.read(out)
+        return bars.read(out) if out.exists() else []
     return run, main, code
 
 
@@ -321,7 +322,6 @@ def test_a_timing_of_the_wrong_trees_leaves_no_row(harness, monkeypatch):
     """A mistake in the line would have been bar 7's miss for good."""
     run, main, code = harness
     assert run.TIME_PAIRS == bars.TIME_PAIRS
-    monkeypatch.setitem(sys.modules, "bars", bars)
     with pytest.raises(AssertionError, match="timed on"):
         main("--cells", "time", "--n", "100")               # the branch's code on both arms
     with pytest.raises(AssertionError, match="needs --dev"):
@@ -365,8 +365,22 @@ def test_a_row_of_older_code_stands_in_for_no_run(harness, monkeypatch):
     assert len(main(*line)) == 2 and len(main(*line)) == 2
 
 
-def test_the_count_is_made_on_the_counted_code_only(harness, monkeypatch):
-    monkeypatch.setitem(sys.modules, "bars", bars)          # as its own folder gives it
+def test_run_py_finds_its_own_judge_in_a_process_of_its_own(tmp_path):
+    """Its helpers put their folders ahead on sys.path, and 3.434 has a bars.py too. The line
+    is refused for its trees, so nothing starts."""
+    out = tmp_path / "rows.jsonl"
+    r = subprocess.run([sys.executable, str(HERE / "run.py"), str(out), "--cells", "time", "--n", "100",
+                        "--dev", str(HERE.parent.parent)], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 1 and "AssertionError: timed on" in r.stderr and not out.exists(), r.stderr
+
+
+def test_a_dry_run_makes_nothing(harness, capsys):
+    _run, main, _code = harness
+    assert main("--set", "after", "--dry-run") == []
+    assert "would make 180 runs" in capsys.readouterr().out
+
+
+def test_the_count_is_made_on_the_counted_code_only(harness):
     _run, main, code = harness
     code["now"] = "861f866b2aaa"
     with pytest.raises(AssertionError, match="a3d1dbf35a27"):

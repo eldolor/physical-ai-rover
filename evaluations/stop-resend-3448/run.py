@@ -54,6 +54,10 @@ _spec = importlib.util.spec_from_file_location("run_3445", REPO / "evaluations/s
 reads = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(reads)
 gap = reads.gap
+# By its path: those two put their own folders ahead on sys.path, and 3.434 has a bars.py too.
+_spec = importlib.util.spec_from_file_location("bars_3448", HERE / "bars.py")
+bars = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bars)
 
 AFTER_S = 3.0           # watched after the robot server is back
 BOARD_AFTER_S = 10.0    # the same for `board` (M117, condition 3)
@@ -586,6 +590,7 @@ def main():
     ap.add_argument("--arm", default="branch", choices=("dev", "branch"))
     ap.add_argument("--dev", help="`time`: the dev tree")
     ap.add_argument("--repo", default=str(REPO))
+    ap.add_argument("--dry-run", action="store_true", help="say what would be made: no server, no row")
     a = ap.parse_args()
     out, code = Path(a.out), reads.code_of(a.repo)
     old = gap.old.json_rows(out)
@@ -604,17 +609,20 @@ def main():
         assert a.dev, "`time` needs --dev"
         dev_code = reads.code_of(a.dev)
         if a.n >= TIME_PAIRS:
-            import bars
             assert (dev_code, code) == (bars.CODE["dev"], bars.CODE["branch"]), f"timed on {dev_code} and {code}"
     if a.set:
         assert a.set != "alone" or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
-        import bars
         assert code == bars.CODE[a.arm], f"the count is on {bars.CODE[a.arm]}, this is {code}"
         jobs = jobs_of(SETS[a.set], COUNTED["modes"], COUNTED["back"], COUNTED["seed"])
     else:
         cells = {c: a.n for c in a.cells.split(",") if c and c != "time"}
         jobs = jobs_of(cells, a.modes.split(","), [float(b) for b in a.back.split(",")], a.seed)
     jobs = [j for j in jobs if (code, a.arm, *j[:4]) not in done]
+    if a.dry_run:
+        for (cell, mode, back_s), n in collections.Counter(j[:3] for j in jobs).items():
+            print(f"{a.arm} {code} {cell} {mode} {back_s}: {n}")
+        print(f"would make {len(jobs)} runs" + (f" and {a.n} timing pairs against {dev_code}" if timed else ""))
+        return
 
     def one(job):
         cell, mode, back_s, i, seed = job

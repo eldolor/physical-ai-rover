@@ -451,6 +451,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--only", default="")
     ap.add_argument("--lanes", type=int, default=4)
+    ap.add_argument("--dry-run", action="store_true", help="say what would be made, and change nothing")
     a = ap.parse_args()
     code = git("rev-parse", "HEAD:control").strip()[:12] + ("+" if git("status", "--porcelain", "control") else "")
     out = Path(a.out)
@@ -459,11 +460,14 @@ def main():
     if code.endswith("+") or any(r["cell"] != "red" for r in old):
         raise SystemExit("control/ is not committed, or the file holds other runs: nothing is made or changed")
     kept = [r for r in old if r["code"] == code and "error" not in r and r.get("of") == of.get(r["name"])]
+    done = {r["name"] for r in kept}
+    breaks = [b for b in BREAKS if a.only in b[0] and b[0] not in done]
+    if a.dry_run:
+        print(f"branch {code}: would make {len(breaks)} breaks")
+        return
     whole_file = out.with_suffix(".part")               # a kill here loses no row
     whole_file.write_text("".join(json.dumps(r) + "\n" for r in kept))
     whole_file.replace(out)
-    done = {r["name"] for r in kept}
-    breaks = [b for b in BREAKS if a.only in b[0] and b[0] not in done]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(out, "a", buffering=1) as f:
         named = sorted({b[5] for b in breaks})
         passes = dict(zip(named, pool.map(whole, named)))
