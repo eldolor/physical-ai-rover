@@ -270,7 +270,11 @@ def brain_status() -> dict:
 
 
 def reset_robot_and_brain():
-    """Between tasks: no mission running, the person's Stop latch lifted."""
+    """Between tasks: no mission running, the person's Stop latch lifted.
+    3.399.R: the mark is read first, just after the last task's own Stop."""
+    mark = None
+    with contextlib.suppress(httpx.HTTPError, ValueError):
+        mark = httpx.get(ROBOT + "/health", timeout=5).json().get("stop_mark")
     with contextlib.suppress(httpx.HTTPError):
         httpx.post(BRAIN + "/mission/stop", timeout=10)
     deadline = time.monotonic() + 20
@@ -281,7 +285,7 @@ def reset_robot_and_brain():
                 break
         time.sleep(0.3)
     with contextlib.suppress(httpx.HTTPError):
-        httpx.post(ROBOT + "/autonomy/resume", timeout=5)
+        httpx.post(ROBOT + "/autonomy/resume", json={"mark": mark} if mark else None, timeout=5)
     # A person's D-pad claim lapses watchdog_timeout_s (1 s) after its last
     # command or verb; a mission started inside it is refused and ends
     # "D-pad took over" (3.132 finding F2). No task may inherit another's.

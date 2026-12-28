@@ -163,10 +163,12 @@ class Standins(BaseHTTPRequestHandler):
         self._send({"status": "error", "score": None, "reason": "stand-in: not served"})
 
 
-def post_ok(client, path, **kw):
-    """A POST that records a failure instead of ending the run."""
+def post_ok(client, path, said=None):
+    """A POST that records a failure instead of ending the run. `said` takes its reply's fields."""
     try:
-        client.post(path, **kw)
+        r = client.post(path)
+        if said is not None and r.status_code == 200:
+            said.update(r.json())
         return None
     except httpx.HTTPError as e:
         return f"{type(e).__name__}: {e}"[:200]
@@ -321,9 +323,12 @@ def mission(robot, brain, truth, body, tag, dock_truth=None, drill=False, wall_s
                 rec.update(drill_at=round(time.time() - t0, 1), drill_phase=ret.get("phase"),
                            drill_return_moved_m=round(far, 3), drill_return_turned_deg=round(turned, 1))
                 p0 = truth.pose()
-                err = post_ok(robot, "/stop")
+                said = {}
+                err = post_ok(robot, "/stop", said)
                 if err:
                     rec["stop_error"] = err
+                # 3.399.R: the mark this Stop left, for the next start (a lost reply: asked for).
+                rec["stop_mark"] = (get_json(robot, "/health") if err else said).get("stop_mark")
                 t1, moved, spun, track = time.time(), 0.0, 0.0, []
                 while time.time() - t1 < 10.0:
                     p = truth.pose()
@@ -431,14 +436,16 @@ def main(argv):
             plan = [("find", c) for c in off_dock_cells(house, dock_truth, FINDS, 0)]
             if house == "scaled_house":
                 plan += [("drill", c) for c in off_dock_cells(house, dock_truth, DRILLS, 1)]
+            mark = None                  # 3.399.R: the last drill's Stop, for the next start
             for i, (kind, c) in enumerate(plan):
                 tag = f"{house}-{kind}-{i}"
                 arrived = goto(robot, (c[0] + 0.5) * 0.3, (c[1] + 0.5) * 0.3)
                 p = truth.pose()
                 body = {"target_object": de.TARGET, "policy": "tiered", "max_steps": 400,
-                        "mission_time_limit_s": FIND_LIMIT_S}
+                        "mission_time_limit_s": FIND_LIMIT_S, **({"stop_mark": mark} if mark else {})}
                 rec = mission(robot, brain, truth, body, tag, dock_truth=dock_truth,
                               drill=kind == "drill")
+                mark = rec.get("stop_mark") or mark
                 rec["goal_posts_before_end"] = goal_posts(f"{de.RUN_DIR}/explore_robot.log",
                                                           f"start-{tag}", f"end-{tag}")
                 rec["goal_posts_after_end"] = goal_posts(f"{de.RUN_DIR}/explore_robot.log",
