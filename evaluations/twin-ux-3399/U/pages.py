@@ -23,10 +23,12 @@ PAGES = {
     "dev": ("5ccf7411d", f"{X1} or {X2} or (late_robot_after and refusal) or any_later_taps"
             " or leaves_the_search_said or (does_not_come_back_once and late)",
             "(does_not_come_back_once and early) or (late_robot_after and answer) or words_are_gone or both_fail_is or one_server_connected"
-            " or takes_a_later_taps or long_gone"),
+            " or takes_a_later_taps or long_gone or bring_back_a_failure"),
     "before-the-review": ("179366906", f"({X2} and taken) or any_later_taps or takes_a_later_taps or long_gone",
                           f"{X2} and (hangs or fails)"),
     "before-the-second-opinion": ("c6b5a0b12", "leaves_the_search_said", "does_not_come_back_once"),
+    "before-the-last-review": ("4bb8a7fd6", "bring_back_a_failure",
+                               "leaves_the_search_said or does_not_come_back_once"),
     "always-back": (("if (told && !asked && again.every(out)) part", "if (told && !asked) part"),
                     "does_not_come_back_once", "leaves_the_search_said"),
     "back-for-good": (("        if (again.length) firstAnswer", "        if (false) firstAnswer"),

@@ -343,7 +343,8 @@ import { createReading, readingView } from "./js/reading.js";
       // Lost after all: "it may not have arrived", and what to do, stand.
       if (!took && stopLost(then.error)) return;
       if (!took) { failed = then; sayFailed(); return; }
-      if (joined && !told.isConnected) asked = true;       // read, and gone: not said again
+      // Read, and gone: not said again.
+      if (!told.isConnected && (joined || askedAgain().length)) asked = true;
       told.remove();
       if (!heard) { showToast(t("stop.answeredLate"), "ok"); return; }
     }

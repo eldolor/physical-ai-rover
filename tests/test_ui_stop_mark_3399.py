@@ -1564,6 +1564,7 @@ def test_a_robot_that_takes_the_first_stop_leaves_the_search_said(home, servers,
     quiet(lambda r: r.continue_())(second)
     s.page.wait_for_timeout(500)
     assert shown(s, MAY_RUN) == 0, up_now(s)
+    one_tap_each(s, 2)
 
 
 @pytest.mark.parametrize("first_fails", ["early", "late"])
@@ -1579,6 +1580,29 @@ def test_the_old_failure_does_not_come_back_once_the_second_tap_was_taken(home, 
     s.page.wait_for_timeout(300)
     assert not [w for _, w in toasts(s) if "It broke" in w or MAY_RUN in w], toasts(s)
     assert shown(s, MAY_RUN) == 0, up_now(s)
+    one_tap_each(s, 2)
+
+
+def test_a_second_tap_does_not_bring_back_a_failure_long_gone(home, servers):  # noqa: F811
+    """3.399.U, review: the first tap's message had gone before the second tap."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1:
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 9000)
+    assert up_now(s) == [], toasts(s)
+    s.page.evaluate("() => { window.said.length = 0; }")
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
+    one_tap_each(s, 2)
 
 
 def test_a_stop_bar_tap_whose_mission_and_walk_stops_both_fail_is_one_message(home, servers):  # noqa: F811

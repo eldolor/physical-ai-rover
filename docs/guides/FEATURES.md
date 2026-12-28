@@ -800,7 +800,9 @@ message has gone, the autopilot's failure has a message of its own. The exceptio
 tap that asked the autopilot again. A first tap's message that comes after it leaves
 the old failure out, and says that the search may still be running until the autopilot answers
 the later tap. If the first tap's message already shows, and the autopilot fails the first
-tap only after the later one, that failure has a message of its own beside it. Under it,
+tap only after the later one, that failure has a message of its own beside it. If the robot takes the first
+Stop while that message shows and no later tap is answered yet, the old failure is said again
+until one is. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
