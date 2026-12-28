@@ -1128,7 +1128,7 @@ def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, 
 
 BUTTONS = {"stop bar": "#btn-stop-bar", "drive screen": "#btn-stop-bar", "buttons": "#btn-stop",
            "joystick": "#btn-joystick-stop", "home stop": START, "record stop": RECORD, "close": "#btn-guidance-close"}
-GOT_IT, NO_ANSWER = "The robot got your Stop after all, and it has stopped.", "hasn't answered your Stop"
+GOT_IT, NO_ANSWER = "The robot got your Stop after all, and stopped.", "hasn't answered your Stop"
 
 
 def up_scene(home, servers, control):
@@ -1202,6 +1202,42 @@ def test_so_is_the_robot_is_said_only_once_the_robot_answered(home, servers, con
         quiet(lambda r: r.continue_())(s.held[0])
         expect(s.page.locator(".toast", has_text="Stopped — and so is the robot.")).to_be_visible(timeout=2000)
         assert shown(s, NO_ANSWER) == 0
+
+
+@pytest.mark.parametrize("status", [504, 401])
+def test_a_late_failure_leaves_the_words_that_say_what_to_do(home, servers, status):  # noqa: F811
+    """Review: a tunnel gives up after the page has spoken. The robot never said
+    that it stopped, so the advice to switch it off stays."""
+    s = up_scene(home, servers, "buttons")
+    tap_control(s, "buttons")
+    after_tap(s, 3600)
+    quiet(lambda r: r.fulfill(status=status, body="<html>tunnel</html>"))(s.held[0])
+    s.page.wait_for_timeout(700)
+    assert shown(s, NO_ANSWER) == 1, "the advice is gone"
+    assert len([w for _, w in toasts(s) if NO_ANSWER in w or "refused" in w]) == 1, toasts(s)
+
+
+def test_a_tunnels_own_answer_is_a_stop_that_was_lost(home, servers):  # noqa: F811
+    s = up_scene(home, servers, "buttons")
+    s.page.route(s.robot + "/stop", quiet(lambda r: r.fulfill(status=502, body="<html>tunnel</html>")))
+    tap_control(s, "buttons")
+    assert "switch it off" in s.words("didn't reach the robot")
+
+
+@pytest.mark.parametrize("control", ["stop bar", "home stop", "close"])
+def test_a_silent_autopilot_is_said_over_a_robot_that_stopped(home, servers, control):  # noqa: F811
+    """Review: the robot answers and the autopilot does not. Its late answer
+    replaces those words."""
+    s = up_scene(home, servers, control)
+    s.page.unroute(s.robot + "/stop")
+    stop = Held(s.page, s.brain + "/mission/stop", ask=False)
+    tap_control(s, control)
+    after_tap(s, 4000)
+    words = "The robot has stopped, but the autopilot hasn't answered"
+    assert shown(s, words) == 1 and shown(s, "The robot hasn't answered") == 0, toasts(s)
+    stop._end(lambda route: route.continue_())
+    assert shown(s, words) == 0
+    assert shown(s, "so is the robot") == (0 if control == "close" else 1), toasts(s)
 
 
 def test_a_held_drives_second_stop_keeps_the_page_from_saying_it_was_lost(home, servers):  # noqa: F811
