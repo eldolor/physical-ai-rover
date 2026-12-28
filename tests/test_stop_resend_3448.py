@@ -576,6 +576,20 @@ def test_the_void_with_no_thread_keeps_to_the_hooks_deadline(monkeypatch):
     assert nothing.put_back_beside(5.0)() is True and not robot.voids       # no Stop was lifted
 
 
+def test_with_no_thread_the_whole_hook_still_stops_and_puts_back(record_config, monkeypatch):  # noqa: F811
+    """`/code-review`: the hook raised at its own `/stop`, before the put-back. A start
+    is still being built, and no thread starts."""
+    app, robot = _app(record_config)
+    fake = Robot(n=1)
+    with TestClient(app):
+        robot.start_id, robot.void_start = "start-0001", fake.void_start
+        app.state.brain_state["building"] = {"stopped": False}
+        app.state.stopping._lifted = "twin-dpad"
+        n = robot.calls.count("stop")
+        _no_thread(monkeypatch)
+    assert robot.calls.count("stop") == n + 1 and fake.voids == ["start-0001"]
+
+
 def test_a_put_back_held_is_the_voids_alone():
     """The third review. Once held, a shutdown puts back nothing by the old name."""
     robot = Robot(n=1)

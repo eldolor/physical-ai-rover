@@ -148,18 +148,21 @@ class ShutdownStop:
         if not paused:
             # Its own, whatever the runner does: an end already begun sends no
             # second one, and a start has no runner yet.
-            self._run(self._stop_once, robot, name="shutdown-stop")
+            self._run_or_here(self._stop_once, robot, name="shutdown-stop")
         if alive:
-            self._run(self._end, runner, name="shutdown-end")
+            self._run_or_here(self._end, runner, name="shutdown-end")
         if in_flight and not paused:
-            self._run(self._repeat, robot, door, name="shutdown-repeat")
+            try:
+                self._run(self._repeat, robot, door, name="shutdown-repeat")
+            except RuntimeError:        # each repeat needs a thread too
+                logger.exception("no thread to repeat the shutdown's /stop")
 
     def end_late(self, runner) -> None:
         """A runner that started as the signal landed, after `begin()` had
         looked: by its own start, and again by the hook. The door was shut, so it has not moved."""
         if runner is not None and runner.is_running():
             self._no_person(runner)
-            self._run(self._end, runner, name="shutdown-end")
+            self._run_or_here(self._end, runner, name="shutdown-end")
 
     def settle(self, within_s: float) -> bool:
         """Whether the direct stop and the repeats are done, waited for."""
@@ -171,9 +174,18 @@ class ShutdownStop:
 
     def _run(self, fn: Callable, *args, name: str) -> threading.Thread:
         thread = threading.Thread(target=fn, args=args, daemon=True, name=name)
-        self._threads.append(thread)
         thread.start()
+        self._threads.append(thread)        # started: `settle()` joins it
         return thread
+
+    def _run_or_here(self, fn: Callable, *args, name: str) -> None:
+        """With no thread to be had, on this one: a `/stop` never sent is the worse
+        error, and one that raised here would end the hook before its other waits."""
+        try:
+            self._run(fn, *args, name=name)
+        except RuntimeError:
+            logger.exception("no thread for %s: it runs here", name)
+            fn(*args)
 
     @staticmethod
     def _no_person(runner) -> None:

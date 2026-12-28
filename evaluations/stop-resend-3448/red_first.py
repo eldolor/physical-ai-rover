@@ -6,7 +6,8 @@ whether the test named for that part then fails.
     python evaluations/stop-resend-3448/red_first.py ROWS.jsonl [--only WORD]
 
 `red` is true only when a test failed, and the same tests pass in a copy with nothing
-broken. A break whose text is no longer in the code is a row with `error`."""
+broken. A break whose text is no longer in the code is a row with `error`. A break that
+has its row for this code is not made again, so a stopped run goes on with the same line."""
 import argparse
 import concurrent.futures
 import json
@@ -27,13 +28,6 @@ BREAKS = [('raise sends none',
   "                raise OSError('x')\n            except",
   'tests/test_stop_resend_3448.py',
   'raises_before'),
- ('no inline put back',
-  '',
-  'control/shutdown_stop.py',
-  '            return lambda: self.put_back_lifted(max(0.0, by - time.monotonic()))',
-  '            return lambda: False',
-  'tests/test_stop_resend_3448.py',
-  'itself'),
  ('zones not waited',
   '',
   'control/brain_server.py',
@@ -370,7 +364,21 @@ BREAKS = [('raise sends none',
   '        if go:\n            self._safe_stop()',
   '        if go:\n            self._safe_stop(self.end_stop.begin())',
   'tests/test_stop_resend_3448.py',
-  'only_the_missions_end')]
+  'only_the_missions_end'),
+ ('a shutdown with no thread ends early',
+  '',
+  'control/shutdown_stop.py',
+  '        except RuntimeError:\n            logger.exception("no thread for %s: it runs here", name)',
+  '        except ZeroDivisionError:\n            logger.exception("no thread for %s: it runs here", name)',
+  'tests/test_stop_resend_3448.py',
+  'whole_hook'),
+ ('a thread that never started is joined',
+  '',
+  'control/shutdown_stop.py',
+  '        thread.start()\n        self._threads.append(thread)        # started: `settle()` joins it\n',
+  '        self._threads.append(thread)\n        thread.start()\n',
+  'tests/test_stop_resend_3448.py',
+  'whole_hook')]
 
 
 def whole(test):
@@ -385,7 +393,10 @@ def one(row, code_hash, passes):
         return {**got, "red": False, "error": "its tests do not pass on the code as it is"}
     if (REPO / file).read_text().count(code) != 1:
         return {**got, "red": False, "error": f"the code is there {(REPO / file).read_text().count(code)} times"}
-    rc, failed = run(test, k, (file, code, broken))
+    try:
+        rc, failed = run(test, k, (file, code, broken))
+    except subprocess.TimeoutExpired:
+        return {**got, "red": False, "error": "its test hung"}
     return {**got, "red": rc == 1 and bool(failed), "failed": failed}
 
 
@@ -417,7 +428,9 @@ def main():
     ap.add_argument("--lanes", type=int, default=4)
     a = ap.parse_args()
     code = git("rev-parse", "HEAD:control").strip()[:12] + ("+" if git("status", "--porcelain", "control") else "")
-    breaks = [b for b in BREAKS if a.only in b[0]]
+    old = [json.loads(ln) for ln in open(a.out)] if Path(a.out).exists() else []
+    done = {r["name"] for r in old if r["code"] == code}
+    breaks = [b for b in BREAKS if a.only in b[0] and b[0] not in done]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(a.out, "a") as f:
         named = sorted({b[5] for b in breaks})
         passes = dict(zip(named, pool.map(whole, named)))

@@ -1375,7 +1375,8 @@ after uvicorn's wait, so the `/stop` leaves at the signal instead, as the robot
 server's own does (3.268). `install()`, in a startup hook, chains a SIGTERM and
 SIGINT handler in front of uvicorn's; it sets an Event, and a waiting thread
 calls `begin()`. An app stopped with no signal gets `begin()` from the hook.
-`begin()` runs once and waits for nothing:
+`begin()` runs once and waits for nothing (3.448: with no thread to be had, its
+`/stop` and the mission's end run on the thread that called it):
 
 1. The brain counts as stopping: `launch()` answers 503, and no late
    confirmation (3.53) starts. `loop_cancelled` is set, so 3.99 logs no person's

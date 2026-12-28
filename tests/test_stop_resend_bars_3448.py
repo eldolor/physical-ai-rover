@@ -75,8 +75,8 @@ def _set():
     ms = {k: {"dev": [10.0] * 100, "branch": [10.5] * 100} for k in bars.TIME_MS}
     rows.append({"arm": "branch", "cell": "time", "i": 0, "code": codes["branch"], "dev_code": codes["dev"],
                  "pairs": 100, **ms})
-    return rows + [{"arm": "branch", "cell": "red", "code": codes["branch"], "name": p, "part": p, "red": True}
-                   for p in bars.RED]
+    return rows + [{"arm": "branch", "cell": "red", "code": codes["branch"], "name": n, "part": p, "red": True}
+                   for n, p in bars.BREAKS.items()]
 
 
 def _one(rows, cell, mode=None, arm="branch"):
@@ -202,7 +202,9 @@ WRONG = [
     (0, "the breaks were of other code", _put("red", code="cccccccccccc")),
     (0, "the breaks name no code", lambda rows: _one(rows, "red").pop("code")),
     (9, "a break no test sees", _put("red", red=False)),
-    *[(9, f"nothing for {p}", lambda rows, p=p: rows.remove(next(r for r in rows if r.get("part") == p)))
+    (9, "a break not made", lambda rows: rows.pop()), (9, "a break twice", lambda rows: rows.append(dict(rows[-1]))),
+    (9, "a break of another list", _put("red", name="x")),
+    *[(9, f"nothing for {p}", lambda rows, p=p: [rows.remove(r) for r in rows[:] if r.get("part") == p])
       for p in bars.RED],
 ]
 
@@ -217,6 +219,15 @@ def test_a_set_with_one_thing_wrong_fails_its_bar(bar, what, wrong):
     wrong(rows)
     found = bars.judge(rows)
     assert found and {b for b, _ in found} == {bar}, found
+
+
+def test_every_break_is_of_the_code_as_it_is():
+    """A break whose text has gone tests nothing, and costs the count a miss."""
+    red = _module("red_first")
+    for name, part, file, code, broken, test, _k in red.BREAKS:
+        assert (red.REPO / file).read_text().count(code) == 1, name
+        assert code != broken and (red.REPO / test).exists() and part in ("", "M117 1", "M117 2", *bars.RED), name
+    assert len(bars.BREAKS) == len(red.BREAKS)
 
 
 def test_a_run_made_again_is_not_counted():

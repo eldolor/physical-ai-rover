@@ -3,9 +3,16 @@
 """3.448's bars 1 to 9 on the counted rows: `python bars.py ROWS.jsonl...`. Every number is
 the section's. Prints each miss under its bar, exits 1 on any."""
 import collections
+import importlib.util
 import json
 import sys
+from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+_spec = importlib.util.spec_from_file_location("red_first_3448", HERE / "red_first.py")
+_red = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_red)
+BREAKS = {b[0]: b[1] for b in _red.BREAKS}          # bar 9's: name -> what it stands for
 PERSON = "twin-dpad"
 MODES, BACKS = ("drop", "frozen", "slow"), (6.0, 17.0)
 GRID = [(m, b) for m in MODES for b in BACKS]
@@ -228,6 +235,10 @@ def judge(rows):
     for r in red:
         if r["red"] is not True:
             add(9, r["name"], "broken, and no test failed")
+    names = collections.Counter(r["name"] for r in red)
+    for name in sorted(set(names) | set(BREAKS)):
+        if names[name] != 1 or name not in BREAKS:
+            add(9, f"the break {name!r} has {names[name]} rows")
     for part in RED:
         if not any(r["part"] == part for r in red):
             add(9, "no test was seen red for", part)

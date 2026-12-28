@@ -612,7 +612,7 @@ def main():
         moments = moments[made:]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as lanes:
         list(lanes.map(one, [j for j in jobs if j[0] != "moment"]))
-    if "time" in a.cells.split(","):
+    if "time" in a.cells.split(",") and (a.arm, "time", None, None, 0) not in done:
         note("time", None, None, 0, 0, {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)})
 
 
