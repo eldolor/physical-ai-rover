@@ -2,11 +2,11 @@
 scope: missions
 kind: cloud
 session: session_01JbXvZputGuN4E2rhjFEwDq (lineage 1 of 8; took over from local_1d3ee1cd-8d82-4a38-b8b9-d43ff4ee9bb2, 2026-12-27 23:57 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-27d-missions-orchestrator.md
+handoff: HANDOFF-2026-12-28-missions-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26: the week's quota at 14% after 4 h 20 min; before that 3, M63)
-running: 1, finished: 3.444.C (session_01JbXvZrDqoBkJFnpogihu5w, branch `plan/3.444-held-turn-unused` `ca499ac6c`, not on `dev`). L1 to L4 met; contacts with low things rose, so nothing lands on the bars alone (question of 2026-12-28 10:10 below). 3.444 (`plan/3.444-held-turn-unused` `331b54d4f`, not on `dev`): N1, N2 and N3 met; 3.374.C's G2 FAILED after them, so the fix did not land. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`, no paid call), 3.373.G (waits for session management's word). 3.369.J comes after 3.444.C
+running: 0; 3.444.C is done (`plan/3.444-held-turn-unused` `db85ff404`, not on `dev`): L1 to L4 met, contacts with low things rose, so nothing lands on the bars alone. Next waits for the answer to the question of 2026-12-28 10:10 below: 3.444.D, or the fix closed. C9 and any landing wait for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G. Then 3.369.J
 paused: no
-updated: 2026-12-28 10:10 (session_01JbXvZputGuN4E2rhjFEwDq, 3.444.C judged)
+updated: 2026-12-28 10:12 (session_01JbXvZputGuN4E2rhjFEwDq, handing over)
 ---
 
 # missions
