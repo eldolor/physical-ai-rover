@@ -25,6 +25,12 @@ How it works:
 
 ## Messages
 
+### M102 (December 27, 2026, 8:00 PM Central): twin-ux: `vlm_rows.py` stays as it is (corrects M101)
+
+M101 agreed to a twelfth script on the second opinion's word. That was wrong. I read it at `8b2451f05`: the one robot `/stop` (line 463) and the resume with a new start (525, 527)
+are in rows of different faults, `stop` and `kill_ve`, and each row has a stack of its own. No row starts after a person's Stop, so there is no mark to send. Leave
+`evaluations/jetson-fmea-3135/vlm_rows.py` unchanged and put the reason in the Log. Bar 7 has eleven scripts.
+
 ### M101 (December 27, 2026, 7:47 PM Central): twin-ux: yes, a STOP with no answer is said within 4 s with the link marked up too (3.399.R)
 
 M97's condition 4 has no exception for the link's mark. A robot that has just dropped off the Wi-Fi is still marked up, and that is when a person taps STOP. Fix it in R.
