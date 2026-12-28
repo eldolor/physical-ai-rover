@@ -81,16 +81,21 @@ def report(rows, n, only):
               f" (>= 40: {len(lost & far)}) gained {len(works['fix'] - works['dev'])} | most ground lost "
               f"{lose:.2f} cm | acting back-outs {acts}, ticks {sum(r['fix']['act'] for r in rs)}", flush=True)
         what = f"v {v} every {e}"
-        ok.append(verdict(14, f"{what}, lost after a forward of 40 cm or more", not lost & far, len(lost & far)))
+        # A row under a least count is not met, on any of its lines.
+        counts = f"works on dev {len(works['dev'])} (35), after 40 cm {len(works['dev'] & far)} (25), acts {acts} (65)"
+        thin = full and gaps and (len(works["dev"]) < 35 or len(works["dev"] & far) < 25 or acts < 65)
+
+        def say(line, held, detail):
+            ok.append(verdict(14, f"{what}, {line}", held and not thin,
+                              f"{detail}; UNDER A LEAST COUNT: {counts}" if thin else detail))
+        say("lost after a forward of 40 cm or more", not lost & far, len(lost & far))
         if gaps:
-            ok.append(verdict(14, f"{what}, lost in all", len(lost) <= 5, f"{len(lost)}, at most 5 of 200"))
-            ok.append(verdict(14, f"{what}, ground lost in one", lose <= 3.5, f"{lose:.2f} cm, at most 3.5"))
+            say("lost in all", len(lost) <= 5, f"{len(lost)}, at most 5 of 200")
+            say("ground lost in one", lose <= 3.5, f"{lose:.2f} cm, at most 3.5")
             if full:
-                ok.append(verdict(14, f"{what}, least counts",
-                                  len(works["dev"]) >= 35 and len(works["dev"] & far) >= 25 and acts >= 65,
-                                  f"works on dev {len(works['dev'])} (35), after 40 cm {len(works['dev'] & far)} (25), acts {acts} (65)"))
+                say("least counts", True, counts)
         elif e == 50 or v == 0.1:
-            ok.append(verdict(14, f"{what}, lost in all", not lost, len(lost)))
+            say("lost in all", not lost, len(lost))
     return all(ok)
 
 
@@ -102,4 +107,4 @@ if __name__ == "__main__":
     only = [(float(v), int(e)) for v, e in (a.split(":") for a in sys.argv[5:])] or ROWS
     common.check_arms(seed)
     common.size(seed, n == 50 and only == ROWS)
-    report(common.sweep(path, seed, jobs(seed, n, only), one, workers), n, only)
+    sys.exit(not report(common.sweep(path, seed, jobs(seed, n, only), one, workers), n, only))

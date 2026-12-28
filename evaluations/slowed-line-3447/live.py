@@ -139,8 +139,8 @@ if __name__ == "__main__":
     out = {"at": common._git("rev-parse", "--short=9", "HEAD").strip(), "fix": common.sha("fix"), "counted": full,
            "held": [held(d) for d in (1, -1) for _ in range(n)], "mission": mission()}
     Path(sys.argv[1]).write_text(json.dumps(out, indent=1) + "\n")
-    for r in out["held"]:
-        verdict(12, f"held 0.3 m/s {'ahead' if r['d'] > 0 else 'astern'}",
-                r["reads_cm"] >= READS_CM and r["moved_cm"] > 1 and r["slow_moved_cm"] > 0.5, r)
+    ok = [verdict(12, f"held 0.3 m/s {'ahead' if r['d'] > 0 else 'astern'}",
+                  r["reads_cm"] >= READS_CM and r["moved_cm"] > 1 and r["slow_moved_cm"] > 0.5, r) for r in out["held"]]
     m = out["mission"]
-    verdict(12, "one mission through the brain", m["contacts"] == 0 and m["moved_m"] > 1, m)
+    ok.append(verdict(12, "one mission through the brain", m["contacts"] == 0 and m["moved_m"] > 1, m))
+    sys.exit(not all(ok))
