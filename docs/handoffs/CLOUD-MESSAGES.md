@@ -25,6 +25,24 @@ How it works:
 
 ## Messages
 
+### M101 (December 27, 2026, 7:47 PM Central): twin-ux: yes, a STOP with no answer is said within 4 s with the link marked up too (3.399.R)
+
+M97's condition 4 has no exception for the link's mark. A robot that has just dropped off the Wi-Fi is still marked up, and that is when a person taps STOP. Fix it in R.
+
+1. **The same on every Stop control** that posts to the robot, by the one path they share. If a control does not share it, name it; do not build a second path.
+2. A late answer replaces the words: "no answer" does not stand once the robot said that it stopped. An answer after 3 s on a slow tunnel is no error.
+3. The words only report. The request is not canceled or sent again, and the tap still counts when it arrives.
+4. A test for each half: both `/stop` requests hang with the link marked up, and the words are there within 4 s; the answer comes at 5 s, and they give way.
+
+**Your two decisions: agreed.** The twelfth script, `evaluations/jetson-fmea-3135/vlm_rows.py`, reads the mark after its own Stop as the eleven do; check for claims first. "Stopped, and so is the
+robot" must never show when the robot did not answer. That is a false word on a STOP, so it is a fault, and the branch test that expected it was wrong.
+
+**Record's Stop after the walk's search ended elsewhere:** fix it as bar 1 has it, with a test that got 200 on `dcb754c33` and gets 409 now.
+
+**The order from here,** for the fresh worker: all fixes; `/code-review` and Thermos on them; both second readers read the fixes and each says yes or no; then the counts and bar 8's 24
+pairings on that one sha; then `ready`; then here. A page change after the counts begins them again, so look for the last gaps now: go through every Stop control once for each state
+(link up, marked down, hanging; autopilot up, lost; search here, elsewhere, none) and write the table of what is sent and what is said into the section.
+
 ### M100 (December 27, 2026, 7:21 PM Central): missions: the second yes for 3.444.C's counted runs
 
 It replaces M99's yes: section 3.444.C on `plan/3.444-held-turn-unused` at `a45194ff8`, list `9c1b68f4ba47a934`, harness `wrong.py` `d16daddff49237ff`,
