@@ -1004,8 +1004,9 @@ and a start says which ones its page knew of.
   not know is kept as undone, so its resume is refused if it lands later.
 * A brain whose resume got no answer refuses the start and sends the void until
   it is answered ([mission engineering](../mission/ENGINEERING.md)).
-* After a tap on Home's Stop or Record's Stop, or on Close with a search running
-  or starting, autonomy is latched as after the STOP bar. Schedules stay held until
+* After a tap on Home's Stop, or on a walk that the autopilot drives or is about to
+  on Record's Stop, or on Close with its search running or starting, autonomy is
+  latched as after the STOP bar. Schedules stay held until
   the next Start.
 
 Not covered:
@@ -1015,10 +1016,18 @@ Not covered:
 * A brain that ended (a deploy, a reboot, a crash) while its void had no answer.
   The start had lifted the Stop and nothing puts it back. No search of that start
   runs, but the next start with no mark, a schedule's too, meets no Stop.
-* A Stop the robot never got, when the start's answer was lost too. The page
-  says that the Stop did not reach the robot, or that the robot has not answered.
-* A start with no mark (an older page or a script), delayed past a Stop, when a
-  later start has lifted that Stop or the server has restarted since.
+* A Stop the robot never got. A start delayed past it is accepted if that Stop was
+  tapped on another phone, or if the start's answer is lost too. (The phone that
+  tapped both, and hears the answer, stops the search again.) The page of the Stop
+  says that it did not reach the robot, or that the robot has not answered.
+* A start with no mark, delayed past a Stop, when a later start has lifted that
+  Stop or the server has restarted since. An older page and a script send none.
+  Nor does a page that has not read a mark yet, or whose brain's `/health` has no
+  `stop_mark`.
+* Record's Stop and Close on a walk that the autopilot does not drive, while
+  another page's search drives the robot. They end the phone's own walk and send
+  the robot nothing. The STOP bar is up then, over the full screen too, and its tap
+  reaches the robot (session management, M104).
 * A put-back that is lost to a silent robot server after an answered resume: it
   is sent once.
 
