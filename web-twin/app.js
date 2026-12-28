@@ -5766,7 +5766,7 @@ import { createReading, readingView } from "./js/reading.js";
   var STUCK_AFTER_MS = 20000;
   var STILL_M = 0.02, STILL_DEG = 2;
   var ODOMETRY_FRESH_MS = 3000;     // an older reading says nothing about now
-  var still = { ref: null, since: 0, mission: null, episodes: 0 };
+  var still = { ref: null, since: 0, mission: null, episodes: 0, readAt: 0 };
   function stillExcused(status) {
     if (!status || !status.running) return true;
     if (status.paused || navHeld(status)) return true;                 // a person drives; nav2 starts
@@ -5786,7 +5786,11 @@ import { createReading, readingView } from "./js/reading.js";
   function trackStill() {
     const s = state.lastBrainStatus, o = state.lastOdometry;
     const ok = o && o.usable && Number.isFinite(o.distance_m) && Number.isFinite(o.heading_deg);
-    if (!state.brainMissionRunning || stillExcused(s) || !ok) { still.ref = null; return; }
+    if (!state.brainMissionRunning || stillExcused(s)) { still.ref = null; return; }
+    // 3.399.J: a short gap in the wheels' feedback is no move. The quick reads
+    // meet gaps the frame's own reads mostly missed.
+    if (!ok) { if (Date.now() - still.readAt > ODOMETRY_FRESH_MS) still.ref = null; return; }
+    still.readAt = Date.now();
     const id = s.mission_id || s.target_object || s.job;
     const moved = still.ref && (Math.abs(o.distance_m - still.ref.d) >= STILL_M
                                 || headingApart(o.heading_deg, still.ref.h) >= STILL_DEG);
@@ -5942,7 +5946,8 @@ import { createReading, readingView } from "./js/reading.js";
   // 3.399.J: while Home's card says stuck the odometry is read again soon
   // after each answer, so the words go when the robot moves and not up to
   // 1.4 s later. One read out at a time (readBeside()), and never sooner than
-  // the last answer took, so a slow robot is not asked without a pause.
+  // the last answer took, so a slow robot is not asked without a pause but for
+  // the frame's own read, which may follow at once as it always did.
   // Quick only for STUCK_QUICK_FOR_MS: from when the autopilot's cooldown is
   // about to end, or from the words where there is none. In a cooldown it
   // moves nothing, and a robot still stuck after that may stay so for long.
