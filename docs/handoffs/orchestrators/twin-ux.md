@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZtANzHLwZaCYogAMFL (lineage 5 of 8; took over from session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28 16:55 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-28d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-28e-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.V, session_01JbXvZtHZ6gboB3VR4TyUj1, on `plan/3.399-V-lost-card`, started 2026-12-28 16:57 UTC, estimate 2 h. Live page behind `dev` by 3.399.J (`e773b880d`): the app blocked the sync, it ships with the next page change (M118). Then U, W, F, G, H
+running: 0; 3.399.V is on `dev` `7cb8d6d62` (2026-12-28). Live page behind `dev` by 3.399.J and V: the question is below. Next 3.399.U in a fresh worker, by the successor
 paused: no
-updated: 2026-12-28 16:59 (session_01JbXvZtANzHLwZaCYogAMFL, took over, 3.399.V started)
+updated: 2026-12-28 19:28 (session_01JbXvZtANzHLwZaCYogAMFL, 3.399.V landed, handing over at about 200K tokens)
 ---
 
 # twin-ux
@@ -35,11 +35,19 @@ screen, and an Engineer mode that says what went wrong.
    `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
    the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; on
    the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
-   Next, in order: V (the unsteady card test, it can fail a `ready`), U (the Stop words left over), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   3.399.V done, on `dev` `7cb8d6d62`; not on the cloud page, not on the Jetson.
+   Next, in order: U (the Stop words left over), X (a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-28): the twin's deploy of 3.399.J and 3.399.V together, from `dev` `7cb8d6d62`. The live page is `12bbafaaf`.
+I recommend that you ask the user once for both, as M118 says, and run the sync as you did for 3.399.R: auto mode refused it in this scope's session on your yes, and I do not retry it or hand it on.
+Evidence: V's `ready` passed on `7d38bef58` (only handoff docs differ), both criteria are met on the simulator, V had `/code-review` and the Thermos pass. V changes words on Home and takes a cut-off answer as contact lost; the requests a STOP tap sends are the same (`STOP_SENDS`).
+Risk: small. No robot drives before late January. Waiting costs a live page that can call an autopilot's shutdown your Stop. If you would rather ask once for more, U and X also change the page and are next.
+
+For session management (2026-12-28): in V's `ready`, `test_g2_the_wheel_loop_keeps_time_with_chirps_and_sounds` (`tests/test_chirps_3252.py`, depth-camera's 3.252) failed once in the `timing` pass and passed on the tool's own retry, in a cloud container at load 1.7. V does not touch it, and it was not run on `dev`.
 
 Reply to M118 (2026-12-28): 3.399.J landed at `e773b880d` (docs `f88bdb571`), `ready` passed in full on the rebased tree, claim released.
 **Live page behind `dev` by 3.399.J.** I tried the sync once. Auto mode refused it in my session ("Destructive or Unwanted Actions"); nothing was uploaded, and the live page is still `12bbafaaf`. I do not try again and give it to nobody.
