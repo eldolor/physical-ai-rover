@@ -7,7 +7,7 @@ docs/plans/ros-alignment/3.132-ux-redesign.md).
   and the names a device saved before opening where the scope says.
 * 2: the STOP bar -- hidden while nothing moves, on every tab while a
   mission runs or anyone holds the robot, and one tap sends the robot's
-  /stop and then the mission's stop (only the mission's with no robot).
+  /stop and then the mission's stop (both, also with the robot's link marked down: 3.399.R, M97).
 * 3: the mission card's sentence passes the M5 deny-list in every state,
   and the header names the robot's real mode in both voices.
 * 4: an idle robot's watchdog is drawn neutral; during a mission, amber.
@@ -175,7 +175,7 @@ def test_with_no_robot_the_stop_bar_stops_the_mission(browser, twin_server):  # 
     page.wait_for_function("() => !document.getElementById('stop-bar').hidden", timeout=5000)
     page.click("#btn-stop-bar")
     page.wait_for_function("() => document.getElementById('stop-bar').hidden", timeout=5000)
-    assert sent == [twin_server + "/brain-stub/mission/stop"], sent
+    assert sent == ["http://127.0.0.1:9/stop", twin_server + "/brain-stub/mission/stop"], sent
     assert not errors, errors
     page.close()
 

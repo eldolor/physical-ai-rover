@@ -881,20 +881,156 @@ def test_a_close_with_no_search_latches_nothing(home, servers, how):  # noqa: F8
     assert s.sent(s.robot + "/stop") == []
 
 
+def link_down(s):
+    """One failed connect marks the robot's link down. Its other routes answer."""
+    frames = quiet(lambda route: route.abort())
+    s.page.route(s.robot + "/frame*", frames)
+    _settings_connect(s.page, "robot", s.robot)
+    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
+    s.page.wait_for_timeout(1000)
+
+
 def test_homes_stop_is_sent_with_the_robot_link_marked_down(home, servers):  # noqa: F811
     """Review: one failed connect marks the link down, and a Stop may still get
     through. It is sent, and counts."""
     s = scene_for(home, servers, "home stop")
     held = mark(s.robot)
-    s.page.route(s.robot + "/frame*", quiet(lambda route: route.abort()))
-    _settings_connect(s.page, "robot", s.robot)
-    expect(s.page.locator("#connection-status")).not_to_contain_text("Connected", timeout=15000)
-    s.page.wait_for_timeout(1000)
+    link_down(s)
     tap_control(s, "home stop")
     s.wait_for(s.robot + "/stop")
     search(s.page, s.brain, False)
     assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
     assert mark(s.robot)["count"] == held["count"] + 1
+
+
+# ---------- M97: the STOP bar with the robot's link marked down ----------
+
+def bar_scene(home, servers, up):
+    """The bar is up with the link marked down, for each thing that brings it:
+    a search, Drive via brain, or a line that says to tap STOP (no search)."""
+    if up == "line":
+        s = Scene(home, servers)
+        s.tap_start()
+        s.start.drop()
+        expect(s.line).to_contain_text("Tap STOP to stop the robot", timeout=5000)
+    else:
+        s = scene_for(home, servers, "stop bar" if up == "search" else "drive screen")
+    link_down(s)
+    expect(s.page.locator("#btn-stop-bar")).to_be_visible(timeout=5000)
+    s.stop_asked = []
+    s.page.on("request", lambda r: s.stop_asked.append(r.headers)
+              if r.method == "POST" and r.url == s.robot + "/stop" else None)
+    s.page.evaluate("""() => { window.said = [];
+        new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(
+            (n) => window.said.push([performance.now(), n.textContent]))))
+            .observe(document.getElementById('toast-stack'), {childList: true});
+        document.getElementById('btn-stop-bar').addEventListener('click',
+            () => { window.tappedAt = performance.now(); }, true); }""")
+    return s
+
+
+def toasts(s):
+    """[(ms after the tap, words)] of every toast since the tap."""
+    return [(at, words) for at, words in s.page.evaluate(
+        "() => window.said.map(([at, w]) => [at - window.tappedAt, w])") if at >= 0]
+
+
+@pytest.mark.parametrize("up", ["search", "drive", "line"])
+def test_a_stop_bar_tap_counts_with_the_robot_link_marked_down(home, servers, models, up):  # noqa: F811
+    """A start tapped before it is refused, and the body stays. One tap, one ID,
+    one post, which says that it ends a search only if there is one."""
+    s = bar_scene(home, servers, up)
+    held, t0 = mark(s.robot), time.monotonic()
+    s.page.click("#btn-stop-bar")
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(1000)
+    at = truth(s.robot)
+    asked = list(models.asked)
+    r = a_start(s.brain, s.robot, held)
+    assert r.status_code == 409, f"the start was accepted: {r.text}"
+    stays_still(s.page, s.robot, at, 5)
+    assert mark(s.robot)["count"] == held["count"] + 1
+    assert latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    assert len(s.stop_asked) == 1 and s.stop_asked[0]["x-stop-tap"], s.stop_asked
+    assert s.stop_asked[0].get("x-stop-ends") == (None if up == "line" else "search")
+    assert len(s.sent(s.brain + "/mission/stop", t0)) == (0 if up == "line" else 1)
+    said = [w for _, w in toasts(s)]
+    assert not [w for w in said if "nothing was stopped" in w or "switch it off" in w], said
+    assert models.asked == asked
+
+
+@pytest.mark.parametrize("robot_is", ["silent", "gone"])
+@pytest.mark.parametrize("up", ["search", "drive"])
+def test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back(home, servers, up, robot_is):  # noqa: F811
+    """The robot never answers, or cannot be reached. The autopilot's stop goes
+    at once and ends the search, and one message at most is said about both."""
+    s = bar_scene(home, servers, up)
+    s.page.route(s.robot + "/stop", quiet(lambda route: route.abort() if robot_is == "gone" else None))
+    t0 = time.monotonic()
+    s.page.click("#btn-stop-bar")
+    s.wait_for(s.brain + "/mission/stop", t0, timeout=1)
+    search(s.page, s.brain, False, timeout=5)
+    s.page.wait_for_function("() => !document.getElementById('btn-stop-bar').disabled",
+                             timeout=1000 * (t0 + 4.8 - time.monotonic()))
+    s.page.wait_for_timeout(1000)
+    said = [w for _, w in toasts(s)]
+    assert not [w for w in said if "switch it off" in w or "answered your Stop" in w], said
+    assert len(s.stop_asked) == 1
+
+
+@pytest.mark.parametrize("robot_is", ["silent", "gone"])
+@pytest.mark.parametrize("up,autopilot_is", [
+    ("search", "silent"), ("search", "gone"), ("drive", "silent"), ("drive", "gone"), ("line", "not asked")])
+def test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s(home, servers, up, robot_is, autopilot_is):  # noqa: F811
+    s = bar_scene(home, servers, up)
+    for url, how in ((s.robot + "/stop", robot_is), (s.brain + "/mission/stop", autopilot_is)):
+        s.page.route(url, quiet(lambda route, how=how: route.abort() if how == "gone" else None))
+    s.page.click("#btn-stop-bar")
+    s.page.wait_for_timeout(5000)
+    said = [(at, w) for at, w in toasts(s) if "frames recorded" not in w]     # the walk's own line
+    assert len(said) == 1 and said[0][0] < 4000 and "switch it off" in said[0][1], said
+    assert "nothing was stopped" not in said[0][1]         # the autopilot is connected
+    assert s.page.locator("#btn-stop-bar").is_enabled()
+
+
+def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, servers):  # noqa: F811
+    """Its answer comes after the page has spoken. The Stop is not taken back:
+    it counts, and nothing said "nothing was stopped"."""
+    s = bar_scene(home, servers, "line")
+    held, out = mark(s.robot), []
+    s.page.route(s.robot + "/stop", quiet(out.append))
+    s.page.click("#btn-stop-bar")
+    s.words("hasn't answered your Stop", timeout=4000)
+    s.page.wait_for_timeout(2000)
+    assert mark(s.robot)["count"] == held["count"]
+    quiet(lambda route: route.continue_())(out[0])
+    until(s.page, lambda: mark(s.robot)["count"] == held["count"] + 1, 5)
+    s.page.wait_for_timeout(500)
+    said = [w for _, w in toasts(s)]
+    assert len(said) == 1 and "may not have arrived" in said[0], said
+
+
+def test_with_no_robot_address_a_stop_bar_tap_says_so_at_once(home, servers):  # noqa: F811
+    """As before M97: a page with no robot address, over a search started
+    elsewhere, loses the autopilot. Nothing to ask, so nothing is asked."""
+    robot, brain, ends = servers
+    a_start(brain, robot, mark(robot)).raise_for_status()
+
+    def plant(page):                               # as on a static host: no robot server's marker
+        page.add_init_script("""(() => { const own = Document.prototype.querySelector;
+            Document.prototype.querySelector = function (q) {
+                return q.includes('picar-robot-origin') ? null : own.call(this, q); }; })()""")
+    page = home((robot, brain), page_from=robot, seed={"vp_server_url": ""}, plant=plant)
+    assert page.input_value("#cfg-server-url") == ""
+    expect(page.locator("#btn-stop-bar")).to_be_visible(timeout=20000)
+    ends["brain"]()
+    page.wait_for_function("() => /Lost contact/.test(document.getElementById('mission-card').textContent)",
+                           timeout=20000)
+    posts = []
+    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/stop") else None)
+    page.click("#btn-stop-bar")
+    expect(page.locator(".toast", has_text="nothing was stopped")).to_be_visible(timeout=700)
+    assert posts == []
 
 
 @pytest.mark.parametrize("control", ["stop bar", *BOTH])
