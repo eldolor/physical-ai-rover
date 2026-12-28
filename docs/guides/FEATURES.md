@@ -544,7 +544,8 @@ that the autopilot drives, the two buttons are a Stop for the robot too (3.399.R
 
 On any other walk (Guide me, or Robot view without the autopilot) the two buttons
 end your own walk and send the robot nothing, also while another page's search
-drives it. Tap STOP to stop the robot. The bar shows over the full screen too.
+drives it. Tap STOP to stop the robot. The bar shows over the full screen too, as long as the
+page is connected to the autopilot or the robot and so knows that something drives.
 
 If a Stop came after the Start, from this phone or another one, the robot
 refuses the Start when it arrives, and the page says so (3.399.R). Tap Start
@@ -793,7 +794,8 @@ within 4 s, also when the page still shows the robot as connected. If the answer
 comes later, those words go and the page says that the robot has stopped. "Stopped
 — and so is the robot." shows only once the robot has answered (3.399.R). If the robot
 answered and the autopilot did not, the page says that. If the robot did not take the
-Stop and the autopilot's own stop failed too, one message says both. Under it,
+Stop and the autopilot's own stop failed too, one message says both. An autopilot
+that fails later than 3 s after the tap has a message of its own. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
