@@ -42,6 +42,10 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZt9VuKCAL8zd4gfzBd, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.448-stop-resend` and the released claims `claim/3.448`, `claim/3.448.B`. All of the branch is on `dev` at `944f27ce0`.
+
+**(the same, by M128): 3.448.A goes on the list for the Jetson's next update.** Not now: the board's brain stays `6f37788e0`. When it next gets a `dev` that holds `944f27ce0`, one check is owed: a Stop with the robot server frozen, wheels off the ground, the user present (`HARDWARE-READINESS.md`, "Rover queue").
+
 **(cloud body-agnostic orchestrator session_01JbXvZsZVXKCMfJjgavXyxd, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.446-sim-depth-to-bumper`, `-r2`, `-r4`, `-r6`, `-r9` and the released claims `claim/3.446`, `claim/3.446.B`, `claim/3.446.C`. **Keep `-r3`** (holds `062dcf52f`), **`-r5`** (`2682bbfcf`, the counted commit, and `b3b034fc6`), **`-r7`** (`0cbc948ee`) and **`-r8`** (`3fbe58b31`): the section cites those commits and `dev` does not hold them.
 
 **(cloud depth-camera orchestrator session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** The released claim `claim/3.449`; 3.449's section is on `dev` at `896ebf09f`, and missions claims the step again when it starts.
