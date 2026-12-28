@@ -583,6 +583,7 @@ def test_a_run_that_was_killed_is_a_miss_and_not_made_again(harness, monkeypatch
     assert "branch 2 began, no row" in bars.judge_second(rows)
 
 
+@pytest.mark.skipif(not Path("/proc/self/cmdline").exists(), reason="`leftovers()` reads /proc")
 def test_a_counted_part_does_not_start_beside_servers_left_over(harness, monkeypatch, tmp_path):
     run, main, _code = harness
     find = _module("run").leftovers
@@ -702,6 +703,7 @@ def test_a_refused_start_has_not_ended(watched):
     assert (got["start"], got["ended"], got["outcome"], got["first_turn_s"]) == (409, None, None, None)
 
 
+@pytest.mark.timing
 @pytest.mark.parametrize("bad", ["lost", "no body"])
 def test_one_status_that_fails_does_not_end_the_watch(watched, bad):
     run, go = watched
@@ -711,6 +713,7 @@ def test_one_status_that_fails_does_not_end_the_watch(watched, bad):
     assert got["ended"] is False and got["last_turn_s"] == got["watched_s"]
 
 
+@pytest.mark.timing
 def test_a_watch_ends_with_its_mission(watched):
     got = watched[1](Said(), Said(), Said(running=False, outcome="found"))
     assert (got["ended"], got["outcome"]) == (True, "found") and got["watched_s"] < 0.4
