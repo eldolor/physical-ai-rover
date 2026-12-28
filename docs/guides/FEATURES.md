@@ -38,8 +38,9 @@ brain/control loop against real pixels.
   says to tap STOP, because a search may be running (3.399.T). One tap sends the robot's `/stop`, as the
   D-pad's STOP does (a person's Stop, 3.84's latch), then
   `POST /mission/stop` if a mission runs. It tries the robot also when the page
-  shows it as not connected; with no robot address, only the mission's stop goes. Home's Stop, and Record's Stop and Close while its search
-  runs, also reach the robot this way (3.399.R). After any of these, scheduled
+  shows it as not connected; with no robot address, only the mission's stop goes. Home's Stop also
+  reaches the robot this way, and so do Record's Stop and Close on a walk that the
+  autopilot drives, as "Drive via brain" below says (3.399.R). After any of these, scheduled
   runs stay held until the next Start. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
 - **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
@@ -532,10 +533,18 @@ If only the robot's address changed meanwhile, the page stops that search, says
 why, and the walk does not begin. After Close, Start says that it waits for the
 autopilot's answer.
 
-Close is a Stop while the walk's search starts or runs, from the tap on Start on.
-If the search has just ended by itself and the page has not read that yet, Close
-still counts as a Stop. Scheduled runs then wait for the next Start (3.399.R).
-Later, Close only closes. Record's Stop counts as a Stop at any time in such a walk.
+Record's Stop and Close both end the walk. The STOP bar stops the robot. On a walk
+that the autopilot drives, the two buttons are a Stop for the robot too (3.399.R):
+
+- Record's Stop counts as a Stop at any time in such a walk.
+- Close counts from the tap on Start on, while the walk's search starts or runs. If
+  the search has just ended by itself and the page has not read that yet, Close
+  still counts. Later, Close only closes.
+- After either has counted, scheduled runs wait for the next Start.
+
+On any other walk (Guide me, or Robot view without the autopilot) the two buttons
+end your own walk and send the robot nothing, also while another page's search
+drives it. Tap STOP to stop the robot. The bar shows over the full screen too.
 
 If a Stop came after the Start, from this phone or another one, the robot
 refuses the Start when it arrives, and the page says so (3.399.R). Tap Start
@@ -783,7 +792,8 @@ switch it off if it is still moving. A tap on any Stop that gets no answer says 
 within 4 s, also when the page still shows the robot as connected. If the answer
 comes later, those words go and the page says that the robot has stopped. "Stopped
 — and so is the robot." shows only once the robot has answered (3.399.R). If the robot
-answered and the autopilot did not, the page says that. Under it,
+answered and the autopilot did not, the page says that. If the robot did not take the
+Stop and the autopilot's own stop failed too, one message says both. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
