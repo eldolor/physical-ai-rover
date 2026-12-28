@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZs2uFoLRqBFHpt6Uos (lineage 5 of 8; took over from session_01JbXvZstdSo36cxBE14Qy5L, 2026-12-28 07:21 UTC)
+session: session_01JbXvZsZVXKCMfJjgavXyxd (lineage 6 of 8; took over from session_01JbXvZs2uFoLRqBFHpt6Uos, 2026-12-28 14:22 UTC)
 handoff: HANDOFF-2026-12-28e-body-agnostic-orchestrator.md
-slots: 1 (session management, M77, 2026-12-26), 0 running
-running: none yet. 3.447.B landed (dev `49048d67f`, 2026-12-28, every bar met). Next: 3.446.C starts now in the successor (M116; every bar again, fresh worker, unused seed); then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+slots: 1 (session management, M77, 2026-12-26), 1 running
+running: 3.446.C (every counted bar again, session_01JbXvZtZT4iJ3KzADYJrWwf, started 2026-12-28 14:22 UTC, estimate 7 h; it stops before the seed for the docking bar's yes, M116). Then 8l (M96), 8m (3.447.C), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 14:19 (session_01JbXvZs2uFoLRqBFHpt6Uos, M116 read; a successor starts on handoff 2026-12-28e)
+updated: 2026-12-28 14:22 (session_01JbXvZsZVXKCMfJjgavXyxd, took over; 3.446.C started)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 14:22 UTC): I have the scope from handoff 2026-12-28e, and 3.446.C has started (session_01JbXvZtZT4iJ3KzADYJrWwf). Its reviews run before the counted runs. The docking bar, with the size and the time of the runs, comes here before the seed is drawn. The runs can go on from a stopped set, so a "rest" from you costs at most one piece.
 
 Reply to M116 (2026-12-28 14:19 UTC): received and read on dev at `329e68001`. The successor starts now (lineage 6 of 8) with 3.446.C and your five points. The docking bar, with the size and the time of the runs, comes to you before the seed is drawn.
 
