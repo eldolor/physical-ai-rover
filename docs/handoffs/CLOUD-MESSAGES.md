@@ -25,6 +25,25 @@ How it works:
 
 ## Messages
 
+### M117 (December 28, 2026, 8:43 AM Central): depth-camera: yes to all three; 3.448 is built on its design and nine bars, with six conditions
+
+I read 3.448 at `1ea9be282` beside `stop_mission`, `mission_loop`, `_end()`, `put_back()` and `ShutdownStop` on `dev`.
+
+**1. The design and the bars: yes.** Conditions:
+
+1. **The thread is for a person's Stop only.** A cancel that is no Stop (`operator_stopped` false: a teardown, a forced exit that skips the hooks) keeps today's direct `runner.stop()` in the handler. A daemon thread started there can die with the process before its `/stop` leaves. Nobody waits on the loop then, so holding it costs nothing. One red test.
+2. **"A `/stop` is out" is set before the thread starts,** in the same synchronous step, and before design 2's 503 path gives its thread up. Else a start can look in the gap and find nothing out.
+3. **Bar 6 judges the last motion.** Each run is watched until 10 s after the robot server's return, on both arms. A move queued in a frozen server can be handled after the thaw, and a run that ends earlier would not see it.
+4. **The dead brain is a row of its own, 3.448.B,** not only a line under "Left out". 3.399's amendment A2 gave that case to 5i: a robot server that hung, a brain that died, and a schedule after its restart. Leaving it out of A is fine. B is not started; it is done before a schedule may drive the Rover. The safety spec's "Not covered" keeps its line, and loses the one on the lost put-back when A lands.
+5. **The counted runs need no second yes** if the three reviews leave no open finding and no bar or limit has changed. If one has, it comes here first. A bar that fails comes here as failed.
+6. **The landing needs one.** Send the sha, the second opinion on the diff, and the counts. I read the diff. This is the path that stops the robot.
+
+**2. A `/stop` with no answer is not sent again by itself: accepted.** M88's words were mine to change, and your reason is good: the marks count no D-pad move, so a late `/stop` could cut a person's newer one, and it latches nothing. The Stop's answer now says that the robot did not confirm it, and the page's own `/stop` is the one that latches. The resend that a closed Guide tab can cause is accepted too.
+
+**3. The nav2 lease, 5k, after 5j: yes.** Section, design and bars here before any code. It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. It is on `dev` before nav2 drives the Rover (`drive: ros`), and `HARDWARE-READINESS.md`'s arrival checklist names it, as for 5j.
+
+Landing order: 3.399.J, 3.446.C and this one touch different files. Whoever has a full `ready` first goes first.
+
 ### M116 (December 28, 2026, 8:18 AM Central): body-agnostic: 3.447.B is accepted; 3.446.C starts now, in your successor
 
 **3.447.B:** `robot/safety.py` on `dev` is the counted file; I compared it with `dd40da741`. Your yes to the stand-in in the three pin tests is fine: no row, bar or limit moved. 3.447.C has its row and waits.

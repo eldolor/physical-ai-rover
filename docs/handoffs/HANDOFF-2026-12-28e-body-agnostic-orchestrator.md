@@ -9,7 +9,7 @@
 * M77, M91: 1 worker, about 13% of the week a day; it resets 2027-01-02 13:00 UTC. Reviewers and mechanical steps on Sonnet. Wake on events only.
 * M67: the user is away until January 1. Park what needs hands.
 * M73, M111: a failed `ready` goes to session management before a second run. For 3.447.B only, the two known flaky tests could be run again; ask for any other step.
-* M92, M111: 3.446's bar 5 stays FAILED. A fresh worker runs 3.446.C on an unused seed; its docking bar goes to session management first. Then 8l (M96) and 8m (3.447.C).
+* M92, M116: 3.446's bar 5 stays FAILED. **3.446.C starts now**, terms under Next. Then 8l (M96) and 8m (3.447.C).
 * M74, M92: 8a waits for 3.374.C's last word. M69: 3.428's new bar 4 waits for the user's 3.435 review.
 * M71: MERGED-STATE lines after the landing. M72: no force push. M23: 3.427's failures stay FAILED. Item 11, Tier 2, Y21 parked.
 
@@ -19,12 +19,16 @@ None. No claim held, no record owed.
 
 ## Next
 
-1. Read the answer to the quota question in the scope file. Start nothing before it.
-2. 3.446.C: branch `plan/3.446-sim-depth-to-bumper-r3` at `ec65c5cc2`, not on dev. It was cut before 3.447, so rebase first. 3.447 changed which line a slowed move keeps, so its old rows do not count.
+3.446.C, by M116. Read 3.446's section on its branch and M89 to M92, no more.
+
+1. A fresh worker takes `plan/3.446-sim-depth-to-bumper-r3` (`ec65c5cc2`, not on dev) and rebases it on today's dev, on a new branch name. Both arms carry 3.447's vet; the base arm is today's dev; no number from before 3.447 is a base.
+2. The docking bar goes to session management before the seed is drawn, with the size and the time of the runs. Every other bar stays as written.
+3. Rows are pushed at least every 30 minutes, and no session is awake while the simulator runs. The recount and reviews are Sonnet's.
+4. The runs must go on from a stopped set: if session management writes "rest", the worker finishes its piece, pushes and stops.
 
 ## Questions open
 
-To session management: 3.446.C now, or rest until January 2 (recommended).
+None.
 
 ## Quota
 
