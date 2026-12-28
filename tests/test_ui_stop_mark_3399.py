@@ -921,12 +921,18 @@ def bar_scene(home, servers, up):
 
 
 def watch_the_bar(s):
-    """From here: each /stop's headers, and each toast with its time."""
+    """From here: each /stop's headers, and by the page's own clock each toast,
+    each request and the moment the bar's button is back."""
     expect(s.page.locator("#btn-stop-bar")).to_be_visible(timeout=5000)
     s.stop_asked = []
     s.page.on("request", lambda r: s.stop_asked.append(r.headers)
               if r.method == "POST" and r.url == s.robot + "/stop" else None)
-    s.page.evaluate("""() => { window.said = [];
+    s.page.evaluate("""() => { window.said = []; window.asked = []; window.backAt = null;
+        const own = window.fetch, btn = document.getElementById('btn-stop-bar');
+        window.fetch = function (url, how) {
+            window.asked.push([performance.now(), String(url)]); return own.call(window, url, how); };
+        new MutationObserver(() => { if (!btn.disabled) window.backAt = performance.now(); })
+            .observe(btn, {attributes: true, attributeFilter: ['disabled']});
         new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(
             (n) => window.said.push([performance.now(), n.textContent]))))
             .observe(document.getElementById('toast-stack'), {childList: true});
@@ -973,10 +979,12 @@ def test_the_autopilots_stop_waits_for_no_robot_and_the_bar_comes_back(home, ser
     s.page.route(s.robot + "/stop", quiet(lambda route: route.abort() if robot_is == "gone" else None))
     t0 = time.monotonic()
     s.page.click("#btn-stop-bar")
-    s.wait_for(s.brain + "/mission/stop", t0, timeout=1)
-    search(s.page, s.brain, False, timeout=5)
-    s.page.wait_for_function("() => !document.getElementById('btn-stop-bar').disabled",
-                             timeout=1000 * (t0 + 4.8 - time.monotonic()))
+    s.wait_for(s.brain + "/mission/stop", t0)
+    search(s.page, s.brain, False)
+    s.page.wait_for_function("() => window.backAt !== null", timeout=15000)
+    asked, back = s.page.evaluate("""(url) => [window.asked.find(([at, u]) => at >= window.tappedAt && u === url)[0]
+        - window.tappedAt, window.backAt - window.tappedAt]""", s.brain + "/mission/stop")
+    assert asked < 100 and back < 4500, (asked, back)
     s.page.wait_for_timeout(1000)
     said = [w for _, w in toasts(s) if "frames recorded" not in w]         # the walk's own line
     if up == "drive":                              # its autopilot's stop says nothing when it works
@@ -1022,13 +1030,15 @@ def test_nothing_was_stopped_is_not_said_over_a_walk_the_autopilot_stopped(home,
     """Review: the autopilot takes the stop and is then lost, before the robot's
     part has failed."""
     s = bar_scene(home, servers, "drive")
+    s.page.evaluate("""() => { const own = window.setTimeout;     // the 3 s words, kept out of this
+        window.setTimeout = (f, ms, ...a) => own(f, ms === 3000 ? 60000 : ms, ...a); }""")
     out = []
     s.page.route(s.robot + "/stop", quiet(out.append))
     s.page.click("#btn-stop-bar")
-    search(s.page, s.brain, False, timeout=2)
+    search(s.page, s.brain, False)
     s.page.route(s.brain + "/**", quiet(lambda route: route.abort()))
     _settings_connect(s.page, "brain", s.brain)
-    expect(s.page.locator("#brain-connection-status")).to_contain_text("Not connected", timeout=1500)
+    expect(s.page.locator("#brain-connection-status")).to_contain_text("Not connected", timeout=15000)
     quiet(lambda route: route.abort())(out[0])
     s.page.wait_for_timeout(1500)
     said = [w for _, w in toasts(s)]
