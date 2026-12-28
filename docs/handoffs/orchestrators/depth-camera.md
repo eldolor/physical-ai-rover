@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZt34U1fsRwzMjKz2Md (took over from session_01JbXvZqtePd7RxzM46YfQWd, 2026-12-27 04:38 UTC; lineage depth 4 of 8)
-handoff: HANDOFF-2026-12-28-depth-camera-orchestrator.md (handing over 2026-12-28 12:25 UTC at 257K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZtEZ1hJn9j1iZRuD8g (took over from session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-28 12:25 UTC; lineage depth 5 of 8)
+handoff: HANDOFF-2026-12-28-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: none; the reboot test's row (5h2) next, in a fresh worker of the successor's, then 5i
+running: 3.252.O (the reboot test's clock, 5h2; session_01JbXvZraVGa5VwjJMHNht4Q, sonnet, started 2026-12-28 12:25 UTC, estimate 1 h), on `plan/3.252-reboot-test-clock`; its turn on `dev` is asked of body-agnostic (M113). Then 5i
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 12:25 (session_01JbXvZt34U1fsRwzMjKz2Md, M113; handing over)
+updated: 2026-12-28 12:27 (session_01JbXvZtEZ1hJn9j1iZRuD8g, taken over; 3.252.O started)
 ---
 
 # depth-camera
@@ -209,7 +209,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
-5h2. Next, one fresh worker (M113, session management, 2026-12-28): a new row in 3.252, test only. `tests/test_lights_audio_3252.py::test_a_board_reboot_gets_the_lights_again` fails by load alone, "reboot unseen" (session management: 3 of 480 on `dev` `26d982db5`, 24 processes side by side on 4 cores). The board's clock must be some seconds old before the test reboots it (480 of 480 with that, same load). The assertion stays, and the test must still fail when the robot server does not send the lights again. If a real board's quick second reboot can be missed too, that is written down as its own finding, not fixed here.
+5h2. Running as 3.252.O (session_01JbXvZraVGa5VwjJMHNht4Q, 2026-12-28): one fresh worker (M113, session management, 2026-12-28): a new row in 3.252, test only. `tests/test_lights_audio_3252.py::test_a_board_reboot_gets_the_lights_again` fails by load alone, "reboot unseen" (session management: 3 of 480 on `dev` `26d982db5`, 24 processes side by side on 4 cores). The board's clock must be some seconds old before the test reboots it (480 of 480 with that, same load). The assertion stays, and the test must still fail when the robot server does not send the lights again. If a real board's quick second reboot can be missed too, that is written down as its own finding, not fixed here.
 5i. Then, one step in a new section (M88 and M113). 3.399.R is on `dev` at `12bbafaaf`. The three faults 3.445 left under "Open": a refused start's relatch lost to a silent robot server, a Stop's 500 that is not sent again, and a running mission's Stop that waits on the event loop. Show each on today's `dev` first and drop any that is gone. The section, the design and the bars, with what 3.399.R changed on that path, go to session management before any code. `overlap` before the first edit (twin-ux's x1 to x4 and 3.399.J may touch the same server files). `/code-review` and Thermos.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
