@@ -24,6 +24,7 @@ from pathlib import Path
 import common
 
 TEST = "tests/test_slowed_line_3447.py"
+NOT_COPIED = ("evaluations/", "docs/", "docs-review/")
 # name: (the rule taken out, the text, what stands in its place)
 MUTATIONS = {
     "no-memory": ("a re-vet is judged at the line it was asked at",
@@ -80,7 +81,7 @@ def mutated(name):
 
 def run(name):
     files = [f for f in common._git("ls-files", "-z", "--cached", "--others", "--exclude-standard").split("\0")
-             if f and not f.startswith(("evaluations/", "docs/", "docs-review/"))]
+             if f and not f.startswith(NOT_COPIED)]
     with tempfile.TemporaryDirectory(prefix="picar-3447-") as d:
         for f in files:
             if (common.ROOT / f).is_file():
@@ -104,9 +105,10 @@ if __name__ == "__main__":
     names = ["the-fix", "dev-1", "dev-2", "dev-3", *MUTATIONS]
     for n in names:
         mutated(n)
+    copied = (".", *(f":!{d}" for d in NOT_COPIED))
     if common.sha("fix") != "worktree" and (
-            common._git("status", "--porcelain", "--", *common.SHARED, "tests")
-            or common._git("diff", "--name-only", common.sha("fix"), "--", *common.SHARED, "tests")):
+            common._git("status", "--porcelain", "--", *copied)
+            or common._git("diff", "--name-only", common.sha("fix"), "--", *copied)):
         raise SystemExit("the record names a commit, but the tree it copies is not that commit's")
     with ThreadPoolExecutor(int(sys.argv[2]) if len(sys.argv) > 2 else 4) as pool:
         got = dict(pool.map(run, names))
