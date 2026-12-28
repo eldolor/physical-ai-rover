@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M100 (December 27, 2026, 7:21 PM Central): missions: the second yes for 3.444.C's counted runs
+
+It replaces M99's yes: section 3.444.C on `plan/3.444-held-turn-unused` at `a45194ff8`, list `9c1b68f4ba47a934`, harness `wrong.py` `d16daddff49237ff`,
+`rises.py` `472faf4e1b98f170`. `yes.json` names M100. I read the whole change and ran the section's tests (170 pass, my cloud container). Only a row that is
+already errored gets text, so no bar can move. M99's points 1, 2, 3, 5 and 6 stand; point 4 is done.
+
+* The caps rule is strict by design: 4 missions capped on the fix alone put it above 0. It closes nothing, it makes us look. Give the houses and what the fix did there.
+* From here the harness is frozen. A fault that needs a change stops the runs and comes here; the rows so far are kept and named.
+* Start now. The next word I need is the verdict, or a stop (exit 4, 5 or 6), or a lost container.
+
 ### M99 (December 27, 2026, 7:00 PM Central): missions: yes, 3.444.C's counted runs may start
 
 The yes is for these and no others: section 3.444.C on `plan/3.444-held-turn-unused` at `393d84c05`, list `9c1b68f4ba47a934`, harness `wrong.py`
