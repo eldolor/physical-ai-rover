@@ -30,6 +30,10 @@ CELL_M = 0.30                                    # starter_house: a cell is 30 c
 # 0.05 s for the event loop and the 10 ms pose sampling; distance at the speed.
 STOP_BAR_S = server.ROS_SILENCE_S + server.WHEEL_LOOP_INTERVAL_S + 0.05
 STOP_BAR_M = SPEED_M_S * STOP_BAR_S
+# The setup's progress check (3.254.A): wait for the distance, not for a fixed
+# time. The body moves in whole ticks, so 0.4 s left about 8 mm of room.
+SETUP_M = 0.10
+SETUP_MAX_S = 3.0
 
 
 @pytest.fixture
@@ -56,6 +60,14 @@ def _metres(a, b):
     return math.hypot(b[0] - a[0], b[1] - a[1]) * CELL_M
 
 
+def _wait_until_driven(stack, metres):
+    """Until the robot has moved `metres` from here, `SETUP_MAX_S` at most."""
+    start, t0 = stack.pose(), time.monotonic()
+    while (moved := _metres(start, stack.pose())) < metres:
+        assert time.monotonic() - t0 < SETUP_MAX_S, f"the command was not driving: {moved:.3f} m"
+        time.sleep(0.01)
+
+
 def _kill(stack):
     """The container dies as test_ros_fallback kills it, but the command
     stays as the plugin last posted it (`ros_down` zeroes the chain's own
@@ -80,9 +92,7 @@ def _last_motion(stack, watch_s=2.0):
 def test_a_standing_ros_command_stops_at_ros_silence(stack):
     """Criterion 1."""
     _drive(stack)
-    before = stack.pose()
-    time.sleep(0.4)
-    assert _metres(before, stack.pose()) >= 0.10, "the command was not driving"
+    _wait_until_driven(stack, SETUP_M)
     _kill(stack)
     # The silence began at the last post, not at the join: count from there.
     age = stack.client.get("/health").json()["drive"]["ros_post_age_s"]
