@@ -60,4 +60,4 @@ if __name__ == "__main__":
             got[arm].append(round(run(ARMS[arm], places), 2))
     ratio = statistics.median(got["fix"]) / statistics.median(got["dev"])
     Path(sys.argv[2]).write_text(json.dumps({**common.head_of(seed), "median_us": got, "ratio": round(ratio, 4)}) + "\n")
-    verdict(13, "one vet's cost", ratio <= 1.05, f"{ratio:.3f} times dev's; medians, us: {got}")
+    sys.exit(not verdict(13, "one vet's cost", ratio <= 1.05, f"{ratio:.3f} times dev's; medians, us: {got}"))

@@ -10,15 +10,21 @@ A rows file is headed by the seed, both commits and a hash of every file the run
 or size are refused, and so is a report on two arms whose hashes differ. The counted seed also needs a clean tree and the counted size. At any other
 size a script prints "trial, holds" or "trial, MISSES", never "met".
 
-| Script | Bars | Counted run (each after `export PICAR_3447_FIX=<sha>`, from the root of the tree) |
+Each command runs from the root of the tree, after `export PICAR_3447_FIX=<sha>`. **Every one exits non-zero when a bar is not met.** A row under its
+least count takes "met" from every line judged on it.
+
+| Bars | Script | Counted run |
 |---|---|---|
-| `mutations.py` | 1, 4 | `python evaluations/slowed-line-3447/mutations.py evaluations/slowed-line-3447/mutations.json` |
-| `line.py` | 2, 3, 5, 6 | `python evaluations/slowed-line-3447/line.py 3447 <rows>` |
-| `chain.py` | 7, 8 | `python evaluations/slowed-line-3447/chain.py 3447 <rows>` |
-| `trips.py` | 9, 10 | `python evaluations/slowed-line-3447/trips.py run dev nook 3447 <rows>`, the same with `fix`, then with `find`; then `trips.py report nook 3447 <dev rows> <fix rows>` |
-| `retrace.py` | 14 | `python evaluations/slowed-line-3447/retrace.py 3447 <rows>` |
-| `live.py` | 12 | alone: `python evaluations/slowed-line-3447/live.py <out.json>` |
-| `cost.py` | 13 | alone: `python evaluations/slowed-line-3447/cost.py 3447 <out.json>` |
+| 1, 4 | `mutations.py` | `python evaluations/slowed-line-3447/mutations.py evaluations/slowed-line-3447/mutations.json` |
+| 2, 3, 5, 6 | `line.py` | `python evaluations/slowed-line-3447/line.py 3447 <rows>` |
+| 7, 8 | `chain.py` | `python evaluations/slowed-line-3447/chain.py 3447 <rows>` |
+| 9 | `trips.py` | `python evaluations/slowed-line-3447/trips.py run dev nook 3447 <dev rows>`, `... run fix nook 3447 <fix rows>`, then `... report nook 3447 <dev rows> <fix rows>` |
+| 10 | `trips.py` | the three commands of bar 9, with `find` for `nook` |
+| 11 | -- | `python tools/plan_section.py ready` on the branch rebased on `origin/dev`, and no pinned number or frozen file in `git diff origin/dev --stat -- tests` |
+| 12, 3.422's criteria | -- | alone, on the fix's commit: `for i in 1 2 3; do pytest tests/test_wheels_command.py -k "criterion_1_a_standing or criterion_3" -q \|\| exit 1; done` |
+| 12, the rest | `live.py` | alone, on the fix's commit: `python evaluations/slowed-line-3447/live.py <out.json>` |
+| 13 | `cost.py` | alone: `python evaluations/slowed-line-3447/cost.py 3447 <out.json>` |
+| 14 | `retrace.py` | `python evaluations/slowed-line-3447/retrace.py 3447 <rows>` |
 
 A trial takes a smaller size and a spent seed (11 to 17, 99). `probes/` holds 3.447.A's probes, which are not this harness.
 

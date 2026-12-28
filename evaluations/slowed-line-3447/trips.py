@@ -160,10 +160,13 @@ def report(kind, seed, dev, fix):
         starts = {k[:-2] for k in by}
         print(f"{name}: the two timings of a start agree (outcome and trip) in "
               f"{sum(by.get(s + '/a') == by.get(s + '/b') for s in starts)} of {len(starts)}")
-    ok = [verdict(10, "found", len(a) - len(b) <= 14, f"net {len(a) - len(b)} fewer, at most 14 of 960"),
-          verdict(10, "ended stuck", len(c) - len(d) <= 14, f"net {len(c) - len(d)} more, at most 14 of 960")]
+    # Under the least count no line of the bar is met.
+    thin = full and act < 2000
+    under = f"; UNDER ITS LEAST COUNT: {act} acting ticks of 2,000" if thin else ""
+    ok = [verdict(10, "found", len(a) - len(b) <= 14 and not thin, f"net {len(a) - len(b)} fewer, at most 14 of 960{under}"),
+          verdict(10, "ended stuck", len(c) - len(d) <= 14 and not thin, f"net {len(c) - len(d)} more, at most 14 of 960{under}")]
     if full:
-        ok.append(verdict(10, "least count", act >= 2000, f"{act} acting ticks, least 2,000 of 960"))
+        ok.append(verdict(10, "least count", not thin, f"{act} acting ticks, least 2,000 of 960"))
     return all(ok)
 
 
@@ -179,4 +182,5 @@ if __name__ == "__main__":
         print(arm, kind, len(rows), "rows")
     else:
         kind, seed = sys.argv[2], int(sys.argv[3])
-        report(kind, seed, *(common.read_rows(p, seed, f"{arm} {kind}") for arm, p in zip(("dev", "fix"), sys.argv[4:6])))
+        sys.exit(not report(kind, seed, *(common.read_rows(p, seed, f"{arm} {kind}")
+                                          for arm, p in zip(("dev", "fix"), sys.argv[4:6]))))

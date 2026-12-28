@@ -295,4 +295,5 @@ if __name__ == "__main__":
     n = int(sys.argv[3]) if len(sys.argv) > 3 else FULL
     common.check_arms(seed)
     common.size(seed, n == FULL)
-    report(common.sweep(path, seed, jobs(seed, n), one, int(sys.argv[4]) if len(sys.argv) > 4 else 4), n)
+    workers = int(sys.argv[4]) if len(sys.argv) > 4 else 4
+    sys.exit(not report(common.sweep(path, seed, jobs(seed, n), one, workers), n))
