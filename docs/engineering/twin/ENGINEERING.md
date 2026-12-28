@@ -432,7 +432,9 @@ toast; a brain already connected at the same address and code is left alone.
   * An autopilot that is silent for `STOP_SAY_MS` over a robot that answered is said
     too (`stop.autopilotSilent`; `stop.autopilotSilentAlone` with no robot address).
     Over a robot that failed or is silent, `stop.autopilotToo` is added to the
-    robot's message, and `mission.searchStopped` follows if the search does stop.
+    robot's message. If the search then stops first, that goes away again and
+    `mission.searchStopped` follows. If the robot answers first, the words are those
+    of a silent autopilot over a robot that answered.
   * `stop.nothingReached` is for a page that could ask nothing, or whose robot
     failed with its link marked down, no autopilot connected and none asked.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's

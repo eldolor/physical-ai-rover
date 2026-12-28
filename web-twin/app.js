@@ -296,11 +296,13 @@ import { createReading, readingView } from "./js/reading.js";
       if (heard) await Promise.race([heard, late]);
       if (part && part.spoke) return;
       told = robotFailed(how);
-      let took = false;
-      // "May still be running" was said: so is the end of it, unless the robot's
-      // answer came first, which is said below.
+      let took = false, failed = how;
+      // "May still be running" was said: so is the end of it, and the robot's words
+      // stay without it. Unless the robot's answer came first, which is said below.
       if (heard && !part) heard.then(function () {
-        if (!took && !part.spoke) showToast(t("mission.searchStopped"), "ok");
+        if (took || part.spoke) return;
+        if (told && told.isConnected) { told.remove(); told = robotFailed(failed); }
+        showToast(t("mission.searchStopped"), "ok");
       });
       if (how) return;
       const then = await tap.over;
@@ -308,7 +310,7 @@ import { createReading, readingView } from "./js/reading.js";
       // Lost after all: "it may not have arrived", and what to do, stand.
       if (!took && stopLost(then.error)) return;
       if (told) told.remove();
-      if (!took) robotFailed(then);
+      if (!took) told = robotFailed(failed = then);
       else if (!heard) showToast(t("stop.answeredLate"), "ok");
       if (!took || !heard) return;
     }
