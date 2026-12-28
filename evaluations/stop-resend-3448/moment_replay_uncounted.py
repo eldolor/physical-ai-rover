@@ -39,7 +39,18 @@ def first_turn(st, t0):
 
 
 def pose(st):
-    return httpx.get(st.robot + "/odometry", timeout=5).json()
+    p = httpx.get(st.robot + "/world/pose", timeout=5).json()
+    return [round(p[k], 2) for k in ("x_m", "y_m", "heading_deg")]
+
+
+def server_says(st):
+    """What the robot server answers to each verb where the robot stands, and what it reads there."""
+    out = {"distance": httpx.get(st.robot + "/distance", timeout=5).json()}
+    for verb in ("RIGHT", "LEFT", "FORWARD", "REVERSE"):
+        before = pose(st)
+        r = httpx.post(st.robot + "/action", json={"action": verb}, headers={"x-driver": "twin-dpad"}, timeout=30)
+        out[verb] = [r.status_code, r.json(), before, pose(st)]
+    return out
 
 
 def new_brain(st, tree, name):
@@ -55,10 +66,10 @@ def new_brain(st, tree, name):
 def again(st, url):
     """A start from where the robot stands: does it turn a wheel, and what does the brain say?"""
     with httpx.Client(base_url=url, timeout=60) as c:
-        t0 = time.time()
+        t0, at = time.time(), pose(st)
         code = st.start(c).status_code
         time.sleep(AGAIN_S)
-        out = {"start": code, "first_turn_s": first_turn(st, t0), **said(c)}
+        out = {"from": at, "start": code, "first_turn_s": first_turn(st, t0), **said(c)}
         c.post("/mission/stop")
         time.sleep(gap.QUIET_S)
         return out
@@ -70,7 +81,7 @@ def stack_of(a, runs, note):
         with httpx.Client(base_url=st.brains[0], timeout=60) as c:
             for i in runs:
                 seed = run.COUNTED["seed"] + i
-                row = {"arm": a.arm, "stack": f"{runs[0]}-{runs[-1]}", "nth": i - runs[0], "i": i, "seed": seed,
+                row = {"arm": a.arm, "stack": f"{runs[0]}-{runs[-1]}", "nth": i - runs[0], "i": i, "seed": seed, "rep": a.rep,
                        "from": pose(st)}
                 t0 = time.time()
                 try:
@@ -93,6 +104,7 @@ def stack_of(a, runs, note):
                 row["again"] = {"same brain": again(st, st.brains[0]),
                                 "new brain, same code": again(st, new_brain(st, a.repo, "b8")),
                                 "new brain, other arm": again(st, new_brain(st, a.other, "b9"))}
+                row["server_says"] = server_says(st)
                 note(row)
                 return runs[i - runs[0] + 1:]           # what is left, on servers of its own, as in the count
             return []
@@ -105,6 +117,7 @@ def main():
     ap.add_argument("out")
     for x in ("--arm", "--repo", "--other", "--stacks"):
         ap.add_argument(x, required=True)
+    ap.add_argument("--rep", type=int, default=0)
     a = ap.parse_args()
     assert "uncounted" in Path(a.out).name
     code = run.reads.code_of(a.repo)
