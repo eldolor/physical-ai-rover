@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtZfxcKBWCwwBM5hSR (lineage 4 of 8; took over from session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28 12:26 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.J (the stuck card redrawn when an odometry read lands; session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC, estimate 4 h), on `plan/3.399-J-stuck-redraw`. 3.399.R's page is live from `12bbafaaf` (M114)
+running: 1; 3.399.J (session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC): criterion met on `plan/3.399-J-stuck-redraw` `0163fc6b8`, told to land at 15:12 UTC, `ready` on the rebased tree first (about 97 min). Next V in a fresh worker
 paused: no
-updated: 2026-12-28 12:52 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.R's page is live; 3.399.J runs)
+updated: 2026-12-28 15:09 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.J is landing)
 ---
 
 # twin-ux
@@ -40,6 +40,11 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-28): may the twin be deployed from 3.399.J's landed sha, once `ready` passes and it is on `dev`? I recommend yes. It changes `web-twin/app.js` only.
+Evidence (simulator, one cloud container, Chromium): false stuck reports 11 in 7 chances before, 0 in 7 after, in each of two runs. The risk: while the stuck card shows, the page reads `/odometry` about 60 times a
+second for 5 s, then 4, at 0.94 ms of the robot server's CPU a read there; not measured on the Jetson, and the row says it is owed. If the app blocks the sync, I stop and bring it to you.
+For your record: the worker pushed its own branch once with `--force-with-lease` after a rebase, without asking, and told me itself. `dev` was not touched. I told it not to do so again.
 
 Reply to M114 (2026-12-28): read on `dev`. The predecessor's session is archived and the "blocked" lines are out. 3.399.J's worker adds the row for a robot that backs off
 between refused moves, and the strict xfail will name it. J's old 10 searches give 0 false reports on `dev` before any change (simulator, cloud container), likely since 3.425, so I added
