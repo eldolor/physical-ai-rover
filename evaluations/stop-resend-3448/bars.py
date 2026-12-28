@@ -42,6 +42,7 @@ NEWER, TERM = ("newer-stop", "newer-dpad", "newer-start"), ("term-putback", "ter
 BAR = {"relatch": 1, **dict.fromkeys(NEWER, 2), "idle": 3, "running": 4, "zones": 4, "before": 4,
        "moment": 5, "board": 6, "time": 7, **dict.fromkeys(TERM, 8), "red": 9}
 SEEDS = range(3448001, 3449000)
+SECOND_CELLS = ("moment2", "moment2-began", "moment2-extra", "moment2-extra-stop", "moment2-dev")
 SECOND_SEEDS = range(3449001, 3449061)      # run i has the i-th
 # (arm, cell) -> (mode, length) -> runs.
 WANT = {**{(arm, cell): {g: N for g in GRID} for arm in ("dev", "branch") for cell in ("relatch", "idle", "running")},
@@ -296,11 +297,13 @@ def judge(rows):
 
 def judge_second(rows):
     """Every miss of bar 5's second count: 60 runs an arm, on servers of their own. Not the extra starts'."""
-    out, rows = [], [r for r in rows if r["cell"] not in ("moment2-extra", "moment2-dev")]
+    out, began = [], {(r["arm"], r.get("i", -1)) for r in rows if r["cell"] == "moment2-began"}
+    rows = [r for r in rows if r["cell"] not in SECOND_CELLS[1:]]
     for arm in ("dev", "branch"):
         mine = [r for r in rows if r["arm"] == arm]
         made = collections.Counter(r.get("i", -1) for r in mine)
-        out += [f"{arm} {i} is there {made[i]} times" for i in sorted({*made, *range(len(SECOND_SEEDS))})
+        out += [f"{arm} {i} began, no row" if not made[i] and (arm, i) in began else
+                f"{arm} {i} is there {made[i]} times" for i in sorted({*made, *range(len(SECOND_SEEDS))})
                 if made[i] != 1 or not 0 <= i < len(SECOND_SEEDS)]
         for r in mine:
             what = [] if r["cell"] == "moment2" else [f"a row of {r['cell']}"]
@@ -318,24 +321,35 @@ def judge_second(rows):
 
 
 def extras(rows):
-    """(what to print of the extra starts, what of it is for session management): a start of the
-    branch's that stood where dev's brain moved, or where it was not tried."""
+    """(what to print of the extra starts, what of it is for session management): of the branch's, a start
+    that stood where dev's brain moved or was not tried, a Stop outside bar 5's limits, and any not on record."""
     said, tell = [], []
     for arm in ("dev", "branch"):
         mine = [r for r in rows if r["arm"] == arm]
         ours = [r for r in mine if r.get("code") == CODE[arm] and r["seed"] == SECOND_SEEDS[0] + r.get("i", -1)]
-        of = {cell: collections.defaultdict(list) for cell in ("moment2", "moment2-extra", "moment2-dev")}
+        of = {cell: collections.defaultdict(list) for cell in SECOND_CELLS}
         for r in ours:
-            of.get(r["cell"], collections.defaultdict(list))[r["i"]].append(r)
+            if r["cell"] in of:
+                of[r["cell"]][r["i"]].append(r)
         whole = {i: xs[0] for i, xs in of["moment2-extra"].items() if len(xs) == 1 and "first_turn_s" in xs[0]}
         stood = {i: x for i, x in whole.items() if x["first_turn_s"] is None}
         said.append(f"{arm}: {len(whole)} extra starts, {len(stood)} stood, "
                     f"{sum(x['ended'] is True for x in whole.values())} ended by themselves within the watch")
         if len(mine) > len(ours):
             said.append(f"{arm}: {len(mine) - len(ours)} rows are not the count's, and left out here")
-        for i in sorted({*of["moment2"], *of["moment2-extra"]} - set(whole)):
-            said.append(f"{arm} {i}: NO RECORD of its extra start: "
-                        f"{[x.get('broke', 'twice') for x in of['moment2-extra'][i]] or 'no row'}")
+        ran = sorted({i for got in of.values() for i in got})
+        lines = [f"{arm} {i}: NO RECORD of its extra start: "
+                 f"{[x.get('broke', 'twice') for x in of['moment2-extra'][i]] or 'no row'}"
+                 for i in ran if i not in whole]
+        for i in ran:
+            stops = of["moment2-extra-stop"][i]
+            if len(stops) == 1 and "arrived_s" in stops[0]:
+                lines += [f"{arm} {i}: the extra mission's Stop: {m}" for m in misses({**stops[0], "cell": "moment2"})]
+            else:
+                lines.append(f"{arm} {i}: NO RECORD of the extra mission's Stop: "
+                             f"{[x.get('broke', 'twice') for x in stops] or 'no row'}")
+        said += lines
+        tell += lines if arm == "branch" else []
         for i, x in stood.items():
             devs = of["moment2-dev"][i]
             dev = devs[0] if len(devs) == 1 else {}
@@ -365,7 +379,7 @@ if __name__ == "__main__":
         print("BAR 5, THE SECOND COUNT:", *(bad or ["met"]), sep="\n  ")
         print("The extra starts, a record and no bar:", *said, sep="\n  ")
         for what in tell:
-            print("A START OF THE BRANCH'S STOOD, for session management:", what)
+            print("OF THE BRANCH'S EXTRA STARTS, for session management:", what)
         if not counted:
             sys.exit(bool(bad or tell))
         print("THE FIRST COUNT, all nine bars:")

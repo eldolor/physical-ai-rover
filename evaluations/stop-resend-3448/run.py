@@ -519,6 +519,7 @@ def moment_stop(stack, c):
 def moment2_run(tree, dev_tree, seed, note):
     """One `moment` run on servers of its own. Its row is written before the extra start, which has rows of its own."""
     stack = c = None
+    note("moment2-began", {})                       # a kill from here on is a miss, never a run made again
     try:
         try:
             stack = Stack(tree, None, "drop")
@@ -537,19 +538,20 @@ def moment2_run(tree, dev_tree, seed, note):
 
 
 def extra_start(stack, c, dev_tree, note):
-    """One more start from where the Stop left the robot: the row `moment2-extra`. If it turns no
-    wheel, a new brain of dev's code starts from there: `moment2-dev`. No bar reads either (M125)."""
+    """One more start from where the Stop left the robot: the row `moment2-extra`. Its own Stop, not the
+    first of its brain, is timed as the judged one: `moment2-extra-stop`. If the start turned no
+    wheel, a new brain of dev's code starts from there: `moment2-dev`. No bar reads any (M125)."""
     cell = "moment2-extra"
     try:
         out = watched_start(stack, c)
         note(cell, out)
+        cell = "moment2-extra-stop"
+        try:
+            note(cell, moment_stop(stack, c))
+        except Exception as e:  # noqa: BLE001 -- a brain that hangs: dev's is tried all the same
+            note(cell, {"broke": repr(e)})
         if out["first_turn_s"] is None:
             cell = "moment2-dev"
-            try:
-                c.post("/mission/stop")
-            except httpx.HTTPError:                 # a brain that hangs: dev's is tried all the same
-                pass
-            time.sleep(gap.QUIET_S)
             with httpx.Client(base_url=stack.new_brain(dev_tree), timeout=60) as d:
                 note(cell, watched_start(stack, d))
     except Exception as e:  # noqa: BLE001 -- said in the record, and the run stands
@@ -579,8 +581,24 @@ def watched_start(stack, c):
                 out["error"] = repr(e)
         time.sleep(0.05)
     out["watched_s"] = round(time.time() - t, 2)
-    turns = [m["t"] - t for m in gap.old.json_rows(stack.root / "motion") if m["moving"] and m["t"] >= t]
-    return {**out, "first_turn_s": round(turns[0], 3) if turns else None}
+    motion = [m for m in gap.old.json_rows(stack.root / "motion") if m["t"] >= t]
+    turns = [m["t"] - t for m in motion if m["moving"]]
+    # The wheels' last turn: when they stood after it, or the watch's end if they still turn.
+    last = None if not turns else out["watched_s"] if motion[-1]["moving"] else round(motion[-1]["t"] - t, 3)
+    return {**out, "first_turn_s": round(turns[0], 3) if turns else None, "last_turn_s": last}
+
+
+def leftovers():
+    """The pids of this harness's servers that still run: a kill leaves them, and they load the machine."""
+    out = []
+    for p in Path("/proc").glob("[0-9]*/cmdline"):
+        try:
+            words = p.read_bytes().split(b"\0")
+        except OSError:                             # it has ended since
+            continue
+        if b"uvicorn" in words and {b"silent_robot:app", b"stamped_brain:app"} & set(words):
+            out.append(int(p.parent.name))
+    return sorted(out)
 
 
 def moment_runs(tree, seeds, note):
@@ -710,12 +728,15 @@ def main():
         assert a.set or not any(j[4] in bars.SECOND_SEEDS for j in jobs), "those seeds are the count's"
         assert all(r["cell"].startswith("moment2") and (r["seed"] in bars.SECOND_SEEDS) is bool(a.set)
                    for r in old), "the second count has files of its own"
-    jobs = [j for j in jobs if (code, a.arm, *j[:4]) not in done]
+    jobs = [j for j in jobs if not {(code, a.arm, cell, *j[1:4]) for cell in (j[0], f"{j[0]}-began")} & done]
     if a.dry_run:
         for (cell, mode, back_s), n in collections.Counter(j[:3] for j in jobs).items():
             print(f"{a.arm} {code} {cell} {mode} {back_s}: {n}")
         print(f"would make {len(jobs)} runs" + (f" and {a.n} timing pairs against {dev_code}" if timed else ""))
         return
+
+    if a.set or (timed and a.n >= TIME_PAIRS):
+        assert not leftovers(), f"servers of an earlier run still run, pids {leftovers()}: end them first"
 
     def one(job):
         cell, mode, back_s, i, seed = job

@@ -303,6 +303,7 @@ def harness(monkeypatch, tmp_path):
     # No server ever starts from here, whatever `main()` is asked: a real run would be a counted one.
     for name in ("Stack", "BoardStack", "time_run"):
         monkeypatch.setattr(run, name, _broken)
+    monkeypatch.setattr(run, "leftovers", lambda: [])       # those of a count that runs beside the tests
     code = {"now": "a3d1dbf35a27"}
     monkeypatch.setattr(run.reads, "code_of", lambda _tree: code["now"])
 
@@ -411,18 +412,20 @@ def test_the_first_count_stands_as_it_was_eight_bars_met_and_bar_5_failed():
 
 TURNED = {"from": [0.75, 2.25, 270.0], "start": 200, "first_turn_s": 1.0, "watched_s": 9.0, "ended": True,
           "outcome": "found"}
+STOPPED = {"arrived_s": 0.006, "late_moves": []}
 STOOD = {**TURNED, "first_turn_s": None, "watched_s": 15.0, "ended": False, "outcome": "running"}
 
 
-def _second(extra=TURNED, dev=None, arm="branch", **new):
+def _second(extra=TURNED, dev=None, arm="branch", stop=STOPPED, **new):
     """The made-up second count; `new` goes into the branch's run 5. `extra` is what `arm`'s run 5 has
-    of its extra start (None: no row), and `dev` of dev's brain's."""
+    of its extra start (None: no row), `stop` of that mission's Stop, and `dev` of dev's brain's start."""
     rows = [{"arm": a, "cell": "moment2", "mode": None, "back_s": None, "i": i, "seed": 3449001 + i,
              "code": bars.CODE[a], **copy.deepcopy(_row(a, "moment", None, None))}
             for a in ("dev", "branch") for i in range(60)]
     for r in rows[:]:
         at5 = (r["arm"], r["i"]) == (arm, 5)
-        for cell, got in (("moment2-extra", extra if at5 else TURNED), ("moment2-dev", dev if at5 else None)):
+        for cell, got in (("moment2-began", {}), ("moment2-extra", extra if at5 else TURNED),
+                          ("moment2-extra-stop", stop if at5 else STOPPED), ("moment2-dev", dev if at5 else None)):
             if got is not None:
                 rows.append({**{k: r[k] for k in ("arm", "mode", "back_s", "i", "seed", "code")}, "cell": cell, **got})
     rows[65].update(new)
@@ -441,7 +444,9 @@ def test_a_second_count_with_one_thing_wrong_is_missed(new):
 
 
 def test_a_run_missing_from_the_second_count_is_missed():
-    assert bars.judge_second(_second()[1:]) == ["dev 0 is there 0 times"]          # its extra start stands in for none
+    rows = _second()[1:]                                    # its extra start stands in for none
+    assert bars.judge_second(rows) == ["dev 0 began, no row"]
+    assert bars.judge_second([r for r in rows if (r["arm"], r["i"]) != ("dev", 0)]) == ["dev 0 is there 0 times"]
 
 
 @pytest.mark.parametrize("extra, dev", [(STOOD, None), ({"broke": "x"}, None), (STOOD, TURNED), (None, None)], ids=str)
@@ -452,7 +457,7 @@ def test_an_extra_start_is_a_record_and_never_a_miss(extra, dev):
 def test_an_extra_start_that_stands_is_said_and_one_where_dev_moved_is_for_session_management():
     def of(*got, **more):
         said, tell = bars.extras(_second(*got, **more))
-        assert not tell or tell == said[-1:]
+        assert set(tell) <= set(said)
         return next(line for line in said if " 5: " in line), len(tell)
     said, tell = bars.extras(_second())
     assert tell == [] and len(said) == 2
@@ -468,8 +473,30 @@ def test_an_extra_start_that_stands_is_said_and_one_where_dev_moved_is_for_sessi
     assert "ReadTimeout" in line and told
     line, told = of(STOOD, TURNED, arm="dev")
     assert "moved from there" in line and not told          # dev against dev: said, and not the branch's
-    assert of({"broke": "no pose"}) == ("branch 5: NO RECORD of its extra start: ['no pose']", 0)
-    assert of(None) == ("branch 5: NO RECORD of its extra start: no row", 0)
+    assert of({"broke": "no pose"}) == ("branch 5: NO RECORD of its extra start: ['no pose']", 1)
+    assert of(None) == ("branch 5: NO RECORD of its extra start: no row", 1)
+    assert of(None, arm="dev") == ("dev 5: NO RECORD of its extra start: no row", 0)
+
+
+@pytest.mark.parametrize("stop, says", [
+    ({**STOPPED, "arrived_s": 0.2}, "the /stop came: 0.2"),
+    ({"arrived_s": None, "late_moves": None}, "the /stop came: None"),
+    ({**STOPPED, "late_moves": [0.4]}, "moves after it: [0.4]"), ({"broke": "hung"}, "['hung']"),
+    (None, "no row")], ids=str)
+def test_the_extra_missions_stop_is_no_bar_and_a_late_one_is_for_session_management(stop, says):
+    assert bars.judge_second(_second(stop=stop)) == []
+    tell = bars.extras(_second(stop=stop))[1]
+    assert len(tell) == 1 and tell[0].startswith("branch 5: ") and says in tell[0]
+    said, tell = bars.extras(_second(stop=stop, arm="dev"))
+    assert tell == [] and any(says in line for line in said)
+
+
+def test_a_count_with_no_extra_start_on_record_is_not_passed_over(tmp_path):
+    out = tmp_path / "counted2-x.jsonl"
+    out.write_text("".join(json.dumps(r) + "\n" for r in _second() if r["cell"] == "moment2"))
+    code, said, err = _judge_says(out)
+    assert code == 1 and not err and "THE SECOND COUNT:\n  met\n" in said
+    assert said.count("for session management") == 120
 
 
 def test_a_trials_extra_start_hides_none_of_the_counts():
@@ -493,7 +520,7 @@ def test_the_judge_gives_both_counts_and_mixes_neither(tmp_path):
     assert _judge_says(second)[0] == 0
     second.write_text("".join(json.dumps(r) + "\n" for r in _second(STOOD, TURNED)))
     code, out, _err = _judge_says(second)
-    assert code == 1 and "A START OF THE BRANCH'S STOOD, for session management: branch 5" in out
+    assert code == 1 and "OF THE BRANCH'S EXTRA STARTS, for session management: branch 5" in out
     second.write_text(json.dumps({"arm": "dev", "cell": "moment2", "seed": 1}) + "\n")       # a row without a number
     code, out, err = _judge_says(second)
     assert code == 1 and not err and "dev -1 is there 1 times" in out
@@ -513,8 +540,9 @@ def test_the_second_count_is_made_with_its_own_seeds_code_and_file(harness, monk
         main("--cells", "moment2", "--seed", "3449060")
     assert main("--set", "moment2", "--dry-run") == [] and "would make 60 runs" in capsys.readouterr().out
     rows = main("--set", "moment2")                         # no server comes up: each is a miss
-    assert [(r["cell"], r["seed"], "error" in r) for r in rows] == [("moment2", s, True) for s in bars.SECOND_SEEDS]
-    assert len(main("--set", "moment2")) == 60              # a miss is not made again
+    assert [(r["cell"], r["seed"], "error" in r) for r in rows] == [
+        row for s in bars.SECOND_SEEDS for row in (("moment2-began", s, False), ("moment2", s, True))]
+    assert len(main("--set", "moment2")) == 120             # a miss is not made again
     with pytest.raises(AssertionError, match="files of its own"):
         main("--cells", "moment2", "--seed", "501")         # nor do trials go among them
 
@@ -522,9 +550,45 @@ def test_the_second_count_is_made_with_its_own_seeds_code_and_file(harness, monk
 def test_a_trial_stands_in_for_no_counted_run(harness, monkeypatch):
     run, main, _code = harness
     monkeypatch.setattr(run.reads, "code_of", lambda tree: bars.CODE["dev" if tree == "x" else "branch"])
-    assert len(main("--cells", "moment2", "--seed", "501")) == 1
+    assert len(main("--cells", "moment2", "--seed", "501")) == 2
     with pytest.raises(AssertionError, match="files of its own"):
         main("--set", "moment2")
+
+
+def test_a_run_that_was_killed_is_a_miss_and_not_made_again(harness, monkeypatch):
+    run, main, _code = harness
+    monkeypatch.setattr(run.reads, "code_of", lambda tree: bars.CODE["dev" if tree == "x" else "branch"])
+    made = []
+
+    def killed(*_a):
+        made.append(1)
+        if len(made) == 3:
+            raise KeyboardInterrupt
+        raise RuntimeError("no server")
+    monkeypatch.setattr(run, "Stack", killed)
+    with pytest.raises(KeyboardInterrupt):
+        main("--set", "moment2")
+    rows = main("--set", "moment2")
+    assert len(made) == 60 and [r["i"] for r in rows if r["cell"] == "moment2"] == [0, 1, *range(3, 60)]
+    assert "branch 2 began, no row" in bars.judge_second(rows)
+
+
+def test_a_counted_part_does_not_start_beside_servers_left_over(harness, monkeypatch, tmp_path):
+    run, main, _code = harness
+    find = _module("run").leftovers
+    (tmp_path / "uvicorn").write_text("import time\nprint('up', flush=True)\ntime.sleep(60)\n")
+    left = subprocess.Popen([sys.executable, "uvicorn", "stamped_brain:app"], cwd=tmp_path, stdout=subprocess.PIPE)
+    try:
+        assert left.stdout.readline() == b"up\n" and left.pid in find()
+        monkeypatch.setattr(run, "leftovers", lambda: [left.pid])
+        for line in (("--set", "after"), ("--set", "moment2")):
+            monkeypatch.setattr(run.reads, "code_of", lambda tree: bars.CODE["dev" if tree == "x" else "branch"])
+            with pytest.raises(AssertionError, match=f"still run, pids .{left.pid}"):
+                main(*line)
+    finally:
+        left.kill()
+        left.wait()
+    assert left.pid not in find()
 
 
 NO_ANSWER = {"broke": "IndexError('pop from empty list')"}
@@ -545,25 +609,40 @@ class MadeStack:
         pass
 
 
+EXTRA, STOP, DEV = "moment2-extra", ("moment2-extra-stop", {"arrived_s": 0.02}), "moment2-dev"
+
+
 @pytest.mark.parametrize("starts, want", [
-    ([TURNED], [("moment2-extra", TURNED)]), ([], [("moment2-extra", NO_ANSWER)]),
-    ([STOOD, TURNED], [("moment2-extra", STOOD), ("moment2-dev", TURNED)]),
-    ([STOOD], [("moment2-extra", STOOD), ("moment2-dev", NO_ANSWER)])],
-    ids=("moves", "breaks", "stands", "dev breaks"))
+    ([TURNED], [(EXTRA, TURNED), STOP]), ([], [(EXTRA, NO_ANSWER)]),
+    ([STOOD, TURNED], [(EXTRA, STOOD), STOP, (DEV, TURNED)]), ([STOOD], [(EXTRA, STOOD), STOP, (DEV, NO_ANSWER)]),
+    ([STOOD, TURNED, "hangs"], [(EXTRA, STOOD), (STOP[0], {"broke": "RuntimeError('hung')"}), (DEV, TURNED)])],
+    ids=("moves", "breaks", "stands", "dev breaks", "its Stop hangs"))
 def test_each_part_of_a_run_is_written_before_the_next_and_left_alone_by_it(monkeypatch, starts, want):
     run, starts, noted = _module("run"), list(starts), []
-    judged = ("moment2", {"delay_s": 0.1, **_row("branch", "moment", None, None)})
+    began, judged = ("moment2-began", {}), ("moment2", {"delay_s": 0.1, **_row("branch", "moment", None, None)})
+    hangs = "hangs" in starts
 
     def started(*_a):
-        assert noted == [judged, *want[:len(noted) - 1]] and noted        # a kill from here on loses no miss
+        assert noted == [began, judged, *want[:len(noted) - 2]] and len(noted) > 1      # a kill now loses no miss
         return dict(starts.pop(0))
-    monkeypatch.setattr(run, "Stack", MadeStack)
+
+    def stopped(*_a):
+        if len(noted) == 1:
+            return _row("branch", "moment", None, None)
+        if hangs:
+            raise RuntimeError("hung")
+        return dict(STOP[1])
+
+    def up(*_a):
+        assert noted == [began]
+        return MadeStack()
+    monkeypatch.setattr(run, "Stack", up)
     monkeypatch.setattr(run, "moving_mission", lambda *_a: 0.1)
-    monkeypatch.setattr(run, "moment_stop", lambda *_a: _row("branch", "moment", None, None))
+    monkeypatch.setattr(run, "moment_stop", stopped)
     monkeypatch.setattr(run, "watched_start", started)
     monkeypatch.setattr(run.gap, "QUIET_S", 0)
     run.moment2_run("a tree", "dev's tree", 1, lambda *row: noted.append(row))
-    assert noted == [judged, *want]
+    assert noted == [began, judged, *want]
 
 
 class Said:
@@ -619,7 +698,7 @@ def test_one_status_that_fails_does_not_end_the_watch(watched, bad):
     got = go(Said(), run.httpx.RemoteProtocolError("cut") if bad == "lost" else NoBody(), Said(),
              turn_s=0.2)
     assert got["first_turn_s"] == pytest.approx(0.2, abs=0.05) and got["watched_s"] >= 0.4
-    assert got["ended"] is False
+    assert got["ended"] is False and got["last_turn_s"] == got["watched_s"]
 
 
 def test_a_watch_ends_with_its_mission(watched):
