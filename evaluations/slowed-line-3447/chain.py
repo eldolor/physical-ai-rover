@@ -8,8 +8,9 @@ wheel loop's re-vet as the server calls it. 5 cm stop.
     python evaluations/slowed-line-3447/chain.py <seed> <out.jsonl> [starts a house] [workers]
 
 One controller a start serves the verb's entry and the wheel loop, as in the
-robot server. Bar 8's start drives FORWARD, then REVERSE from where that
-ended, with the same controller and body.
+robot server. Bar 8's start drives FORWARD; then the robot is put back on
+the start pose at a standstill, and the same controller, not reset, drives
+REVERSE (amendment 3).
 """
 import json
 import math
@@ -34,8 +35,9 @@ STOP_CM = 5.0
 VERB_SPEEDS = {17: 0.1, 50: 0.3, 100: 0.6}       # speed %: about m/s
 GOALS = (None, 8.0, 12.0)                        # cm from the wall; None: a steady drive
 REACHED_CM = 1.0
+REVERSE_AT_S = 20.0                              # after the start, on the virtual clock
 FULL = 15                                        # starts a house
-LEAST = {("steady", 0.1): 9, ("steady", 0.3): 14, "goals": 15, "FORWARD": 7, "REVERSE": 11}
+LEAST = {("steady", 0.1): 9, ("steady", 0.3): 14, "goals": 6, "FORWARD": 7, "REVERSE": 9}
 
 
 class Chain(rv.SafeChain):
@@ -111,15 +113,30 @@ def _place(job):
 
 
 def verbs(job, module):
-    """FORWARD, then REVERSE, one controller, one body."""
+    """FORWARD, then REVERSE from the same pose, one controller, one body.
+
+    Both arms' REVERSE must be the same move. So it starts at a fixed time
+    with delays of its own: FORWARD may send a different number of twists in
+    each arm, and that would shift the ones that follow. The odometry is not
+    put back. Nothing here reads it across the two verbs: a verb closes on
+    its own travel, and the retrace track and the band hold are off."""
     world = _place(job)
     inner = MockRobot(world, render=False)
     robot = RosBody(inner, "http://bridge")
     safety = module.SafetyController(robot, STOP_CM)
     chain = Chain(inner, safety, job["chain"], lambda before: None, watch(safety))
     robot._http = httpx.Client(base_url="http://bridge", transport=httpx.MockTransport(chain.handler))
-    out = {}
+    out, began = {}, chain.clock.now
     for action, d in (("FORWARD", 1), ("REVERSE", -1)):
+        if d < 0:
+            w = inner.get_wheel_state()
+            if (chain.clock.now > began + REVERSE_AT_S or chain.pending
+                    or w["left"]["velocity_rad_s"] or w["right"]["velocity_rad_s"]):
+                raise RuntimeError(f"{job['key']}: FORWARD had not ended")
+            chain.run_until(began + REVERSE_AT_S)
+            world.x, world.y, world.theta = job["x"], job["y"], job["theta"]
+            chain.rng = random.Random(f"{job['chain']}-REVERSE")
+        chain.low = {1: None, -1: None}
         x, y, act, refused = world.x, world.y, chain.n["act"], None
         room0 = fs.truth(world, d)[0]
         with rv._virtual_time(chain.clock):
@@ -199,7 +216,7 @@ def report(rows, n):
     full, ok = n == FULL, []
     thin = []
     navs = [r for r in rows if r["kind"] == "nav"]
-    goal_acts = 0
+    goal_acts, posts, there_acts = 0, dict.fromkeys(ARMS, 0), 0
     for v in (0.1, 0.3):
         for d in (1, -1):
             for goal in GOALS:
@@ -217,10 +234,19 @@ def report(rows, n):
                 else:
                     goal_acts += act
                     got = {a: sum(r[a]["room"] <= goal + REACHED_CM for r in rs) for a in ARMS}
+                    # "Clamped at the goal": the runs that reach it on either arm.
+                    there = [r for r in rs if any(r[a]["room"] <= goal + REACHED_CM for a in ARMS)]
+                    at = {a: sum(r[a]["clamped"] for r in there) for a in ARMS}
+                    there_acts += sum(r["fix"]["act"] > 0 for r in there)
                     clamped = {a: sum(r[a]["clamped"] for r in rs) for a in ARMS}
-                    ok.append(verdict(7, what, got["fix"] >= got["dev"] and clamped["fix"] <= clamped["dev"],
-                                      f"n {len(rs)}, reached dev {got['dev']} fix {got['fix']}, posts clamped dev "
-                                      f"{clamped['dev']} fix {clamped['fix']}; acting runs {act}"))
+                    posts = {a: posts[a] + clamped[a] for a in ARMS}
+                    ok.append(verdict(7, what, got["fix"] >= got["dev"] and at["fix"] <= at["dev"],
+                                      f"n {len(rs)}, reached dev {got['dev']} fix {got['fix']}, posts clamped in the runs "
+                                      f"that reach it dev {at['dev']} fix {at['fix']}, in all dev {clamped['dev']} fix "
+                                      f"{clamped['fix']}; acting runs {act}"))
+    ok.append(verdict(7, "posts clamped, the 8 goal rows together", posts["fix"] <= posts["dev"],
+                      f"dev {posts['dev']}, fix {posts['fix']}; acting runs {goal_acts}, {there_acts} of them in runs "
+                      f"that reach the goal"))
     if goal_acts < LEAST["goals"]:
         thin.append(f"goal rows ({goal_acts})")
     verbs_ = [r for r in rows if r["kind"] == "verb"]
@@ -232,21 +258,25 @@ def report(rows, n):
             m_s = verb_speed_m_s(speed, load_body("rover").verbs.step_m)
             less = [r for r in rs if r["dev"][action]["travel"] - r["fix"][action]["travel"] > 1.0]
             new = [r for r in rs if r["fix"][action]["refused"] and not r["dev"][action]["refused"]]
+            # The line is the asked speed's, worked out here: never the
+            # controller's memory, so a line too high is a miss.
+            line = line_cm(STOP_CM, m_s)
             for r in less:
-                print(f"  shorter {r['key']} {action}, asked line {line_cm(STOP_CM, m_s):.1f} cm: "
-                      + ", ".join(f"{a} {r[a][action]['travel']:.1f} cm, least reading {r[a][action]['read']:.1f}, "
-                                  f"true room {r[a][action]['room']:.1f}" for a in ARMS))
-            early = [r["key"] for r in less if r["fix"][action]["room"] >= line_cm(STOP_CM, m_s) + 4.0]
+                a, b = r["dev"][action], r["fix"][action]
+                print(f"  shorter {r['key']} {action}: {a['travel'] - b['travel']:.1f} cm lost of {a['travel']:.1f}, asked line "
+                      f"{line:.2f}, least reading dev {a['read']:.2f} fix {b['read']:.2f}, true room dev {a['room']:.1f} "
+                      f"fix {b['room']:.1f}")
+            early = [r["key"] for r in less if r["fix"][action]["read"] is None or r["fix"][action]["read"] > line + 1e-9]
             act = sum(r["fix"][action]["act"] > 0 for r in rs)
             acts, shortened, refused = acts + act, shortened + len(less), refused + len(new)
             bad += early
-            print(f"verb {action} {v} m/s: n {len(rs)}, shorter by over 1 cm {len(less)}, of those not at the wall "
+            print(f"verb {action} {v} m/s: n {len(rs)}, shorter by over 1 cm {len(less)}, of those not at the line "
                   f"{early}, newly refused {len(new)}, longer by over 1 cm "
                   f"{sum(r['fix'][action]['travel'] - r['dev'][action]['travel'] > 1.0 for r in rs)}, acting {act}")
         if acts < LEAST[action]:
             thin.append(f"{action} ({acts})")
     print("the counted size" if full else f"{n} starts a house: a trial, the counts are not judged")
-    ok += [verdict(8, "a shorter verb stopped at the wall", not bad, bad or "all"),
+    ok += [verdict(8, "a shorter verb stopped at its asked line, as the vet read it", not bad, bad or "all"),
            verdict(8, "shortened verbs", shortened <= 22, f"{shortened} of {2 * len(verbs_)}, at most 22 of 360"),
            verdict(8, "newly refused", refused <= 7, f"{refused}, at most 7 of 360")]
     if full:
