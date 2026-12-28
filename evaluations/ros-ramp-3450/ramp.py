@@ -253,6 +253,21 @@ def run(kind, seed, path, size, fault, workers):
     print(f"{path}: {len(done) + len(todo)} rows, {len(done)} from before")
 
 
+def clear_verbs(sets, starts=None):
+    """Bar 4's verbs: ideal body, and direct mode covers the full move.
+    `starts`: only the first so many random starts a house."""
+    return [r for k in ("ideal", "random") if k in sets for r in sets[k][1]
+            if abs(r["direct"]["travel"] - FULL_CM) <= FULL_TOL_CM
+            and (k == "ideal" or starts is None or int(r["key"].rsplit("/", 1)[1]) < starts)]
+
+
+def added_too_many(sets):
+    """Random starts are added only until there are enough clear verbs, never
+    after enough were counted: a second look at a bar that was judged."""
+    size = sets["random"][0]["size"]
+    return size > SIZE["random"] and len(clear_verbs(sets, size - 10)) >= LEAST_CLEAR
+
+
 def report(seed, paths):
     """The bars. True when every bar the rows can judge is met."""
     sets, ok = {}, []
@@ -270,6 +285,8 @@ def report(seed, paths):
     missing = [k for k in ("ideal", "slow", "random") if k not in sets]
     if seed == COUNTED_SEED and missing:
         raise SystemExit(f"the counted report needs every judged set; missing {missing}")
+    if whole and added_too_many(sets):
+        raise SystemExit("random starts were added after there were enough clear verbs")
 
     def bar(n, held, text):
         ok.append(held)
@@ -297,8 +314,7 @@ def report(seed, paths):
             hit = [r["key"] for r in rows if r["ros"]["gap"] <= 0 < r["ros"]["gap0"]]
             bar(2, not hit, f"{kind}: {len(hit)} new contacts {hit[:5]}, least gap {min(r['ros']['gap'] for r in rows):.2f} cm")
     if "random" in sets:
-        clear = [r for k in ("ideal", "random") if k in sets for r in sets[k][1]
-                 if abs(r["direct"]["travel"] - FULL_CM) <= FULL_TOL_CM]
+        clear = clear_verbs(sets)
         same = sum(abs(r["ros"]["travel"] - FULL_CM) <= FULL_TOL_CM for r in clear)
         bar(4, len(clear) >= LEAST_CLEAR and same >= 0.95 * len(clear),
             f"{same} of {len(clear)} clear verbs cover 30 cm = {same / max(1, len(clear)):.1%}, at least 95% of at least {LEAST_CLEAR}")
