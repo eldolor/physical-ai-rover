@@ -114,3 +114,18 @@ def test_the_section_names_the_formula_and_this_very_file():
     text = (HERE.parents[1] / "docs/plans/ros-alignment/3.444-held-turn-unused.md").read_text()
     assert "1.96 * sqrt(sum((x - mean)^2) / n) / sqrt(n)" in text
     assert f"rises.py`, sha256 `{r.unused.sha(HERE / 'rises.py')}`" in text    # written before any row
+
+
+def test_the_recorded_rises_are_what_the_rows_give(monkeypatch):
+    """The counted runs of 2026-12-28 UTC (simulator, cloud container). Contacts
+    with low things rose, and nothing lands on the bars alone (M99)."""
+    ran = {"wrong": "d16daddff49237ff", "unused": "5b54941b533043be", "pair": "fa849fb80a3f19ec",
+           "diagnose": "5da6c9fc6070c6b2", "list": "9c1b68f4ba47a934"}
+    monkeypatch.setattr(w, "harness", lambda: ran)
+    said = r.main(is_committed=lambda path: True)
+    assert said == json.loads((w.OUT / "rises.json").read_text())
+    assert said["wholly_above_0"] == ["low_contacts"] and said["errored_on_the_fix"] == []
+    low, target, capped = said["low_contacts"], said["target_contacts"], said["capped"]
+    assert (low["base"], low["fix"], low["rise"], low["lower"], low["upper"]) == (2244, 3058, 2.035, 1.15, 2.92)
+    assert (target["base"], target["fix"], target["lower"], target["upper"]) == (594, 656, -0.1654, 0.4754)
+    assert (capped["base"], capped["fix"], capped["upper"]) == (18, 0, -0.0247)

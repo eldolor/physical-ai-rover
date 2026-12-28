@@ -891,3 +891,28 @@ def test_the_text_of_an_error_changes_nothing_that_is_counted(tmp_path, small, w
                    for ts in by.values() for t in ts)
         return codes, w.missing(sim.keys, store), w.verdict(sim.keys, store)
     assert verdict(tmp_path / "a", {}) == verdict(tmp_path / "b", {"error": "step failed: x", "trace": "T"})
+
+
+def test_the_recorded_verdict_is_what_the_rows_give(monkeypatch):
+    """The counted runs of 2026-12-28 UTC (simulator, cloud container), judged
+    again from the committed rows. By the marks they were written with: a later
+    edit of the harness must not fail this unless it changes the verdict."""
+    ran = {"wrong": "d16daddff49237ff", "unused": "5b54941b533043be", "pair": "fa849fb80a3f19ec",
+           "diagnose": "5da6c9fc6070c6b2", "list": "9c1b68f4ba47a934"}
+    monkeypatch.setattr(w, "harness", lambda: ran)
+    said = w.judge(is_committed=lambda path: True)
+    assert json.loads(json.dumps(said)) == json.loads((w.OUT / "judge.json").read_text())
+    l1, l3, beside = said["L1"], said["L3"], said["beside"]
+    assert (l1["n"], l1["houses"], l1["base"], l1["fix"]) == (400, 326, 126, 131)
+    assert (len(l1["only_fix"]), len(l1["only_base"]), l1["d"], l1["upper"]) == (16, 11, 0.0125, 0.0379)
+    assert said["L2"] == {"n": 460, "fix": [], "base": [], "met": True}
+    assert (l3["n"], l3["base"], l3["fix"]) == (382, 81, 85)
+    assert (len(l3["only_base"]), len(l3["only_fix"]), l3["d"], l3["upper"]) == (22, 26, -0.0105, 0.0251)
+    assert said["L4"] == {"n": 60, "differ": {}, "errored_on_base": [], "judged": True, "met": True}
+    assert l1["met"] and l3["met"] and said["all_met"]
+    assert (beside["base_missions"], beside["held"], beside["wrong_with_no_held_turn"]) == (1073, 400, 113)
+    assert (len(beside["capped"]["base"]), beside["capped"]["fix"]) == (18, [])
+    assert beside["containers"] == ["1e6bc70329d9"] and beside["errored_twice"] == {"base": [], "fix": []}
+    a0 = beside["A0"]
+    assert (a0["n"], a0["held"], a0["wrong"]["base"], a0["wrong"]["fix"]) == (400, 378, 14, 11)
+    assert (a0["found"]["base"], a0["found"]["fix"], a0["wrong_finds"]) == (11, 9, {"base": [], "fix": []})
