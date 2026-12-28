@@ -1527,6 +1527,60 @@ def test_any_later_taps_answer_ends_may_still_be_running(home, servers):  # noqa
     assert shown(s, MAY_RUN) == 0 and shown(s, NO_ANSWER) == 1, up_now(s)
 
 
+def two_taps_and_a_late_robot(s, first_fails):
+    """The first tap's autopilot part fails, a second tap's is out, and the
+    robot has taken neither. The second tap's request to the autopilot."""
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1 and first_fails == "early":
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 1000 if first_fails == "early" else 3500)
+    if first_fails == "early":
+        expect(s.page.locator(START)).to_have_text("Stop")
+        after_tap(s, 2700)
+    else:
+        IT_BROKE(out[0])
+        s.page.wait_for_timeout(300)
+        assert shown(s, NO_ANSWER + ".*" + FAILED_TOO) == 1, up_now(s)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    return out[1]
+
+
+@pytest.mark.parametrize("first_fails", ["early", "late"])
+def test_a_robot_that_takes_the_first_stop_leaves_the_search_said(home, servers, first_fails):  # noqa: F811
+    """3.399.U, second opinion: the message that said it goes, and the second
+    tap has not spoken yet. Its answer ends those words."""
+    s = up_scene(home, servers, "home stop")
+    second = two_taps_and_a_late_robot(s, first_fails)
+    s.page.wait_for_timeout(700)
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert shown(s, MAY_RUN) == 1 and shown(s, NO_ANSWER) == 0, up_now(s)
+    quiet(lambda r: r.continue_())(second)
+    s.page.wait_for_timeout(500)
+    assert shown(s, MAY_RUN) == 0, up_now(s)
+
+
+@pytest.mark.parametrize("first_fails", ["early", "late"])
+def test_the_old_failure_does_not_come_back_once_the_second_tap_was_taken(home, servers, first_fails):  # noqa: F811
+    s = up_scene(home, servers, "home stop")
+    second = two_taps_and_a_late_robot(s, first_fails)
+    quiet(lambda r: r.continue_())(second)
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(300)
+    s.page.evaluate("() => { window.said.length = 0; }")
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=5000)
+    s.page.wait_for_timeout(300)
+    assert not [w for _, w in toasts(s) if "It broke" in w or MAY_RUN in w], toasts(s)
+    assert shown(s, MAY_RUN) == 0, up_now(s)
+
+
 def test_a_stop_bar_tap_whose_mission_and_walk_stops_both_fail_is_one_message(home, servers):  # noqa: F811
     """3.399.U, x4: the page knows of the walk's search as a mission too, so the
     bar asks the autopilot twice, and both failures go into the one message."""

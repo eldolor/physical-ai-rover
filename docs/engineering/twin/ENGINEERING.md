@@ -448,7 +448,8 @@ toast; a brain already connected at the same address and code is left alone.
     message is not changed. Words joined that late, whose message has gone, do not come
     back when the robot takes the Stop; a late refusal says both again. Once a later tap has asked the autopilot
     again (`tap.search`), a failure of the first tap's autopilot part from before its message is neither joined nor said
-    again. While every later tap's autopilot part is out, the first tap's message ends
+    again, but for one case: the robot takes the first Stop while every later tap's autopilot part
+    is out. The autopilot's own words then come back until one of those is answered. While every later tap's autopilot part is out, the first tap's message ends
     with `stop.autopilotToo`; at the first answer to one of those
     taps its words change in place, and it speaks of the robot alone. A STOP on Drive asks only the robot, so it changes none of this.
   * "Stopped, and so is the robot" (`mission.stopped`) waits for the robot's

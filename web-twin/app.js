@@ -300,19 +300,23 @@ import { createReading, readingView } from "./js/reading.js";
     const askedAgain = function () {
       return ownStops.slice(ownStops.indexOf(tap) + 1).filter(function (s) { return s.search; });
     };
+    const out = function (s) { return s.search.out; };
+    const firstAnswer = function (again) {
+      return Promise.race(again.map(function (s) { return s.search.heard; }));
+    };
     let told = null, failed = how, asked = false;       // asked: "may still be running" was said
     const sayFailed = function () {
       const again = part && part.spoke ? askedAgain() : [];
-      const out = again.length > 0 && again.every(function (s) { return s.search.out; });
-      const search = !heard || part && part.spoke && !out && (asked || again.length) ? null
-        : !part || out ? "stop.autopilotToo"
+      const allOut = again.length > 0 && again.every(out);
+      const search = !heard || part && part.spoke && !allOut && (asked || again.length) ? null
+        : !part || allOut ? "stop.autopilotToo"
         : part.spoke ? "stop.autopilotFailed" : part.worked || asked ? "mission.searchStopped" : null;
       if (told) told.remove();
       const mine = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
       told = mine;
       // A later tap's answer ends "may still be running", and is said by that tap. The
       // words change where they stand: an old alarm is not put up anew (review).
-      if (out) Promise.race(again.map(function (s) { return s.search.heard; })).then(function () {
+      if (allOut) firstAnswer(again).then(function () {
         mine.lastElementChild.textContent = stopFailedWords(failed, true);
       });
     };
@@ -350,7 +354,12 @@ import { createReading, readingView } from "./js/reading.js";
     if (waits) waits.remove();
     // Words that were taken away are always followed by others.
     if (part.spoke) {
-      if (told && !asked && !askedAgain().length) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
+      // Not once a later tap is answered: that tap says how the search is.
+      const again = askedAgain();
+      if (told && !asked && again.every(out)) part.spoke.forEach(function (own) {
+        const said = showToast(own.textContent, "err");
+        if (again.length) firstAnswer(again).then(function () { said.remove(); });
+      });
       if (told) showToast(t("stop.answeredLate"), "ok");
     } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }
