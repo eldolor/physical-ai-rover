@@ -1,0 +1,1 @@
+2000 reads: 0.94 ms of CPU and 1.60 ms each; idle 1.0 % of a core
