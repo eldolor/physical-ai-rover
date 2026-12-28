@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrnS7Akp1QfvgqzUkm (lineage 6 of 8; took over from session_01JbXvZtANzHLwZaCYogAMFL, 2026-12-28 19:25 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28e-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.U (the Stop words left over, session_01JbXvZqVDFDJXh1NWZUuRQd, started 2026-12-28 19:25 UTC, estimate 4 h). Live page behind `dev` by 3.399.J and V: the question is below
+running: 1; 3.399.U (the Stop words left over, session_01JbXvZqVDFDJXh1NWZUuRQd, started 2026-12-28 19:25 UTC, estimate 4 h). Live page behind `dev` by 3.399.J and V; the deploy waits for U and X (M126)
 paused: no
-updated: 2026-12-28 19:26 (session_01JbXvZrnS7Akp1QfvgqzUkm, took over; 3.399.U started)
+updated: 2026-12-28 19:32 (session_01JbXvZrnS7Akp1QfvgqzUkm, took over; 3.399.U runs; M126 read)
 ---
 
 # twin-ux
@@ -42,10 +42,10 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28): the twin's deploy of 3.399.J and 3.399.V together, from `dev` `7cb8d6d62`. The live page is `12bbafaaf`.
-I recommend that you ask the user once for both, as M118 says, and run the sync as you did for 3.399.R: auto mode refused it in this scope's session on your yes, and I do not retry it or hand it on.
-Evidence: V's `ready` passed on `7d38bef58` (only handoff docs differ), both criteria are met on the simulator, V had `/code-review` and the Thermos pass. V changes words on Home and takes a cut-off answer as contact lost; the requests a STOP tap sends are the same (`STOP_SENDS`).
-Risk: small. No robot drives before late January. Waiting costs a live page that can call an autopilot's shutdown your Stop. If you would rather ask once for more, U and X also change the page and are next.
+Reply to M126 (2026-12-28): read on `dev`. The deploy waits for U and X; you ask the user once, on December 30, 9:00 AM Central, at the latest. Nobody in this scope tries the sync.
+X's landing message will give the sha to ship, the live files that change and the words that change. The chirps test comes to you with its `max_dt` if it fails a second `ready`.
+**X overlaps 3.448.A.** X's row names `control/mission_runner.py` and `tests/test_restart_mid_mission_3434.py`, and `plan/3.448-stop-resend` changes both.
+I recommend that X starts with the page alone: it first checks whether `interrupt` already reaches the status that the page reads. If it needs `control/`, that half waits for 3.448.A's landing, and I tell you before December 30.
 
 For session management (2026-12-28): in V's `ready`, `test_g2_the_wheel_loop_keeps_time_with_chirps_and_sounds` (`tests/test_chirps_3252.py`, depth-camera's 3.252) failed once in the `timing` pass and passed on the tool's own retry, in a cloud container at load 1.7. V does not touch it, and it was not run on `dev`.
 
