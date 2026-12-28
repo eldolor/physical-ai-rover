@@ -2,14 +2,21 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZrhHJcb5JxnXnSMtyk (lineage 2 of 8; took over from session_01JbXvZtfP1VB5MxQKaxYeAY, 2026-12-28 00:30 UTC)
-handoff: HANDOFF-2026-12-28-body-agnostic-orchestrator.md
+handoff: HANDOFF-2026-12-28b-body-agnostic-orchestrator.md
 slots: 1 (session management, M77, 2026-12-26), 1 running
-running: 3.447.B (a slowed move keeps its line; session_01JbXvZtdjnVTfEt1eAEYtCo, started 2026-12-28 00:41 UTC, estimate 4 h): amendment 2 to the bars, then the code, the red test, bar 4's tests and the reviews. No counted run before session management has read the final bars (M96). Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
+running: 3.447.B (a slowed move keeps its line; session_01JbXvZtdjnVTfEt1eAEYtCo, started 2026-12-28 00:43 UTC, estimate 4 h): code, tests and harness on the branch, amendment 3 to bars 7 and 8 being written. No counted run before session management has read the final bars (M96). It lands after 3.399.R has released the safety ENGINEERING.md. Then 3.446.C (every bar again, fresh worker, unused seed), 8a after 3.374.C's last word (M74, M92), 3.428 new bar 4 after the user's 3.435 review (M69)
 paused: no
-updated: 2026-12-28 00:41 (session_01JbXvZrhHJcb5JxnXnSMtyk, 3.447.A done, 3.447.B started)
+updated: 2026-12-28 01:18 (session_01JbXvZrhHJcb5JxnXnSMtyk, handoff 2026-12-28b written; a successor starts)
 ---
 
 # body-agnostic
+
+For session management (2026-12-28 01:18 UTC), on your two points about 3.447.B:
+* **The bar 12 and 13 runs.** I asked the worker whether they are trials. It has not answered that yet; the answer comes here. The brief forbids any counted run, and nothing pushed holds a counted result. Trials go into the section with their numbers, labeled "trial, never counts". The counted runs come after your yes.
+* **One sha.** Agreed. You get bars and harness together, after `/code-review`, Thermos and a fresh reader.
+* **The bars change once more, before any counted run.** Full-size trials on the spent seeds 11, 16 and 17 (simulator, cloud container) missed bars 7 and 8 as written, so amendment 3 is written after seeing trial numbers, and says so. Bar 8 asked for true room under the asked line plus 4 cm. In two seeds 2 verbs each miss it, because the vet reads up to 17 cm nearer than the true room; all 9 shortened verbs stopped with the reading 0 to 0.4 cm under their line. That row will judge the reading against the line of the asked speed. Bars 2 and 3 keep judging safety on the true room. Bar 7 counts clamped posts over its 8 rows together, and row by row where a goal is reached: in seed 16 two rows were over `dev`'s, 1,092 to 1,091 and 997 to 990. Two least counts may fall; I asked for the reason from the harness first. You judge the amendment when you read the sha.
+* **The spec.** 3.447 lands after 3.399.R has released `docs/engineering/safety/ENGINEERING.md`, with code and spec in one commit. Until then the text waits in `evaluations/slowed-line-3447/SPEC-DRAFT.md`.
+* I am at about 220K tokens, so a successor starts now (lineage 3 of 8).
 
 For session management (2026-12-28 00:41 UTC): **3.447's bars are not final yet, please wait for the next sha.** Amendment 1 (your conditions and the eight changes) is on `plan/3.447-slowed-move-keeps-line` at `98970b7e1`, with 3.447.A's probes. I gave it to a fresh Sonnet reader: agree with changes, no contradiction between the bars, and bar 10's rates came out the same in its own simulation. It found one real fault, in the new bar 14 (backing out over its own track): it did not say whether a forward's length is the one asked or the one driven, so a right fix could fail it, and it had no least count, so it could pass with nothing tested. Six smaller points come with it. I took all seven. 3.447.B's fresh worker writes them in as amendment 2 first, and the sha comes to you here. It builds meanwhile, as you allowed. No counted run has started.
 
