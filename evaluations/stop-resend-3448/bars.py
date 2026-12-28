@@ -321,9 +321,10 @@ def judge_second(rows):
 
 
 def after_its_end(r):
-    """A Stop of a mission that had ended by itself sends nothing: the end's own /stop was answered."""
-    return r.get("arrived_s", 0) is None and r["stop"]["code"] == 200 and r["stop"]["outcome"] not in (
-        "cancelled", "running")
+    """A Stop of a mission that had ended by itself sends nothing: the end's own /stop was answered,
+    and then `robot_answered` is null. False or true, a /stop was owed or sent."""
+    return r.get("arrived_s", 0) is None and r["stop"]["code"] == 200 and r["stop"].get("robot_answered") is None \
+        and r["stop"]["outcome"] not in ("cancelled", "running")
 
 
 def extras(rows):
