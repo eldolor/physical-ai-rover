@@ -37,7 +37,7 @@ REPO = HERE.parents[1]
 LOADED = ("sim", "robot", "brain", "control", "world", "config", "bodies", "tests")
 USED_SEEDS = (3446, 3447, 3448)
 PUSH_EVERY_S = 600
-FULL_NOOKS = 40
+FULL_NOOKS = 80
 TRAILER = os.environ.get("PICAR_3446_TRAILER", "")
 
 
