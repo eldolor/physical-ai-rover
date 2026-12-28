@@ -42,9 +42,11 @@ def truth(robot):
     return t["x_m"], t["y_m"]
 
 
-def mission(robot, brain, kind):
+def mission(robot, brain, kind, mark=None):
+    """`mark`: 3.399.R, the Stop mark read just after the last drill's own Stop."""
     r = brain.post("/mission/start", json={"job": "survey", "policy": "explore", "max_steps": 400,
-                                           "mission_time_limit_s": LIMIT_S})
+                                           "mission_time_limit_s": LIMIT_S,
+                                           **({"stop_mark": mark} if mark else {})})
     if r.status_code != 200:
         return {"start": r.status_code, "detail": r.text[:300]}
     t0, rec, s = time.time(), {"kind": kind}, {}
@@ -55,8 +57,9 @@ def mission(robot, brain, kind):
             rec["drill_at"] = round(time.time() - t0, 1)
             p0 = truth(robot)
             if kind == "stop":
-                robot.post("/stop")
+                said = robot.post("/stop")
                 t1, moved = time.time(), 0.0
+                rec["stop_mark"] = said.json().get("stop_mark")
                 while time.time() - t1 < 10.0:
                     p = truth(robot)
                     moved = max(moved, math.hypot(p[0] - p0[0], p[1] - p0[1]))
@@ -82,9 +85,11 @@ def main(argv):
     robot = de.stack(HOUSE)
     try:
         brain = httpx.Client(base_url=f"http://127.0.0.1:{de.BRAIN}", timeout=60)
+        mark = None
         for i, kind in enumerate(KINDS):
             time.sleep(40.0)                # the pad recharges the idle pack
-            rec = {"i": i, **mission(robot, brain, kind)}
+            rec = {"i": i, **mission(robot, brain, kind, mark)}
+            mark = rec.get("stop_mark") or mark
             print(json.dumps(rec), flush=True)
             with open(out, "a") as f:
                 f.write(json.dumps(rec) + "\n")

@@ -268,7 +268,10 @@ def trial_mid(name):
                    "max_steps": 100000, "mission_time_limit_s": 600}
         end = time.monotonic() + 60
         if opt.get("start"):
-            httpx.post(robot_url + "/stop", headers={"x-driver": PERSON}).raise_for_status()
+            r = httpx.post(robot_url + "/stop", headers={"x-driver": PERSON})
+            r.raise_for_status()
+            if r.json().get("stop_mark"):           # 3.399.R
+                mission["stop_mark"] = r.json()["stop_mark"]
             (root / "hold").touch()
             later.append(pool.submit(lambda: httpx.post(
                 brain_url + "/mission/start", json=mission, timeout=30).status_code))
