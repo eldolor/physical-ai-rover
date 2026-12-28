@@ -1101,8 +1101,11 @@ def test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s(home, servers, up,
     s.page.click("#btn-stop-bar")
     s.page.wait_for_timeout(5000)
     said = [(at, w) for at, w in toasts(s) if "frames recorded" not in w]     # the walk's own line
-    assert len(said) == 1 and said[0][0] < 4000 and "switch it off" in said[0][1], said
-    assert "nothing was stopped" not in said[0][1]         # the autopilot is connected
+    # An autopilot that fails says so at once, and the message about both replaces it (M104).
+    assert len(said) == (2 if autopilot_is == "gone" else 1), said
+    assert said[-1][0] < 4000 and all("switch it off" in w for _, w in said), said
+    assert shown(s, "switch it off") == 1 and shown(s, "hasn't answered your Stop|didn't reach the robot") == 1, said
+    assert not [w for _, w in said if "nothing was stopped" in w]         # the autopilot is connected
     assert s.page.locator("#btn-stop-bar").is_enabled()
 
 
