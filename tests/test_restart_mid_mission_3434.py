@@ -251,7 +251,7 @@ def test_a_held_stop_holds_no_wait_and_no_thread_outlives_the_brain(record_confi
         stopping, n = app.state.stopping, len(asked)
         assert n >= 2 and stopping.over.is_set()
         assert {t.name for t in stopping._threads} == {"shutdown-stop", "shutdown-end",
-                                                       "shutdown-repeat"}
+                                                       "shutdown-repeat", "shutdown-put-back"}
         assert all(t.daemon for t in stopping._threads)
     finally:
         free.set()

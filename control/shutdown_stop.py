@@ -38,6 +38,7 @@ HOLDER_READ_S = 0.5
 VOID_EVERY_S = 1.0
 # 3.448: the shutdown hook's tries at the same, to its own deadline.
 HOOK_VOID_EVERY_S = 0.5
+JOIN_SLACK_S = 0.05
 END_REASON = "the brain is shutting down"
 
 
@@ -253,8 +254,12 @@ class ShutdownStop:
         if not start_id or getattr(self._state.get("robot"), "void_start", None) is None:
             return False
         self._voiding = start_id            # no start until it is answered
+        try:
+            self._run(self._void, start_id, name="void-start")
+        except RuntimeError:                # no thread to be had: nothing would ever answer it
+            self._voiding = None
+            return False
         self._lifted = None                 # a shutdown undoes it by this ID, no other
-        self._run(self._void, start_id, name="void-start")
         return True
 
     def _void(self, start_id: str) -> None:
@@ -299,6 +304,17 @@ class ShutdownStop:
             return can_void and self._void_until(start_id, by)
         self.lift_settled()
         return True
+
+    def put_back_beside(self, within_s: float) -> Callable[[], bool]:
+        """3.448: `put_back_lifted()` on a thread of its own. The answer waits for
+        it, to the same deadline."""
+        by, got = time.monotonic() + within_s, []
+        thread = self._run(lambda: got.append(self.put_back_lifted(within_s)), name="shutdown-put-back")
+
+        def answer() -> bool:
+            thread.join(max(0.0, by - time.monotonic()) + JOIN_SLACK_S)
+            return got == [True]
+        return answer
 
     def _void_until(self, start_id: str, by: float) -> bool:
         """3.448: the hook's void, tried until it is answered or `by`."""

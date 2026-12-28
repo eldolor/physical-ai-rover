@@ -1894,8 +1894,9 @@ def create_app(
         goal = getattr(runner, "goal_done", None) if ended else None
         if goal is not None and not goal.wait(left(END_WRITE_S)):
             lost.append("the mission's nav2 goal (its lease ends it)")
-        if not stopping.put_back_lifted(left(END_WRITE_S)):
-            lost.append("a person's Stop that a start had lifted")
+        # Beside the waits below, not before them: it is asked again until this
+        # deadline (3.448), and the reports need theirs.
+        put_back = stopping.put_back_beside(left(END_WRITE_S))
         if "hand" in saw:
             saw["hand"].join(left(END_WRITE_S))
             if saw["hand"].is_alive():
@@ -1909,6 +1910,11 @@ def create_app(
                 done = getattr(runner, name, None)
                 if done is not None and not done.wait(left(END_WRITE_S)):
                     lost.append(what)
+        if not put_back():
+            lost.append("a person's Stop that a start had lifted")
+        work = getattr(runner, "stop_work", None) if ended else None
+        if isinstance(work, threading.Event) and not work.wait(left(END_WRITE_S)):
+            lost.append("the no-go zones after a Stop (the next brain sends them)")     # 3.448
         if "writer" in saw and not saw["writer"].flush(left()):
             lost.append("a saw report or debrief still being written")
         if rec is not None and not rec.finished.wait(left()):
@@ -2020,9 +2026,15 @@ def create_app(
 
         try:
             threading.Thread(target=end, daemon=True, name="mission-stop").start()
-        except RuntimeError:                # no thread to be had: here, as before 3.448
+        except RuntimeError:
+            # No thread to be had: the `/stop` goes out here, as before 3.448, and
+            # nothing else that asks the robot server. The keeper sends the zones.
             logger.exception("no thread for a Stop: the event loop sends it")
-            end()
+            try:
+                runner.stop(LOOP_CANCELLED_NOTE)
+                finish_record(runner)
+            finally:
+                done.set()
         return done
 
     stops_out: list = []        # 3.448: every `/stop` sent beside a mission's own end

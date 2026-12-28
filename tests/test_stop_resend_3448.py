@@ -243,6 +243,30 @@ def test_with_no_thread_to_be_had_the_stop_is_sent_all_the_same(brain, monkeypat
     assert not runner.is_running()
 
 
+def test_with_no_thread_the_event_loop_waits_for_no_other_ends_stop(brain, monkeypatch):
+    """`/code-review`: the mission's own end has begun and its `/stop` hangs; the
+    fallback held the event loop for it, up to 40 s."""
+    client, app, robot = brain
+    runner, _d = _running(client, app, robot)
+    silent, real, real_ended = Silence(robot), threading.Thread.start, runner.is_running
+    t = threading.Thread(target=runner.abort, args=("a test",))
+    t.start()
+    assert _until(lambda: silent.asked)
+
+    def start(self):
+        if self.name == "mission-stop":
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    runner.is_running = lambda: True                    # the Stop looked just before it
+    t0 = time.monotonic()
+    r = client.post("/mission/stop").json()
+    took, runner.is_running = time.monotonic() - t0, real_ended
+    silent.end()
+    t.join(5)
+    assert r["robot_answered"] is False and took < 1.5
+
+
 def test_a_stop_gives_the_zones_back_after_its_answer(rig, monkeypatch):  # noqa: F811
     """3.161.B R-a, with the robot server silent for longer than the answer
     waits: with the generation of the Stop, or nothing is sent."""
@@ -460,6 +484,13 @@ def test_a_client_with_no_void_is_as_it_was():
     assert stopping.hold_put_back(None) is False and not stopping.waiting
 
 
+def test_a_put_back_with_no_thread_blocks_no_start(monkeypatch):
+    """The Thermos pass: held with nobody asking, it would refuse every start."""
+    stopping = _stopping(Robot())
+    monkeypatch.setattr(threading.Thread, "start", lambda self: (_ for _ in ()).throw(RuntimeError("no thread")))
+    assert stopping.hold_put_back("start-0001") is False and not stopping.waiting
+
+
 def _stopping(robot):
     stopping = ShutdownStop({"robot": robot})
     stopping._lifted = "twin-dpad"
@@ -490,6 +521,41 @@ def test_the_shutdown_goes_on_with_a_void_still_unanswered(monkeypatch):
     assert _until(lambda: robot.voids)
     assert stopping.put_back_lifted(4.0) is True and not stopping.waiting
     stopping.over.set()
+
+
+def test_a_shutdown_with_a_put_back_unanswered_still_waits_for_the_debrief(record_config, monkeypatch):  # noqa: F811
+    """`/code-review`: asked again to the deadline, the void took the wait that
+    the reports have."""
+    app, robot = _app(record_config)
+    monkeypatch.setattr(bs, "END_SHUTDOWN_WAIT_S", 3.0)
+    fake = Robot(n=10 ** 6)
+    late = threading.Event()
+    with TestClient(app) as client:
+        runner, _d = _running(client, app, robot)
+        client.post("/mission/stop")
+        assert runner.debrief_done.wait(10)
+        runner.debrief_done = late
+        robot.start_id, robot.void_start = "start-0001", fake.void_start
+        app.state.stopping._voiding = "start-0001"
+        waited, real = [], late.wait
+        late.wait = lambda t=None: (waited.append(t), real(t))[1]
+    assert waited and waited[0] > 1.0, waited
+    assert len(fake.voids) >= 2
+
+
+def test_a_shutdown_right_after_a_stop_waits_for_the_zones(rig, monkeypatch):  # noqa: F811
+    """The Thermos pass: the thread that sends them dies with the process."""
+    runner = rig["runner"]
+    go = threading.Event()
+    with TestClient(rig["make"](tick=_slow)) as c:
+        assert c.post("/mission/start", json=ZONE_START).status_code == 200
+        real = runner.robot.stop
+        monkeypatch.setattr(runner.robot, "stop", lambda: (go.wait(SILENT_S), real())[1])
+        c.post("/mission/stop")
+        waited, work = [], runner.stop_work
+        wait = work.wait
+        work.wait = lambda t=None: (waited.append(t), go.set(), wait(t))[2]
+    assert waited and work.is_set() and rig["sent"][-1] == (FRAME, rig["ids"])
 
 
 def test_until_set_asks_at_least_once():
