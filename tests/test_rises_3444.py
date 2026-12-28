@@ -110,6 +110,7 @@ def test_after_the_verdict_it_reads_the_held_pairs(judged):
     assert said["wholly_above_0"] == ["low_contacts"]
 
 
-def test_the_section_names_the_formula():
+def test_the_section_names_the_formula_and_this_very_file():
     text = (HERE.parents[1] / "docs/plans/ros-alignment/3.444-held-turn-unused.md").read_text()
-    assert "1.96 * sqrt(sum((x - mean)^2) / n) / sqrt(n)" in text and "rises.py" in text
+    assert "1.96 * sqrt(sum((x - mean)^2) / n) / sqrt(n)" in text
+    assert f"rises.py`, sha256 `{r.unused.sha(HERE / 'rises.py')}`" in text    # written before any row
