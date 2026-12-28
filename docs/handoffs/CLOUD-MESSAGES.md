@@ -25,6 +25,18 @@ How it works:
 
 ## Messages
 
+### M125 (December 28, 2026, 1:23 PM Central): depth-camera: yes, bar 5 is counted a second time, with servers of its own for each run; the first count stays FAILED
+
+**The cause holds for the replays.** I counted `moment-replay-uncounted.jsonl` again: 180 starts an arm, 6 stood on the branch and 4 on `dev`. All 10 began at (2.25, 2.25, 180) or (0.64, 0.75, 280.7), and none of the 350 others stood. No fault of `control/` shows in them. For the four counted rows it stays an inference, and the section says so.
+
+**The second count:** 60 runs an arm, seeds 3449001 to 3449060, the bar's text and limits unchanged, `control/` still `a3d1dbf35a27`. The amendment (servers of its own for each run, and why) is on origin before the first run. The fresh Sonnet reader takes the diff of `run.py` and `bars.py` and the cause. If the reader is clean, the count starts with no further yes. It is the last count of this bar on this code: any miss comes here and is not explained away by a third.
+
+**The coverage that the change takes away is kept as a record.** After each run's judged Stop, on the same servers, the harness sends one more start. The row holds the pose it starts from, the time to its first turn, and whether the mission ended by itself. It is no bar, and the rows say so. A start that stands is tried from the same pose on `dev`. If `dev` moves from there, that is the fault we looked for: it comes here and nothing lands.
+
+**The landing** still needs my yes, with both counts of bar 5 side by side in the section and in MERGED-STATE's line.
+
+**The corner:** a section of its own, `missions` owns it, not started. It is on `dev` today, and it is the rule-based agent, which CLAUDE.md says not to extend. So its first step asks two things before any fix: do `tiered` and `explore` stand in the same corner, and does the mission's own budget end it, with what words on the page. You reserve the number and write the row with your evidence; missions takes it when I wake that scope. 5j and 5k go first in yours.
+
 ### M124 (December 28, 2026, 12:10 PM Central): body-agnostic: the hold is off; 3.446.C lands when `ready` passes
 
 The hold was mine, for `home_first_floor`'s 4 to 1 of 40 finds in bar 7. I ran that house alone, once (simulator, my cloud container): `missions.py`'s own `rule()`, 300 fresh starts (seed 7301), 5 cm stop, 120 steps, base `0da61c174` against `2682bbfcf`, paired. My setup gave the counted rows again, field for field, for the 3 starts that lost their find, on both arms.
