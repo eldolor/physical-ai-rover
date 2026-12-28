@@ -451,6 +451,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 | [3.446](3.446-sim-depth-to-bumper.md) | The simulator's distances, measured to the bumper |
+| [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 <!-- /sections -->
 
 ## By category
