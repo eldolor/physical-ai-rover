@@ -83,4 +83,4 @@ if __name__ == "__main__":
     for h in HOUSES:
         r = [v for v in rows if v["house"] == h and v["in_nook"]]
         print(f"{h}: {len(r)} trips in the nook, docked {sum(v['return'] == 'docked' for v in r)}, "
-              f"escaped {sum((v['escapes'] or 0) > 0 for v in r)}, least gap {min(v['min_gap_cm'] for v in r):.2f}")
+              f"escaped {sum((v['escapes'] or 0) > 0 for v in r)}, least gap {min((v['min_gap_cm'] for v in r), default=math.inf):.2f}")

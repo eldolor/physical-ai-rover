@@ -177,6 +177,21 @@ def test_a3_one_mission_reruns_to_the_bit(monkeypatch, stop_cm):
     assert got == now[str(int(stop_cm))]
 
 
+def test_a3_the_fastest_mover_still_never_comes_within_20_cm(monkeypatch):
+    """Row 22 was the 2.5 m/s one, and row 18's mover does 0.5. Row 46 keeps the
+    fastest: approaches under 30 cm at the shipped stop, no contact, none under 20."""
+    from tests.approach_sweep import mission
+    from tests.stop_distance import SHIPPED_CM, set_stop
+    set_stop(monkeypatch.setattr, SHIPPED_CM)
+    rows = [r for r in _record()["rows"] if r["drive"] == "verbs" and r["speed"] == 2.5
+            and r["house"] == "home_first_floor"]
+    row = _record()["rows"][46]
+    got = mission((row["house"], row["x"], row["y"], row["heading"], row["target"], row["speed"],
+                   row["drive"], rows.index(row)))
+    assert got["approaches_30"], "a row with no approach tests nothing here"
+    assert got["contacts"] == 0 and got["approaches_20"] == [] and got["outcome"] != "failed"
+
+
 def test_speed_is_bounded():
     for bad in ("approach:inf", "approach:nan", "approach:1e9", "approach:5.1"):
         with pytest.raises(ValueError):

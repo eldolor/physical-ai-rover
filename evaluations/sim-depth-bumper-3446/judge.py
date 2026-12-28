@@ -30,6 +30,15 @@ def bar(n, ok, text):
     print(f"bar {n}: {'met' if ok else 'MISSED'}: {text}")
 
 
+if SEED != "3446":                  # C's rows come from `run.py`: every piece whole, one size, its rows unchanged
+    import run
+    for arm, name, cmds, files in run.pieces(int(SEED), 1):
+        stamp = json.loads((ROOT / arm / f"{name}.done.json").read_text())
+        assert stamp["divisor"] == 1 and stamp["seed"] == int(SEED) and stamp["commands"] == cmds, stamp
+        assert stamp["commit"].split() == [(ROOT / a / "commit").read_text().strip() for a in
+                                           {"both": ("base", "branch"), "step": ("branch",)}.get(arm, (arm,))], stamp
+        assert stamp["rows"] == {f: run.sha(ROOT / f) for f in files}, f"{arm} {name}: the rows were changed"
+
 commits = [(ROOT / arm / "commit").read_text().split() for arm in ("base", "branch")]
 assert all(len(c) == 1 for c in commits), f"an arm was not a clean commit: {commits}"
 assert commits[0] != commits[1], "both arms are the same commit"
@@ -68,11 +77,11 @@ for stop, floor in (("5", 4.5), ("20", 18.0)):
         touch = sum(r["min_G"] < min(r["G0"], fs.G_BAR_CM) - 1e-6 for r in a)
         moved = [r["T_after_move"] for r in a if "T_after_move" in r]
         bar(4, touch == 0 and min(moved) >= floor, f"{name}: {len(a)} runs, contacts {touch}, least room {min(moved):.2f} (bar {floor})")
-        if lag == 0:
-            travel = [statistics.fmean(r["travel"] for r in rows) for rows in (b, a)]
-            room = [statistics.median(r["last_T"] for r in rows if r["why"] and "T_after_move" in r) for rows in (b, a)]
-            bar(6, travel[1] >= travel[0] and room[1] <= room[0], f"{name}: mean travel {travel[0]:.3f} to {travel[1]:.3f}, "
-                f"median room at the stop {room[0]:.2f} to {room[1]:.2f}")
+        # Bar 4's runs, the lagged ones too (B judged only those with no lag).
+        travel = [statistics.fmean(r["travel"] for r in rows) for rows in (b, a)]
+        room = [statistics.median(r["last_T"] for r in rows if r["why"] and "T_after_move" in r) for rows in (b, a)]
+        bar(6, travel[1] >= travel[0] and room[1] <= room[0], f"{name}: mean travel {travel[0]:.3f} to {travel[1]:.3f}, "
+            f"median room at the stop {room[0]:.2f} to {room[1]:.2f}")
     b, a = load("base", f"astern-{stop}cm-{SEED}"), load("branch", f"astern-{stop}cm-{SEED}")
     bar(4, a == b and len(a) == 1440, f"astern at {stop}: {sum(x != y for x, y in zip(a, b))} of {len(a)} runs differ")
 
@@ -97,12 +106,14 @@ bar(7, len(a) == len(b) == 60 and a.count("found") >= b.count("found"), f"explor
 b, a = load("base", f"digest-{SEED}"), load("branch", f"digest-{SEED}")
 bar(8, a == b and len(a) == 4 and all(r["poses"] == 500 for r in a), f"{sum(x[k] != y[k] for x, y in zip(a, b) for k in x)} of {sum(len(x) - 2 for x in a)} digests differ")
 step = load("step", f"digest-{SEED}")
+assert len(step) == len(a) == 4
 bar(8, all(x["jpeg"] != y["jpeg"] for x, y in zip(step, a)), "its own check: another FPV_STEP changes every picture's hash")
 b, a = load("base", f"noise-{SEED}"), load("branch", f"noise-{SEED}")
 bar(10, a == b and len(a) == 800, f"{sum(x != y for x, y in zip(a, b))} of {len(a)} poses drop other readings")
 
 # 13: `same.py cost` in turn, one line a run
 cost = {arm: [float(line.split()[2]) for line in (ROOT / arm / "cost.txt").read_text().splitlines()] for arm in ("base", "branch")}
+assert len(cost["base"]) == len(cost["branch"]) == 5, cost
 ratio = statistics.median(cost["branch"]) / statistics.median(cost["base"])
 bar(13, ratio <= 1.25, f"median {statistics.median(cost['base']):.3f} to {statistics.median(cost['branch']):.3f} ms, {ratio:.2f} times")
 
