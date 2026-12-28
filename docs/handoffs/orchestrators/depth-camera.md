@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtEZ1hJn9j1iZRuD8g (took over from session_01JbXvZt34U1fsRwzMjKz2Md, 2026-12-28 12:25 UTC; lineage depth 5 of 8)
-handoff: HANDOFF-2026-12-28-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-28b-depth-camera-orchestrator.md (handing over 2026-12-28 14:20 UTC at about 205K tokens; the successor puts its id above); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 3.252.O (the reboot test's clock, 5h2; session_01JbXvZraVGa5VwjJMHNht4Q, sonnet, started 2026-12-28 12:25 UTC), on `plan/3.252-reboot-test-clock` at `ed3652d6d`: O1 to O4 met, `ready` running; approved, and held until 3.447.B is on `dev`. Then 5i
+running: none; 5i next, in a fresh worker of the successor's, then 5j
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 12:54 (session_01JbXvZtEZ1hJn9j1iZRuD8g, M114: 5j added to the queue)
+updated: 2026-12-28 14:20 (session_01JbXvZtEZ1hJn9j1iZRuD8g, 3.252.O landed; handing over)
 ---
 
 # depth-camera
@@ -219,7 +219,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5f. 3.434.F: done, on dev at `a76ba0a4f` (2026-12-27).
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
-5h2. Running as 3.252.O (session_01JbXvZraVGa5VwjJMHNht4Q, 2026-12-28): one fresh worker (M113, session management, 2026-12-28): a new row in 3.252, test only. `tests/test_lights_audio_3252.py::test_a_board_reboot_gets_the_lights_again` fails by load alone, "reboot unseen" (session management: 3 of 480 on `dev` `26d982db5`, 24 processes side by side on 4 cores). The board's clock must be some seconds old before the test reboots it (480 of 480 with that, same load). The assertion stays, and the test must still fail when the robot server does not send the lights again. If a real board's quick second reboot can be missed too, that is written down as its own finding, not fixed here.
+5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
 5i. Then, one step in a new section (M88 and M113). 3.399.R is on `dev` at `12bbafaaf`. The three faults 3.445 left under "Open": a refused start's relatch lost to a silent robot server, a Stop's 500 that is not sent again, and a running mission's Stop that waits on the event loop. Show each on today's `dev` first and drop any that is gone. The section, the design and the bars, with what 3.399.R changed on that path, go to session management before any code. `overlap` before the first edit (twin-ux's x1 to x4 and 3.399.J may touch the same server files). `/code-review` and Thermos.
 5j. After 5i, one step in a new section (M114, session management, 2026-12-28): a missed board reboot. On `dev` before the replacement Rover first drives; if 5i takes past January 8, say so here and this goes first. It shows the fault first, on both firmwares in the simulator: the heartbeat the board holds, and how far the wheels run once the host is gone. The design and the bars go to session management before any code. Two bars it must have: the longest time the board may hold its boot heartbeat after a missed reboot; and the fix never moves a wheel and never sets the lamps against what a person last asked. Its first docs push adds a line naming the row to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.252's section, "3.252.O". `/code-review`, Thermos and a second opinion.
 
