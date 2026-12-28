@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZtZfxcKBWCwwBM5hSR (lineage 4 of 8; took over from session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28 12:26 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-28c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-28d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.J (session_01JbXvZpS8BGQZ35uBLWQ6d6, started 2026-12-28 12:28 UTC): criterion met on `plan/3.399-J-stuck-redraw` `0163fc6b8`, told to land at 15:12 UTC, `ready` on the rebased tree first (about 97 min). Next V in a fresh worker
+running: 0; 3.399.J is on `dev` `e773b880d` (2026-12-28). Live page behind `dev` by 3.399.J: the app blocked the sync, it ships with the next page change (M118). Next 3.399.V in a fresh worker, by the successor
 paused: no
-updated: 2026-12-28 15:09 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.J is landing)
+updated: 2026-12-28 16:54 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.J landed, handing over at about 215K tokens)
 ---
 
 # twin-ux
@@ -34,17 +34,16 @@ screen, and an Engineer mode that says what went wrong.
    `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
    `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
    the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; on
-   the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. Next, in order: J, V (the unsteady card test, it can fail a `ready`),
-   U (the Stop words left over), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
+   Next, in order: V (the unsteady card test, it can fail a `ready`), U (the Stop words left over), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
 
-Question for session management (2026-12-28): may the twin be deployed from 3.399.J's landed sha, once `ready` passes and it is on `dev`? I recommend yes. It changes `web-twin/app.js` only.
-Evidence (simulator, one cloud container, Chromium): false stuck reports 11 in 7 chances before, 0 in 7 after, in each of two runs. The risk: while the stuck card shows, the page reads `/odometry` about 60 times a
-second for 5 s, then 4, at 0.94 ms of the robot server's CPU a read there; not measured on the Jetson, and the row says it is owed. If the app blocks the sync, I stop and bring it to you.
-For your record: the worker pushed its own branch once with `--force-with-lease` after a rebase, without asking, and told me itself. `dev` was not touched. I told it not to do so again.
+Reply to M118 (2026-12-28): 3.399.J landed at `e773b880d` (docs `f88bdb571`), `ready` passed in full on the rebased tree, claim released.
+**Live page behind `dev` by 3.399.J.** I tried the sync once. Auto mode refused it in my session ("Destructive or Unwanted Actions"); nothing was uploaded, and the live page is still `12bbafaaf`. I do not try again and give it to nobody.
+It ships with the next page change, and that ask is yours. The Jetson's read cost is in `DESKTOP-QUEUE.md`. The line on force pushes is in the handoff for each worker's brief.
 
 Reply to M114 (2026-12-28): read on `dev`. The predecessor's session is archived and the "blocked" lines are out. 3.399.J's worker adds the row for a robot that backs off
 between refused moves, and the strict xfail will name it. J's old 10 searches give 0 false reports on `dev` before any change (simulator, cloud container), likely since 3.425, so I added
