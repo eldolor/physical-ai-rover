@@ -1,0 +1,219 @@
+{
+ "dev": "a08eca813",
+ "fix": "worktree",
+ "dev_runs_same_output": true,
+ "runs": {
+  "dev-1": {
+   "rule": "all: dev's code",
+   "red": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead] - AssertionError: never stopped: 14.099999999999433 cm, 0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern] - AssertionError: never stopped: 14.099999999999433 cm, -0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead] - assert 0.09999999999999998 == 0.0",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern] - assert -0.09999999999999998 == 0.0",
+    "test_a_command_under_a_live_cap_is_remembered_too - assert 0.040000000000000036 == 0.0",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: the cap lapsed under it",
+    "test_slowed_by_the_retrace_the_asked_line_holds - assert -0.1 == 0.0",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert None == 0.3 \u00b1 3.0e-07"
+   ],
+   "summary": "20 failed, 14 passed"
+  },
+  "dev-2": {
+   "rule": "all: dev's code",
+   "red": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead] - AssertionError: never stopped: 14.099999999999433 cm, 0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern] - AssertionError: never stopped: 14.099999999999433 cm, -0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead] - assert 0.09999999999999998 == 0.0",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern] - assert -0.09999999999999998 == 0.0",
+    "test_a_command_under_a_live_cap_is_remembered_too - assert 0.040000000000000036 == 0.0",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: the cap lapsed under it",
+    "test_slowed_by_the_retrace_the_asked_line_holds - assert -0.1 == 0.0",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert None == 0.3 \u00b1 3.0e-07"
+   ],
+   "summary": "20 failed, 14 passed"
+  },
+  "dev-3": {
+   "rule": "all: dev's code",
+   "red": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead] - AssertionError: never stopped: 14.099999999999433 cm, 0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern] - AssertionError: never stopped: 14.099999999999433 cm, -0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead] - assert 0.09999999999999998 == 0.0",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern] - assert -0.09999999999999998 == 0.0",
+    "test_a_command_under_a_live_cap_is_remembered_too - assert 0.040000000000000036 == 0.0",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: the cap lapsed under it",
+    "test_slowed_by_the_retrace_the_asked_line_holds - assert -0.1 == 0.0",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert None == 0.3 \u00b1 3.0e-07"
+   ],
+   "summary": "20 failed, 14 passed"
+  },
+  "no-memory": {
+   "rule": "a re-vet is judged at the line it was asked at",
+   "red": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead] - AssertionError: never stopped: 14.099999999999433 cm, 0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern] - AssertionError: never stopped: 14.099999999999433 cm, -0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead] - assert 0.09999999999999998 == 0.0",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern] - assert -0.09999999999999998 == 0.0",
+    "test_slowed_by_a_cap_the_asked_line_holds[the-cap-alone] - assert 0.1 == 0.0",
+    "test_slowed_by_a_cap_the_asked_line_holds[with-the-look-ahead] - assert 0.03999999999999986 == 0.0",
+    "test_a_command_under_a_live_cap_is_remembered_too - assert 0.040000000000000036 == 0.0",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: the cap lapsed under it",
+    "test_slowed_by_the_retrace_the_asked_line_holds - assert -0.1 == 0.0",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert 0.07999999999999972 == 0.3 \u00b1 3.0e-07"
+   ],
+   "summary": "22 failed, 12 passed"
+  },
+  "new-command-keeps-it": {
+   "rule": "a new command sets its own line",
+   "red": [
+    "test_the_tilt_back_off_keeps_its_own_line_each_tick - assert (0.0 == -0.05 \u00b1 5.0e-08",
+    "test_a_new_command_replaces_it - assert 0.0 == 0.05 \u00b1 5.0e-08"
+   ],
+   "summary": "2 failed, 32 passed"
+  },
+  "direction-ignored": {
+   "rule": "a change of direction drops it",
+   "red": [
+    "test_a_change_of_direction_forgets_it - AssertionError: (0.0, 'reverse clamped: 7.0cm <= 19.5cm (test)')"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "remembered-only-when-capped": {
+   "rule": "every straight command is remembered, not only a capped one",
+   "red": [
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-ahead] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.1-5.0-astern] - AssertionError: 32 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-ahead] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.3-5.0-astern] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-ahead] - AssertionError: never stopped: 14.099999999999433 cm, 0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-5.0-astern] - AssertionError: never stopped: 14.099999999999433 cm, -0.02000000000000028 m/s",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-ahead] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_bar1_a_command_sent_once_stops_at_the_line_it_was_sent_at[0.6-20.0-astern] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 20.00 to 54.00 cm",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[ahead] - assert 0.09999999999999998 == 0.0",
+    "test_slowed_by_the_look_ahead_the_asked_line_holds[astern] - assert -0.09999999999999998 == 0.0",
+    "test_slowed_by_the_retrace_the_asked_line_holds - assert -0.1 == 0.0",
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert None == 0.3 \u00b1 3.0e-07",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert None == 0.3 \u00b1 3.0e-07"
+   ],
+   "summary": "18 failed, 16 passed"
+  },
+  "verbs-speed-without-a-cap": {
+   "rule": "a verb's asked speed is read only under a live cap",
+   "red": [
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: no cap: the twist's own line"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "verbs-speed-never": {
+   "rule": "under a cap a verb's asked speed raises the line",
+   "red": [
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: capped: the verb's"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "verbs-speed-not-remembered": {
+   "rule": "...and the raised line is remembered",
+   "red": [
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: the cap lapsed under it"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "tilt-keeps-the-old-line": {
+   "rule": "the tilt guard's back-off is a new command",
+   "red": [
+    "test_the_tilt_back_off_keeps_its_own_line_each_tick - assert (0.0 == -0.05 \u00b1 5.0e-08"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "zero-read-back-ignored": {
+   "rule": "a zero, read back or sent, forgets it",
+   "red": [
+    "test_a_zero_command_forgets_it - AssertionError: (0.0, 'forward clamped: 7.0cm <= 19.5cm (test)')",
+    "test_a_veto_that_leaves_it_turning_forgets_it_when_the_zero_is_read_back - AssertionError: (0.0, 'forward clamped: 7.0cm <= 19.5cm (test)')",
+    "test_a_tilt_refusal_forgets_it - AssertionError: (0.0, 'forward clamped: 7.0cm <= 19.5cm (test)')"
+   ],
+   "summary": "3 failed, 31 passed"
+  },
+  "rest-ignored": {
+   "rule": "the loop's rest forgets it",
+   "red": [
+    "test_rest_read_back_forgets_it - AssertionError: (0.0, 'forward clamped: 7.0cm <= 19.5cm (test)')",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-stop] - assert (0.3 is None)",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-zero-post] - assert (0.3 is None)",
+    "test_at_the_server_the_line_dies_with_the_move[sim-body-watchdog] - assert (0.3 is None)",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-stop] - assert (0.3 is None)",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-zero-post] - assert (0.3 is None)",
+    "test_at_the_server_the_line_dies_with_the_move[fake-motor-board-watchdog] - assert (0.3 is None)"
+   ],
+   "summary": "7 failed, 27 passed"
+  },
+  "veto-forgets": {
+   "rule": "the vet does not forget as it zeroes",
+   "red": [
+    "test_a_veto_whose_zero_never_reached_the_wheels_still_refuses - assert 0.09999999999999998 == 0.0"
+   ],
+   "summary": "1 failed, 33 passed"
+  },
+  "line-of-the-scaled-speed": {
+   "rule": "the line is the asked speed's, not the capped one's",
+   "red": [
+    "test_slowed_by_a_cap_the_asked_line_holds[the-cap-alone] - assert 0.1 == 0.0",
+    "test_slowed_by_a_cap_the_asked_line_holds[with-the-look-ahead] - assert 0.1 == 0.04 \u00b1 4.0e-08",
+    "test_a_command_under_a_live_cap_is_remembered_too - assert 0.040000000000000036 == 0.0",
+    "test_a_held_verbs_asked_speed_raises_the_line_only_under_a_cap_and_is_remembered - AssertionError: capped: the verb's"
+   ],
+   "summary": "4 failed, 30 passed"
+  }
+ }
+}
