@@ -7,9 +7,11 @@ whether the test named for that part then fails.
 
 `red` is true only when a test failed, and the same tests pass in a copy with nothing
 broken. A break whose text is no longer in the code is a row with `error`. A break that
-has its row for this code is not made again, so a stopped run goes on with the same line."""
+has a good row for this commit, test file and break is not made again, so a stopped run
+goes on with the same line; every other row of an older run leaves the file."""
 import argparse
 import concurrent.futures
+import hashlib
 import json
 import os
 import shutil
@@ -378,7 +380,14 @@ BREAKS = [('raise sends none',
   '        thread.start()\n        self._threads.append(thread)        # started: `settle()` joins it\n',
   '        self._threads.append(thread)\n        thread.start()\n',
   'tests/test_stop_resend_3448.py',
-  'whole_hook')]
+  'whole_hook'),
+ ("the shutdown's end that raises sends none",
+  '',
+  'control/shutdown_stop.py',
+  '                sent.settle(self._stop_once(self._state.get("robot")))',
+  '                pass',
+  'tests/test_stop_resend_3448.py',
+  'running_missions_end_still')]
 
 
 def whole(test):
@@ -421,6 +430,22 @@ def git(*words):
     return subprocess.run(["git", *words], cwd=REPO, capture_output=True, text=True, check=True).stdout
 
 
+def made_of(row):
+    """The break's own words and its test file: a row stands for these."""
+    return hashlib.sha256(repr(row).encode() + (REPO / row[5]).read_bytes()).hexdigest()[:12]
+
+
+def rows_of(path):
+    """The whole rows of the file: a kill can cut the last one."""
+    out = []
+    for line in path.read_text().splitlines() if path.exists() else ():
+        try:
+            out.append(json.loads(line))
+        except ValueError:
+            print("a cut row is made again:", line[:60], flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -428,13 +453,17 @@ def main():
     ap.add_argument("--lanes", type=int, default=4)
     a = ap.parse_args()
     code = git("rev-parse", "HEAD:control").strip()[:12] + ("+" if git("status", "--porcelain", "control") else "")
-    old = [json.loads(ln) for ln in open(a.out)] if Path(a.out).exists() else []
-    done = {r["name"] for r in old if r["code"] == code}
+    out = Path(a.out)
+    of = {b[0]: made_of(b) for b in BREAKS}
+    kept = [r for r in rows_of(out) if r["code"] == code and not code.endswith("+") and "error" not in r
+            and r.get("of") == of.get(r["name"])]
+    out.write_text("".join(json.dumps(r) + "\n" for r in kept))
+    done = {r["name"] for r in kept}
     breaks = [b for b in BREAKS if a.only in b[0] and b[0] not in done]
-    with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(a.out, "a") as f:
+    with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool, open(out, "a", buffering=1) as f:
         named = sorted({b[5] for b in breaks})
         passes = dict(zip(named, pool.map(whole, named)))
-        for row in pool.map(lambda b: one(b, code, passes), breaks):
+        for row in pool.map(lambda b: {**one(b, code, passes), "of": of[b[0]]}, breaks):
             f.write(json.dumps(row) + "\n")
             print(json.dumps(row), flush=True)
 

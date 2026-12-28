@@ -590,6 +590,22 @@ def test_with_no_thread_the_whole_hook_still_stops_and_puts_back(record_config, 
     assert robot.calls.count("stop") == n + 1 and fake.voids == ["start-0001"]
 
 
+@pytest.mark.parametrize("paused", [False, True])
+def test_with_no_thread_a_running_missions_end_still_stops(brain, monkeypatch, paused):
+    """Both reviews: the end starts threads before its `/stop`, and raised out of the hook.
+    A paused mission's `/stop` is the end's own alone, so none was sent."""
+    client, app, robot = brain
+    runner, _d = _running(client, app, robot)
+    monkeypatch.setattr(MissionRunner, "paused", property(lambda self: paused), raising=False)
+    monkeypatch.setattr(runner, "_navigator", type("Nav", (), {"end": lambda self: None})())
+    n = robot.calls.count("stop")
+    with monkeypatch.context() as m:
+        _no_thread(m)
+        app.state.stopping.begin("a test")                  # raises nothing
+    assert not runner.is_running() and runner.end_stop.heard is True
+    assert robot.calls.count("stop") == n + (1 if paused else 2)
+
+
 def test_a_put_back_held_is_the_voids_alone():
     """The third review. Once held, a shutdown puts back nothing by the old name."""
     robot = Robot(n=1)

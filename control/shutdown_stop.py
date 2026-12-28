@@ -23,6 +23,7 @@ from typing import Callable, Optional
 
 from control.mission_runner import call_with_timeout
 from control.remote_robot import VOID_TIMEOUT_S, StartUnanswered
+from control.stop_sent import StopSent
 from robot.interface import DRIVER_MANUAL, driver_priority
 
 logger = logging.getLogger("shutdown_stop")
@@ -194,16 +195,27 @@ class ShutdownStop:
             runner.loop_cancelled = True
 
     def _end(self, runner) -> None:
-        if not self.over.is_set():
-            runner.stop(END_REASON)
-
-    def _stop_once(self, robot) -> None:
         if self.over.is_set():
             return
+        try:
+            runner.stop(END_REASON)
+        except Exception:  # noqa: BLE001 -- the hook's other waits still have to come
+            # It starts threads before its `/stop`: with none to be had it sends none.
+            logger.exception("ending the mission at the shutdown failed")
+            sent = getattr(runner, "end_stop", None)
+            if isinstance(sent, StopSent) and not sent.done.is_set():
+                sent.settle(self._stop_once(self._state.get("robot")))
+
+    def _stop_once(self, robot) -> Optional[BaseException]:
+        """Why the robot server did not take it, or None."""
+        if self.over.is_set():
+            return RuntimeError("the brain is gone")
         try:
             robot.stop()
         except Exception as e:  # noqa: BLE001 -- the robot server's watchdog is what is left
             logger.warning("the shutdown's /stop did not reach the robot: %s", e)
+            return e
+        return None
 
     def _repeat(self, robot, door) -> None:
         """A move on the wire when the door shut may be handled after the
