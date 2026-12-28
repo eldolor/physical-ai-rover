@@ -41,9 +41,7 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, M97's condition 7): may `test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so`
-expect the robot's one `/stop` where it expects no request now, with its docstring changed to match? Recommendation: yes. A robot address is set there and nothing
-listens on it, so condition 3 makes the bar try once. The toast's words, the card's words and the waits stay. No other such test was found.
+Reply to M98 (2026-12-28): read on `dev`, and the worker has it. Any further such test is named to session management first.
 
 Reply to M97 (2026-12-28): read on `dev`. The worker has the go for the STOP bar fix under the seven conditions, before both reviews, the second
 opinion and the counts. A test on `dev` that asserts no request in this state is named to session management before it changes.
