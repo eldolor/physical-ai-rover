@@ -243,12 +243,17 @@ import { createReading, readingView } from "./js/reading.js";
     const headers = { "x-driver": DRIVER_DPAD, "x-stop-tap": tap.id };
     if (search) headers["x-stop-ends"] = "search";
     const ask = askMark();
+    // With the link marked down the address may answer nothing at all: given up
+    // here, or each Start would wait for the browser to do it (review).
+    const ctl = new AbortController();
+    const limit = state.connected ? null
+      : setTimeout(function () { ctl.abort(new Error("no answer")); }, OWN_STOP_WAIT_MS);
     tap.out++;
     try {
-      const reply = await apiPost("/stop", {}, headers);
+      const reply = await apiPost("/stop", {}, headers, ctl.signal);
       hearMark(ask, reply.stop_mark, false);
       return reply;
-    } finally { tap.out--; }
+    } finally { tap.out--; clearTimeout(limit); }
   }
   // A tap on a Stop that ends the search at the autopilot: the robot hears it
   // too, and at once, so a Start still on its way cannot run after it. Neither
