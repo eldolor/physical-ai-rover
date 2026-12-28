@@ -404,13 +404,11 @@ toast; a brain already connected at the same address and code is left alone.
     requests: the STOP bar's, and the second `/stop` behind a held drive. Home's
     Stop, and Record's Stop and Close while the walk's search runs or starts,
     also send the robot's `/stop` (`stopRobotToo()`), at once and beside
-    `/mission/stop`. Neither waits for the other. With the page turned to
-    another robot since the search was started or first seen (`searchRobot`,
-    `guidanceRobot`), they are the autopilot's alone. With the robot link marked
-    down (one failed connect does it) these three and the STOP bar still try the
-    robot's `/stop` while a search runs, and say if it did not get there. The
-    page's own calls of `stopBrainMission()` and `stopGuidance()` send the robot
-    nothing.
+    `/mission/stop`. Neither waits for the other. They try the
+    robot also with its link marked down, which one failed connect does, and say
+    if it did not get there. The STOP bar does not: with the link down it stops
+    the mission alone. The page's own calls of `stopBrainMission()` and
+    `stopGuidance()` send the robot nothing.
   * `startTap()` copies the mark and the IDs before the Start's first wait: Home's
     Start and "Go check" (`startBrainMissionWith()`), and Drive via brain's.
   * The Start then waits for the answers to those Stops (`ownStopsAnswered()`),
@@ -432,7 +430,10 @@ toast; a brain already connected at the same address and code is left alone.
     the robot's `/stop` and latches, so schedules wait for the next Start. Asking
     first would delay a real Stop.
   * Known limit: with the page and the autopilot set to two different robots,
-    every Start is refused as `restarted`.
+    every Start is refused as `restarted`, and Home's Stop stops the page's robot
+    beside the autopilot's search, as the STOP bar does. The page cannot tell
+    another robot from the same one at a new address, and a Stop too many is the
+    safe side.
 - **After an ending (3.399.M).** Home's Start, and Drive via brain's since
   3.399.P, moves `reportToken` on only once it is taken, so a refused one leaves an ending that still waits for its frame to
   be told; an ending whose frame lands while a Start is out waits for that
