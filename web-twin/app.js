@@ -238,34 +238,25 @@ import { createReading, readingView } from "./js/reading.js";
     if (ownStops.length > OWN_STOPS_KEPT) ownStops.shift();
     return tap;
   }
-  // `search`: the same tap also stops the search at the autopilot. `quiet()`: no
-  // answer after OWN_STOP_WAIT_MS, and Starts wait for this Stop no longer. The
-  // request is left to run: a late Stop still stops (review).
-  async function sendStop(tap, search, quiet) {
+  // `search`: the same tap also stops the search at the autopilot.
+  async function sendStop(tap, search) {
     const headers = { "x-driver": DRIVER_DPAD, "x-stop-tap": tap.id };
     if (search) headers["x-stop-ends"] = "search";
     const ask = askMark();
-    let out = true;
-    const settle = function () { if (out) { out = false; tap.out--; } };
-    const limit = quiet ? setTimeout(function () { settle(); quiet(); }, OWN_STOP_WAIT_MS) : null;
     tap.out++;
     try {
       const reply = await apiPost("/stop", {}, headers);
       hearMark(ask, reply.stop_mark, false);
       return reply;
-    } finally { clearTimeout(limit); settle(); }
+    } finally { tap.out--; }
   }
   // A tap on a Stop that ends the search at the autopilot: the robot hears it
   // too, and at once, so a Start still on its way cannot run after it. Neither
   // request waits for the other. Also sent with the link marked down, which one
   // failed connect does (review): the Stop may still get through, and says if not.
-  // There the address may answer nothing at all, so that wait has a limit.
   function stopRobotToo() {
     if (!state.serverUrl) return;
-    let said = false;
-    const quiet = function () { said = true; showToast(t("drive.stopNoAnswer"), "err"); };
-    sendStop(stopTap(), true, state.connected ? null : quiet).catch(function (e) {
-      if (said) return;
+    sendStop(stopTap(), true).catch(function (e) {
       const key = typeof e.status === "number" ? "drive.refused" : "drive.stopLost";
       const words = { action: actionWords("STOP"), status: e.status, why: e.message || e };
       showToast(t(key, words), "err");
