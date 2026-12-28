@@ -1,0 +1,23 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178 2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "base",
+   "live"
+  ],
+  [
+   "branch",
+   "live"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/live-scaled_house.jsonl.gz": "fcdb5c12185bc0924d222e3e90fa49d5f2ac4eb05dc3351fe00e6fcfdad19fde",
+  "branch/live-scaled_house.jsonl.gz": "19861f83718df7cdf9cc546cd0cad314592e3e415b39b2ccfaaaa0bad46c67bb"
+ },
+ "container": "7b805a6c",
+ "seconds": 267.5
+}
