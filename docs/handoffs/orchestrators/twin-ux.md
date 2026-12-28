@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtZfxcKBWCwwBM5hSR (lineage 4 of 8; took over from session_01JbXvZtAXvTzSWqrdLdL8Sn, 2026-12-28 12:26 UTC; in the cloud until the user is back at the desktop, M94)
+session: session_01JbXvZtANzHLwZaCYogAMFL (lineage 5 of 8; took over from session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28 16:55 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-28d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 0; 3.399.J is on `dev` `e773b880d` (2026-12-28). Live page behind `dev` by 3.399.J: the app blocked the sync, it ships with the next page change (M118). Next 3.399.V in a fresh worker, by the successor
+running: 1; 3.399.V, session_01JbXvZtHZ6gboB3VR4TyUj1, on `plan/3.399-V-lost-card`, started 2026-12-28 16:57 UTC, estimate 2 h. Live page behind `dev` by 3.399.J (`e773b880d`): the app blocked the sync, it ships with the next page change (M118). Then U, W, F, G, H
 paused: no
-updated: 2026-12-28 16:54 (session_01JbXvZtZfxcKBWCwwBM5hSR, 3.399.J landed, handing over at about 215K tokens)
+updated: 2026-12-28 16:59 (session_01JbXvZtANzHLwZaCYogAMFL, took over, 3.399.V started)
 ---
 
 # twin-ux
