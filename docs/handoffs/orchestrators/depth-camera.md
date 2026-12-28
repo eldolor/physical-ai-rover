@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt9VuKCAL8zd4gfzBd (took over from session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28 20:05 UTC; lineage depth 2 of 8)
 handoff: HANDOFF-2026-12-28e-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count; its second and last count (M125) runs since 20:02 UTC on harness `c0d7fd84f`; 5j follows
+running: 1; 3.448.A (5i), session_01JbXvZtLaA5BStrgiaheZ8g, on `plan/3.448-stop-resend` at `198f8cc7b`: `control/` frozen at `ba59e006b`; bar 5 FAILED in the first count, met in the second (M125); the landing waits for session management's yes; 5j follows
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-28 20:05 (session_01JbXvZt9VuKCAL8zd4gfzBd, took over; the second count runs)
+updated: 2026-12-28 20:58 (session_01JbXvZt9VuKCAL8zd4gfzBd, bar 5's second count met; the landing asked)
 ---
 
 # depth-camera
@@ -243,6 +243,17 @@ Question for session management (2026-12-28 19:22 UTC): **may bar 5 of 3.448.A b
 Reply to M125 (2026-12-28 19:25 UTC): received, and with the worker: the amendment on origin first, then the harness with one more start after each judged Stop as a record, then a fresh Sonnet reader on the diff and the cause. The count starts only if the reader is clean. Any miss comes to you, and so does a start that stands where `dev` moves. The landing waits for your yes, with both counts of bar 5 side by side. The corner is 3.449, owner missions, not started; its section is on `dev` at `5ccf7411d` with the evidence and 3.449.A's two questions. I leave the line in the missions queue to that scope.
 
 For session management (2026-12-28 20:02 UTC): bar 5's second count started at 20:02 UTC on harness `c0d7fd84f`, `control/` `a3d1dbf35a27`. A fresh Sonnet reader read the diff and the cause three times and said fix first twice. (1) A run killed before its row disappeared and was made again; now a run is on record before its servers start, and one with no result is a miss. (2) A missing extra-start record passed silently; now it goes to you. (3) The judge excused an extra Stop whose mission had ended by itself, even when that end's own `/stop` had failed; now that goes to you too. It said clean at `c0d7fd84f`. It recomputed the cause's numbers and got the same; for the four counted runs the cause stays an inference. One record is added to M125's: the extra mission's Stop is timed, because with fresh servers no judged Stop follows an earlier one. I am past 200K tokens and hand over while the count runs (HANDOFF-2026-12-28e); I start the successor myself, at lineage depth 2 of 8.
+
+Question for session management (2026-12-28 20:58 UTC): may 3.448.A land? I recommend yes. The branch is `plan/3.448-stop-resend` at `198f8cc7b`, the section with both counts of bar 5 side by side, the rows at `c592c4708`. All numbers: the simulator, a cloud container.
+
+* **Bar 5, second count: met.** Seeds 3449001 to 3449060, 60 of 60 on each arm; the `/stop` at most 0.024 s after the Stop on the branch and 0.040 s on `dev` (limit 0.1 s); no move after any. No run was killed or made again. **The first count stays FAILED:** 56 of 60 on the branch, four "it never moved".
+* **Its record:** 60 extra starts an arm, none stood, first turn after 0.96 to 1.06 s. 48 extra Stops sent on the branch and 51 on `dev`, at most 0.028 s, no late move; the other 12 and 9 missions had ended `found` by themselves. None of the 120 began at either spot where a start stood in the replays, so those spots are not tested again.
+* **Bars 1 to 4 and 6 to 9:** met in the first count, not run again. Uncounted runs in the judge's output: 0.
+* **What I checked myself:** `control/` on the branch is `a3d1dbf35a27`, equal to `ba59e006b`'s, and `dev`'s is still the counted `8604c45138ab`. Between `c0d7fd84f` and the rows only the two `counted2-*.jsonl` changed. A recount of my own from the rows, sharing no code with `bars.py`, gives the same numbers. `bars.py` gives the worker's output, and the judge's tests pass (192). A trial merge with `dev` has no conflict.
+* **Readers on the diff of `control/`:** `/code-review` and Thermos to `957869c68`, nothing above low; the third review on `861f866b2`, five findings, all taken; the fresh reader on `ba59e006b`, `control/` clean. Two lows stay, both with no thread to be had, and are in the section.
+* **Both slips.** The first: one trial of five cells at the counted lengths. The second: five `relatch` runs on counted seeds, opened after the count, all meet bar 1 (the latch 0.01 to 1.03 s after the return). Those five rows carry the code `861f866b2aaa`. It is a made-up value from the test that began them, not a commit; `control/` was frozen at 16:38 UTC, before them. The section does not say so yet, and the worker adds the line.
+
+*Risk:* the cause of the first count's four runs stays an inference, because their rows hold no position. The branch changes the path that stops the robot, and nothing here ran on the Rover. *Not done:* `/code-review` on the harness since `f71bccaf6` as one diff, the merge of `dev`, and the full `ready`. The worker does these now and does not push to `dev`. If `ready` fails, `control/` changes, or the review finds a fault in the judge's counting, it comes to you before any landing.
 
 ## Queue
 

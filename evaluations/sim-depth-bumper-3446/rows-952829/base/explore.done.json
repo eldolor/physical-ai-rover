@@ -1,0 +1,21 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "base",
+   "missions",
+   "explore",
+   "300",
+   "360"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/explore-300-360.jsonl.gz": "5944cd57e772bf1af47c11ca58589381c3fee97989142b7d6d8678303878d0d6"
+ },
+ "container": "7b805a6c",
+ "seconds": 26.7
+}

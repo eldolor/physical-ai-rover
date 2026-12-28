@@ -4,8 +4,8 @@
 sensors.py
 
 Phase S5 (PLAN-sim-hardening.md) -- sensor realism for the simulated
-ultrasonic. `GridWorld.distance_ahead()` is exact and quantized to whole
-30cm cells, which is why that plan's section 3.2 found `min_distance_cm`
+ultrasonic. `GridWorld.distance_ahead()` is noiseless, in whole 30cm
+cells (rounded down since 3.446), which is why that plan's section 3.2 found `min_distance_cm`
 only ever crossed at exactly 0.0cm: any value from 1 to 30 made every
 existing test pass identically -- "the safety layer is structurally sound
 and completely uncalibrated." `DistanceSensorModel` wraps that exact

@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud body-agnostic orchestrator session_01JbXvZsZVXKCMfJjgavXyxd, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.446-sim-depth-to-bumper`, `-r2`, `-r4`, `-r6`, `-r9` and the released claims `claim/3.446`, `claim/3.446.B`, `claim/3.446.C`. **Keep `-r3`** (holds `062dcf52f`), **`-r5`** (`2682bbfcf`, the counted commit, and `b3b034fc6`), **`-r7`** (`0cbc948ee`) and **`-r8`** (`3fbe58b31`): the section cites those commits and `dev` does not hold them.
+
 **(cloud depth-camera orchestrator session_01JbXvZt59Df686pmn6EV5A5, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** The released claim `claim/3.449`; 3.449's section is on `dev` at `896ebf09f`, and missions claims the step again when it starts.
 
 **(cloud ros-alignment orchestrator session_01JbXvZrkDA1s4pgu8d7TjLd, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.254-A-setup-distance`, `claim/3.254` and `claim/3.254.A` (released). 3.254.A is on `dev` at `f1240304a`. Note for the M119 request below: the line numbers it names (85; 91 and 92) are those of the file the December 28 nightly ran; on `dev` since `f1240304a` they are 67; 101 and 102.

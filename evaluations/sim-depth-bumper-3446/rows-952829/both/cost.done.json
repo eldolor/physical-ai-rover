@@ -1,0 +1,85 @@
+{
+ "commit": "0da61c174361abaca6d3ef9b6de370319cfdb178 2682bbfcfec7079606adae4462ab522f6b653576",
+ "seed": 952829,
+ "divisor": 1,
+ "commands": [
+  [
+   "base",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "base",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ],
+  [
+   "branch",
+   "same",
+   "cost",
+   "952829",
+   "2000"
+  ]
+ ],
+ "scripts": "ea0aef6822ae",
+ "python": "3.13.18 numpy 2.5.5 x86_64",
+ "rows": {
+  "base/cost.txt": "cf64e7519e8ebe9e6242e64ae3108f8c1fcdc86c48b03e46584ec55252c7231e",
+  "branch/cost.txt": "fefea2c56327d8b2ee209aaff18950bd844c71573713007f6aa4bd36a3362aa7"
+ },
+ "container": "7b805a6c",
+ "seconds": 10.5
+}

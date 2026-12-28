@@ -246,9 +246,8 @@ WHEEL_MAX_RAD_S = (
 # could not have expressed 45 degrees anyway.
 # `ROBOT_HALF_CELL` is imported from sim/grid_world.py as of R0 -- the
 # footprint is a fact about the thing in the world, and the mover
-# (`GridWorld.translate()`) and this reported clearance must agree about it.
-# Re-exported here because `get_depth_grid()` below reads it and a reader
-# looking for the constant will look in this file.
+# (`GridWorld.translate()`) and `get_distance()` below must agree about it.
+# The depth row starts at the described body's bumper instead (3.446).
 
 
 RENDER_MIN_PX, RENDER_MAX_PX = 64, 1920
@@ -395,6 +394,8 @@ class MockRobot(RobotInterface):
         # Rover), at speed 100 two moves a second.
         _desc = self.describe()
         self.verb_step_m = _desc.verbs.step_m
+        # 3.446: centre to front bumper, where both distance readings start.
+        self._half_length_cm = _desc.footprint.length_m * 50.0
         # The radius the integrator turns wheel speed into travel with
         # (WHEEL_RADIUS_M, the simulated Rover's: Y13 makes the sim's
         # kinematics the body's), so a move is verb_step_m (review).
@@ -1107,8 +1108,8 @@ class MockRobot(RobotInterface):
         return frame
 
     def get_depth_grid(self) -> dict:
-        """Depth zones across the field of view, phase M2 -- cast from the
-        same raycaster that draws the camera frame.
+        """Depth zones across the field of view, phase M2 -- cast over the
+        same cells the camera frame is drawn from.
 
         Two things make this worth having before any sensor is bought.
         It is the seam M1 argued for (`PLAN-microduck-transplants.md`
@@ -1117,7 +1118,7 @@ class MockRobot(RobotInterface):
         where its walls are, so the sim can stand in for a ToF while the
         consumer that will read it (`robot/safety.py`, M3) is written.
 
-        **`rows: 1`, and that is the honest number.** `cast_ray()` has no
+        **`rows: 1`, and that is the honest number.** The raycaster has no
         elevation and the grid world has no floor or ceiling geometry, so
         there is no second row to report. Publishing eight identical copies
         of one row would look like a matrix and be a fiction; the shape
@@ -1135,18 +1136,25 @@ class MockRobot(RobotInterface):
           With an even `cols` no ray points exactly ahead; the two centre
           zones straddle the axis by half a slice, which is what M3's
           "reduce the centre zones to one scalar" is for.
-        * **Half a cell and one ray-march step are subtracted**, so a zone
-          reports clearance ahead of the robot's own cell and never more
-          than it has. `cast_ray()` measures from the cell *centre* to the
-          wall face, and overshoots by up to `FPV_STEP`; `get_distance()`
-          counts free cells ahead of the robot. Left uncorrected the grid
-          would read ~16cm further than the scalar on the same wall -- a
-          silent disagreement between the two numbers M3's veto has to
-          choose between, and this project has already paid once for a
-          threshold sitting half a cell from where it was assumed to be
-          (`min_distance_cm: 30.0`, M1). Corrected, the centre zones and
-          `get_distance()` agree exactly on an axis-aligned wall, which is
-          the property M3 needs and a test below pins.
+        * **A zone tells the room to the front bumper** (3.446): the exact
+          range from the rotation centre, projected, less half the
+          described body's length, rounded down. For a zone within 30 deg
+          of the body's nose the projection is on the nose, where a
+          straight move meets the thing; for the others (a peek) it is on
+          the camera's axis, the room there would be after facing that way.
+
+        What it promises with no sensor model (one adds its noise and a 2 cm
+        floor), and `tests/test_sim_depth_to_bumper_3446.py` pins:
+
+        1. Neither this nor `get_distance()` is above the room to the bumper
+           along its own ray. A zone is ONE ray, so it can miss a corner
+           between two; the lidar's swept corridor covers that (3.18).
+        2. With the camera centred, the zones that land on one wall square
+           to the nose agree within 0.1 cm.
+        3. There, `get_distance()`, whole cells rounded down, is at most the
+           centre zones and, inside its 300 cm cap, never more than 32.4 cm
+           under them. Swung, it is the room along the camera's axis, and
+           may be on either side of a zone projected on the nose.
 
         A ray that reaches `FPV_MAX_DIST` without meeting a wall is
         `ZONE_NO_TARGET` -- nothing within range, which is information, and
@@ -1174,24 +1182,28 @@ class MockRobot(RobotInterface):
         zones = []
         for i in range(cols):
             t = (i + 0.5) / cols
-            angle = base_angle - renderer.FPV_FOV / 2 + renderer.FPV_FOV * t
-            dist_cells = renderer.cast_ray(self.world.layout, px, py, angle,
-                                           solid=level)
+            rel = renderer.FPV_FOV * (t - 0.5)
+            angle = base_angle + rel
+            # Exact (3.446, fault b): the march read far where it slipped
+            # between two diagonal cells.
+            dist_cells = renderer.cast_ray_exact(self.world.layout, px, py, angle,
+                                                 solid=level)
             beyond_range = dist_cells >= renderer.FPV_MAX_DIST
-            # cast_ray() overshoots: it marches in FPV_STEP increments and
-            # returns the first step already inside the wall, so the true
-            # crossing lies in (dist - FPV_STEP, dist]. Report the lower
-            # end. Overstating clearance in a number a safety veto will
-            # read is the one direction this must not round.
-            free_cells = dist_cells - renderer.FPV_STEP - ROBOT_HALF_CELL
-            clearance = max(0.0, free_cells) * cell_cm
+            # The room to the front bumper (3.446, fault a). Projected before
+            # the body comes off: a zone 11 deg off the nose ranges further
+            # than a straight move has room for.
+            off_nose = renderer.normalize_angle(angle - self.world.theta)
+            along = off_nose if abs(off_nose) <= renderer.FPV_FOV / 2 else rel
+            clearance = max(0.0, dist_cells * cell_cm * math.cos(along) - self._half_length_cm)
 
             if self.sensor is None:
                 # Exact, as everywhere else in this backend by default.
                 zones.append(
                     {"status": interface.ZONE_NO_TARGET, "distance_cm": None}
                     if beyond_range else
-                    {"status": interface.ZONE_RANGE, "distance_cm": round(clearance, 1)}
+                    # Down, never up: a safety veto reads this.
+                    {"status": interface.ZONE_RANGE,
+                     "distance_cm": math.floor(clearance * 10.0 + 1e-6) / 10.0}
                 )
                 continue
 
@@ -1509,13 +1521,15 @@ class MockRobot(RobotInterface):
         Grid cells are treated as ~30cm for rough realism.
 
         With no sensor model configured (the default), this is exactly
-        `cells * 30.0` -- unchanged from before Phase S5, and always an
-        exact multiple of 30. With one configured, the reading goes
+        `cells * 30.0`, always a multiple of 30 and never above the room to
+        the bumper (3.446). With one configured, the reading goes
         through `DistanceSensorModel.read()` instead -- see that class's
         docstring for the noise/dropout/range/latency it adds."""
-        cells = self.world.distance_ahead()
+        cell_cm = self.sensor.cell_cm if self.sensor else DEFAULT_CELL_CM
+        cells = self.world.distance_ahead(
+            front_cells=max(ROBOT_HALF_CELL, self._half_length_cm / cell_cm))
         if self.sensor is None:
-            return round(cells * 30.0, 1)
+            return round(cells * cell_cm, 1)
         if self.realtime and self.sensor.read_latency_s:
             time.sleep(self.sensor.read_latency_s)
         return self.sensor.read(cells)
