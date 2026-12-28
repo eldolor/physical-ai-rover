@@ -1,0 +1,9 @@
+none: red 0 of 3; 10 passed in 4.88s
+ramp twists get the 3 cm creep margin: red 3 of 3; 4 failed, 6 passed in 4.77s
+    test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop[17-32.4-FORWARD]
+    test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop[17-32.4-REVERSE]
+    test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop[20-32.6-FORWARD]
+    test_a_ramp_ends_inside_its_asked_line_and_never_inside_the_stop[20-32.6-REVERSE]
+the ramp's gain 2.0 to 1.0: red 3 of 3; 2 failed, 8 passed in 5.40s
+    test_a_fast_verb_ends_far_from_the_wall[FORWARD]
+    test_a_fast_verb_ends_far_from_the_wall[REVERSE]

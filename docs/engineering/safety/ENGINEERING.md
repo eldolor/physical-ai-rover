@@ -102,7 +102,7 @@ in `finally`. The server shares one `SafetyController` between `/action`
 and the wheel loop, so under ROS drive the twists of a creep verb are
 vetted at the creep bar while it runs; nav2's twists, which no verb asked,
 never are. The wheel vet computes `need` from the speed the move was ASKED at (`_line_v()`, below), and `run_verb()` from the asked speed, so the
-vet's own slowing never earns the creep margin, nor a lower line.
+vet's own slowing never earns the creep margin, nor a lower line. A ROS verb's ramp-down twist is a new command, asked at its own speed (3.450).
 
 ### The band hold (3.252.H; off by default)
 
@@ -635,7 +635,9 @@ lower line of its own. Judged at that one, a command held at 0.3 m/s crept from 
   a new command.
 * A re-vet in the same direction is barred at the larger of the speed read back and the one kept.
 * Under a live cap, a held verb's asked speed (`_asked_v_m_s`) raises it, and the raised one is kept. With no cap it is not read, so a ROS
-  verb's ramp-down twists have their own lines.
+  verb's ramp-down twists have their own lines. So under `drive: ros` a verb can end inside the line it was asked at. In 3.450's probes
+  (simulator) that was by up to 14.5 cm at 0.3 m/s and 29.7 cm at 0.6, and never by more than 0.2 cm inside the 5 cm stop with the ideal body. `drive: direct` keeps the asked line. 3.450 measured
+  this and kept it: each line is that speed's own stopping distance. It rests on `DECEL_M_S2`, 0.5 m/s2, a placeholder; below that on the Rover, 3.450 opens again.
 * While the tilt guard moves the wheels (`_tilt_limit()` gives a reason), each tick is a new command: the back-off keeps its own 0.05 m/s line.
 
 It is forgotten when a zero is read back: the wheel loop at rest calls `forget_cap_bar()` (a stop, the watchdog, ROS silent, a verb's end),
@@ -1369,6 +1371,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_mission_guarded_verbs.py` (3) | 3.32: in-process missions use guarded verbs through `_HaltGate` |
 | `tests/test_wheels_command.py` (8) | R2b's six criteria plus the zero-heartbeat rules |
 | `tests/test_ros_verb_safety.py` (7) | 3.24 G2: the same bars through the ROS path |
+| `tests/test_ros_ramp_3450.py` (10) | 3.450: a ROS verb whose ramp crosses its asked line ends with at least 4.5 cm of true room, a 0.6 m/s verb with at least 23; the starts catch both planted faults (`evaluations/ros-ramp-3450/mutations.py`) |
 | `tests/test_mover_safety.py` (3) | 3.30: a crossing person |
 | `tests/test_blind_reverse.py` (5) | 2026-10-02: `HardwareRobot` over the fake board with no sensors refuses a REVERSE verb without moving and clamps a standing reverse to zero; a standing turn (`vet_wheel_velocity()`) is refused (`scan_unusable`, 3.274; it passed before); a teleop body still reverses; a body with a scan is judged by it. Not pinned: a turn VERB, and a settle pass astern (Known gaps) |
 | `tests/test_authority.py` (13) | M4: ranks, lapse, stop claims nothing, reasons on the wire, a person's preemption pauses a mission until their authority lapses (3.288.B; it ended it before) |

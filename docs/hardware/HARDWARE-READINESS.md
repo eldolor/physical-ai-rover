@@ -738,6 +738,7 @@ Verbatim from CLAUDE.md 3b.
 * 3.376.F: measure the plan view of the rear corners (the outer rear wheels') with calipers, from the middle of the axles, against the CAD's 16.59 cm. Measure the turn slip on each floor. No motion for the first; it decides whether the rear-corner fix is needed (gone in the simulator at 0.75 cm smaller).
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
+* 3.236.B's braking also settles 3.450 (M129): if the Rover brakes at less than 0.5 m/s2, 3.450 opens again before `drive: ros` drives it. A ROS verb's ramp-down can end it inside the line it was asked at, and the fix is worth most on a body that brakes badly.
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
   3.360 (long-session localisation),
   3.116.D, 3.206.R, room labels' accuracy (3.122, 3.70.S2), 3.50.D4b, 3.90.C-D,
