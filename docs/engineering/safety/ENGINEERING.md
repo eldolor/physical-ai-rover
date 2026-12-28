@@ -1004,16 +1004,19 @@ and a start says which ones its page knew of.
   not know is kept as undone, so its resume is refused if it lands later.
 * A brain whose resume got no answer refuses the start and sends the void until
   it is answered ([mission engineering](../mission/ENGINEERING.md)).
-* After a tap on Home's Stop, or Record's Stop or Close with a search running or
-  starting, autonomy is latched as after the STOP bar. Schedules stay held until
+* After a tap on Home's Stop or Record's Stop, or on Close with a search running
+  or starting, autonomy is latched as after the STOP bar. Schedules stay held until
   the next Start.
 
 Not covered:
 
 * A robot server that hung, a brain that died, and a schedule after its restart
   may start over an earlier Stop.
+* A brain that ended (a deploy, a reboot, a crash) while its void had no answer.
+  The start had lifted the Stop and nothing puts it back. No search of that start
+  runs, but the next start with no mark, a schedule's too, meets no Stop.
 * A Stop the robot never got, when the start's answer was lost too. The page
-  says that the Stop did not reach the robot.
+  says that the Stop did not reach the robot, or that the robot has not answered.
 * A start with no mark (an older page or a script), delayed past a Stop, when a
   later start has lifted that Stop or the server has restarted since.
 * A put-back that is lost to a silent robot server after an answered resume: it
@@ -1348,7 +1351,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_review_376a.py` (5) | 3.76 batch A: a verb longer than the watchdog keeps its driver's authority; the wheel loop never writes over a stop; lost feedback under ROS drive is `no_feedback` and stops the robot; a second stop answers while the bridge hangs; a person taking over a ROS verb is not stopped by it, and the cut-off verb reads `preempted` |
 | `tests/test_review_376k1.py` | 3.76 K1: a person's `/action STOP` latches and ends the goal, the brain's is never refused; a brain goal or a person's tap landing inside a Stop is not accepted; a Stop whose `robot.stop()` raises still ends the goal; a brain refused on arrival lets go; the floor band never raises (bad fields, non-dict, NaN, `cols` mismatch or Infinity are `floor_band_unusable`), a blind band says so, an open-floor band reads clear; battery outside 6-30 V is no reading and one glitch frame keeps the last pack reading |
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
-| `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, one tap counted once, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
+| `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
 | `tests/test_person_stop.py` | 3.84: a person's Stop (`twin-dpad`, unnamed, `teleop-operator`) during explore: nav2 at 0.0 rad/s for 3 s, explore's next goal never reaches the bridge, the mission ends `cancelled`/`stop`; under `drive: ros` a verb arbitrated before a Stop (held between arbitration and the hold lift) leaves its hold set, and a person's verb during the Stop's loop turns > 30 deg, then nav2 is held at 0.0 until the loop ends the goal and lifts it; a brain verb or `brain`-named goal after it is refused `person_stop`; a mission over `RemoteRobot` ends `cancelled`/`stop`; a `brain` or `ros` stop latches nothing; a person's verb and goal, and an unnamed goal, still drive; `/autonomy/resume` and a new mission lift it |
 | `tests/test_goal_arbitration.py` (12) | 3.23: a goal is an autonomous driver |
 | `tests/test_schedule.py` | 3.163.B: a schedule's start lifts no person's Stop (`{"lift": false}` under a latch opens nothing; a Stop landing between the check and the start is kept); each D3 reason skips with no start; a person's Stop ends a scheduled run `cancelled` 10 of 10 and the latch stays; at most once across a restart and a clock stepped back; `/sim/battery` sim only |

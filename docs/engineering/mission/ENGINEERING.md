@@ -1398,7 +1398,8 @@ handled first or is in that queue too. None of these moves the robot.
   Until then (`waiting`) every person's start gets the 503 `waiting`, and a
   schedule waits with `robot_unreachable`.
 * The shutdown hook sends the void too, also for a resume still in flight. If it
-  gets no answer the brain ends without one (the safety spec's "Not covered").
+  gets no answer the brain ends without one, and the Stop that the start lifted
+  stays lifted (the safety spec's "Not covered").
 * A put-back after an answered resume names the start, so it undoes that start
   alone. It is sent once.
 * A Stop on the search reaches the robot server and `/mission/stop` at once. If
