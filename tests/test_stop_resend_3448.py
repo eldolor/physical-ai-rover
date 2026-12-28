@@ -4,7 +4,9 @@
 process; the real two-process runs are evaluations/stop-resend-3448/run.py's.
 """
 import asyncio
+import inspect
 import json
+import re
 import threading
 import time
 
@@ -14,8 +16,8 @@ from fastapi.testclient import TestClient
 
 import control.brain_server as bs
 from control import shutdown_stop
-from control.mission_runner import MissionRunner
-from control.remote_robot import RemoteRobot, StartUnanswered
+from control.mission_runner import CameraUnavailable, LinkLost, MissionRunner
+from control.remote_robot import VOID_TIMEOUT_S, RemoteRobot, StartUnanswered
 from control.shutdown_stop import ShutdownStop
 from control.stop_sent import StopSent
 from tests.test_arrival_reconfirm import _wait_outcome, reconfirm_app  # noqa: F401
@@ -33,6 +35,17 @@ REAL_ANSWER_S = bs.STOP_ANSWER_S
 def quick(monkeypatch):
     """The answer's wait, cut short where the test is not about its length."""
     monkeypatch.setattr(bs, "STOP_ANSWER_S", 0.4)
+
+
+def _no_thread(monkeypatch, name=None):
+    """No thread starts: none at all, or none of that name."""
+    real = threading.Thread.start
+
+    def start(self):
+        if name is None or self.name == name:
+            raise RuntimeError("can't start new thread")
+        return real(self)
+    monkeypatch.setattr(threading.Thread, "start", start)
 
 
 class Silence:
@@ -181,6 +194,28 @@ def test_a_stop_in_mid_mission_says_nothing_of_the_ends(brain):
     silent = Silence(robot)
     assert client.post("/mission/stop").json()["robot_answered"] is False
     silent.end()
+
+
+@pytest.mark.parametrize("handler, error", [("_handle_vision_failure", TimeoutError("lost")),
+                                            ("_handle_camera_failure", CameraUnavailable("lost")),
+                                            ("_handle_link_failure", LinkLost("lost"))])
+def test_a_failed_tick_says_nothing_of_the_ends_stop(brain, handler, error):
+    """The third review: through the callers themselves. Each stops the car in mid-mission."""
+    client, app, robot = brain
+    runner, _d = _running(client, app, robot)
+    n = robot.calls.count("stop")
+    getattr(runner, handler)(error)
+    assert robot.calls.count("stop") > n and runner.is_running()
+    assert not (runner.end_stop.out or runner.end_stop.done.is_set())
+    silent = Silence(robot)
+    assert client.post("/mission/stop").json()["robot_answered"] is False
+    silent.end()
+
+
+def test_only_the_missions_end_writes_the_ends_record():
+    """The two callers that no failure of one tick reaches, too."""
+    calls = re.findall(r"self\._safe_stop\((.*)\)", inspect.getsource(MissionRunner))
+    assert len(calls) == 6 and [c for c in calls if c] == ["self.end_stop"]
 
 
 def test_a_stop_that_meets_a_missions_own_end_is_answered_in_time(brain):
@@ -344,6 +379,16 @@ def test_a_refusal_with_no_mission_carries_the_robot_servers_words(brain, status
     r = client.post("/mission/stop")
     assert r.status_code == 503 and "wrong access code" in r.json()["detail"]
     robot.at_stop = None
+
+
+def test_with_no_thread_a_stop_with_no_mission_is_sent_all_the_same(brain, monkeypatch):
+    """The third review: it was not sent at all."""
+    client, _app, robot = brain
+    _no_thread(monkeypatch, "brain-stop")
+    n = robot.calls.count("stop")
+    r = client.post("/mission/stop")
+    assert (r.status_code, r.json()["robot_answered"]) == (200, True)
+    assert robot.calls.count("stop") == n + 1
 
 
 # ---------- a start while a `/stop` is out ----------
@@ -511,16 +556,50 @@ def test_a_put_back_with_no_thread_blocks_no_start(monkeypatch):
 
 
 def test_a_shutdown_with_no_thread_puts_the_stop_back_itself(monkeypatch):
+    """The third review: no thread at all. One void, at once, on the hook's own."""
+    _no_thread(monkeypatch)
+    robot = Robot(n=1)
+    answer = _stopping(robot).put_back_beside(5.0)
+    assert robot.voids == ["start-0001"] and not robot.relatches and answer() is True
+    unheard = Robot(n=2)
+    t0 = time.monotonic()
+    assert _stopping(unheard).put_back_beside(5.0)() is False
+    assert len(unheard.voids) == 1 and time.monotonic() - t0 < 0.4
+
+
+def test_the_void_with_no_thread_keeps_to_the_hooks_deadline(monkeypatch):
+    """Its own limit is all that bounds it: with less than that left, none is sent."""
+    _no_thread(monkeypatch)
+    robot = Robot()
+    assert _stopping(robot).put_back_beside(VOID_TIMEOUT_S - 0.1)() is False and not robot.voids
+    nothing = ShutdownStop({"robot": robot})
+    assert nothing.put_back_beside(5.0)() is True and not robot.voids       # no Stop was lifted
+
+
+def test_a_put_back_held_is_the_voids_alone():
+    """The third review. Once held, a shutdown puts back nothing by the old name."""
     robot = Robot(n=1)
     stopping = _stopping(robot)
-    real = threading.Thread.start
+    assert stopping.hold_put_back("start-0001") is True and stopping._lifted is None
+    assert _until(lambda: not stopping.waiting)
+    assert stopping.put_back_lifted(1.0) is True and not robot.relatches
 
-    def start(self):
-        if self.name == "shutdown-put-back":
-            raise RuntimeError("no thread")
-        return real(self)
-    monkeypatch.setattr(threading.Thread, "start", start)
-    assert stopping.put_back_beside(2.0)() is True and robot.voids == ["start-0001"]
+
+def test_the_shutdowns_relatch_leaves_time_for_the_void():
+    """The third review: a dropped relatch took all the time, and the link was back after 1 s."""
+    up, voids = time.monotonic() + 1.0, []
+
+    class Dropped(Robot):
+        def relatch_autonomy(self, by):
+            time.sleep(10)
+
+        def void_start(self, start_id):
+            time.sleep(0.05 if time.monotonic() >= up else 3.0)
+            voids.append(start_id)
+            return True
+    t0 = time.monotonic()
+    assert _stopping(Dropped()).put_back_lifted(4.0) is True
+    assert voids == ["start-0001"] and time.monotonic() - t0 < 2.5
 
 
 def _stopping(robot):

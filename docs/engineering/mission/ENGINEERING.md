@@ -1342,8 +1342,9 @@ are slow adds at most the report's 2 s.
 * **A cancel that is no Stop** (`operator_stopped` false: the app going down) keeps
   `runner.stop()` in the handler. A thread begun then can die with the process and
   its `/stop` with it (session management, M117).
-* **With no mission.** `send_stop()` sends it on the thread `brain-stop`. No answer in
-  time, or a refusal, is a 503 that says to tap Stop again.
+* **With no mission.** `send_stop()` sends it on the thread `brain-stop`, or on the event
+  loop with no thread to be had. No answer in time, or a refusal, is a 503 that says to
+  tap Stop again.
 * **`StopSent`** is one such `/stop`. `runner.end_stop` is that of the mission's end
   alone; a `/stop` in mid-mission writes nothing there. It is out from before the
   runner reads as over, and before any thread starts.
@@ -1355,6 +1356,12 @@ are slow adds at most the report's 2 s.
   anything, then refuses with a 503 (a schedule's: `robot_unreachable`). A `/stop`
   never settled counts as out for 40 s (`GIVEN_UP_S`), so a fault cannot block
   starts for good.
+* **Not waited for:** a `/stop` in mid-mission (a blind tick, a lost link) still out on the
+  tick's thread when a Stop ends that mission. Handled late, it can end one move of the
+  next mission, or a person's verb. It latches nothing. A start does wait for the
+  end's own `/stop`, sent after it, so this needs the later one settled and the earlier
+  one still out. The brain gives a request up after `request_timeout_s` (10 s in each of
+  its parts). It was so before 3.448.
 * **3.53's claim** waits for the end's last act in a task of its own (up to 5 s), so
   a slow close holds the Stop's answer no longer than its 2.5 s.
 
@@ -1437,6 +1444,10 @@ handled first or is in that queue too. None of these moves the robot.
   gets no answer by its deadline, asking every `HOOK_VOID_EVERY_S` (0.5 s,
   3.448) beside its wait for the reports, the brain ends without one, and the Stop that the start lifted
   stays lifted (the safety spec's "Not covered").
+* The hook's put-back of a Stop not yet held is one relatch, given up after
+  `HOOK_RELATCH_S` (2 s, or half of what is left), then the void to its deadline.
+  With no thread to be had it is one void on the hook's own thread, sent only with
+  the void's 3 s left.
 * A put-back after an answered resume names the start, so it undoes that start
   alone. With no answer, or any failure, `ShutdownStop.hold_put_back()` holds
   the start's ID and sends the void as above (3.448). The robot server's marks

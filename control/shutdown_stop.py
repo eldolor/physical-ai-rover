@@ -22,7 +22,7 @@ import time
 from typing import Callable, Optional
 
 from control.mission_runner import call_with_timeout
-from control.remote_robot import StartUnanswered
+from control.remote_robot import VOID_TIMEOUT_S, StartUnanswered
 from robot.interface import DRIVER_MANUAL, driver_priority
 
 logger = logging.getLogger("shutdown_stop")
@@ -38,6 +38,9 @@ HOLDER_READ_S = 0.5
 VOID_EVERY_S = 1.0
 # 3.448: the shutdown hook's tries at the same, to its own deadline.
 HOOK_VOID_EVERY_S = 0.5
+# The hook's one relatch, and never over half of what is left: the void after it
+# needs the rest.
+HOOK_RELATCH_S = 2.0
 JOIN_SLACK_S = 0.05
 END_REASON = "the brain is shutting down"
 
@@ -297,8 +300,11 @@ class ShutdownStop:
         relatch = getattr(robot, "relatch_autonomy", None)
         if not lifted or relatch is None:
             return True
+        left = by - time.monotonic()
+        # 3.448: handled late, with a void after it, it undoes the start once.
+        wait_s = min(HOOK_RELATCH_S, left / 2) if can_void else left
         try:
-            call_with_timeout(relatch, lifted, timeout_s=max(0.01, by - time.monotonic()))
+            call_with_timeout(relatch, lifted, timeout_s=max(0.01, wait_s))
         except Exception as e:  # noqa: BLE001 -- named by the hook
             logger.warning("a person's Stop could not be put back: %s", e)
             return can_void and self._void_until(start_id, by)
@@ -307,17 +313,33 @@ class ShutdownStop:
 
     def put_back_beside(self, within_s: float) -> Callable[[], bool]:
         """3.448: `put_back_lifted()` on a thread of its own. The answer waits for
-        it, to the same deadline."""
+        it, to the same deadline. With no thread to be had, one void at once."""
         by, got = time.monotonic() + within_s, []
         try:
             thread = self._run(lambda: got.append(self.put_back_lifted(within_s)), name="shutdown-put-back")
-        except RuntimeError:                # no thread to be had: when it is asked for, inline
-            return lambda: self.put_back_lifted(max(0.0, by - time.monotonic()))
+        except RuntimeError:
+            done = self._void_inline(within_s)
+            return lambda: done
 
         def answer() -> bool:
             thread.join(max(0.0, by - time.monotonic()) + JOIN_SLACK_S)
             return got == [True]
         return answer
+
+    def _void_inline(self, within_s: float) -> bool:
+        """One void on this thread, bounded by its own limit alone: none is sent with
+        less than that left. False: not known put back."""
+        if not (self._lifted or self.waiting or not self._no_lift_in_flight.is_set()):
+            return True
+        robot = self._state.get("robot")
+        start_id = getattr(robot, "start_id", None)
+        if start_id is None or not hasattr(robot, "void_start") or within_s < VOID_TIMEOUT_S:
+            return False
+        try:
+            return self._void_once(start_id)
+        except Exception as e:  # noqa: BLE001 -- named by the hook
+            logger.warning("a start could not be voided at shutdown: %s", e)
+            return False
 
     def _void_until(self, start_id: str, by: float) -> bool:
         """3.448: the hook's void, tried until it is answered or `by`."""

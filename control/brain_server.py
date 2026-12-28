@@ -2071,8 +2071,10 @@ def create_app(
                 sent.settle(error)
         try:
             threading.Thread(target=send, daemon=True, name="brain-stop").start()
-        except RuntimeError as e:
-            sent.settle(e)
+        except RuntimeError:
+            # As in `end_off_loop()`: a Stop never sent is worse than a held loop.
+            logger.exception("no thread for a Stop: the event loop sends it")
+            send()
         return sent
 
     claims: set = set()         # 3.448: the event loop keeps no strong reference
