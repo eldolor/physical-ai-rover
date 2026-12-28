@@ -1099,12 +1099,15 @@ def test_a_stop_bar_tap_that_neither_takes_says_so_within_4_s(home, servers, up,
     for url, how in ((s.robot + "/stop", robot_is), (s.brain + "/mission/stop", autopilot_is)):
         s.page.route(url, quiet(lambda route, how=how: route.abort() if how == "gone" else None))
     s.page.click("#btn-stop-bar")
-    s.page.wait_for_timeout(5000)
+    after_tap(s, 4000)                             # a toast goes by itself after 5.2 s
+    showing = shown(s, "switch it off"), shown(s, "hasn't answered your Stop|didn't reach the robot")
+    after_tap(s, 5000)
     said = [(at, w) for at, w in toasts(s) if "frames recorded" not in w]     # the walk's own line
     # An autopilot that fails says so at once, and the message about both replaces it (M104).
     assert len(said) == (2 if autopilot_is == "gone" else 1), said
     assert said[-1][0] < 4000 and all("switch it off" in w for _, w in said), said
-    assert shown(s, "switch it off") == 1 and shown(s, "hasn't answered your Stop|didn't reach the robot") == 1, said
+    assert showing == (1, 1), said
+    assert ("failed too" in said[-1][1]) == (autopilot_is == "gone"), said
     assert not [w for _, w in said if "nothing was stopped" in w]         # the autopilot is connected
     assert s.page.locator("#btn-stop-bar").is_enabled()
 
