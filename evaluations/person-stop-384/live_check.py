@@ -116,9 +116,11 @@ def goal_state(robot):
     return ((robot.get("/world/goal").json() or {}).get("goal") or {}).get("state")
 
 
-def start_explore(brain):
+def start_explore(brain, mark=None):
+    """`mark`: 3.399.R, the Stop mark read just after this script's own Stop."""
     r = brain.post("/mission/start", json={"target_object": TARGET, "policy": "explore",
-                                           "mission_time_limit_s": 600})
+                                           "mission_time_limit_s": 600,
+                                           **({"stop_mark": mark} if mark else {})})
     return r.status_code, r.text[:300]
 
 
@@ -180,7 +182,7 @@ def run(robot, brain):
     # (d) a new mission.
     time.sleep(2.0)                                 # the person's claim lapses
     p = truth(robot)
-    row["restart"] = start_explore(brain)
+    row["restart"] = start_explore(brain, stop.get("stop_mark"))
     end, moved = time.time() + 60.0, 0.0
     while time.time() < end and moved < 0.20:
         moved = max(moved, math.dist(truth(robot), p))
