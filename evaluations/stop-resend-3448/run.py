@@ -12,7 +12,7 @@ queued when it goes on; `slow`, every request waits 2 s and is then handled.
 `--back`: seconds from the silence to the end of it.
 `relatch`: a person's Stop is latched, a start lifts it and fails after its build.
 `idle`: a Stop on a brain that has run no mission. `running`: a Stop 50 ms into the
-silence, on a mission whose wheels turn; a second Stop once the robot server is back.
+silence, on a mission that has moved; a second Stop once the robot server is back.
 `board`: `running` on the fake motor board (sim/fake_esp32.py), whose wheels keep real
 time: when they stand, and what stopped them.
 Every run has two processes of its own.
