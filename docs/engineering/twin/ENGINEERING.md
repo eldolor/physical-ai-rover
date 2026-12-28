@@ -431,9 +431,9 @@ toast; a brain already connected at the same address and code is left alone.
     or 504 is a tunnel's, so it is a Stop that was lost, not one the robot refused.
   * An autopilot that is silent for `STOP_SAY_MS` over a robot that answered is said
     too (`stop.autopilotSilent`; `stop.autopilotSilentAlone` with no robot address).
-    Over a robot that failed or is silent, `stop.autopilotToo` is added to the
-    robot's message. If the search then stops first, that goes away again and
-    `mission.searchStopped` follows. If the robot takes the Stop first, the words are those
+    Over a robot that failed or is silent, the robot's message ends with the
+    autopilot's part: `mission.searchStopped`, or `stop.autopilotToo` until it
+    answers. If the robot takes the Stop first, the words are those
     of a silent autopilot over a robot that answered.
   * `stop.nothingReached` is for a page that could ask nothing, or whose robot
     failed with its link marked down, no autopilot connected and none asked.
