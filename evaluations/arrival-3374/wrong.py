@@ -97,7 +97,8 @@ def commit_at(root):
     """The commit at `root`; a tracked file edited there refuses."""
     def git(*args):
         return subprocess.run(["git", "--no-optional-locks", "-C", str(root), *args], check=True,
-                              capture_output=True, text=True).stdout.strip()
+                              capture_output=True, text=True,
+                              start_new_session=True).stdout.strip()    # a Ctrl-C is not git's
     if git("status", "--porcelain", "--untracked-files=no"):
         raise Refused(f"{root} has uncommitted changes")
     return git("rev-parse", "HEAD")
@@ -426,14 +427,15 @@ def upper(ups, downs, n, houses):
 
 def bar(keys, units, has, limit, worse_up, enough=True):
     """One paired bar over `keys`: `has` of a row, base against fix. `enough`:
-    whether the base had enough to compare; if not the bar is not judged."""
+    whether the base had enough to compare; if not, a bar that would be met is
+    not judged, and one that is missed is missed."""
     base = {k for k in keys if has(units[k][0])}
     fix = {k for k in keys if has(units[k][1])}
     only_fix, only_base = [k for k in keys if k in fix - base], [k for k in keys if k in base - fix]
     ups, downs = (only_fix, only_base) if worse_up else (only_base, only_fix)
     said = upper(set(ups), set(downs), len(keys), {k: k.split()[0] for k in keys}) if keys else None
-    judged = bool(said) and enough
     met = bool(said) and said.pop("raw") < limit
+    judged = bool(said) and (enough or not met)     # too few can spoil a pass, never a miss
     return {**(said or {"n": 0}), "base": len(base), "fix": len(fix), "only_fix": only_fix,
             "only_base": only_base, "limit": limit, "judged": judged, "met": judged and met}
 
@@ -687,8 +689,8 @@ class Run:
         self.threads = []
         for _ in range(workers):
             t = threading.Thread(target=work, daemon=True)
+            self.threads.append(t)      # before it starts: a signal may come inside `start`
             t.start()
-            self.threads.append(t)      # started, so it can be joined after a signal
         for t in self.threads:
             while t.is_alive():         # so that a signal reaches the main thread
                 t.join(0.5)
@@ -767,7 +769,8 @@ def run_phase(phase, roots, minutes=None, out=OUT):
         for proc in list(running):
             end(proc)
         for t in run.threads if run else ():    # one may hold a finished mission's row
-            t.join(30)
+            if t.ident is not None:             # one a signal kept from starting has none
+                t.join(30)
         pid.unlink(missing_ok=True)
         if run and run.fault:           # one that came while stopping, too
             raise run.fault

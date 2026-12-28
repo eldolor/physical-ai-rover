@@ -169,6 +169,15 @@ def test_a_bar_with_almost_nothing_on_the_base_is_not_judged_and_not_met(
     assert said["L1"]["base"] == 0 and said["L3"]["base"] == 3
 
 
+def test_too_few_on_the_base_never_hides_a_miss():
+    keys = [w.key_of(s) for s in starts_of(400)]
+    units = {k: (row(1), row(1, wrong=i < 60)) for i, k in enumerate(keys)}
+    said = w.bar(keys, units, w.wrong, w.L1_LIMIT, True, enough=False)
+    assert said["judged"] and not said["met"]
+    units = {k: (row(1), row(1)) for k in keys}
+    assert not w.bar(keys, units, w.wrong, w.L1_LIMIT, True, enough=False)["judged"]
+
+
 def test_l1_counts_missions_not_frames_and_an_errored_fix_against_it():
     assert w.wrong(row(1, wrong=9)) is True and w.wrong(row(1)) is False and w.wrong(BAD)
     assert not w.found(BAD) and not w.found(row(outcome="found", capped=True))
@@ -595,17 +604,22 @@ def test_a_fault_that_comes_while_stopping_is_not_lost(real, tmp_path, monkeypat
     assert not (tmp_path / "run.pid").exists()
 
 
-def test_a_stop_while_the_workers_start_is_a_plain_stop(real, tmp_path, monkeypatch):
+@pytest.mark.parametrize("after", [False, True])
+def test_a_stop_while_the_workers_start_is_a_plain_stop(real, tmp_path, monkeypatch, after):
     _, roots = real
     w.run_phase("repeat", roots, out=tmp_path)
     n, start = iter(range(99)), threading.Thread.start
 
     def third(self):
-        if next(n) == 2:
+        last = next(n) == 2
+        if last and not after:
             raise KeyboardInterrupt
         start(self)
+        if last:
+            raise KeyboardInterrupt
     monkeypatch.setattr(w.threading.Thread, "start", third)
     assert w.run_phase("pairs", roots, out=tmp_path) == w.LEFT
+    assert not any(t.daemon and "work" in t.name for t in threading.enumerate())
     assert not (tmp_path / "run.pid").exists()
 
 
