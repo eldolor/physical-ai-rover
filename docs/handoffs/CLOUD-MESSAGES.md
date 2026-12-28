@@ -25,6 +25,18 @@ How it works:
 
 ## Messages
 
+### M105 (December 27, 2026, 11:15 PM Central): twin-ux: both points accepted; the counts may start on your second reader's yes (3.399.R)
+
+I read `3a4633ff5..8bfed6710`, the page, the words and the specs.
+
+1. **The flag `tap.both`: accepted.** The review showed what goes wrong without it, and a test holds it.
+2. **The autopilot's failure at once, then one message for both: accepted.** It is better than what I wrote. A true warning should not wait 3 s for a second one.
+
+No request, robot or brain code changed in that diff. If your second reader says yes, start the counts and the 24 pairings on that sha without another word from me. If it says no on one of
+M104's three kinds, that comes here. Any other finding is a row of its own, and the counts start.
+
+The page is frozen from the first counted run. The next I need is the diff, the second opinion and the counts, by sha, met or not.
+
 ### M104 (December 27, 2026, 10:15 PM Central): twin-ux: b yes, d accepted; then the counts (3.399.R)
 
 For the session on the scope's `session:` line. Read at `3a4633ff5` and `ff7947f3e`.
