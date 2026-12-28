@@ -65,6 +65,22 @@ def test_the_trips_home_by_start_go_to_nobody():
     assert "fewer docked with the fix 20, more 19, the same 441; two-sided sign test p = 1.0000" in made.stdout
 
 
+@pytest.mark.parametrize("seed, code, line", [
+    ("3447", 1, "starts that lose a trip 16, gain one 7, the same 161; one-sided sign test p = 0.0466"),
+    ("3448", 0, "starts that lose a trip 12, gain one 14, the same 158; one-sided sign test p = 0.7214")])
+def test_the_check_of_complex_house(seed, code, line):
+    """M107: judged at seed 3448 alone. Seed 3447's rows are the known answer
+    that shows the script can fail."""
+    rows = HERE / f"rows-{seed}"
+    made = subprocess.run([sys.executable, str(HERE / "house_check.py"), seed, str(rows / "find_dev.jsonl.gz"),
+                           str(rows / "find_fix.jsonl.gz")], capture_output=True, text=True, timeout=300)
+    assert made.returncode == code, made.stdout[-2000:] + made.stderr[-2000:]
+    judged = [x for x in made.stdout.splitlines() if x.startswith("complex_house (judged)")]
+    assert len(judged) == 1 and judged[0].endswith(line)
+    if seed == "3448":
+        assert made.stdout == (rows / "house_check.txt").read_text()
+
+
 def test_the_live_runs_and_the_cost():
     live = json.loads((ROWS / "live.json").read_text())
     assert live["counted"] and live["at"] == live["fix"] == FIX
