@@ -1220,6 +1220,37 @@ def test_a_late_failure_leaves_the_advice(home, servers, status):  # noqa: F811
     assert len(toasts(s)) == (1 if status == 504 else 2), toasts(s)
 
 
+@pytest.mark.parametrize("control", ["home stop", "stop bar", "close"])
+@pytest.mark.parametrize("robot_is", ["gone", "refuses", "refuses late", "silent"])
+def test_a_silent_autopilot_is_said_over_a_robot_that_failed(home, servers, control, robot_is):  # noqa: F811
+    """Review: one message says both, on time and after a late refusal, and the
+    autopilot's own late answer is said too."""
+    s = up_scene(home, servers, control)
+    refuse = quiet(lambda r: r.fulfill(status=401, json={"detail": "Wrong header."}))
+    if robot_is in ("gone", "refuses"):
+        s.page.unroute(s.robot + "/stop")
+        s.page.route(s.robot + "/stop", refuse if robot_is == "refuses" else quiet(lambda r: r.abort()))
+    stop = Held(s.page, s.brain + "/mission/stop", ask=False)
+    tap_control(s, control)
+    after_tap(s, 3900)
+    if robot_is == "refuses late":
+        assert shown(s, "The robot " + NO_ANSWER + ".*autopilot hasn't answered,") == 1, toasts(s)
+        refuse(s.held[0])
+        s.page.wait_for_timeout(500)
+    robot = {"gone": "didn't reach the robot", "silent": "The robot " + NO_ANSWER}.get(robot_is, "The robot refused")
+    assert shown(s, robot + ".*switch it off.*autopilot hasn't answered,") == 1, toasts(s)
+    assert shown(s, "hasn't answered") == 1, toasts(s)
+    if control == "home stop" and robot_is == "refuses late" and (shots := os.environ.get("UI_SHOTS")):
+        s.page.screenshot(path=f"{shots}/stop-both-{robot_is}-{control}-390.png".replace(" ", "-"))
+    stop._end(lambda route: route.continue_())
+    expect(s.page.locator(".toast", has_text="The search has stopped.")).to_be_visible(timeout=4000)
+    assert shown(s, "so is the robot") == 0, toasts(s)
+    if robot_is == "silent":
+        quiet(lambda r: r.continue_())(s.held[0])
+        expect(s.page.locator(".toast", has_text="so is the robot")).to_be_visible(timeout=3000)
+        assert shown(s, "The robot " + NO_ANSWER) == 0, toasts(s)
+
+
 @pytest.mark.parametrize("late", ["refusal", "answer"])
 def test_a_late_robot_is_told_apart_from_its_autopilot(home, servers, late):  # noqa: F811
     """Review: the autopilot stopped the search and the robot then refuses, or the

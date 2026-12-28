@@ -279,26 +279,38 @@ import { createReading, readingView } from "./js/reading.js";
   // be said. "So is the robot" is said only once the robot has answered. The words
   // only report: no request is canceled or sent again, and a late answer of the
   // robot replaces "no answer". An autopilot that is silent over a robot that
-  // answered, or was not asked, is said too; its own late answer is said after it.
+  // answered, or was not asked, is said too, and one that is silent over a robot
+  // that failed is said in the robot's own message. Its late answer is said after it.
   const STOP_SAY_MS = 3000;
   async function sayStop(tap, autopilot) {
     let part = null;
     const heard = autopilot && autopilot.then(function (p) { part = p || {}; });
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
     const how = tap && await Promise.race([tap.over, late]);
+    const robotFailed = function (how) {
+      const both = heard && !part ? " " + t("stop.autopilotToo") : "";
+      return showToast(stopFailedWords(how, !!autopilot) + both, "err");
+    };
     let told = null;
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
       if (part && part.spoke) return;
-      told = showToast(stopFailedWords(how, !!autopilot), "err");
+      told = robotFailed(how);
+      let took = false;
+      // "May still be running" was said: so is the end of it, unless the robot's
+      // answer came first, which is said below.
+      if (heard && !part) heard.then(function () {
+        if (!took && !part.spoke) showToast(t("mission.searchStopped"), "ok");
+      });
       if (how) return;
       const then = await tap.over;
+      took = !then.error;
       // Lost after all: "it may not have arrived", and what to do, stand.
-      if (then.error && stopLost(then.error)) return;
+      if (!took && stopLost(then.error)) return;
       if (told) told.remove();
-      if (then.error) showToast(stopFailedWords(then, !!autopilot), "err");
+      if (!took) robotFailed(then);
       else if (!heard) showToast(t("stop.answeredLate"), "ok");
-      if (then.error || !heard) return;
+      if (!took || !heard) return;
     }
     if (!heard) return;
     await Promise.race([heard, late]);
@@ -316,8 +328,10 @@ import { createReading, readingView } from "./js/reading.js";
     if (!how) return t("stop.noAnswer");
     const e = how.error, lost = stopLost(e);
     if (lost && !autopilot && !state.connected && !state.brainConnected) return t("stop.nothingReached");
-    return t(lost ? "drive.stopLost" : "stop.refused", { status: e.status, why: String(e.message || e).replace(/\.$/, "") });
+    return t(lost ? "drive.stopLost" : "stop.refused", { status: e.status, why: whyOf(e) });
   }
+  // A reason for the middle of a sentence that ends in the page's own period.
+  function whyOf(e) { return String(e.message || e).replace(/\.$/, ""); }
 
   // What a Start knows, fixed at its tap: before its first await.
   function startTap() {
@@ -7914,7 +7928,7 @@ import { createReading, readingView } from "./js/reading.js";
       }
       return { worked: true };
     } catch (e) {
-      showToast(t("mission.stopFailed", {why: e.message}), "err");
+      showToast(t("mission.stopFailed", {why: whyOf(e)}), "err");
       if (turn === brainTurn && state.brainConnected) startBrainPolling();
       return { spoke: true };
     } finally {
@@ -10762,7 +10776,7 @@ import { createReading, readingView } from "./js/reading.js";
       // always stops the robot too, so the mission ending cleanly matters
       // more than this page's confirmation of it.
       stopping = stopStartsSearch(guidanceBrain).catch(function (e) {
-        showToast(t("mission.guideStopFailed", {why: e.message}), "err");
+        showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err");
         return true;
       }).then(function (failed) { return { spoke: failed === true }; });
       state.guidanceViaBrain = false;
