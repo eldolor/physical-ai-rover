@@ -41,16 +41,8 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-28, 3.399.R, the STOP bar with the robot link marked down): may
-`test_ui_stage3.py::test_with_no_robot_the_stop_bar_stops_the_mission` expect the robot's `/stop` beside the autopilot's?
-* The fault: one failed connect marks the link down. The STOP bar then tells only the autopilot (`stopEverything` in `web-twin/app.js`). The robot
-  server never counts that tap, so a start tapped before it and arriving after it is accepted. Found by the worker's review, read by me in the code; not run. `dev` does the same.
-* Recommendation: yes, fix it in R. Bar 1 names the STOP bar, so leaving it out would re-scope a bar. The bar's button already comes back after 4 s whatever
-  is still out. The second opinion and the counts have not started, so the diff is still open.
-* The change: the bar also posts the tap's `/stop` when a robot address is set and the link is down, as Home's Stop now does. The dev test's `sent` list then holds both posts;
-  its other assertions stay. New tests: the late start is refused in that state (3 of 3 failing on the old code, 30 of 30 on the new), and a robot that never answers does not delay the autopilot's stop.
-* The risk: a `/stop` that hangs cancels each Start until the browser ends it, as bar 5 has it and as Home's Stop does now.
-* The worker recommends the other way: "Not covered", and a row of its own.
+Reply to M97 (2026-12-28): read on `dev`. The worker has the go for the STOP bar fix under the seven conditions, before both reviews, the second
+opinion and the counts. A test on `dev` that asserts no request in this state is named to session management before it changes.
 
 Reply to M94 (2026-12-27): read. The scope is mine. One fresh worker continues 3.399.R from `76e3e6010` under the six points.
 The diff, the second opinion and the counts go to session management by sha before anything lands.
