@@ -1523,6 +1523,137 @@ def test_a_reconnect_starts_the_veto_count_afresh(home, servers):
     assert "too close" not in text and "in front" not in text, text
 
 
+# ---------- 3.399.J: the stuck card clears when the odometry read lands ----------
+
+WATCH_STUCK = """() => {
+  const c = document.getElementById('mission-card');
+  const rx = /hasn.t moved for \\d+ s/;
+  window.__said = rx.test(c.innerText);
+  window.__cleared = null;
+  new MutationObserver(() => {
+    const now = rx.test(c.innerText);
+    if (window.__said && !now) window.__cleared = Date.now();
+    window.__said = now;
+  }).observe(c, { childList: true, characterData: true, subtree: true });
+}"""
+
+
+def _stepped_odometry(page, robot, body):
+    """The page's odometry, held at `body`. `s["arm"]`: half a metre is added
+    from just after the next answer on, and `s["moved_at"]` is when (epoch ms).
+    `s["t"]` keeps when each read came and `s["most_out"]` how many were ever
+    out at once; `s["status"]` other than 200 fails the reads."""
+    s = {"arm": False, "moved_at": None, "t": [], "status": 200}
+
+    @quiet
+    def stepped(route):
+        s["t"].append(time.monotonic())
+        if s["status"] != 200:
+            return route.fulfill(status=s["status"], json={"detail": "no"})
+        extra = 0.5 if s["moved_at"] else 0
+        route.fulfill(json={**body, "distance_m": (body.get("distance_m") or 0) + extra})
+        if s["arm"] and not s["moved_at"]:
+            s["moved_at"] = time.time() * 1000
+    page.route(robot + "/odometry", stepped)
+    return s
+
+
+def _reads_in(page, s, for_ms):
+    """The page's odometry reads a second over the next `for_ms`."""
+    n = len(s["t"])
+    page.wait_for_timeout(for_ms)
+    return (len(s["t"]) - n) / (for_ms / 1000)
+
+
+def test_the_stuck_card_clears_within_1_s_of_a_move(home, servers):
+    """Criterion 3's other half. Each page's odometry moves just after a read
+    has landed, the longest it can go unseen, on four pages at once: the page
+    before 3.399.J took 0.7 s to read it, and up to 0.7 s more to redraw."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    first = home((robot, brain))
+    start_search(first, "unicorn")
+    pages = [first] + [home((robot, brain)) for _ in range(3)]
+    steps = [_stepped_odometry(p, robot, body) for p in pages]
+    for p in pages:
+        card_says(p, STUCK, timeout=40000)
+        p.evaluate(WATCH_STUCK)
+    for s in steps:
+        s["arm"] = True
+    took = []
+    for p, s in zip(pages, steps):
+        p.wait_for_function("() => window.__cleared", timeout=10000)
+        took.append(round(p.evaluate("() => window.__cleared") - s["moved_at"]))
+    assert max(took) <= 1000, took
+    for p in pages:
+        assert "Searching for the unicorn" in card(p), card(p)
+
+
+def test_the_stuck_cards_odometry_reads_are_bounded(home, servers):
+    """Quicker only while Home's card says stuck: one read out at a time,
+    slower while the autopilot cools down, and back to the frame's own reads
+    (about 1.4 a second) on another tab, on a hidden page, when reads fail,
+    when the robot moves and when the search ends."""
+    robot, brain, _ = servers
+    body = httpx.get(robot + "/odometry", headers=HDR, timeout=5).json()
+    page = home((robot, brain))
+    start_search(page, "unicorn")
+    cooling = home((robot, brain))
+    _excuse(cooling, brain, {"cooling_down_s": 25.0, "stuck_episodes": 1})
+    steps, cool = _stepped_odometry(page, robot, body), _stepped_odometry(cooling, robot, body)
+    page.evaluate("""() => {           // how many odometry reads are out at once
+      const real = window.fetch; window.__out = 0; window.__most = 0;
+      window.fetch = function (url) {
+        if (!String(url).endsWith('/odometry')) return real.apply(this, arguments);
+        window.__most = Math.max(window.__most, ++window.__out);
+        return real.apply(this, arguments).finally(() => { window.__out--; });
+      };
+    }""")
+    page.wait_for_timeout(3000)
+    before = _reads_in(page, steps, 4000)
+    assert before <= 2.5, before             # not stuck yet: the frame's own reads
+    card_says(page, STUCK, timeout=30000)
+    card_says(cooling, STUCK, timeout=30000)
+    fast, cooled = _reads_in(page, steps, 3000), _reads_in(cooling, cool, 4000)
+    assert fast >= 6, fast
+    assert 2.5 < cooled <= 6, cooled
+    assert page.evaluate("() => window.__most") == 1
+
+    def back_to_the_frames_own(why):
+        page.wait_for_timeout(300)
+        rate = _reads_in(page, steps, 3000)
+        assert rate <= 2.5, (why, rate)
+    page.click("#tab-btn-drive")
+    back_to_the_frames_own("another tab")
+    page.click("#tab-btn-home")
+    page.wait_for_timeout(1500)
+    assert _reads_in(page, steps, 2000) >= 6                  # the card is seen again
+    hide = """(on) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => on });
+                        document.dispatchEvent(new Event('visibilitychange')); }"""
+    page.evaluate(hide, True)
+    back_to_the_frames_own("a hidden page")
+    page.evaluate(hide, False)
+    page.wait_for_timeout(1500)
+    assert _reads_in(page, steps, 1000) >= 6
+    steps["status"] = 500
+    page.wait_for_timeout(200)
+    assert re.search(STUCK, card(page)), card(page)
+    n = len(steps["t"])
+    page.wait_for_timeout(1500)
+    assert (len(steps["t"]) - n) / 1.5 <= 2.7, "failed reads"
+    steps["status"] = 200
+    card_says(page, STUCK, timeout=5000)
+    steps["arm"] = True
+    card_says(page, "Searching for the unicorn", timeout=5000)
+    back_to_the_frames_own("the robot moved")
+    # The other page is still stuck; the search ends under it.
+    assert re.search(STUCK, card(cooling)), card(cooling)
+    httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)
+    page.wait_for_timeout(2500)
+    ended = _reads_in(cooling, cool, 3000)
+    assert ended <= 2.5, ended
+
+
 @pytest.mark.xfail(strict=True, reason="3.399.C review item 7, a known gap for 3.399.W: a back-off "
                    "of 2 cm or more between refused moves restarts the 20 s, so stuck is never said")
 def test_a_robot_that_backs_off_between_refusals_is_said_stuck(home, servers):
