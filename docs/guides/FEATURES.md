@@ -782,7 +782,8 @@ counting up; the STOP bar stays. A STOP that fails says to go to the robot and
 switch it off if it is still moving. A tap on any Stop that gets no answer says so
 within 4 s, also when the page still shows the robot as connected. If the answer
 comes later, those words go and the page says that the robot has stopped. "Stopped
-— and so is the robot." shows only once the robot has answered (3.399.R). Under it,
+— and so is the robot." shows only once the robot has answered (3.399.R). If the robot
+answered and the autopilot did not, the page says that. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was

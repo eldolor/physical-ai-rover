@@ -86,6 +86,16 @@ def test_cell(home, servers, control, link, autopilot, where):  # noqa: F811
     if there and control in ("home stop", "record stop"):
         there = button.inner_text() == "Stop"
     row["tap"] = there
+    # Which cells have a control at all (review: one gone missing would pass).
+    if control in ("buttons", "joystick"):
+        due = link != "down"
+    elif control == "home stop":
+        due = autopilot == "up" and where != "none"
+    elif control == "stop bar":
+        due = where != "none"
+    else:
+        due = control != "drive screen" or where == "here"
+    assert there == due, row
     if there:
         watch(s, BUTTONS[control])
         held, n = mark(s.robot), len(s.sent(s.brain + "/mission/stop"))
