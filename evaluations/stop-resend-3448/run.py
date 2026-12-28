@@ -33,6 +33,7 @@ time, watched until 10 s after the return.
 `time`: `/mission/start`, the `/stop`'s arrival and the Stop's answer, the dev brain and this one in turn.
 """
 import argparse
+import collections
 import concurrent.futures
 import functools
 import importlib.util
@@ -255,7 +256,9 @@ def relatch_run(tree, mode, back_s, pool, _rng):
                 httpx.Client(base_url=stack.brains[0], timeout=60) as c2:
             out, t = refused_start(stack, c, pool, back_s)
             stack.timer.join()
-            out["latch_s"] = when(lambda: quiet(stack.latch) == gap.PERSON, LATCH_S)
+            # From the return, also when the refused start answered later than that.
+            stands = when(lambda: quiet(stack.latch) == gap.PERSON, LATCH_S) is not None
+            out["latch_s"] = round(max(0.0, time.time() - stack.t_back), 2) if stands else None
             time.sleep(max(0.0, stack.t_back + LATCH_S - time.time()))
             out["latch"], out["back_at"] = stack.latch(), round(stack.t_back - t, 2)
             out["voids"] = [rel(x, t) for x in stack.came("/autonomy/void", t)]
@@ -486,8 +489,9 @@ def term_run(kind, tree, mode, back_s, pool, rng):
 
 def moment_runs(tree, seeds, note):
     """`moment` runs, one after the other over one pair of servers, until one breaks; how many were made."""
-    stack, made = Stack(tree, None, "drop"), 0
+    stack, made = None, 0
     try:
+        stack = Stack(tree, None, "drop")
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
             for i, seed in seeds:
                 made += 1
@@ -501,9 +505,11 @@ def moment_runs(tree, seeds, note):
                 out["late_moves"] = rel([m["t"] for m in stack.moves(stops[0])], stops[0]) if stops else None
                 note(i, seed, out)
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
+        made = max(made, 1)                 # the servers themselves may not have come up
         note(*seeds[made - 1], {"error": repr(e)})
     finally:
-        stack.close()
+        if stack is not None:
+            stack.close()
     return made
 
 
@@ -582,7 +588,8 @@ def main():
     ap.add_argument("--repo", default=str(REPO))
     a = ap.parse_args()
     out, code = Path(a.out), reads.code_of(a.repo)
-    done = {key(r) for r in gap.old.json_rows(out)}
+    old = gap.old.json_rows(out)
+    done, tried = {key(r) for r in old}, collections.Counter(key(r) for r in old)
     lock = threading.Lock()
 
     def note(cell, mode, back_s, i, seed, row):
@@ -593,26 +600,30 @@ def main():
 
     if a.set:
         assert a.set != "alone" or a.lanes == 1, "bars 5 and 6 are timed: --lanes 1"
-        assert "+" not in code, "the counted runs are on committed code"
+        import bars
+        assert code == bars.CODE[a.arm], f"the count is on {bars.CODE[a.arm]}, this is {code}"
         jobs = jobs_of(SETS[a.set], COUNTED["modes"], COUNTED["back"], COUNTED["seed"])
     else:
         cells = {c: a.n for c in a.cells.split(",") if c and c != "time"}
         jobs = jobs_of(cells, a.modes.split(","), [float(b) for b in a.back.split(",")], a.seed)
-    jobs = [j for j in jobs if (a.arm, *j[:4]) not in done]
+    jobs = [j for j in jobs if (code, a.arm, *j[:4]) not in done]
 
     def one(job):
         cell, mode, back_s, i, seed = job
         with concurrent.futures.ThreadPoolExecutor(1) as pool:
-            for attempt in range(TRIES):
+            # Those of an earlier call too: a part gone on with gets no new tries.
+            attempt = tried[code, a.arm, f"{cell}-uncounted", mode, back_s, i]
+            while True:
                 try:
                     row = CELLS[cell](a.repo, mode, back_s, pool, random.Random(seed))
                 except Exception as e:  # noqa: BLE001 -- a run that broke is a row, not a hole
                     row = {"error": repr(e)}
-                if row.get("counts", True):
+                if row.get("counts", True) or attempt >= TRIES - 1:
                     break
                 # A void before the decision (bar 2), wheels that never turned (bar 6): kept, and
                 # run again. bars.py says what else such a run shows.
                 note(cell + "-uncounted", mode, back_s, i, seed, {**row, "attempt": attempt})
+                attempt += 1
         note(*job, row)
 
     moments = [(i, seed) for cell, _m, _b, i, seed in jobs if cell == "moment"]
@@ -621,15 +632,20 @@ def main():
         moments = moments[made:]
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as lanes:
         list(lanes.map(one, [j for j in jobs if j[0] != "moment"]))
-    if "time" in a.cells.split(",") and (a.arm, "time", None, None, 0) not in done:
-        note("time", None, None, 0, 0, {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)})
+    if "time" in a.cells.split(",") and (code, a.arm, "time", None, None, 0) not in done:
+        try:
+            row = {"dev_code": reads.code_of(a.dev), **time_run(a.dev, a.repo, a.n)}
+        except Exception as e:  # noqa: BLE001 -- a miss, and never made again
+            row = {"error": repr(e)}
+        note("time", None, None, 0, 0, row)
 
 
 TRIES = 3               # of a run that tests nothing (`counts` false); a miss or an error is never made again
 
 
 def key(row):
-    return (row["arm"], row["cell"], row["mode"], row["back_s"], row["i"])
+    """Its code too: a row of older code never stands in for a run."""
+    return (row["code"], row["arm"], row["cell"], row["mode"], row["back_s"], row["i"])
 
 
 if __name__ == "__main__":

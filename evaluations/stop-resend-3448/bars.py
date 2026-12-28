@@ -13,6 +13,9 @@ _spec = importlib.util.spec_from_file_location("red_first_3448", HERE / "red_fir
 _red = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_red)
 BREAKS = {b[0]: b[1] for b in _red.BREAKS}          # bar 9's: name -> what it stands for
+# The counted code: git's hash of `control/` on each arm. Not HEAD's, which moves on.
+CODE = {"dev": "8604c45138ab", "branch": "a3d1dbf35a27"}
+AGAIN = 2                       # a run that tests nothing is made again at most so often
 PERSON = "twin-dpad"
 MODES, BACKS = ("drop", "frozen", "slow"), (6.0, 17.0)
 GRID = [(m, b) for m in MODES for b in BACKS]
@@ -88,7 +91,9 @@ def running(r):
 
 
 def relatch(r):
-    return most("the latch", r["latch_s"], LATCH_S) + expect(
+    # From the server's return. The latch is first read when the refused start has answered.
+    seen_s = None if r["latch_s"] is None else max(r["latch_s"], round(r["start_s"] - r["back_at"], 2))
+    return most("the latch", seen_s, LATCH_S) + expect(
         r, lifted=True, latch=PERSON, unmarked_start=409, next=200, next_moved=True)
 
 
@@ -189,14 +194,17 @@ def answered_put_back(r):
 def judge(rows):
     """[(bar, miss)]: every miss, a run missing or too many among them."""
     out, seen = [], collections.Counter()
-    rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # `uncounted()` reads those
     add = lambda bar, *what: out.append((bar, " ".join(map(str, what))))  # noqa: E731
     codes = {arm: {r.get("code", "?+") for r in rows if r["arm"] == arm} for arm in ("dev", "branch")}
     for arm, got in codes.items():
-        if len(got) != 1 or any("+" in c for c in got):
-            add(0, arm, "is not one commit's code:", sorted(got))
-    if codes["dev"] == codes["branch"]:
-        add(0, "both arms are the same code")
+        if got != {CODE[arm]}:
+            add(0, arm, "is not the counted code:", sorted(got), "for", CODE[arm])
+    again = collections.Counter((r["arm"], r["cell"].removesuffix("-uncounted"), r["mode"], r["back_s"], r["i"])
+                                for r in rows if r["cell"].endswith("-uncounted"))
+    for k, n in again.items():
+        if n > AGAIN:
+            add(BAR[k[1]], k, f"was made again {n} times")
+    rows = [r for r in rows if not r["cell"].endswith("-uncounted")]        # `uncounted()` reads the rest of them
     keys = collections.Counter((r["arm"], r["cell"], r.get("mode"), r.get("back_s"), r.get("i")) for r in rows
                                if r["cell"] != "red")
     for k, n in keys.items():
@@ -215,7 +223,11 @@ def judge(rows):
             if r["seed"] not in SEEDS:
                 add(BAR[r["cell"]], r["arm"], r["cell"], "seed", r["seed"], "is not the count's")
             if r["arm"] == "branch":
-                for m in misses(r):
+                try:
+                    found = misses(r)
+                except (KeyError, TypeError, IndexError) as e:
+                    found = [f"the row is not whole: {e!r}"]
+                for m in found:
                     add(BAR[r["cell"]], r["cell"], r["mode"], r["back_s"], r["i"], m)
     for (arm, cell), want in WANT.items():
         for (mode, back), n in want.items():
@@ -249,9 +261,12 @@ def judge(rows):
     if len(timed) != 1:
         add(7, f"{len(timed)} timings, not 1")
     for r in timed:
+        if not {"pairs", "dev_code", *TIME_MS} <= set(r):
+            add(7, "the timing's row is not whole")
+            continue
         if r["pairs"] < TIME_PAIRS:
             add(7, f"{r['pairs']} pairs")
-        if codes["dev"] and {r["dev_code"]} != codes["dev"]:
+        if r["dev_code"] != CODE["dev"]:
             add(7, "timed against", r["dev_code"])
         for k, limit in TIME_MS.items():
             pairs = sorted(b - a for a, b in zip(r[k]["dev"], r[k]["branch"]))

@@ -38,6 +38,7 @@ def _row(arm, cell, mode, back):
     if cell == "relatch":
         put_back = heard
         return {"lifted": True, "latch": "twin-dpad" if arm == "branch" or put_back else None, "latch_s": 0.5,
+                "start_s": 2.01 if put_back else min(back, 10.02), "back_at": back,
                 "relatch_asks": [ask], "voids": [[], []] if put_back else [[back + 0.01], []],
                 "unmarked_start": 409, **NEXT}
     if cell == "idle":
@@ -67,7 +68,7 @@ def _row(arm, cell, mode, back):
 
 
 def _set():
-    codes, rows = {"dev": "aaaaaaaaaaaa", "branch": "bbbbbbbbbbbb"}, []
+    codes, rows = bars.CODE, []
     for (arm, cell), want in bars.WANT.items():
         for (mode, back), n in want.items():
             rows += [{"arm": arm, "cell": cell, "mode": mode, "back_s": back, "i": i,
@@ -110,9 +111,16 @@ LOST = [0.005, 10.0, "failed", "mission-stop"]
 ONCE_MORE = [LOST, [11.0, 11.1, 200, "x"]]
 WRONG = [
     (0, "edited code", lambda rows: [r.update(code="b+") for r in rows if r["arm"] == "branch" and "code" in r]),
+    (0, "older code on the branch", lambda rows: [
+        r.update(code="861f866b2aaa") for r in rows if r["arm"] == "branch"]),
+    (0, "another dev", lambda rows: [r.update(code="123456789abc") for r in rows if r["arm"] == "dev"]),
+    (0, "an uncounted run of older code", lambda rows: rows.append(
+        {**_one(rows, "board"), "cell": "board-uncounted", "code": "861f866b2aaa"})),
     (0, "two codes", _put("idle", code="cccccccccccc")),
-    (0, "one code on both arms", lambda rows: [r.update(code="same", dev_code="same") for r in rows if "code" in r]),
+    (0, "one code on both arms", lambda rows: [r.update(code="same") for r in rows if "code" in r]),
     (1, "the latch lost", _put("relatch", "drop", latch=None)),
+    (1, "the latch late, after a start that answered late", _put("relatch", "drop", start_s=15.0, back_at=6.0)),
+    (1, "a row not whole", lambda rows: _one(rows, "relatch").pop("unmarked_start")),
     (1, "the latch late", _put("relatch", "drop", latch_s=5.2)),
     (1, "the latch never seen", _put("relatch", "drop", latch_s=None)),
     (1, "nothing lifted", _put("relatch", lifted=False)),
@@ -196,6 +204,12 @@ WRONG = [
     (6, "dev watched too short", _put("board", arm="dev", watched_s=3.0)), (6, "a run gone", _drop("board")),
     (7, "a slower /stop", _slower("stop_arrives_ms", 5.1)), (7, "a slower answer", _slower("stop_ms", 10.1)),
     (7, "a slower start", _slower("start_ms", 3.1)), (7, "too few pairs", _put("time", pairs=99)),
+    (7, "a timing that broke", _put("time", error="x")),
+    (7, "a timing not whole", lambda rows: _one(rows, "time").pop("pairs")),
+    (2, "made again three times", lambda rows: rows.extend(
+        [{**_one(rows, "newer-stop"), "cell": "newer-stop-uncounted"}] * 3)),
+    (6, "made again three times", lambda rows: rows.extend(
+        [{**_one(rows, "board", arm="dev"), "cell": "board-uncounted"}] * 3)),
     (7, "pairs missing", lambda rows: _one(rows, "time")["stop_ms"]["branch"].pop()),
     (7, "another dev", _put("time", dev_code="cccccccccccc")), (7, "no timing", _drop("time")),
     (8, "a slow exit", _put("term-putback", exit_s=7.6)), (8, "a slow exit, a Stop out", _put("term-stop", exit_s=7.6)),
@@ -273,6 +287,76 @@ def test_a_move_after_the_stop_makes_a_board_run_count():
     assert (still["counts"], still["still_at"]) == (False, 0.0)
     moving = wheels([first[0], [1.2, 0.0, 0.0, "T:1"]])
     assert (moving["counts"], moving["still_at"]) == (True, 1.2)
+
+
+def _broken(*_a, **_k):
+    raise RuntimeError("it never ended")
+
+
+@pytest.fixture
+def harness(monkeypatch, tmp_path):
+    """run.py's `main()` with its runs made up: the rows of its file after each call."""
+    run, out = _module("run"), tmp_path / "rows.jsonl"
+    # No server ever starts from here, whatever `main()` is asked: a real run would be a counted one.
+    for name in ("Stack", "BoardStack", "time_run"):
+        monkeypatch.setattr(run, name, _broken)
+    code = {"now": "a3d1dbf35a27"}
+    monkeypatch.setattr(run.reads, "code_of", lambda _tree: code["now"])
+
+    def main(*args):
+        monkeypatch.setattr(sys, "argv", ["run.py", str(out), "--lanes", "1", "--dev", "x", *args])
+        run.main()
+        return bars.read(out)
+    return run, main, code
+
+
+def test_a_timing_that_breaks_is_a_row_and_is_not_made_again(harness, monkeypatch):
+    run, main, _code = harness
+    assert [(r["cell"], r["error"]) for r in main("--cells", "time")] == [("time", "RuntimeError('it never ended')")]
+    monkeypatch.setattr(run, "time_run", lambda *_a: {"pairs": 1})
+    assert len(main("--cells", "time")) == 1
+
+
+def test_servers_that_do_not_come_up_are_rows_too(harness):
+    _run, main, _code = harness
+    rows = main("--cells", "moment", "--n", "3")
+    assert [(r["i"], "error" in r) for r in rows] == [(0, True), (1, True), (2, True)]
+    assert len(main("--cells", "moment", "--n", "3")) == 3
+
+
+def test_a_run_is_made_again_twice_at_most_over_every_call(harness, monkeypatch):
+    run, main, _code = harness
+    made = []
+
+    def nothing(*_a):
+        made.append(1)
+        if len(made) == 2:
+            raise KeyboardInterrupt                 # stopped in its second try
+        return {"counts": False}
+    monkeypatch.setitem(run.CELLS, "newer-stop", nothing)
+    with pytest.raises(KeyboardInterrupt):
+        main("--cells", "newer-stop")
+    rows = main("--cells", "newer-stop")
+    assert [r["cell"] for r in rows] == ["newer-stop-uncounted"] * 2 + ["newer-stop"]
+    assert len(made) == 4 and len(main("--cells", "newer-stop")) == 3
+
+
+def test_a_row_of_older_code_stands_in_for_no_run(harness, monkeypatch):
+    run, main, code = harness
+    monkeypatch.setitem(run.CELLS, "idle", lambda *_a: {})
+    line = ("--cells", "idle", "--modes", "drop", "--back", "3")
+    code["now"] = "861f866b2aaa"
+    assert len(main(*line)) == 1
+    code["now"] = "a3d1dbf35a27"
+    assert len(main(*line)) == 2 and len(main(*line)) == 2
+
+
+def test_the_count_is_made_on_the_counted_code_only(harness, monkeypatch):
+    monkeypatch.setitem(sys.modules, "bars", bars)          # as its own folder gives it
+    _run, main, code = harness
+    code["now"] = "861f866b2aaa"
+    with pytest.raises(AssertionError, match="a3d1dbf35a27"):
+        main("--set", "after")
 
 
 def test_the_harness_makes_the_set_the_bars_count():
