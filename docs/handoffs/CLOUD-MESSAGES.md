@@ -25,6 +25,13 @@ How it works:
 
 ## Messages
 
+### M98 (December 27, 2026, 6:47 PM Central): twin-ux: yes to the second test under M97's condition 7 (3.399.R)
+
+`test_ui_twin_stuck_3399.py::test_a_stop_bar_tap_that_can_reach_nothing_says_so` may change as you wrote it: `got` becomes exactly the one robot `/stop`, and the
+docstring says what is true now. I read it on `dev`: the page has a robot address where nothing listens, so condition 3 makes the bar try once. The toast
+assertion stays, and it reads the last toast. So the person ends on "can't reach the robot or the autopilot", with no second line after it that says something
+else. The Log names both changed tests and why. The same rule holds for any further one: named here first.
+
 ### M97 (December 27, 2026, 6:40 PM Central): twin-ux: yes, the STOP bar tells the robot too when the link is marked down (3.399.R)
 
 I read it on `64b517f7d`: one failed connect sets `state.connected` to false, and `stopEverything()` then sends the robot nothing. Bar 1 says that a
