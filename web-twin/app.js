@@ -281,37 +281,51 @@ import { createReading, readingView } from "./js/reading.js";
   // late answer of the robot replaces "no answer". An autopilot that is silent over a robot that
   // answered, or was not asked, is said too, and one that is silent over a robot
   // that failed is said in the robot's own message. Its late answer is said after it.
-  // An autopilot that failed in that time over such a robot: its words go into the
-  // robot's message, and come back if the robot then takes the Stop (M104). Neither
-  // once a later tap asked the autopilot again.
+  // An autopilot that failed over such a robot, in that time or while the message
+  // shows (3.399.U): its words go into the robot's message, and come back if the
+  // robot then takes the Stop (M104). Neither once a later tap asked the autopilot
+  // again: then its failure is old, and what counts is whether that tap is answered.
   const STOP_SAY_MS = 3000;
   async function sayStop(tap, autopilot) {
     let part = null;
-    const heard = autopilot && autopilot.then(function (p) { part = p || {}; });
+    const heard = autopilot && autopilot.then(function (p) {
+      part = p || {};
+      if (tap) tap.search.out = false;
+    });
     const late = new Promise(function (resolve) { setTimeout(resolve, STOP_SAY_MS); });
-    // A later tap that asked the autopilot too says how that went (review).
-    if (tap && autopilot) tap.both = true;
+    // A later tap that asked the autopilot too says how that went (review). `out`:
+    // the autopilot has not answered this one yet.
+    if (tap && autopilot) tap.search = { out: true, heard: heard };
     const how = tap && await Promise.race([tap.over, late]);
     const askedAgain = function () {
-      return ownStops.slice(ownStops.indexOf(tap) + 1).some(function (s) { return s.both; });
+      return ownStops.slice(ownStops.indexOf(tap) + 1).filter(function (s) { return s.search; });
     };
-    const robotFailed = function (how) {
-      const search = !heard || part && part.spoke && (asked || askedAgain()) ? null : !part ? "stop.autopilotToo"
+    let told = null, failed = how, asked = false;       // asked: "may still be running" was said
+    const sayFailed = function () {
+      const again = part && part.spoke ? askedAgain() : [];
+      const out = again.length > 0 && again.every(function (s) { return s.search.out; });
+      const search = !heard || part && part.spoke && !out && (asked || again.length) ? null
+        : !part || out ? "stop.autopilotToo"
         : part.spoke ? "stop.autopilotFailed" : part.worked || asked ? "mission.searchStopped" : null;
-      return showToast(stopFailedWords(how, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
+      if (told) told.remove();
+      const mine = told = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
+      // The later tap's answer ends "may still be running", and is said by that tap.
+      if (out) again[0].search.heard.then(function () { if (told === mine && mine.isConnected) sayFailed(); });
     };
-    let told = null, asked = false;       // asked: "may still be running" was said
+    const takeOwnWords = function () { part.spoke.forEach(function (own) { own.remove(); }); };
     if (tap && !(how && !how.error)) {
       if (heard) await Promise.race([heard, late]);
-      if (part && part.spoke) part.spoke.forEach(function (own) { own.remove(); });
-      told = robotFailed(how);
-      let took = false, failed = how;
+      if (part && part.spoke) takeOwnWords();
+      sayFailed();
+      let took = false;
       // "May still be running" was said: so is the end of it, in the same message
       // while it shows. Unless the robot's answer came first, which is said below.
       asked = !!heard && !part;
       if (asked) heard.then(function () {
-        if (took || part.spoke) return;
-        if (told && told.isConnected) { told.remove(); told = robotFailed(failed); }
+        const shows = told.isConnected;
+        if (took || part.spoke && !shows) return;
+        if (part.spoke) { takeOwnWords(); asked = false; }        // as if it had failed in time
+        if (shows) sayFailed();
         else showToast(t("mission.searchStopped"), "ok");
       });
       if (how) return;
@@ -319,10 +333,9 @@ import { createReading, readingView } from "./js/reading.js";
       took = !then.error;
       // Lost after all: "it may not have arrived", and what to do, stand.
       if (!took && stopLost(then.error)) return;
-      if (told) told.remove();
-      if (!took) told = robotFailed(failed = then);
-      else if (!heard) showToast(t("stop.answeredLate"), "ok");
-      if (!took || !heard) return;
+      if (!took) { failed = then; sayFailed(); return; }
+      told.remove();
+      if (!heard) { showToast(t("stop.answeredLate"), "ok"); return; }
     }
     if (!heard) return;
     await Promise.race([heard, late]);
@@ -331,7 +344,7 @@ import { createReading, readingView } from "./js/reading.js";
     if (waits) waits.remove();
     // Words that were taken away are always followed by others.
     if (part.spoke) {
-      if (told && !asked && !askedAgain()) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
+      if (told && !asked && !askedAgain().length) part.spoke.forEach(function (own) { showToast(own.textContent, "err"); });
       if (told) showToast(t("stop.answeredLate"), "ok");
     } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }

@@ -794,8 +794,12 @@ within 4 s, also when the page still shows the robot as connected. If the answer
 comes later, those words go and the page says that the robot has stopped. "Stopped
 — and so is the robot." shows only once the robot has answered (3.399.R). If the robot
 answered and the autopilot did not, the page says that. If the robot did not take the
-Stop and the autopilot's own stop failed too, one message says both. An autopilot
-that fails later than 3 s after the tap has a message of its own. Under it,
+Stop and the autopilot's own stop failed too, one message says both, also when the
+autopilot fails while the message about the robot already shows (3.399.U). If that
+message has gone, the autopilot's failure has a message of its own. The exception is a later
+tap that asked the autopilot again: the first tap's message then leaves the old
+failure out, and says that the search may still be running until the later tap is
+answered. Under it,
 **the trip home** (3.156.E): once the mission has decided its end, one line
 says the return to the dock in plain words ("Going back to the dock.",
 "Back on the dock.", "Couldn't get back to the dock -- the way back was
