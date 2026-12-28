@@ -1,0 +1,15 @@
+Bar 9, base 0da61c174, branch 2682bbfcf
+config/robot.yaml yaml equal: True
+robot/safety.py ast equal: True
+base:
+stop 5 cm, offset 0 cm
+simulator       618af54dbbaca2bcd617572dd2871493096e6c7c91570b09798fb2c2e73ae660  480 poses  {'depth_grid': 479, 'depth_grid_no_target': 1}
+rover, scan     6c95797e9364966a6fa2511d6dc63f9eec9a20c1e0ae738a59f0a38f42cf39cd  480 poses  {'scan_path_no_target': 190, 'scan_path': 290}
+rover, no scan  2fcc5cb5af5bf470addf923289a3fe205a1eb3719e655a45a187062a93746b80  480 poses  {'distance_sensor': 480}
+cone   28fd425dc56dbf28f615857a7112a01a63a6e4b2dcb57a7dc048ffeb4eedfe22  210 cone cases, 2080 corridor points
+branch:
+stop 5 cm, offset 0 cm
+simulator       244e07031ad668cac4d2d1af45f68582b945f456be9a397608e68d84c8cbaccc  480 poses  {'depth_grid': 479, 'depth_grid_no_target': 1}
+rover, scan     6c95797e9364966a6fa2511d6dc63f9eec9a20c1e0ae738a59f0a38f42cf39cd  480 poses  {'scan_path_no_target': 190, 'scan_path': 290}
+rover, no scan  2fcc5cb5af5bf470addf923289a3fe205a1eb3719e655a45a187062a93746b80  480 poses  {'distance_sensor': 480}
+cone   28fd425dc56dbf28f615857a7112a01a63a6e4b2dcb57a7dc048ffeb4eedfe22  210 cone cases, 2080 corridor points
