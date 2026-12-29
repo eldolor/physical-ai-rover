@@ -1,0 +1,1093 @@
+The forced order with the test's own last line: it waits for Start before the second tap. The forced test passed 3 of 3 on both, falsely: see SENT POST mission/start after FORCED. The both_blocked failures are a trial test that expected "Couldn't stop"; the page has other words then. A file of 9 tests ran each time.
+Simulator, cloud container, Chromium, December 29, 2026. dev2 is dev f9e052342, br2 the branch 7525de0d5.
+Taken out: the servers' line for each step of a search, their start-up line, the deprecation warnings, the folders before a path.
+
+##### dev2 f9e052342 forced run 1
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f108a64e160>
+own_stack = ('http://127.0.0.1:50147', 'http://127.0.0.1:34897')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798515883.130 INFO brain_server mission=20261229T034443.129468Z-red_backpack mission '20261229T034443.129468Z-red backpack' starting as 20261229T034443.129468Z-red_backpack: policy=frontier
+1798515883.134 INFO server mission=20261229T034443.129468Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034443.129468Z-red_backpack
+1798515883.183 INFO mission_runner mission=20261229T034443.129468Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515883.219 INFO mission_runner mission=20261229T034443.129468Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798515893.268 INFO shutdown_stop mission=20261229T034443.129468Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798515893.269 INFO mission_runner mission=20261229T034443.129468Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798515893.269 INFO mission_runner mission=20261229T034443.129468Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798515893.272 INFO server mission=20261229T034443.129468Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034443.129468Z-red_backpack)
+1798515893.632 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515893.804 INFO server mission=- shutdown: the wheels commanded to stop
+1798515893.805 INFO server mission=- shutdown: the lights commanded off
+1798515894.205 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515894.369 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515894.533 INFO server mission=- shutdown: the wheels commanded to stop
+1798515894.533 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+--------------------------- Captured stderr teardown ---------------------------
+1798515878.230 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515878.394 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515878.509 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+1798515878.565 INFO server mission=- shutdown: the wheels commanded to stop
+1798515878.566 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798515880.061 INFO brain_server mission=20261229T034440.061309Z-red_backpack mission '20261229T034440.061309Z-red backpack' starting as 20261229T034440.061309Z-red_backpack: policy=frontier
+1798515880.066 INFO server mission=20261229T034440.061309Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034440.061309Z-red_backpack
+1798515880.272 INFO mission_runner mission=20261229T034440.061309Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515880.304 INFO mission_runner mission=20261229T034440.061309Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515880.614 WARNING server mission=20261229T034440.061309Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515880.615 INFO mission_runner mission=20261229T034440.061309Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798515880.615 INFO mission_runner mission=20261229T034440.061309Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515880.617 INFO server mission=20261229T034440.061309Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034440.061309Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798515881.248 INFO shutdown_stop mission=20261229T034440.061309Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515881.463 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515881.649 INFO server mission=- shutdown: the wheels commanded to stop
+1798515881.649 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 28.96s
+exit 1
+##### br2 7525de0d5 forced run 1
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f0cf00bbec0>
+own_stack = ('http://127.0.0.1:40533', 'http://127.0.0.1:37975')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798515912.728 INFO brain_server mission=20261229T034512.727623Z-red_backpack mission '20261229T034512.727623Z-red backpack' starting as 20261229T034512.727623Z-red_backpack: policy=frontier
+1798515912.732 INFO server mission=20261229T034512.727623Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034512.727623Z-red_backpack
+1798515912.781 INFO mission_runner mission=20261229T034512.727623Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515912.816 INFO mission_runner mission=20261229T034512.727623Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798515922.862 INFO shutdown_stop mission=20261229T034512.727623Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798515922.864 INFO mission_runner mission=20261229T034512.727623Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798515922.864 INFO mission_runner mission=20261229T034512.727623Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798515922.866 INFO server mission=20261229T034512.727623Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034512.727623Z-red_backpack)
+1798515923.278 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515923.393 INFO server mission=- shutdown: the wheels commanded to stop
+1798515923.393 INFO server mission=- shutdown: the lights commanded off
+1798515923.799 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515923.963 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515924.131 INFO server mission=- shutdown: the wheels commanded to stop
+1798515924.131 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798515907.870 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+--------------------------- Captured stderr teardown ---------------------------
+1798515907.909 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515908.124 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515908.264 INFO server mission=- shutdown: the wheels commanded to stop
+1798515908.264 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798515909.747 INFO brain_server mission=20261229T034509.746742Z-red_backpack mission '20261229T034509.746742Z-red backpack' starting as 20261229T034509.746742Z-red_backpack: policy=frontier
+1798515909.752 INFO server mission=20261229T034509.746742Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034509.746742Z-red_backpack
+1798515909.895 INFO mission_runner mission=20261229T034509.746742Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515909.931 INFO mission_runner mission=20261229T034509.746742Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515910.243 WARNING server mission=20261229T034509.746742Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515910.244 INFO mission_runner mission=20261229T034509.746742Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798515910.244 INFO mission_runner mission=20261229T034509.746742Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515910.246 INFO server mission=20261229T034509.746742Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034509.746742Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798515910.833 INFO shutdown_stop mission=20261229T034509.746742Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515911.048 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515911.219 INFO server mission=- shutdown: the wheels commanded to stop
+1798515911.219 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 29.12s
+exit 1
+##### dev2 f9e052342 forced run 2
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fbd2ea4b880>
+own_stack = ('http://127.0.0.1:33695', 'http://127.0.0.1:39259')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798515941.532 INFO brain_server mission=20261229T034541.532041Z-red_backpack mission '20261229T034541.532041Z-red backpack' starting as 20261229T034541.532041Z-red_backpack: policy=frontier
+1798515941.538 INFO server mission=20261229T034541.532041Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034541.532041Z-red_backpack
+1798515941.593 INFO mission_runner mission=20261229T034541.532041Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515941.634 INFO mission_runner mission=20261229T034541.532041Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798515951.763 INFO shutdown_stop mission=20261229T034541.532041Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798515951.764 INFO mission_runner mission=20261229T034541.532041Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798515951.764 INFO mission_runner mission=20261229T034541.532041Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798515951.767 INFO server mission=20261229T034541.532041Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034541.532041Z-red_backpack)
+1798515952.228 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515952.397 INFO server mission=- shutdown: the wheels commanded to stop
+1798515952.397 INFO server mission=- shutdown: the lights commanded off
+1798515952.599 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515952.814 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515952.941 INFO server mission=- shutdown: the wheels commanded to stop
+1798515952.941 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798515936.799 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+--------------------------- Captured stderr teardown ---------------------------
+1798515936.842 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515937.006 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515937.165 INFO server mission=- shutdown: the wheels commanded to stop
+1798515937.165 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798515938.665 INFO brain_server mission=20261229T034538.665120Z-red_backpack mission '20261229T034538.665120Z-red backpack' starting as 20261229T034538.665120Z-red_backpack: policy=frontier
+1798515938.670 INFO server mission=20261229T034538.665120Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034538.665120Z-red_backpack
+1798515938.721 INFO mission_runner mission=20261229T034538.665120Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515938.758 INFO mission_runner mission=20261229T034538.665120Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515939.071 WARNING server mission=20261229T034538.665120Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515939.072 INFO mission_runner mission=20261229T034538.665120Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798515939.072 INFO mission_runner mission=20261229T034538.665120Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515939.074 INFO server mission=20261229T034538.665120Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034538.665120Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798515939.665 INFO shutdown_stop mission=20261229T034538.665120Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515939.829 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515940.017 INFO server mission=- shutdown: the wheels commanded to stop
+1798515940.018 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 28.39s
+exit 1
+##### br2 7525de0d5 forced run 2
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f1d7194f920>
+own_stack = ('http://127.0.0.1:50591', 'http://127.0.0.1:59267')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           14 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798515970.644 INFO brain_server mission=20261229T034610.643560Z-red_backpack mission '20261229T034610.643560Z-red backpack' starting as 20261229T034610.643560Z-red_backpack: policy=frontier
+1798515970.649 INFO server mission=20261229T034610.643560Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034610.643560Z-red_backpack
+1798515970.701 INFO mission_runner mission=20261229T034610.643560Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515970.737 INFO mission_runner mission=20261229T034610.643560Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798515980.784 INFO shutdown_stop mission=20261229T034610.643560Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798515980.786 INFO mission_runner mission=20261229T034610.643560Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798515980.786 INFO mission_runner mission=20261229T034610.643560Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798515980.788 INFO server mission=20261229T034610.643560Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034610.643560Z-red_backpack)
+1798515981.249 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515981.350 INFO server mission=- shutdown: the wheels commanded to stop
+1798515981.350 INFO server mission=- shutdown: the lights commanded off
+1798515981.671 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515981.835 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515982.021 INFO server mission=- shutdown: the wheels commanded to stop
+1798515982.021 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798515965.914 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+--------------------------- Captured stderr teardown ---------------------------
+1798515965.978 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515966.092 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515966.261 INFO server mission=- shutdown: the wheels commanded to stop
+1798515966.261 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798515967.794 INFO brain_server mission=20261229T034607.794154Z-red_backpack mission '20261229T034607.794154Z-red backpack' starting as 20261229T034607.794154Z-red_backpack: policy=frontier
+1798515967.800 INFO server mission=20261229T034607.794154Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034607.794154Z-red_backpack
+1798515967.851 INFO mission_runner mission=20261229T034607.794154Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515967.890 INFO mission_runner mission=20261229T034607.794154Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515968.207 WARNING server mission=20261229T034607.794154Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515968.208 INFO mission_runner mission=20261229T034607.794154Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798515968.208 INFO mission_runner mission=20261229T034607.794154Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515968.209 INFO server mission=20261229T034607.794154Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034607.794154Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798515968.796 INFO shutdown_stop mission=20261229T034607.794154Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515968.961 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515969.146 INFO server mission=- shutdown: the wheels commanded to stop
+1798515969.146 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 28.50s
+exit 1
+##### dev2 f9e052342 forced run 3
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fa91fc4b560>
+own_stack = ('http://127.0.0.1:55781', 'http://127.0.0.1:36267')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798515999.358 INFO brain_server mission=20261229T034639.357906Z-red_backpack mission '20261229T034639.357906Z-red backpack' starting as 20261229T034639.357906Z-red_backpack: policy=frontier
+1798515999.362 INFO server mission=20261229T034639.357906Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034639.357906Z-red_backpack
+1798515999.414 INFO mission_runner mission=20261229T034639.357906Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515999.456 INFO mission_runner mission=20261229T034639.357906Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516009.494 INFO shutdown_stop mission=20261229T034639.357906Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516009.495 INFO mission_runner mission=20261229T034639.357906Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798516009.495 INFO mission_runner mission=20261229T034639.357906Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516009.497 INFO server mission=20261229T034639.357906Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034639.357906Z-red_backpack)
+1798516009.708 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516009.844 INFO server mission=- shutdown: the wheels commanded to stop
+1798516009.844 INFO server mission=- shutdown: the lights commanded off
+1798516009.930 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516010.095 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516010.236 INFO server mission=- shutdown: the wheels commanded to stop
+1798516010.236 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798515994.580 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+--------------------------- Captured stderr teardown ---------------------------
+1798515994.631 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515994.795 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515994.938 INFO server mission=- shutdown: the wheels commanded to stop
+1798515994.939 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798515996.479 INFO brain_server mission=20261229T034636.479262Z-red_backpack mission '20261229T034636.479262Z-red backpack' starting as 20261229T034636.479262Z-red_backpack: policy=frontier
+1798515996.484 INFO server mission=20261229T034636.479262Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034636.479262Z-red_backpack
+1798515996.547 INFO mission_runner mission=20261229T034636.479262Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515996.586 INFO mission_runner mission=20261229T034636.479262Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515996.905 WARNING server mission=20261229T034636.479262Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515996.906 INFO mission_runner mission=20261229T034636.479262Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798515996.906 INFO mission_runner mission=20261229T034636.479262Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515996.909 INFO server mission=20261229T034636.479262Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034636.479262Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798515997.564 INFO shutdown_stop mission=20261229T034636.479262Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798515997.728 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515997.854 INFO server mission=- shutdown: the wheels commanded to stop
+1798515997.854 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 27.82s
+exit 1
+##### br2 7525de0d5 forced run 3
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fb46c8572e0>
+own_stack = ('http://127.0.0.1:41829', 'http://127.0.0.1:43837')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           14 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798516027.474 INFO brain_server mission=20261229T034707.474292Z-red_backpack mission '20261229T034707.474292Z-red backpack' starting as 20261229T034707.474292Z-red_backpack: policy=frontier
+1798516027.479 INFO server mission=20261229T034707.474292Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034707.474292Z-red_backpack
+1798516027.529 INFO mission_runner mission=20261229T034707.474292Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516027.563 INFO mission_runner mission=20261229T034707.474292Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516037.610 INFO shutdown_stop mission=20261229T034707.474292Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516037.611 INFO mission_runner mission=20261229T034707.474292Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798516037.611 INFO mission_runner mission=20261229T034707.474292Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516037.614 INFO server mission=20261229T034707.474292Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034707.474292Z-red_backpack)
+1798516038.025 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516038.168 INFO server mission=- shutdown: the wheels commanded to stop
+1798516038.168 INFO server mission=- shutdown: the lights commanded off
+1798516038.546 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516038.760 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516038.930 INFO server mission=- shutdown: the wheels commanded to stop
+1798516038.931 INFO server mission=- shutdown: the lights commanded off
+==================================== PASSES ====================================
+_______________ test_ready_says_ready_and_start_is_on[chromium] ________________
+---------------------------- Captured stderr setup -----------------------------
+_______ test_after_shut_down_the_card_says_so_and_start_is_off[chromium] _______
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516022.699 WARNING server mission=- battery power-off: no power-off command in this mode -- stopped here (the stub)
+--------------------------- Captured stderr teardown ---------------------------
+1798516022.757 INFO shutdown_stop mission=- the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516022.972 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516023.131 INFO server mission=- shutdown: the wheels commanded to stop
+1798516023.131 INFO server mission=- shutdown: the lights commanded off
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium] __
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+FORCED: the page heard the end before the second tap
+----------------------------- Captured stderr call -----------------------------
+1798516024.590 INFO brain_server mission=20261229T034704.590185Z-red_backpack mission '20261229T034704.590185Z-red backpack' starting as 20261229T034704.590185Z-red_backpack: policy=frontier
+1798516024.595 INFO server mission=20261229T034704.590185Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034704.590185Z-red_backpack
+1798516024.642 INFO mission_runner mission=20261229T034704.590185Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516024.679 INFO mission_runner mission=20261229T034704.590185Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516024.991 WARNING server mission=20261229T034704.590185Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516024.992 INFO mission_runner mission=20261229T034704.590185Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516024.992 INFO mission_runner mission=20261229T034704.590185Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516024.994 INFO server mission=20261229T034704.590185Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034704.590185Z-red_backpack)
+--------------------------- Captured stdout teardown ---------------------------
+SENT POST mission/start
+--------------------------- Captured stderr teardown ---------------------------
+1798516025.578 INFO shutdown_stop mission=20261229T034704.590185Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516025.792 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516025.953 INFO server mission=- shutdown: the wheels commanded to stop
+1798516025.953 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_forced_3399.py::test_ready_says_ready_and_start_is_on[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-wrong_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_code]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-robot_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_start_off_is_said_on_the_card_with_one_fix[chromium-brain_unreachable]
+PASSED tests/test_ui_tmp_forced_3399.py::test_after_shut_down_the_card_says_so_and_start_is_off[chromium]
+PASSED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_forced[chromium]
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 passed in 28.31s
+exit 1
+##### dev2 f9e052342 as-it-is run 1
+.                                                                        [100%]
+==================================== PASSES ====================================
+_____ test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium] _____
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516041.307 INFO brain_server mission=20261229T034721.307059Z-red_backpack mission '20261229T034721.307059Z-red backpack' starting as 20261229T034721.307059Z-red_backpack: policy=frontier
+1798516041.312 INFO server mission=20261229T034721.307059Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034721.307059Z-red_backpack
+1798516041.359 INFO mission_runner mission=20261229T034721.307059Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516041.393 INFO mission_runner mission=20261229T034721.307059Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516041.524 INFO mission_runner mission=20261229T034721.307059Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516041.524 INFO mission_runner mission=20261229T034721.307059Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516041.526 INFO server mission=20261229T034721.307059Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034721.307059Z-red_backpack)
+--------------------------- Captured stderr teardown ---------------------------
+1798516041.553 INFO shutdown_stop mission=20261229T034721.307059Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516041.817 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516041.994 INFO server mission=- shutdown: the wheels commanded to stop
+1798516041.994 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_twin_status_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium]
+1 passed, 19 deselected in 3.00s
+exit 0
+##### br2 7525de0d5 both-blocked run 1
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f2599354540>
+own_stack = ('http://127.0.0.1:51485', 'http://127.0.0.1:53695')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798516044.690 INFO brain_server mission=20261229T034724.690144Z-red_backpack mission '20261229T034724.690144Z-red backpack' starting as 20261229T034724.690144Z-red_backpack: policy=frontier
+1798516044.694 INFO server mission=20261229T034724.690144Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034724.690144Z-red_backpack
+1798516044.741 INFO mission_runner mission=20261229T034724.690144Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516044.778 INFO mission_runner mission=20261229T034724.690144Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516054.834 INFO shutdown_stop mission=20261229T034724.690144Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516054.836 INFO mission_runner mission=20261229T034724.690144Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798516054.836 INFO mission_runner mission=20261229T034724.690144Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516054.839 INFO server mission=20261229T034724.690144Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034724.690144Z-red_backpack)
+1798516055.049 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516055.197 INFO server mission=- shutdown: the wheels commanded to stop
+1798516055.197 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 deselected in 12.51s
+exit 1
+##### br2 7525de0d5 both-blocked run 2
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f07adf5c4a0>
+own_stack = ('http://127.0.0.1:60121', 'http://127.0.0.1:42953')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           - locator resolved to <div class="toast info">…</div>
+E           - unexpected value "Search started. This robot has no map to plan on, so it searches the whole house on its own rules."
+E           13 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798516057.599 INFO brain_server mission=20261229T034737.598686Z-red_backpack mission '20261229T034737.598686Z-red backpack' starting as 20261229T034737.598686Z-red_backpack: policy=frontier
+1798516057.604 INFO server mission=20261229T034737.598686Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034737.598686Z-red_backpack
+1798516057.659 INFO mission_runner mission=20261229T034737.598686Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516057.694 INFO mission_runner mission=20261229T034737.598686Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516067.764 INFO shutdown_stop mission=20261229T034737.598686Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516067.765 INFO mission_runner mission=20261229T034737.598686Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798516067.765 INFO mission_runner mission=20261229T034737.598686Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516067.767 INFO server mission=20261229T034737.598686Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034737.598686Z-red_backpack)
+1798516067.978 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516068.109 INFO server mission=- shutdown: the wheels commanded to stop
+1798516068.109 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 deselected in 12.50s
+exit 1
+##### br2 7525de0d5 both-blocked run 3
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fd2ba0704a0>
+own_stack = ('http://127.0.0.1:33077', 'http://127.0.0.1:50777')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked(home, own_stack):
+        page = home(own_stack)
+        page.on("request", lambda r: print("SENT", r.method, r.url.split("/",3)[3]) if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/stop", lambda route: route.abort())
+        page.click(START)
+>       expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+E       AssertionError: Locator expected to contain text 'Couldn't stop'
+E       Actual value: None
+E       Error: element(s) not found
+E       Call log:
+E         - Expect "to_contain_text" locator(".toast").last with timeout 10000ms
+E         - waiting for locator(".toast").last
+E           14 × locator resolved to <div class="toast err">…</div>
+E              - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E           - locator resolved to <div class="toast err leaving">…</div>
+E           - unexpected value "Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."
+E
+E       Aria snapshot:
+E       - status
+E       - banner:
+E         - heading "vision-picar" [level=1]
+E         - text: Simulator
+E         - button "Connected"
+E       - tabpanel "Home":
+E         - text: Autopilot Searching for the red backpack — 2 rooms looked at so far. The robot searches on its own. Once it starts you can close this page or open it on another phone — the robot keeps going.
+E         - combobox "Job" [disabled]:
+E           - option "Find an object" [selected]
+E           - option "Survey the house"
+E         - combobox "What to find" [disabled]: red backpack
+E         - button "Stop"
+E       - status
+E       - button "STOP"
+E       - navigation:
+E         - tablist "Sections":
+E           - tab "Home" [selected]:
+E             - img
+E             - text: Home
+E           - tab "Drive":
+E             - img
+E             - text: Drive
+E           - tab "Record":
+E             - img
+E             - text: Record
+E           - tab "Settings":
+E             - img
+E             - text: Settings
+
+tests/test_ui_tmp_forced_3399.py:224: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+----------------------------- Captured stderr call -----------------------------
+1798516070.549 INFO brain_server mission=20261229T034750.549169Z-red_backpack mission '20261229T034750.549169Z-red backpack' starting as 20261229T034750.549169Z-red_backpack: policy=frontier
+1798516070.555 INFO server mission=20261229T034750.549169Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034750.549169Z-red_backpack
+1798516070.620 INFO mission_runner mission=20261229T034750.549169Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516070.671 INFO mission_runner mission=20261229T034750.549169Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516080.801 INFO shutdown_stop mission=20261229T034750.549169Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516080.803 INFO mission_runner mission=20261229T034750.549169Z-red_backpack inventory: 1 reported, 0 candidates from 31 frames -- sofa
+1798516080.803 INFO mission_runner mission=20261229T034750.549169Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516080.805 INFO server mission=20261229T034750.549169Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T034750.549169Z-red_backpack)
+1798516081.066 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516081.222 INFO server mission=- shutdown: the wheels commanded to stop
+1798516081.222 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_tmp_forced_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words_both_blocked[chromium]
+1 failed, 8 deselected in 13.11s
+exit 1

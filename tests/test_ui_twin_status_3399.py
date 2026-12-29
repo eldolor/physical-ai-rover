@@ -201,7 +201,6 @@ def test_a_running_search_and_a_failed_stop_are_in_plain_words(home, own_stack):
     plain_home(page)
     page.unroute("**/mission/stop")
     expect(page.locator(START)).to_be_enabled(timeout=10000)
-    page.click(START)
     expect(page.locator(START)).to_have_text("Start", timeout=15000)
 
 
