@@ -212,6 +212,113 @@ def test_a_persons_stop_in_the_same_moment_keeps_its_latch_and_count(live):  # n
     assert v["reason"] == "person_stop", v
 
 
+# ---------- M146: the mission's first goal, its post still out at the bridge ----------
+
+PERSON = {"x-driver": "twin-dpad"}
+REFUSED = (409, {"error": "the SLAM session changed", "session": "other"})
+
+
+@pytest.fixture
+def two_goals(live):  # noqa: F811
+    """A person's goal live, their claim lapsed; then the brain's first goal post, held
+    inside the bridge, and its release. `let_go(refuse)` ends the post."""
+    client, bridge = live
+    _goal(client, bridge, PERSON)
+    time.sleep(LEASE_S + 0.2)
+    _beat(client, OLD)
+    let = _post_in_flight(client, bridge, OLD)
+
+    def let_go(refuse):
+        bridge.refuse_post = refuse
+        return let()
+    yield client, bridge, let_go
+    bridge.refuse_post = None
+    bridge.post_gate.set()
+
+
+def _driven(client, bridge):
+    tick, speed = _nav2(client, bridge)
+    tick()
+    return speed() > 0.0
+
+
+def test_a_goal_the_bridge_has_is_held_before_its_answer_comes(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    let_go = _post_in_flight(client, bridge, OLD)
+    bridge.goal = {**AT, "state": "active"}     # the bridge has it, and has not said so
+    assert _driven(client, bridge)
+    _release(client)
+    assert not _driven(client, bridge), "nav2 drove on until the answer came"
+    assert let_go()["reason"] == "mission_ended"
+    assert not _active(bridge) or not _driven(client, bridge)
+    assert _until(lambda: not _active(bridge))
+
+
+def test_a_plain_refusal_gives_a_persons_goal_its_wheels_back(two_goals):
+    client, bridge, let_go = two_goals
+    _release(client)
+    assert not _driven(client, bridge)
+    assert let_go(REFUSED)["accepted"] is False
+    assert _driven(client, bridge), "the release's hold was never lifted"
+    assert _watch(client, bridge, 1.0) is None and _active(bridge)
+
+
+def test_no_clear_answer_ends_whatever_goal_is_live(two_goals, caplog):
+    client, bridge, let_go = two_goals
+    _release(client)
+    with caplog.at_level(logging.WARNING):
+        assert let_go("transport")["accepted"] is False
+    assert not _driven(client, bridge)
+    assert _until(lambda: not _active(bridge)), "a goal the bridge may have was left live"
+    assert "a person's too" in caplog.text
+
+
+def test_a_persons_stop_before_a_plain_refusal_keeps_its_hold(two_goals):
+    client, bridge, let_go = two_goals
+    _release(client)
+    bridge.cancel_fails = True                  # the Stop's loop is still at work
+    mark = client.post("/stop", headers=PERSON).json()["stop_mark"]
+    let_go(REFUSED)
+    time.sleep(LEASE_S + 0.2)
+    assert _active(bridge) and not _driven(client, bridge), "the refusal lifted the Stop's hold"
+    h = client.get("/health").json()
+    assert h["autonomy_latch"] == {"by": "twin-dpad", "lapsed": False} and h["stop_mark"] == mark
+    bridge.cancel_fails = False
+    assert _until(lambda: not _active(bridge))
+
+
+def test_after_a_post_that_raised_a_release_holds_nothing(two_goals):
+    client, bridge, let_go = two_goals
+    let_go("transport")
+    _release(client)
+    assert _driven(client, bridge) and _active(bridge), "the note of the post outlived it"
+
+
+def test_a_persons_new_goal_that_waits_on_the_post_is_taken_and_driven(two_goals):
+    client, bridge, let_go = two_goals
+    _release(client)
+    got = {}
+    t = threading.Thread(target=lambda: got.update(client.post(
+        "/world/goal", json={"x_m": 1.0, "y_m": 2.0}, headers=PERSON).json()), daemon=True)
+    t.start()
+    time.sleep(0.2)
+    bridge.refuse_post = None
+    let_go(None)                                # the brain's is taken, and ended as it lands
+    t.join(5)
+    assert got.get("accepted") is True, got
+    time.sleep(LEASE_S + 0.3)
+    assert _active(bridge) and _driven(client, bridge), "the brain's ending loop took the person's goal"
+
+
+def test_a_dpad_drives_through_the_releases_hold(two_goals):
+    client, bridge, let_go = two_goals
+    _release(client)
+    got = client.post("/wheels", json={"left_rad_s": -1.0, "right_rad_s": 1.0}, headers=PERSON).json()
+    assert got["executed"] is True and got["applied"]["right_rad_s"] > 0.0, got
+    let_go(REFUSED)
+
+
 # ---------- bar 10: a brain that fell silent with its goal on the way ----------
 
 

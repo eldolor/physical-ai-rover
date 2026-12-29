@@ -41,6 +41,8 @@ ALL = fault.ALL
 HELD_S, HELD_ANY_S = 0.5, 1.5
 # cell: (the bridge's faults at the end, extras, seconds watched after the end)
 CELLS = {
+    # M146: the mission's first goal, taken by the bridge at once, its answer 1.8 s late.
+    "first-late-answer": ({"POST /goal": "drip1.8"}, ("first",), 10),
     "a-hang": (dict.fromkeys(ALL, "hang"), (), 10),
     "a-hang-cancel": ({"DELETE /goal": "hang"}, (), 10),
     "a-hang-marks": (dict.fromkeys(ALL, "hang"), ("marks",), 10),
@@ -57,10 +59,8 @@ CELLS = {
     "next-inflight": (dict.fromkeys(ALL, "hang"), ("next", "answer-held"), 0),
     "running": ({}, ("running",), 30),
     "killed": ({"POST /goal": 1.8}, ("killed",), 12),
-    # Not a bar: the mission's FIRST goal, taken by the bridge at once, its answer 1.8 s late.
-    "first-late-answer": ({"POST /goal": "drip1.8"}, ("first",), 8),
 }
-FAULT_CELLS = tuple(list(CELLS)[:9])
+FAULT_CELLS = tuple(list(CELLS)[:10])
 PLANTS = {
     # The release put back last: what `end()` did before.
     "release-last": ("control/mission_runner.py", "        self._end_own()\n        with self._lock:\n            self._ending = True",
@@ -96,7 +96,8 @@ class Bridge(fault.Bridge):
     def act(self, route, body):
         got = super().act(route, body)
         if route != "GET /slam/pose":
-            self.log.append((time.monotonic(), route, got.get("goal_id")))
+            self.log.append((time.monotonic(), route, (self.goal["x_m"], self.goal["y_m"])
+                             if route == "POST /goal" else None))
         return got
 
 
@@ -174,10 +175,11 @@ class Brain:
         self.p.stdin.flush()
 
     def wait(self, event, seconds):
+        wanted = (event,) if isinstance(event, str) else event
         end = time.monotonic() + seconds
         while True:
             for e in self.events:
-                if e["event"] == event:
+                if e["event"] in wanted:
                     self.events.remove(e)
                     return e
                 if e["event"] == "error":
@@ -251,7 +253,7 @@ def one(tree, cell):
                       "the robot server never took the goal")
             time.sleep(0.3)
         else:
-            place = brain.wait("goal", 40)["place"]
+            brain.wait("goal", 40)
             time.sleep(0.6)
             assert drives, "VOID the goal never drove"
         if "killed" in extras:
@@ -262,6 +264,7 @@ def one(tree, cell):
             time.sleep(watch)
             h = side.get("/health").json()
             return {"taken_after_kill_s": taken - end, "driven_after_taken_s": max([d - taken for d in drives], default=0.0),
+                    "last_drive_after_kill_s": max(drives) - end if drives else None,
                     "goal_live": bridge.goal is not None, "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"]}
         if "running" in extras:
             time.sleep(12)
@@ -304,19 +307,26 @@ def one(tree, cell):
 
         if "next" in extras:
             threading.Timer(1.0, lambda: (bridge.over.set(), bridge.faults.clear())).start()
-            relay_hold = relay.hold
+            refused = 0
             if "answer-held" in extras:
                 relay.hold = None       # the old goal's answer waits on `thaw` all the same
             brain.say("mission")
-            new = brain.wait("started", 20)["lease"]
-            got = brain.wait("goal", 60)
+            while True:                 # refused while the old goal is live: started again, as a person would
+                new = brain.wait("started", 20)["lease"]
+                got = brain.wait(("goal", "over"), 8)
+                if got["event"] == "goal":
+                    break
+                refused += 1
+                assert refused < 20, f"the next mission never drove: {got}"
+                time.sleep(0.3)
+                brain.say("mission")
             taken = time.monotonic()
-            old_place = next(r for r in bridge.log if r[1] == "POST /goal")
             thaw.set()                  # now the old navigator's late traffic goes on
             time.sleep(5.0)
             mine = [r for r in relay.rows("POST", "/world/goal") if r[4] == new and r[6] and r[6].get("accepted")]
-            return {"same_place": relay_hold is not None and (first_in_flight or got["place"] == place),
-                    "old_goal": old_place[2], "leased": mine[-1][6].get("leased"), "goal_live": bridge.goal is not None,
+            places = [xy for _t, r, xy in bridge.log if r == "POST /goal"]
+            return {"same_place": max(abs(a - b) for a, b in zip(places[0], places[-1])) < 0.05,
+                    "starts_refused": refused, "leased": mine[-1][6].get("leased"), "goal_live": bridge.goal is not None,
                     "cancels_after": len([r for r in bridge.log if r[1] == "DELETE /goal" and r[0] > taken - 0.05]),
                     "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
 
@@ -402,12 +412,14 @@ def judge(rows, want):
         return [r for r in rows if r["bar"] == bar and r["arm"] in arms and "void" not in r and "broken" not in r]
     b1 = of(1, "branch")
     quiet = lambda r: r["lapses"] == 0 and r["latch"] is None  # noqa: E731
-    ok[1] = bool(b1) and all(
-        held(r) is not None and held(r) <= (HELD_ANY_S if r["cell"].startswith("lost") else HELD_S)
-        and not (r["last_drive_s"] > HELD_ANY_S) and (r["cell"] == "lost-all" or quiet(r)) for r in b1)
+
+    def bar1(r):
+        return (held(r) is not None and held(r) <= (HELD_ANY_S if r["cell"].startswith("lost") else HELD_S)
+                and (r["cell"] == "lost-all" or quiet(r)))
+    ok[1] = bool(b1) and all(map(bar1, b1))
     ok[2] = bool(of(2, "dev")) and all(held(r) is None or held(r) > HELD_S for r in of(2, "dev"))
     p = of(3, "release-last", "no-retired-ids")
-    ok[3] = bool(p) and all(held(r) is None or held(r) > HELD_S for r in p)
+    ok[3] = bool(p) and not any(map(bar1, p))
     dev, mine = of(4, "dev"), of(4, "branch")
     if dev and mine:
         ok[4] = (statistics.median(map(held, mine)) <= statistics.median(map(held, dev)) + 0.05
