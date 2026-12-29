@@ -722,6 +722,13 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   missed board reboot, is on `dev` and in the build on the robot. Without it a
   board that rebooted unseen keeps its 3 s boot heartbeat, and a robot server
   that dies can leave the wheels running that long (simulator, not the Rover).
+  The fix is whole on the serial route only (`ROBOT_COMMAND_URL` unset). On the
+  web route a lost set-up command can stay lost (3.451, "Limits to know").
+* `tools/rover/test_day.py`'s `BASE_KEYS` sets `ROBOT_COMMAND_URL`, for the
+  unit that went back (session management, M130, 2026-12-28). If the
+  replacement hears serial, that key comes out before the first drive. If it
+  does not, the lost `T:136` on the web route goes to session management as a
+  step of its own, before the Rover drives.
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
@@ -733,11 +740,13 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
 Verbatim from CLAUDE.md 3b.
 
 * When the board first has a `dev` that holds 3.448.A (`944f27ce0`) (session management, M128, 2026-12-28): a Stop with the robot server frozen, wheels off the ground, the user present. So far 3.448.A ran on the simulator only.
+* Before the first drive (3.451, 2026-12-28), wheels off the ground, the user present, on the serial route: stop the wheel loop while the wheels turn and the refresh goes on, 5 times. The procedure is in the motor board's `ENGINEERING.md`, "The refresh does not hold the wheels on": the robot server is stopped for it, because a frozen server stops the refresh too. It passes if the wheels stop within 0.5 s each time. A longer run keeps the refresh off (`ROBOT_SET_UP_REFRESH=off`) until it is explained. This tests on the real board what was read in the firmware's source, that `T:136` does not feed the heartbeat.
 * Before any mission is started on the Rover (session management, 2026-12-26): 3.399.R and depth-camera's row for the two-starts gap in `control/brain_server.py` are both on the robot. Without them a Start tapped before a STOP can still drive after it (simulator, 2026-12-26).
 * Next Rover session (the user present): 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off. 3.248.C (trust the lidar astern) dropped 12-22, the user; not merged.
 * 3.376.F: measure the plan view of the rear corners (the outer rear wheels') with calipers, from the middle of the axles, against the CAD's 16.59 cm. Measure the turn slip on each floor. No motion for the first; it decides whether the rear-corner fix is needed (gone in the simulator at 0.75 cm smaller).
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.
 * 3.223: the board never reads the pan-tilt (3.220 criterion 6 not met); `ROBOT_GIMBAL` stays off.
+* 3.236.B's braking also settles 3.450 (M129): if the Rover brakes at less than 0.5 m/s2, 3.450 opens again before `drive: ros` drives it. A ROS verb's ramp-down can end it inside the line it was asked at, and the fix is worth most on a body that brakes badly. The worst case, which no bar judges (simulator): held to 0.25 m/s2, at 0.3 m/s, the least room on the way is 3.20 cm, under the 5 cm stop. At 0.6 m/s near a wall, ending inside the asked line is the usual case, 305 of 400 (M131).
 * Then, on its data: 3.247.B, 3.263.B (the felt board, carpet and hard floor), 3.140.B-J, 3.80.U (`evaluations/tiered-380/U/`),
   3.360 (long-session localisation),
   3.116.D, 3.206.R, room labels' accuracy (3.122, 3.70.S2), 3.50.D4b, 3.90.C-D,

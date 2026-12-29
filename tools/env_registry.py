@@ -532,6 +532,9 @@ ROWS = {
     "ROBOT_CAMERA_TILT_DEG": ("The open-loop camera tilt with the gimbal off (3.239)",
                               "hardware.camera_tilt_deg"),
     "ROBOT_GIMBAL": ("on/off: drive the pan-tilt through the board (3.220)", "hardware.gimbal"),
+    "ROBOT_SET_UP_REFRESH": ("3.451: on/off: the motor board's heartbeat and lamps sent again "
+                             "once a second on the serial line (on; `off` for a board that fails "
+                             "the Rover's check; any other value refuses the start)", NO_YAML_TWIN),
     "ROBOT_AUDIO": ("3.252.D: the ALSA device the speakers play on; unset, no audio "
                     "(`robot/audio.py`)", NO_YAML_TWIN),
     "ROBOT_AUDIO_PLAYER": ("3.252.D: the player program (default `aplay`)", NO_YAML_TWIN),

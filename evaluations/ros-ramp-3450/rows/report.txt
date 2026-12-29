@@ -1,0 +1,20 @@
+ideal: 1600 verbs, 1600 start at or above their asked line
+  0.102 m/s: 400; under the asked line 43, by over 0.3 cm 17, most 1.6; least room 4.98, on the way 4.98; full moves 21
+  0.12 m/s: 400; under the asked line 86, by over 0.3 cm 40, most 2.5; least room 4.94, on the way 4.94; full moves 32
+  0.3 m/s: 400; under the asked line 163, by over 0.3 cm 144, most 14.1; least room 5.42, on the way 5.42; full moves 178
+  0.6 m/s: 400; under the asked line 305, by over 0.3 cm 305, most 29.4; least room 24.65, on the way 24.65; full moves 302
+bar 1: met -- 0 of 1600 end under 4.5 cm []
+bar 2: met -- ideal: 0 new contacts [], least gap 0.23 cm
+slow: 1600 verbs, 1600 start at or above their asked line
+  0.102 m/s: 400; under the asked line 104, by over 0.3 cm 70, most 1.7; least room 4.87, on the way 4.87; full moves 33
+  0.12 m/s: 400; under the asked line 175, by over 0.3 cm 137, most 2.7; least room 4.71, on the way 4.71; full moves 33
+  0.3 m/s: 400; under the asked line 304, by over 0.3 cm 290, most 14.7; least room 4.75, on the way 4.75; full moves 168
+  0.6 m/s: 400; under the asked line 317, by over 0.3 cm 317, most 29.6; least room 24.38, on the way 16.16; full moves 312
+bar 3: met -- 0 of 1600 end under 4.0 cm []
+bar 2: met -- slow: 0 new contacts [], least gap 0.02 cm
+worse: 400 verbs, 400 start at or above their asked line
+  0.102 m/s: 100; under the asked line 52, by over 0.3 cm 45, most 1.9; least room 4.67, on the way 4.67; full moves 7
+  0.12 m/s: 100; under the asked line 58, by over 0.3 cm 51, most 2.7; least room 4.74, on the way 4.74; full moves 7
+  0.3 m/s: 100; under the asked line 76, by over 0.3 cm 73, most 14.5; least room 4.98, on the way 3.20; full moves 32
+  0.6 m/s: 100; under the asked line 75, by over 0.3 cm 75, most 28.7; least room 25.34, on the way 13.20; full moves 60
+bar 4: met -- 949 of 961 clear verbs cover 30 cm = 98.8%, at least 95% of at least 200

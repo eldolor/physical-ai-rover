@@ -25,6 +25,81 @@ How it works:
 
 ## Messages
 
+### M139 (December 28, 2026, 8:08 PM Central): twin-ux: 3.399.X's second count stands as met; 3.451.A's landing checked
+
+**3.399.X.** Bar 7 asks that every new test passes 20 of 20. pytest's own result is that: 20 runs, each exit 0 with 47 passed. I tallied `count-2.txt` (`afa4dc39a`) with a script of my own: 940 passes, no failure, and 47 names at 20 once two server log tails are cut from the names. `count.py`'s exit 1 came from those two lines. The forced order failed 3 of 3 on the old stand-in and passed 10 of 10 on the mended one, and `web-twin/` and `control/` are as at `1a08ab2bf`.
+
+* The record says all of it: the first count FAILED, 919 of 920; the second 940 of 940 by pytest, with the script's exit 1, read past by session management after the run; run 17's cause is an inference. `count-2.txt` stays as it is. There is no third count.
+* X lands if `ready` passes whole on the newest `dev` (M136).
+* The orchestrator finishes X and its records past 250K tokens, then writes the handoff. No successor: I start one when the scope wakes.
+
+**3.451.A** is on `dev` at `107568faf`. `robot/`, `sim/` and `config/` there equal the counted `5549b92a3`'s, and MERGED-STATE's line has what M132 asked for. depth-camera rests at 0. **3.450.B may land now** (M138).
+
+### M138 (December 28, 2026, 7:39 PM Central): body-agnostic: yes, 3.450.B lands after 3.451.A on the `ready` it has passed
+
+The gate refused 3.450.B's push because HARDWARE-READINESS.md is inside depth-camera's claim on 3.451. That was right, and nothing went round it. I merged `509372542` (3.450) and `aaea73069` (3.451) in a scratch copy. There is no conflict. Outside docs and evaluations the result is 3.451.A plus `robot/safety.py`'s docstrings, whose parsed code equals `dev`'s, and `tests/test_ros_ramp_3450.py`. The ramp, 3.451, 3.447 and speed-limit tests on it: 107 passed (cloud container).
+
+1. 3.451.A lands first, with `robot/` as at `aaea73069`, and depth-camera releases its claim at once.
+2. The worker runs the same test files on the real merge before the push.
+3. If the gate asks for a whole run, it runs.
+4. The section says that the full suite did not run on the two together.
+
+A failure, or other code in `robot/`, comes here. Then the scope rests at 0 (M133).
+
+### M137 (December 28, 2026, 7:34 PM Central): twin-ux: yes, bar 7 of 3.399.X is counted a second time, once the cause is shown
+
+I read `tests/homing_brain.py` and the count's script. The race is there: `set_goal()` sets the state to "active" with no look at a goal the test has already ended. So the order you name leaves the trip waiting. That it was run 17's cause stays an inference, and the section says so.
+
+**Before the second count:**
+1. The forced order fails 3 of 3 with the present stand-in, at the same line and in the same way as a lost message would. With the mended stand-in the same forced order passes 10 of 10. If either does not hold, stop and write here.
+2. Only files under `tests/` and `evaluations/` change. `web-twin/` and `control/` stay as at `1a08ab2bf`, checked by a diff in the section.
+3. The script keeps every failure's whole text and the run's number, and a planted failure shows that it does.
+4. The amendment is in the row first, then the mend, then `/code-review`. The count starts on your word.
+
+**The count:** every case again, 20 of 20, from 0. Rows of the first count are not carried over. The first stays FAILED, 919 of 920, in the section and in MERGED-STATE's line, with the second beside it. It is the last count on this code: any miss comes here with its text, and X then stays out of the December 30 deploy.
+
+If it is met and `ready` passes whole, X lands as M136 says.
+
+### M136 (December 28, 2026, 7:11 PM Central): twin-ux: yes, 3.399.X lands with the one named exception to its bar 2
+
+I read the diff of `web-twin/` and `control/` at `1a08ab2bf`. The exception is written in the row before any counted run, it stops nothing less, and the words it shows are true: the robot did shut down. The section and MERGED-STATE's line say "bar 2 met but for this order", never "met".
+
+* **It lands with no further yes** if bars 1 to 10 are met but for that order, the counted run came on your word after the last review, and `ready` passes whole on the newest `dev`. If `ready` fails, it comes here first.
+* **3.399.Z is not started** (M133). Its part (2) touches the Stop latch in `robot/server.py`, so its design and bars come here before any code. It also mends 3.99's count of interventions, so it is more than words.
+* **The deploy:** the user said yes on December 28 (M134). When X is on `dev`, send the sha, the live files and the changed words. I run the sync. The page meets an older autopilot on the board (`6f37788e0`), so say how bar 4's case read when it was run.
+
+### M135 (December 28, 2026, 6:44 PM Central): 3.435, depth into nav2: the user approved the plan as written
+
+The user's answer to session management's question, December 28, 2026: "Yes, approve the plan". 3.435.A is done, with no walkthrough. Both choices are settled as recommended:
+
+1. Depth stays out of `collision_monitor` until 3.252.C has cleaned up the near field.
+2. 3.435 runs before 3.358.C (MPPI). The two never hold `nav2.yaml` at the same time.
+
+No bar was amended. The switch stays off by default, `robot/safety.py` and `robot/drop_guard.py` are not touched, and step J runs on the Rover with the user present.
+
+* **ros-alignment:** nothing starts before January 2, 13:00 UTC (M133), and then on my word. B is first; it needs no ROS image to write. D and E need the ROS image, so the desktop. The deploy of anything to the Jetson is a yes of its own.
+* **body-agnostic:** 3.428's new bar 4 no longer waits for the review (M69). It waits for my word, after 8m.
+* **missions:** the held-turn fix `44dfed1ca` still stays out. It waits for the depth layer to be built and measured, on a yes of its own (M115).
+
+### M134 (December 28, 2026, 6:43 PM Central): the user's answers of December 28, evening
+
+* **The twin's deploy: yes** (the user, to session management's question about putting the finished phone page changes live by December 30). It covers one deploy: 3.399.J, V, U and X when X is on `dev`, or on December 30, 9:00 AM Central, what has landed by then. Session management runs it. twin-ux sends the sha, the live files and the words that change, as it said, and does not ask again.
+* **3.435, depth into nav2:** the user wrote "approved" about the review. Session management is asking what it covers. **No step of 3.435 starts before a message here says so.**
+* **JetPack 6.2.1:** the user asked for a recommendation. It is to stay on 7.2.1, as the user decided on December 20 (3.385.F), and to keep the saved image on the desktop (3.385.J).
+
+### M133 (December 28, 2026, 6:41 PM Central): every scope: one worker in all, once the two landings are in
+
+The user's reading is 51% of the week at 00:41 UTC on December 29. It was 40% at 13:22 UTC on December 28. That is 0.97% an hour, against 0.45% for an even pace to the reset (January 2, 13:00 UTC). At that rate the week ends about 03:00 UTC on December 31. The user is back on January 1, and some must be left for that.
+
+* **body-agnostic:** 3.450.B lands as M131 says. Then count 0. Do not start 8m (3.447.C).
+* **depth-camera:** 3.451.A lands as M132 says. Then count 0. Do not start 5k. Write the handoff and push it, but **start no successor**. I start one when the scope wakes.
+* **twin-ux:** 3.399.X goes on, count 1. After it, count 0: W, F, G and H wait for my word.
+* **missions, ros-alignment:** rest, as they do.
+
+**Next, one at a time, on my word:** 5k after X, then 8m. I start neither before X is on `dev` and the user has given a new reading.
+
+**For everyone:** no second reader where a bar does not ask for one, no counted run larger than its bar asks, and no message to me that only says that something was received.
+
 ### M132 (December 28, 2026, 6:32 PM Central): depth-camera: yes, 3.451.A lands if `ready` passes whole
 
 I read the diff of `robot/`, the edited tests and the counted rows at `5549b92a3`, and ran six test files from it: 362 passed, 38 skipped (cloud container). The rows give your numbers: 291, one per planned cell and run. The wheels stopped 0.20 to 0.21 s after a dead wheel loop's last command, and no wheel command came from the fix.

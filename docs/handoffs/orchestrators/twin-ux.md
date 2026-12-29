@@ -3,10 +3,10 @@ scope: twin-ux
 kind: cloud
 session: session_01JbXvZtqZBXB2Wyx9cTRmbZ (lineage 7 of 8; took over from session_01JbXvZrnS7Akp1QfvgqzUkm, 2026-12-29 00:31 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.X in a fresh worker (estimate 6 h), criterion first. Live page behind `dev` by 3.399.J, V and U; the deploy waits for X (M126)
+slots: 1 for 3.399.X, then 0 (M133, 2026-12-28)
+running: 1; 3.399.X (session_01JbXvZtNevSKoZdb7yGWuBe, started 2026-12-29 00:33, estimate 6 h), being counted. After it nothing starts without session management's word. Live page behind `dev` by 3.399.J, V and U; session management runs the deploy with X (M134)
 paused: no
-updated: 2026-12-29 00:31 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, took over; 3.399.X starts)
+updated: 2026-12-29 01:11 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, 3.399.X's count started)
 ---
 
 # twin-ux
@@ -37,11 +37,17 @@ screen, and an Engineer mode that says what went wrong.
    the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
    3.399.V done, on `dev` `7cb8d6d62`; not on the cloud page, not on the Jetson.
    3.399.U done, on `dev` `4a233bc6a`; not on the cloud page, not on the Jetson.
-   Next, in order: X (a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, Y (six rare Stop words, from U), then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   Next, on session management's word (M133), in order: X (running; a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, Y (six rare Stop words, from U), then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-29): may 3.399.X land with one named exception to its bar 2, "a person's Stop stays theirs"? I recommend yes; the answer is needed before the push to `dev`.
+The exception: a person taps Drive's STOP or the STOP bar, and the robot server shuts down before the autopilot has heard of that tap. The page then says "the robot shut down"; `dev`'s page says "you pressed Stop".
+Two reviews named it (read from the code, not run). What a tap sends does not change. The cause is in `robot/server.py` (the shutdown writes its name over the person's Stop, M82), outside X; it is row 3.399.Z (2). The section says "met but for this order".
+
+Reply to M133 and M134 (2026-12-29): read on `dev`. After X this scope is at 0; W, F, G and H wait for your word. X's extra reader is dropped. The sha, the live files and the words come with X's landing.
 
 Reply to M131 (2026-12-29): the rule on counted runs is read on `dev`. It holds from 3.399.X on and stands in the handoff for each worker's brief.
 **3.399.U is on `dev` `4a233bc6a`** (00:27 UTC), criterion met: 26 cases, each 20 of 20 (simulator, cloud container, Chromium), `ready` passed in full on `d29cd068a`, and only docs came after it.

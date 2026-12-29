@@ -1739,7 +1739,7 @@ class SafetyController:
         Under a live cap a held verb's asked speed (`_asked_v_m_s`: under
         `drive: ros` a capped verb's twists come back slow) raises the bar
         too, and the raised one is remembered (3.250). With no cap it is not
-        read: a ROS verb's own ramp-down twists keep their own bars.
+        read: a ROS verb's own ramp-down twists keep their own bars (3.450).
 
         The vet does not forget it when it zeroes the move: a zero that never
         reached the wheels must not re-vet the standing speed at its own low
@@ -1802,8 +1802,13 @@ class SafetyController:
         A straight verb's `speed` sets the clearance it must keep (3.44):
         asked at creep speed it needs `CREEP_MARGIN_CM`, otherwise
         `required_clearance_cm()`. The asked speed is held for the verb's
-        whole run, so the wheel loop vets the ROS path's twists against the
-        same bar -- and cleared after, so nothing else inherits it.
+        whole run and cleared after, so nothing else inherits it: `run_verb()`
+        keeps its bar throughout, and the wheel loop its creep margin. The
+        ROS path's twists are vetted each at its own speed's bar, so a verb's
+        ramp-down can end it inside the bar it was asked at (3.450, measured
+        and kept), but no twist's bar is under `min_distance_cm`, a creep
+        verb's `CREEP_MARGIN_CM` apart. Under a live speed cap they keep the
+        asked bar (3.250).
         """
         # 3.248: the robot server asks for the line-up on a REVERSE (3.256,
         # D1: any driver's), and (3.256, D2) for the legs on driver `brain`'s;
@@ -1850,8 +1855,10 @@ class SafetyController:
     @contextlib.contextmanager
     def _asking(self, v_m_s: float):
         """Hold a straight verb's ASKED speed for its whole run (3.44), so
-        `run_verb()` and the wheel loop's `vet_wheel_velocity()` keep the bar
-        it was asked at -- and clear it after, so nothing else inherits it."""
+        `run_verb()` keeps the bar it was asked at and `vet_wheel_velocity()`
+        knows a creep verb's twists (and, under a speed cap, the asked bar;
+        with none, a ROS verb's ramp-down keeps each twist's own, 3.450) --
+        and clear it after, so nothing else inherits it."""
         self._asked_v_m_s, self._creep_asked = v_m_s, abs(v_m_s) <= CREEP_M_S
         try:
             yield
