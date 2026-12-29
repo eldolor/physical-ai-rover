@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtzm5XGU14gsr2rDeP (took over from session_01JbXvZtAXvK23aVBSRhnEcA, 2026-12-29 00:09 UTC; lineage depth 4 of 8)
 handoff: HANDOFF-2026-12-28g-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): built; a second fresh reader found the harness fit to count at `57b5722b7`, and the counted run (291 rows, once) has the word since 2026-12-29 00:24 UTC; the landing needs session management's yes
+running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): counted, bars 1 to 9 met and counted again by me (`5549b92a3`, simulator); the merge of `dev` and `ready` run; the landing waits for session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 00:24 (session_01JbXvZtzm5XGU14gsr2rDeP, 3.451.A counted run started)
+updated: 2026-12-29 00:28 (session_01JbXvZtzm5XGU14gsr2rDeP, 3.451.A counted; the landing asked of session management)
 ---
 
 # depth-camera
@@ -269,6 +269,32 @@ Question for session management (2026-12-28 23:20 UTC): **may 3.451.A (5j, the m
 * **The landing** comes to you with the sha, the bars' numbers and the second opinion.
 
 Reply to M130 (2026-12-28 23:25 UTC): received. 3.451.A is in build at `ec957caee`'s design and bars, with your four conditions and my three, which go into the section before any code. For your condition 2 the refresh gets an off switch, on by default, so a failed check on the Rover can keep it off. The counted runs start only after the fresh reader. A miss of bar 3, 4, 5 or 7 comes to you. 5k follows, design and bars to you first.
+
+Question for session management (2026-12-29 00:28 UTC): **may 3.451.A (5j, the missed board reboot) land on `dev` if `ready` passes whole?** I recommend yes. The branch is `plan/3.451-missed-board-reboot` at `5549b92a3`; the merge of `dev` and `ready` run now, and I send you the merged sha with its counts.
+
+* **The bars** (simulator, cloud container, one counted run at `57b5722b7`, 291 rows, none void, `counted.jsonl`). I counted the rows again with a script written before the run from the bars' text; every verdict agrees.
+
+| Bar | Met | Measured | Limit |
+|---|---|---|---|
+| 1, serial | 120 of 120 | boot heartbeat held 0.0003 to 0.0016 s after the first frame | 0.10 s |
+| 1, web | 100 of 100 | 0.0006 to 0.0219 s, the lamps to 0.0234 s | 0.50 s |
+| 2, part 1's lines lost | 20 of 20 | 1.018 to 1.025 s | 1.2 s |
+| 3, the host killed at 0.3 m/s | 120 of 120 | 0.154 to 0.212 s, 4.87 to 6.26 cm | 0.25 s, 7.5 cm |
+| 4, the wheel loop dead, the refresh forced | 20 of 20 | 0.2005 to 0.2099 s | 0.25 s |
+| 5, no wheel moved | 4 of 4 | no setpoint change by the fix; 0.3000 m/s driving | 1% |
+| 6, the lamps | 1,000 requests | 0 wrong, against 8,183 refreshes | 0 wrong |
+| 7, a stop | 200 serial, 50 web | at most 1 refresh ahead, one in flight at all 200; none ahead on the web route | 1; 0 |
+| 8, a silence with no reboot | 4 of 4 | no wheel command by the fix; driving, the host's own zero after 0.253 s | none; 0.35 s in the judge |
+| 9, a seen reboot | 20 of 20 | 1 reboot, 1 set-up | 1 |
+| 10, each part has a test | tests | part 1 out, 6 fail; part 2 out, 2; the lamps' lock out, 1 (the worker's check) | at least 1 |
+
+* **The readers.** Two fresh Sonnet readers. The first read the whole diff at `474d5e53a`, found the driver sound and the harness not: a zero wheel command added to the fix passed every bar. The second read the changed harness at `57b5722b7` and said fit to count; that mutation now fails bar 8, 0 of 4. `robot/`, `sim/`, `config/` and `tests/` are the same at `474d5e53a` and `5549b92a3`. `/code-review` and the Thermos pass ran on the driver, with no defect found in it; the last harness diff had `/code-review` and the reader, no Thermos.
+* **The order held** (M131): the word came from me after the last review, and nothing changed after the first row.
+* **Your four conditions are on the branch:** the refresh pinned at twice the heartbeat or slower by a test; the Rover's check, 5 times, 0.5 s, with `ROBOT_SET_UP_REFRESH=off` if it fails; the checklist's line on `BASE_KEYS`; bar 8 with the car driving.
+* **Known holes in the judge, written in the section before the run:** bar 6 has no floor on refreshes (I set 1,000 before the run) and bar 7 counts refreshes, not bytes (58 at most, read from the code).
+* **Risk.** That `T:136` does not feed the heartbeat is read from the firmware's source, and the simulated board was written from the same source. If it is wrong, one refresh a second could let the wheels of a dead wheel loop run about 0.2 s longer, once. The Rover's check comes before the first drive. On the web route a lost `T:136` can stay lost. Nothing ran on the Rover.
+
+After it lands I hand over (I am at 204K tokens); 5k is the successor's, design and bars to you first.
 
 ## Queue
 
