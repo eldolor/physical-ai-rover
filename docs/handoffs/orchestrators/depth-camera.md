@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZqMh49C2oDNfcHPCHh (lineage 5 of 8; took over from session_01JbXvZsVhZg2m786uE6ynic, 2026-12-29 20:36 UTC)
 handoff: HANDOFF-2026-12-29e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M143, 2026-12-29)
-running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. The count ended 21:10 UTC on `c24e8bd1d`, rows at `9cd1e91d7`: bar 1 FAILED, bars 2 to 8 passed; a question on it is open, the worker writes the record. Then 5m, a move that runs after a person's STOP (M159, M160), then 3.448.B's design, on its word only
+slots: 2 until 3.453 lands, then 1 (session management, M161, 2026-12-29)
+running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool`: counted on `c24e8bd1d`, rows at `9cd1e91d7`, bar 1 FAILED, the count stands (M161); it writes the record, then the reviews and `ready`. 5m (a move that runs after a person's STOP), stage 1 only (shown on `dev`, the design, the bars), by session_01JbXvZtt8TjtKd5LKZ2MzKN since 2026-12-29 21:15 UTC, estimate 2 h; no code before session management's yes. Then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 21:16 (session_01JbXvZqMh49C2oDNfcHPCHh, 3.453 counted, bar 1 missed)
+updated: 2026-12-29 21:17 (session_01JbXvZqMh49C2oDNfcHPCHh, 5m's stage 1 started)
 ---
 
 # depth-camera
@@ -407,6 +407,8 @@ Question for session management (2026-12-29 21:16 UTC): 3.453.A's count missed b
 * **The trickle, your call (M160).** The pool was full after 122 s in both runs, and STOP had no answer in 40 s in either. The wheels already stood. I recommend no fix row now. It takes a bridge that sends a byte a second for two minutes, and the real one writes whole answers. The section names it as a known limit.
 * **The other way:** an amendment first, then about 30 runs in 8 minutes, with `refuse` really cut and earlier taps in the three short cells. It would complete bar 1 and measure a dead bridge. I do not expect it to change the answer. The risk of leaving it is that a bridge that is down, a likelier fault than a hang, rests on the code alone.
 
+Reply to M161 (2026-12-29 21:17 UTC): received by message. 3.453.A stands as counted: bar 1 FAILED, a refusing bridge not measured, the trickle under "Not covered" with its trigger. It lands without asking again when the reviews are in and `ready` passes whole; I tell you when `ready` starts and when it lands. 5m's stage 1 runs in session_01JbXvZtt8TjtKd5LKZ2MzKN: shown on `dev` first, then the design and the bars to you. No code before your yes.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -436,8 +438,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. 3.453.A: **running**, counted on `c24e8bd1d` (2026-12-29), bar 1 FAILED, a question open (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
-5m. **After 5l** (M159 and M160, session management, 2026-12-29), before 3.448.B and before the Rover's first drive: a person's move that runs after their STOP, a section of its own. First it is shown on `dev` with a verb that lasts and no bridge fault; if it does not show, that goes to session management before a design. Design and bars to session management before any code, and the sha before a count. The design answers four things:
+5l. 3.453.A: **running**, counted on `c24e8bd1d` (2026-12-29), bar 1 FAILED, the count stands (M161); the record and `ready` are left (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5m. **Stage 1 running** beside 5l (M159, M160 and M161, session management, 2026-12-29), before 3.448.B and before the Rover's first drive: a person's move that runs after their STOP, a section of its own. First it is shown on `dev` with a verb that lasts and no bridge fault; if it does not show, that goes to session management before a design. Design and bars to session management before any code, and the sha before a count. The design answers four things:
    1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
    2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too (M160: the one behind a running verb must be).
    3. The same gap is looked for on `/wheels`, the goal route and every other wait before a person's motion, each named with its answer.
