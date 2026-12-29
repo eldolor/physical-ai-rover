@@ -25,7 +25,7 @@ from control.remote_navigator import RemoteNavigator
 from robot.interface import AUTONOMY_LAPSED
 from tests.test_goal_lease import (LEASE_S, _active, _beat, _goal, _lease, _watch,  # noqa: F401
                                    live)
-from tests.test_person_stop import _nav2
+from tests.test_person_stop import _nav2, _nav2_for, ros_goals  # noqa: F401
 
 OLD = {"x-driver": "brain", "x-lease-id": "old"}
 NEW = {"x-driver": "brain", "x-lease-id": "new"}
@@ -317,6 +317,107 @@ def test_a_dpad_drives_through_the_releases_hold(two_goals):
     got = client.post("/wheels", json={"left_rad_s": -1.0, "right_rad_s": 1.0}, headers=PERSON).json()
     assert got["executed"] is True and got["applied"]["right_rad_s"] > 0.0, got
     let_go(REFUSED)
+
+
+# ---------- the reviews' cases ----------
+
+
+def _behind_a_hung_post(client, bridge, headers):
+    """A script's goal post hangs at the bridge; `headers`' post waits behind it on
+    `goal_stop_lock`. (Its reply, a function that lets both go)."""
+    let_script = _post_in_flight(client, bridge, {"x-driver": "ros"})
+    reply = {}
+    t = threading.Thread(target=lambda: reply.update(
+        client.post("/world/goal", json=AT, headers=headers).json()), daemon=True)
+    t.start()
+    time.sleep(0.3)
+    assert not reply, "it did not wait"
+
+    def let_go():
+        let_script()
+        t.join(5)
+        assert reply, "the goal post was never answered"
+        return reply
+    return let_go
+
+
+def test_a_late_event_loop_is_not_read_as_a_silent_brain(live):  # noqa: F811
+    """The brain's beats wait in the held event loop while its post gets the lock."""
+    client, bridge = live
+    _beat(client, OLD)
+    let_go = _behind_a_hung_post(client, bridge, OLD)
+    _beat(client, OLD)
+    loop = threading.Thread(target=lambda: client.portal.call(time.sleep, LEASE_S + 0.6), daemon=True)
+    loop.start()
+    time.sleep(LEASE_S + 0.3)
+    beat = threading.Thread(target=lambda: _beat(client, OLD), daemon=True)
+    beat.start()                                # alive: it waits in the loop
+    bridge.post_gate.set()                      # the post gets the lock, the loop still held
+    loop.join(5)
+    beat.join(5)
+    r = let_go()
+    assert _latch(client) is None and _lease(client)["lapses"] == 0, "a living brain read as dead"
+    assert r["accepted"] is True and r["leased"] is True, r
+
+
+@pytest.mark.parametrize("where", ["waiting", "at the bridge"])
+def test_a_dead_brains_late_goal_never_latches_the_next_mission_out(live, where):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    let_go = (_behind_a_hung_post if where == "waiting" else _post_in_flight)(client, bridge, OLD)
+    time.sleep(LEASE_S + 0.2)
+    assert client.post("/autonomy/resume", headers=NEW).json()["mission_id"] is not None
+    _beat(client, NEW)
+    r = let_go()
+    if where == "waiting":
+        assert r["reason"] == "mission_ended", r
+        assert len(bridge.posted) == 1, "it reached the bridge"
+    else:
+        assert _until(lambda: not _active(bridge)), "the dead brain's goal drove on"
+    time.sleep(0.3)
+    assert _latch(client) is None and _lease(client)["lapses"] == 0, "the new mission is latched out"
+
+
+def test_a_server_that_never_took_the_goal_does_not_call_off_the_cancel(live):  # noqa: F811
+    """Restarted mid-mission, it hears the beats and knows no goal: nav2 may still have it."""
+    client, bridge = live
+    bridge.goal = {**AT, "state": "active"}
+    _beat(client, OLD)
+    assert [_release(client)["retired"] for _ in range(2)] == [False, False]
+    r = client.post("/world/goal", json=AT, headers=OLD).json()
+    assert r["reason"] == "mission_ended", r    # the id is retired all the same
+
+
+def test_no_clear_answer_under_a_settling_loop_still_ends_the_goal(live):  # noqa: F811
+    """An earlier goal's ending loop has seen it over and only waits out its hold: it reads
+    no goal again, so the release's post needs a loop of its own."""
+    client, bridge = live
+    _goal(client, bridge, {"x-driver": "ros"})
+    client.post("/stop", headers={"x-driver": "ros"})
+    assert _until(lambda: not _active(bridge))
+    time.sleep(0.25)                            # the loop's next read: over, and settling
+    _beat(client, OLD)
+    let_go = _post_in_flight(client, bridge, OLD)
+    _release(client)
+    time.sleep(0.8)                             # past the settle
+    bridge.goal, bridge.refuse_post = {**AT, "state": "active"}, "transport"
+    let_go()
+    assert _until(lambda: not _active(bridge)), "the orphan goal drove on"
+    assert not _driven(client, bridge)
+
+
+def test_a_persons_verb_gives_the_releases_hold_back(ros_goals):  # noqa: F811
+    """Under `drive: ros` a verb lifts the hold for its own twists, then it returns."""
+    stack, bridge = ros_goals
+    _beat(stack.client, OLD)
+    let_go = _post_in_flight(stack.client, bridge, OLD)
+    try:
+        _release(stack.client)
+        r = stack.act("LEFT", angle=20)
+        assert r["executed"] is True, r
+        assert _nav2_for(stack, 0.4) == 0.0, "nav2 drives the ended mission's goal again"
+    finally:
+        let_go()
 
 
 # ---------- bar 10: a brain that fell silent with its goal on the way ----------

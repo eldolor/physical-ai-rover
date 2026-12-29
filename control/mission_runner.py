@@ -773,7 +773,7 @@ class _GatedNavigator:
         """3.452: the mission is over, so its lease is released first, before
         anything that waits on the ROS bridge: that ends its goal in the robot
         server. A cancel only if the lease id was not retired (an older robot
-        server, or no answer): it goes by the place alone, so a late one could
+        server, one restarted since the goal, or no answer): it goes by the place alone, so a late one could
         end the next mission's goal there."""
         release = getattr(self._nav, "stop_heartbeat", None)
         t = round(time.time(), 6)

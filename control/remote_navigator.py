@@ -139,8 +139,8 @@ class RemoteNavigator:
         """Stop beating and release this navigator's lease: its mission ended,
         which is not a lapse. 3.452: True when the robot server says the lease
         id is `retired` -- it has ended the goal, or ends one still on its way,
-        and no cancel is needed. False for an older server, no answer, or a
-        navigator that never beat. Sent once, and tried again only while
+        and no cancel is needed. False for an older server, one that took no
+        goal of ours (restarted since), no answer, or a navigator that never beat. Sent once, and tried again only while
         nothing answers; a second caller waits for the first one's answer."""
         self._over.set()
         self._beats_stop.set()      # before the lock: ends a first goal's opening beats

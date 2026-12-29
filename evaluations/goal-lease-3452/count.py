@@ -417,7 +417,7 @@ def judge(rows, want):
         return (held(r) is not None and held(r) <= (HELD_ANY_S if r["cell"].startswith("lost") else HELD_S)
                 and (r["cell"] == "lost-all" or quiet(r)))
     ok[1] = bool(b1) and all(map(bar1, b1))
-    ok[2] = bool(of(2, "dev")) and all(held(r) is None or held(r) > HELD_S for r in of(2, "dev"))
+    ok[2] = bool(of(2, "dev")) and all(held(r) is not None and held(r) > HELD_S for r in of(2, "dev"))
     p = of(3, "release-last", "no-retired-ids")
     ok[3] = bool(p) and not any(map(bar1, p))
     dev, mine = of(4, "dev"), of(4, "branch")
@@ -435,7 +435,7 @@ def judge(rows, want):
     ok[8] = all(r["clear_last"] for r in b1 if r["cell"] == "a-slow-marks")
     k, kd = of(10, "branch"), of(10, "dev")
     ok[10] = (bool(k) and all(r["driven_after_taken_s"] <= 0.5 and not r["goal_live"] and r["lapses"] == 1 for r in k)
-              and bool(kd) and all(r["goal_live"] for r in kd))
+              and bool(kd) and all(r["goal_live"] and r["driven_after_taken_s"] > 0.5 for r in kd))
     return ok, missing, bad
 
 

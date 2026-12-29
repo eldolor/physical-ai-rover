@@ -1475,8 +1475,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         state["refusal_counts"].get(AUTONOMY_LAPSED, 0) + 1)
                     logger.warning(f"goal lease lapsed: {lapse_detail(owner, quiet_s)}")
                 else:
-                    logger.info(f"goal lease released by {owner}: its goal, if still "
-                                f"driving, is ended")
+                    logger.info(f"goal lease of {owner} silent for {quiet_s:.1f}s, its mission "
+                                f"replaced: its goal, if still driving, is ended")
             if not held:
                 note_hang(now)      # 3.164
             end_verbs_of_gone_callers(now)      # 3.147: before the verb skip
@@ -1670,9 +1670,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # a goal that names one is refused or ended, and a late beat of one is
     # not heard. `beats` is never pruned: an id that has beaten and is silent
     # must not read as one that never beat.
-    lease = {"owner": None, "id": "", "gen": None, "since": 0.0, "released": False,
+    lease = {"owner": None, "id": "", "gen": None, "since": 0.0,
              "beats": {}, "lapses": 0, "last_lapse": None,
              "retired": deque(maxlen=LEASES_RETIRED_KEPT),
+             # The ids this server took a goal of: only of those may a release
+             # say that no cancel is needed (a restarted server knows none).
+             "taken": set(),
              # The id whose goal post is out at the bridge, and the goal
              # generation its release set a hold under meanwhile (M146).
              "posting": None, "post_hold": None}
@@ -2844,8 +2847,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if lifted["stops"] != lifted_under:
                 return
             lifted["count"] -= 1
-            if (lifted["count"] == 0 and goal_stop["ending"] is not None
-                    and goal_stop["ending"] == goal_stop["gen"]):
+            # 3.452: or while a release holds a goal post still at the bridge.
+            if lifted["count"] == 0 and goal_stop["gen"] in (goal_stop["ending"], lease["post_hold"]):
                 goal_stop["hold"] = True
 
     def line_up_for(action: str, driver: str) -> bool:
@@ -3382,12 +3385,20 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             state["watchdog_trip"] = {"how": "lease", "driver": owner,
                                       "quiet_s": round(quiet, 3), "at": now}
 
+    def of_an_earlier_mission(beat: float) -> bool:
+        """3.452, under goal_gen_lock: a mission has opened since this lease's
+        last beat, so its silence is a dead brain's, not the new mission's:
+        its goal is ended or refused, and autonomy is not latched out."""
+        m = state["mission"]
+        return bool(m and m["open"] and beat < m["opened_at"])
+
     def lease_lapsed(now: float):
-        """3.145: end the leased goal if its navigator released it (its
-        mission ended) or fell silent past `watchdog_timeout_s`. Returns
-        (owner, the generation for the goal-ending loop, seconds silent,
-        whether it LAPSED), else None. A lapse latches autonomy out, unless a
-        person's Stop already has, and is counted; a release does neither.
+        """3.145: end the leased goal if its navigator fell silent past
+        `watchdog_timeout_s` (a release ends it in its own request, 3.452).
+        Returns (owner, the generation for the goal-ending loop, seconds
+        silent, whether it LAPSED), else None. A lapse latches autonomy out,
+        unless a person's Stop already has, and is counted; the silence of an
+        earlier mission's brain does neither.
 
         The goal is ended as a Stop ends it -- the hold set now, a new
         generation for the loop that cancels it -- but no stop is counted:
@@ -3401,10 +3412,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if lease["gen"] != goal_stop["gen"]:
                 lease["owner"] = None
                 return None
-            quiet = now - max(lease["beats"].get((owner, lease["id"]), 0.0), lease["since"])
-            lapsed = not lease["released"]
-            if lapsed and quiet <= watchdog_timeout:
+            heard = max(lease["beats"].get((owner, lease["id"]), 0.0), lease["since"])
+            quiet = now - heard
+            if quiet <= watchdog_timeout:
                 return None
+            lapsed = not of_an_earlier_mission(lease["beats"].get((owner, lease["id"]), heard))
             lease["owner"] = None
             if lapsed:
                 _count_lapse(owner, quiet, now)
@@ -3615,7 +3627,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     set_mission_id(trace)
                     mission_files.mission_opened()       # 3.373.B
                     state["mission"] = {"by": driver, "open": True, "moved_at": None,
-                                        "stopped_at": None, "heard_at": 0.0, "id": mission_id,
+                                        "opened_at": time.monotonic(), "stopped_at": None, "heard_at": 0.0, "id": mission_id,
                                         "trace": trace}
                     state["watchdog_trip"] = None
                 answer = {"resumed": was is not None, "driver": driver,
@@ -3724,7 +3736,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         latch or a lapse counted. 3.452: here and now, a live goal of that id
         taken without a lease too, and the id is retired, whether or not a
         goal was live: a goal of it still on its way is refused, or ended as
-        it lands. The same answer on every repeat (`retired`). On the event
+        it lands. `retired` in the answer, the same on every repeat, says this
+        server took a goal of that id, so no cancel is needed. On the event
         loop: it takes `goal_gen_lock` only, never `goal_stop_lock`, which is
         held across the bridge."""
         driver = (x_driver or "").strip() or DRIVER_UNKNOWN
@@ -3734,22 +3747,26 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             mission_heard(driver, time.monotonic())     # 3.164
             released = lease["owner"] is not None and (lease["owner"], lease["id"]) == key
             retired = bool(lid) and is_autonomy(driver)
+            if retired and lease["posting"] == key:
+                lease["taken"].add(key)
             if retired and key not in lease["retired"]:
                 lease["retired"].append(key)
             if released or (retired and lease["owner"] is None and lease["id"] == lid):
                 lease["owner"] = None
                 if lease["gen"] == goal_stop["gen"]:    # no Stop, move or goal since
                     gen = _end_goal_unstopped()
-            if gen is None and lease["posting"] == key and not goal_stop["hold"]:
+            if gen is None and lease["posting"] == key:
                 # The mission's first goal is out at the bridge, which may
                 # have it already. The hold alone: `goal_post_over` does the
-                # rest, and a loop could only wait for the post's lock.
+                # rest, and a loop could only wait for the post's lock. Noted
+                # under an earlier loop's hold too, which ends with that loop.
                 goal_stop["hold"] = True
                 lease["post_hold"] = goal_stop["gen"]
+            known = key in lease["taken"]
         if gen is not None:
             _start_goal_end(gen)
             logger.info(f"goal lease released by {driver}: its goal, if still driving, is ended")
-        return {"driver": driver, "released": released, "retired": retired}
+        return {"driver": driver, "released": released, "retired": known}
 
     @app.post(prefix + "/autonomy/relatch", dependencies=[Depends(require_secret)])
     def autonomy_relatch(req: RelatchRequest, x_driver: str = Header(default="")):
@@ -4039,15 +4056,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         go after a plain refusal. With no clear answer the bridge may have the
         goal, so the ending loop ends what is live. A goal taken is ended by
         the caller, the hold kept. A hold that a Stop or a loop owns by now
-        is not touched."""
+        is not touched, but a loop that has seen its own goal over reads no
+        goal again, so with no clear answer a new one starts."""
         gen = None
         with goal_gen_lock:
             lease["posting"] = None
-            ours = lease["post_hold"] == goal_stop["gen"] and goal_stop["ending"] is None
+            ours = lease["post_hold"] == goal_stop["gen"]
+            free = goal_stop["ending"] is None          # no loop owns the hold
             lease["post_hold"] = None
-            if ours and reply is None:
+            if ours and reply is None and (free or goal_stop["over"] == goal_stop["gen"]):
                 gen = _end_goal_unstopped()
-            elif ours and not (isinstance(reply, dict) and reply.get("accepted") is True):
+            elif ours and free and not (isinstance(reply, dict) and reply.get("accepted") is True):
                 goal_stop["hold"] = False
         if gen is not None:
             _start_goal_end(gen)
@@ -4162,14 +4181,22 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         with goal_gen_lock:
                             over = (person, lid) in lease["retired"]
                             # 3.452: a navigator that beat and is now silent
-                            # past the lease is a dead brain's: a lapse. One
-                            # whose earlier goal is live lapses by the
-                            # watchdog's own wake, counted there.
+                            # past the lease is a dead brain's: a lapse, or
+                            # just over if a new mission has begun. One whose
+                            # earlier goal is live lapses by the watchdog's
+                            # own wake, counted there. Not judged while the
+                            # event loop is late, its beats waiting (as the
+                            # watchdog's `held`): leased from its last beat,
+                            # the goal is judged by the next wake.
                             beat, at = lease["beats"].get((person, lid)), time.monotonic()
+                            late = (state.get("lease_wake_skipped")
+                                    or at - state["watchdog_polled_at"] > 3 * WATCHDOG_POLL_INTERVAL_S)
                             if (not over and beat is not None and at - beat > watchdog_timeout
-                                    and lease["owner"] is None):
-                                _count_lapse(person, at - beat, at)
-                                latch = goal_stop["autonomy_stopped"]
+                                    and not late and (lease["owner"], lease["id"]) != (person, lid)):
+                                over = lease["owner"] is not None or of_an_earlier_mission(beat)
+                                if not over:
+                                    _count_lapse(person, at - beat, at)
+                                    latch = goal_stop["autonomy_stopped"]
                             if not over and latch is None and lid:
                                 lease["posting"] = (person, lid)
                         if over:
@@ -4229,10 +4256,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 # too, from its last beat, so it lapses at once.
                                 beat = lease["beats"].get((person, lid)) if autonomy else None
                                 armed, at = beat is not None, time.monotonic()
+                                if autonomy and lid:
+                                    lease["taken"].add((person, lid))
                                 lease.update(owner=person if armed else None, id=lid,
                                              gen=goal_stop["gen"],
-                                             since=beat if armed and at - beat > watchdog_timeout else at,
-                                             released=False)
+                                             since=beat if armed and at - beat > watchdog_timeout else at)
                                 # 3.164: as it arrived, so a goal in flight over the
                                 # mission's last stop is not a move after it.
                                 mission_moved(person, now)
