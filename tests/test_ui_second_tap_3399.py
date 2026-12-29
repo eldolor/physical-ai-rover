@@ -797,6 +797,42 @@ def test_a_reconnect_waits_for_a_stop_that_is_out(home, servers):  # noqa: F811
     assert asked.count("/mission/status") <= 1, asked
 
 
+def test_a_stop_with_no_answer_keeps_the_page_away_for_8_s_only(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    p.page.route(p.s.brain + "/**", quiet(lambda r: r.abort()))
+    p.tap(START)
+    p.page.wait_for_function("() => window.said.some(([, w]) => /Tap STOP again/.test(w))", timeout=5000)
+    p.page.wait_for_timeout(1500)
+    p.page.unroute(p.s.brain + "/**")
+    kept = []
+    p.page.route(p.s.brain + MS, quiet(kept.append))
+    p.tap(BAR)
+    p.page.wait_for_timeout(500)
+    assert len(kept) == 1
+    expect(p.page.locator("#brain-connection-status")).not_to_contain_text("Connected")
+    expect(p.page.locator("#brain-connection-status")).to_contain_text("Connected", timeout=15000)
+
+
+def test_a_newer_failed_stop_keeps_standing(home, servers):  # noqa: F811
+    """The first tap's robot fails late. Its words do not take the second's place."""
+    p = searching(home, servers)
+    kept = []
+    p.page.route(p.s.robot + S, quiet(lambda r: r.fallback() if kept else kept.append(r)))
+    p.page.route(p.s.brain + MS, quiet(lambda r: r.abort()))
+    p.tap(START)
+    p.page.wait_for_timeout(1000)
+    other_phone_stops(p.s.brain)
+    p.page.wait_for_timeout(3000)
+    p.tap(START)
+    p.page.wait_for_timeout(1500)
+    second = time.monotonic()
+    p.forget()
+    p.page.wait_for_timeout(1500)
+    kept[0].fulfill(status=500, json={"detail": "no"}, headers={"access-control-allow-origin": "*"})
+    p.left("btn-brain-mission", timeout=8000)
+    assert time.monotonic() - second < 4.7, "the first Stop's 5.2 s began again"
+
+
 def test_where_the_bar_stood_for_a_failed_stop_the_autopilot_is_asked(home, servers):  # noqa: F811
     p = searching(home, servers)
     slam(p)
@@ -837,9 +873,11 @@ def test_a_failed_stop_said_again_stands_again(home, servers):  # noqa: F811
 def test_a_press_outlasts_a_bar_that_comes_back(home, servers):  # noqa: F811
     """The bar goes, comes back and goes again under one press: still a Stop."""
     scene = Scene(home, servers, "find", hold=False)
-    # The robot's health every 0.5 s, not every 2 s, so that the bar is back in time.
-    scene.page.add_init_script("(() => { const set = window.setInterval;"
-                               " window.setInterval = (f, ms, ...a) => set(f, ms === 2000 ? 500 : ms, ...a); })();")
+    # The robot's health every 0.4 s, not every 2 s (4 turns of a 500 ms timer), so
+    # that the bar is back in time.
+    scene.page.add_init_script("""(() => { const set = window.setInterval;
+        window.setInterval = (f, ms, ...a) => ms !== 500 ? set(f, ms, ...a)
+          : ((n) => set(() => { if (window.fast || ++n % 5 === 0) f(); }, 100))(0); })();""")
     scene.page.reload(wait_until="load")
     _connected_to(scene.page, scene.brain)
     p = Page(scene)
@@ -854,6 +892,7 @@ def test_a_press_outlasts_a_bar_that_comes_back(home, servers):  # noqa: F811
     expect(p.page.locator(BAR)).to_be_visible(timeout=5000)
     p.page.wait_for_timeout(500)
     at = p.center(BAR)
+    p.page.evaluate("() => { window.fast = true; }")
     p.forget()
     holder["is"] = None
     p.left("bar")
@@ -1017,7 +1056,19 @@ def test_a_key_whose_keyup_was_lost_judges_nothing_later(rule):
            " const tap = () => presses.of(ev('click', {target: b, detail: 0, timeStamp: t}));"
            " key(false); win.dispatchEvent(new Event('blur')); t += 5000; ")
     assert rule(key + "const c = tap(); return [c.at === t, c.again];") == [True, False]
-    assert rule(key + "key(true); return tap().again;") is True
+    assert rule(key + "key(true); return tap().again;") is False      # its first click, by its own time
+    space = key + "key(true); win.dispatchEvent(ev('keyup', {target: b, key: ' ', timeStamp: t})); "
+    assert rule(space + "const c = tap(); return [c.at === t - 5000, c.again];") == [True, False]
+
+
+@pytest.mark.parametrize("name, again", [("Enter", True), (" ", False)], ids=["enter", "space"])
+def test_a_repeat_with_no_press_on_record(rule, name, again):
+    """The key went down in another window. Enter clicks at each repeat, Space once at its keyup."""
+    keyup = "" if again else "win.dispatchEvent(ev('keyup', {target: b, key: NAME, timeStamp: t}));"
+    assert rule(("const b = document.getElementById('btn-brain-mission'); const from = t;"
+                 " win.dispatchEvent(ev('keydown', {target: b, key: NAME, timeStamp: t, repeat: true})); t += 900; "
+                 + keyup + " const c = presses.of(ev('click', {target: b, detail: 0, timeStamp: t}));"
+                 " return [c.at === from, c.again];").replace("NAME", json.dumps(name))) == [True, again]
 
 
 def test_a_key_pressed_elsewhere_is_not_a_buttons_press(rule):
