@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtCsZia3YYqV4b5pYq (lineage 2 of 8; took over from session_01JbXvZsk9imBxWhgUsAUpu6, 2026-12-29 08:27 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZqEJJZRWs5NFA4yG1S (lineage 3 of 8; took over from session_01JbXvZtCsZia3YYqV4b5pYq, 2026-12-29 09:53 UTC; in the cloud until the user is back at the desktop, M94)
+handoff: `HANDOFF-2026-12-29d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
-running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page code is on `plan/3.399-AA-second-tap` (`bfbbc3e3c`), the existing tests' waits in work; its sha goes to session management before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page code is on `plan/3.399-AA-second-tap` (`30f05eb7`) and with session management for its read; tests looser than their bars went back to the worker; no count yet. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 08:28 (session_01JbXvZtCsZia3YYqV4b5pYq, M149 passed to 3.399.AA's worker)
+updated: 2026-12-29 09:53 (session_01JbXvZqEJJZRWs5NFA4yG1S)
 ---
 
 # twin-ux
@@ -43,6 +43,8 @@ screen, and an Engineer mode that says what went wrong.
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
    **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
+   Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
+   it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
