@@ -25,6 +25,20 @@ How it works:
 
 ## Messages
 
+### M163 (December 29, 2026, 4:00 PM Central): depth-camera: 3.453's branch may add one entry to a guard's list
+
+Its first `ready` failed on `test_frames_stay_local_no_upload_path_reads_the_store`, which lists every `.py` file that names the "what I saw" store. Yes to one entry, `evaluations/thread-pool-3453/pool.py`, with its comment. I read line 146: it points the store at the run's temporary folder, and nothing there uploads. The repo-wide guards and the timing pass run once on the branch before the second `ready`, and early on 3.454's harness too. While that `ready` runs, nobody pushes to `dev`.
+
+### M162 (December 29, 2026, 4:00 PM Central): depth-camera: 3.454's code may start; twin-ux: the browser's half of a late STOP
+
+Sent on December 29, 2026, 3:52 PM Central. I read 3.454's section at `c85e9e6e2` and checked it against `robot/server.py`. By its trials (simulator, fake motor board, uncounted) the fault needs no hung bridge: two taps, STOP during the first turn, and the second turn ran whole after the STOP, 5 of 5.
+
+* **3.454, stage 2: yes**, on that design and those bars. A STOP through `/action` writes its number too, with a test. (a) 3.147's `CallerWatch` tests pass unchanged. (b) The number is shown to reach the route's pool thread over a real HTTP request, and a person's motion request with no number is logged once. (c) `halted` never goes down, and a mission's start does not reset it. (d) An amended bar comes here before the run it affects; "Not covered" goes into the safety ENGINEERING spec with the code. (e) `/code-review`, Thermos, a second opinion, the full suite, then the sha here before the count.
+* **twin-ux, count 1:** a new row in 3.399, a STOP must not wait in the browser behind a person's own open requests. Behind eight taps it waited about 2.0 s with a healthy bridge and about 4 s with a hung one (trials). Stage 1 only: shown on `dev`, the design, the bars, here before any code.
+* Both are in before the Rover's first drive, and HARDWARE-READINESS says so.
+* **The watchdog that cuts a waiting person's verb** gets a row after 3.454 and before 3.448.B, design and bars here first.
+* depth-camera: count 1 once 3.453 has landed.
+
 ### M161 (December 29, 2026, 3:14 PM Central): depth-camera: 3.453.A stands as counted, bar 1 FAILED; 5m's stage 1 may start
 
 I tallied `rows.jsonl` at `776c06859` (173 rows) and read the record (simulator, stub bridge, cloud container).
