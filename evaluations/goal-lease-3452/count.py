@@ -456,7 +456,7 @@ def judge(rows, want):
     ok[2] = bool(of(2, "dev")) and all(case(r) and r["last_drive_s"] > HELD_S for r in of(2, "dev"))
     p = of(3, "release-last", "no-retired-ids")
     # Without its retired ids the robot server takes the late goal, and the next wake lapses it: nav2
-    # may or may not post in those 50 ms, but a mission that ended well always leaves a lapse and a latch.
+    # may or may not post in that 0.1 s, but a mission that ended well always leaves a lapse and a latch.
     ok[3] = bool(p) and all(case(r) and held(r) is not None and (held(r) > HELD_S or (
         r["arm"] == "no-retired-ids" and r["lapses"] == 1 and (r["latch"] or {}).get("lapsed") is True)) for r in p)
     dev, mine = of(4, "dev"), of(4, "branch")
