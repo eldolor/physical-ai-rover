@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """3.399.X bar 7: every new test N times, four processes at a time, no run
-repeated or left out. Prints each run's exit and the text of each failure, then
-passes and failures per test, and names a test that has not N results.
+repeated or left out. Lists the tests first; prints each run's exit and the text of
+each failure, then the results of each listed test. Exits 1 unless every run
+passed and every listed test passed N times.
 
     python evaluations/twin-ux-3399/X/count.py N [checkout]
 
@@ -19,19 +20,34 @@ TESTS = ["tests/test_ui_shutdown_words_3399.py", "tests/test_broken_pages_3399.p
          "tests/test_dock_return.py", "tests/test_restart_mid_mission_3434.py"]
 NEW = ("shutdown_words or broken_pages or says_whether_a_person or "
        "refusal_that_ends_the_trip_home or own_stop_refuses_no_step")
-n, seen = int(sys.argv[1]), collections.defaultdict(collections.Counter)
+PYTEST = [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-k", NEW, *TESTS]
+n, seen, bad = int(sys.argv[1]), collections.defaultdict(collections.Counter), 0
+
+
+def run(*args):
+    return subprocess.run([*PYTEST, *args], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+
+
+listed = run("--collect-only", "-q")
+names = set(re.findall(r"^(tests/\S+::.*\S)", listed.stdout, re.M))
+sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+print(f"{len(names)} tests listed at {sha}", flush=True)
+if listed.returncode or not names:
+    sys.exit(listed.stdout)
 for i in range(n):
-    r = subprocess.run([sys.executable, "-m", "pytest", "-n", "4", "-vv", "--tb=short", "-p", "no:cacheprovider",
-                          "-k", NEW, *[t for t in TESTS if (ROOT / t).exists()]],
-                         cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    r = run("-n", "4", "-vv", "--tb=short")
     out = r.stdout
-    for what, test in re.findall(r"^\[gw\d+\].*?(PASSED|FAILED|ERROR) (tests/.*\S)", out, re.M):
+    for what, test in re.findall(r"^\[gw\d+\].*?(PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS) (tests/.*\S)", out, re.M):
         seen[test][what] += 1
     print(f"run {i + 1}: exit {r.returncode}: {out.strip().splitlines()[-1]}", flush=True)
     if r.returncode:            # from the first failure or error on; all of it if there is no such part
+        bad += 1
         at = re.search(r"^=+ (FAILURES|ERRORS) =+$", out, re.M)
         print(out[at.start():] if at else out, flush=True)
-for test, c in sorted(seen.items()):
-    print(f"{c['PASSED']} passed, {c['FAILED'] + c['ERROR']} failed of {n}  {test}")
-short = [t for t, c in seen.items() if sum(c.values()) != n]
-print(f"{len(seen)} tests" + (f"; NOT {n} results: {short}" if short else f", {n} results each"))
+for test in sorted(names | set(seen)):
+    c = seen[test]
+    others = {k: v for k, v in c.items() if k != "PASSED"}
+    print(f"{c['PASSED']} passed of {n}  {test}" + (f"  {others}" if others else ""))
+short = [t for t in names | set(seen) if t not in names or seen[t]["PASSED"] != n or sum(seen[t].values()) != n]
+print(f"{len(names)} tests listed, {len(names) - len(short)} passed {n} of {n}; runs that failed: {bad}; not {n} of {n}: {short}")
+sys.exit(bool(short or bad))

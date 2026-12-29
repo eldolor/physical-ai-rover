@@ -41,3 +41,45 @@ E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeo
 == run 3
   1.125 goal set (was active, ended=False)
   3.663 goal set (was canceled, ended=True)
+
+== the last stand-in: the case that failed the count, its first goal late, and the new test, 10 times
+run 1
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+============================== 2 passed in 5.45s ===============================
+run 2
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.49s ===============================
+run 3
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+============================== 2 passed in 5.26s ===============================
+run 4
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+============================== 2 passed in 5.19s ===============================
+run 5
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+============================== 2 passed in 5.58s ===============================
+run 6
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.33s ===============================
+run 7
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.31s ===============================
+run 8
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.15s ===============================
+run 9
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.45s ===============================
+run 10
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium] 
+============================== 2 passed in 5.28s ===============================

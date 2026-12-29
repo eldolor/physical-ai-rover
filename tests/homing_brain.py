@@ -31,12 +31,12 @@ class _StillNav:
     def __init__(self):
         self.state, self.done = "active", threading.Event()
         self.has_goal, self.end_asked = threading.Event(), threading.Event()
-        self.late = _state["late"]
+        self.late, self.not_late = _state["late"], False
 
     def set_goal(self, x_m, y_m):
         if self.late:
             self.late = False
-            self.end_asked.wait(WAIT_S)
+            self.not_late = not self.end_asked.wait(WAIT_S)
         self.state = "active"
         self.has_goal.set()
         return {"accepted": True, "goal_id": "still"}
@@ -68,6 +68,8 @@ def phase(to: str):
         nav.end_asked.set()
         if not nav.has_goal.wait(WAIT_S):
             raise HTTPException(500, "the trip has sent no goal")
+        if nav.not_late:
+            raise HTTPException(500, "the late goal went out before its end was asked")
         nav.has_goal.clear()
         nav.state = "canceled"
     elif to == "late_goal":
