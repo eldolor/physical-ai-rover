@@ -443,7 +443,7 @@ class SlowTakingBridge(CountingBridge):
 @pytest.mark.parametrize("order,ends", [
     ("goal press read", True), ("press goal read", False),
     ("sent press taken read", True), ("sent press read taken", True), ("press sent read taken", False),
-    ("goal press refused read", True), ("goal press failed read", True)])
+    ("goal press refused read", True), ("goal press failed read", True), ("press goal refused read", False)])
 def test_a_press_while_an_older_read_is_out_ends_the_goals_sent_before_it_alone(rig, order, ends):
     """The reviews: one read per driver at a time, so a press after the STOP makes none while the older
     post's is out. That read, back at last, speaks for the press: it ends a goal sent before the press,
