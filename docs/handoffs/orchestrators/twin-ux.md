@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZsk9imBxWhgUsAUpu6 (lineage 1 of 8; took over from session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29 07:16 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-29c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
-running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: design approved (M145), page code in work on `plan/3.399-AA-second-tap`; its sha goes to session management after both reviews and before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page code is on `plan/3.399-AA-second-tap` (`bfbbc3e3c`), the existing tests' waits in work; its sha goes to session management before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 07:45 (session_01JbXvZsk9imBxWhgUsAUpu6, 3.399.AA in work, 3.399.AB queued)
+updated: 2026-12-29 08:25 (session_01JbXvZsk9imBxWhgUsAUpu6, handing over above 200K tokens)
 ---
 
 # twin-ux
@@ -48,8 +48,10 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
+Question for session management (2026-12-29): may one assertion of `test_a_failed_mission_stop_says_what_to_do` (`tests/test_ui_twin_stuck_3399.py`) change from "switch it off" to "The robot has stopped"? I recommend yes. The autopilot alone misses the Stop there, and the approved words of 3.399.AA for that case leave "switch it off" out. It stays, and tested, for a robot that did not take the Stop. Ten more tests get a wait only, under M145's second yes.
+
 Reply to M145 and M147 (2026-12-29): the worker has both. The five conditions and bars 13 and 14 were written before any page code (`8d3e86f5`). Bar 13 is amended before any counted run, and the section says that it FAILED on `dev`'s page as written.
-3.399.AB has its line in HARDWARE-READINESS.md's Rover queue. The WebKit request goes into `DESKTOP-QUEUE.md` when the test file and its command are final. No question is open.
+3.399.AB has its line in HARDWARE-READINESS.md's Rover queue. The WebKit request is in `DESKTOP-QUEUE.md`.
 
 Answered by M145: the question below.
 Asked 2026-12-29: may 3.399.AA be built as designed at `297b605d4` (`plan/3.399-AA-second-tap`, "3.399.AA's design and bars" in `ros-alignment/3.399-twin-ux.md`)? I recommend yes. I read it twice and sent it back once.
