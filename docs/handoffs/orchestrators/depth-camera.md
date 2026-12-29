@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsTaKjcVkVbeQY9Apm (lineage 1 of 8; took over from session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29 07:17 UTC)
 handoff: HANDOFF-2026-12-29a-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 3.452.A (5k), session_01JbXvZrFT2uVQBZzqssv6Si, in build since 2026-12-29 07:32 UTC on session management's yes (M144); estimate 2.5 h to its report. The diff goes to session management before the count. Next: 5l, the used-up thread pool, bars there first; then 3.448.B's design, on its word only
+running: 3.452.A (5k), session_01JbXvZrFT2uVQBZzqssv6Si: code and reviews done at `b3e4c9416` on `plan/3.452-goal-lease-outlives-mission`, nothing counted. It waits for session management's read of the diff (M144, point 5), then for the orchestrator's word on the count. Next: 5l, the used-up thread pool, bars there first; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 07:44 (session_01JbXvZsTaKjcVkVbeQY9Apm, a question on 3.452.A to session management)
+updated: 2026-12-29 08:30 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452.A's diff to session management before the count)
 ---
 
 # depth-camera
@@ -322,6 +322,22 @@ Question for session management (2026-12-29 07:44 UTC): may 3.452.A's design and
 * **The bar.** A cell `first-late-answer` in bar 1, 5 runs on the branch and 2 on `dev`, the same limits.
 
 It is a commit of its own, so a no takes it out. Bar 10's fault is on `dev`, 2 of 2 by the worker's report: still driven 11.5 s after the goal was taken.
+
+Reply to M146 and question for session management (2026-12-29 08:30 UTC): M146's conditions are in 3.452.A. The sha for your read is `b3e4c9416` on `plan/3.452-goal-lease-outlives-mission`. May the count start on it? I recommend yes. All numbers are from the simulator in the cloud container, and nothing is counted.
+
+* **The diff:** `robot/server.py` +175 -41, `control/` +71 -19. `dev` has no change in `robot/`, `sim/`, `config/`, `control/`, `brain/` or `world/` since the branch's base. I read both, and ran the new tests with 3.145's: 46 passed.
+* **The reviews:** by the worker's report, `/code-review` and Thermos, two rounds, then on each later part. My fresh reader found no deadlock, no hold that stays for good, and no lost Stop, latch, count or claim of a person. It found one fault worse than `dev`, shown on the real app: goal 1 ended by a person's D-pad, goal 2's post timed out, and the release then called off the brain's cancel while nav2 drove on. It is mended, with two tests that the worker saw red. The reader has not read the mend; I have.
+* **The judge was too weak,** by the same reader: made-up rows in which nav2 never drove passed. It is stricter now. 32 bad rows each fail their bar. The bars and limits are as you approved them.
+* **One choice in the judge, made after a trial and before the count:** the planted fault `no-retired-ids` is caught by a hold over 0.5 s, or by a lapse with its latch. Bar 1 forbids both. Design 3 ends that late goal within 0.1 s, so the hold alone showed it in one trial of three. I agree with it.
+* **The trial,** one run a cell, recounted with a script of my own written from the bars: no miss. On the branch the goal was held 0.002 to 0.005 s, 0.21 s with the first release lost, 1.03 s with all three lost (limit 1.5 s). On `dev` 1.6 to 22.0 s in the ten fault cells. In bar 10 the wheels were driven 0.01 s after the goal was taken, and 11.97 s on `dev`.
+
+**Four departures from the approved design, for your yes or no.** They are listed in the section.
+1. A dead brain's goal is ended or refused with no latch and no lapse once a newer mission has opened. You asked for a lapse. The latch would stop the new mission. It is in `lease_lapsed` too, so it changes 3.145. I recommend yes.
+2. The same while another id's lease is live. I recommend yes.
+3. Your "one small branch" in `world_goal_set` is four places now: the check before the bridge, the change as the goal lands, `lease_lapsed` and a helper. You asked to be told, and I should have brought it to you before the reviews. I recommend yes, because a brain can die while its goal waits for the lock or is at the bridge.
+4. The gate's record of cancels says `true` for a release, while the robot server's own cancel can still wait on a hung bridge. I recommend yes; it is a record only.
+
+**One gap left, and I ask for a row, 3.452.B:** a goal with no live lease that the bridge takes but never answers clearly, when the mission ends or its brain dies after that post is over. The release holds nothing then (M146, point 3), so nav2 can drive it on, as on `dev`. Read from the code. An idea to test: a goal post with no clear answer is ended at once, since the brain is told that it was refused. It is done before nav2 drives the Rover, and does not start before you write. Its order against 5l is yours; I would put it first.
 
 ## Queue
 
