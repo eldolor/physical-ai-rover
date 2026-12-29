@@ -21,6 +21,7 @@ from playwright import sync_api  # noqa: E402
 
 from tests.test_ui import browser, free_port, twin_server  # noqa: F401,E402
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
+from tests.ui_waits import past_the_stop  # noqa: E402
 from tests.test_ui_twin_status_3399 import CODE, RAW, START, home  # noqa: F401,E402
 from tests.test_ui_twin_stuck_3399 import (  # noqa: F401,E402
     HDR, Held, Record, _another, _connected_to, _settings_connect, _status, quiet, servers)
@@ -350,6 +351,7 @@ def test_a_late_stop_carries_the_code_for_its_address(home, servers):  # noqa: F
         return list(codes)
 
     assert close_then_take(lambda: connect(late.brain, new)) == [new, new]
+    past_the_stop(late.page)
     connect(late.brain, CODE)
     _connected_to(late.page, late.brain)
     other = late.rec.other("brain")

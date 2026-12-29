@@ -434,21 +434,18 @@ import { createPresses, createClock } from "./js/press.js";
   // What failed, for sayStop()'s `stands`; null if that autopilot took a later one.
   function stopNotTaken(it) {
     if (it.n < (stopTaken[it.url] || 0)) return null;
-    stand(it);
+    if (!standing || standing.n <= it.n) stand(it);      // a later one stands on
     return it;
   }
-  // Its words are up anew. Not over a later one that stands.
-  function standAgain(it) {
-    if (it && it.turn === brainTurn && !(standing && standing.n > it.n)) stopNotTaken(it);
-  }
+  // Its words are up anew.
+  function standAgain(it) { if (it && it.turn === brainTurn) stopNotTaken(it); }
   function forgetStops() {               // the page turns to another autopilot
     clearTimeout(standTimer);
     standing = robotOnly = null;
     homeIs = "start";
     updateGuidanceButton();
-    forgetClocks();                      // last: a Stop that goes starts them
   }
-  function forgetClocks() {
+  function forgetClocks() {              // after forgetStops(): a Stop that goes starts them
     searchClock.clear();
     barClock.clear();
   }
@@ -7130,10 +7127,7 @@ import { createPresses, createClock } from "./js/press.js";
     state.brainLivenessTimerId = setInterval(async function () {
       if (document.hidden || !state.brainUrl || state.brainConnecting) return;
       if (!state.brainConnected) {
-        // 3.399.AA: a Stop that is out there says how the search is, for as long as
-        // an answer may take. One that never comes must not keep the page away.
-        const stopOut = brainStartStopBusy && homeIs === "stop" && pageNow() - stopOutAt < LATE_STOP_WAIT_MS;
-        if (!state.brainRefused && !stopOut) await connectBrain({ silent: true, retry: true });
+        if (!state.brainRefused) await connectBrain({ silent: true, retry: true });
         return;
       }
       // Connected and idle: a mission's own status poll covers the running
@@ -8192,13 +8186,23 @@ import { createPresses, createClock } from "./js/press.js";
     }
   }
 
+  // 3.399.AA: a Stop that stands, tapped again with contact lost. Only asked: the
+  // page goes on trying to reconnect, and the next status says how the search is.
+  function stopLostSearch(it) {
+    return stopStartsSearch(brainNow()).then(function () {
+      if (it.turn === brainTurn) stopWasTaken(it.n, it.url);
+      return { worked: true };
+    }, function (e) {
+      return { spoke: [showToast(t("mission.stopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
+               stands: it.turn === brainTurn ? stopNotTaken(it) : null };
+    });
+  }
   // Resolves as sayStop()'s `autopilot`.
-  let stopOutAt = 0;                 // 3.399.AA
   async function stopBrainMission() {
-    stopOutAt = pageNow();
     const btn = document.getElementById("btn-brain-mission");
     state.personStops++;             // 3.399.Q: a start still out is stopped too
     const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent, turn: brainTurn };      // 3.399.AA
+    if (!state.brainConnected) return stopLostSearch(it);
     homeShows("stop");
     setButtonBusy(btn, true, "Stopping\u2026");
     // 3.76: the poll is paused while the Stop is in flight (one that landed
@@ -8213,7 +8217,6 @@ import { createPresses, createClock } from "./js/press.js";
     try {
       const res = await brainApi("POST", "/mission/stop");
       if (turn === brainTurn) {
-        stopBrainPolling();            // 3.399.AA: a reconnect's, begun meanwhile
         state.brainMissionRunning = false;
         stopWasTaken(it.n, it.url);
       }

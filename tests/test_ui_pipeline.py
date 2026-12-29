@@ -38,6 +38,7 @@ import httpx
 import pytest
 
 from tests.conftest import REPO_ROOT, SERVER_START_TIMEOUT_S, free_port
+from tests.ui_waits import past_the_stop
 
 sync_api = pytest.importorskip(
     "playwright.sync_api",
@@ -588,7 +589,8 @@ def test_a_previous_sessions_answer_never_reaches_the_next_session(browser, twin
         for i in range(barrier + 1, barrier + 60):
             stub.plan[i] = (2.5, "RIGHT")
 
-        page.click("#btn-guidance")           # straight into a new session
+        past_the_stop(page)
+        page.click("#btn-guidance")           # into a new session
 
         # Watch the whole window in which the straggler lands, rather than
         # sampling once: the flash is brief by construction.
@@ -598,6 +600,7 @@ def test_a_previous_sessions_answer_never_reaches_the_next_session(browser, twin
             seen.add(page.inner_text("#robot-action-verb").strip().upper())
 
         assert not errors, errors
+        assert stub.total > barrier, "the new session never asked"      # 3.399.AA
         assert "LEFT" not in seen, (
             "the previous session's decision was drawn on the new session's "
             f"camera view (verbs seen: {sorted(seen)})"
