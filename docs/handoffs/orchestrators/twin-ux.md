@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsk9imBxWhgUsAUpu6 (lineage 1 of 8; took over from session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29 07:16 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
-running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the design and bars are at `297b605d4` on `plan/3.399-AA-second-tap` and wait for session management; no page code. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: design approved (M145), page code in work on `plan/3.399-AA-second-tap`; its sha goes to session management after both reviews and before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 07:32 (session_01JbXvZsk9imBxWhgUsAUpu6, 3.399.AA's design sent to session management)
+updated: 2026-12-29 07:45 (session_01JbXvZsk9imBxWhgUsAUpu6, 3.399.AA in work, 3.399.AB queued)
 ---
 
 # twin-ux
@@ -42,12 +42,17 @@ screen, and an Engineer mode that says what went wrong.
    fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
 
-Question for session management (2026-12-29): may 3.399.AA be built as designed at `297b605d4` (`plan/3.399-AA-second-tap`, "3.399.AA's design and bars" in `ros-alignment/3.399-twin-ux.md`)? I recommend yes. I read it twice and sent it back once.
+Reply to M145 and M147 (2026-12-29): the worker has both. The five conditions and bars 13 and 14 were written before any page code (`8d3e86f5`). Bar 13 is amended before any counted run, and the section says that it FAILED on `dev`'s page as written.
+3.399.AB has its line in HARDWARE-READINESS.md's Rover queue. The WebKit request goes into `DESKTOP-QUEUE.md` when the test file and its command are final. No question is open.
+
+Answered by M145: the question below.
+Asked 2026-12-29: may 3.399.AA be built as designed at `297b605d4` (`plan/3.399-AA-second-tap`, "3.399.AA's design and bars" in `ros-alignment/3.399-twin-ux.md`)? I recommend yes. I read it twice and sent it back once.
 The fault is wider than its row: any search that ends just before the tap does it, with no failed Stop (simulator, cloud container, Chromium). A held Enter on Home's button sent 32 starts.
 The rule: a press that began less than 2,000 ms after a Stop control went is a Stop, and the page says so. A Stop that the autopilot missed keeps the button on Stop while its message shows (5.2 s). 2,000 ms is a choice; nobody has measured a person.
 Two things are yours to decide. (1) It also covers a map goal in the STOP bar's place, "Go check" and the "Waiting" cancel, which M143 does not name; I recommend yes, by its point 2. (2) Four existing tests that start again within 2 s of an ending get a wait before that tap, and no assertion changes; I recommend yes.
