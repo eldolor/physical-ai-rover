@@ -24,6 +24,7 @@ PARTS = {
     "marked only once sent": (APP, "if (!did || stopsHanded >= stopsMeant) press.retry = null;", "press.retry = null;", [NEW], "throws"),
     "a retry at the lift": (PRESS, 'const press = held.get(id);\n    if (press && press.retry) press.retry();',
                             "", [NEW], "second_finger_whose"),
+    "the click's retry": (APP, "press.acted || press.retry && press.retry()", "press.acted", [NEW], "leave_the_stop_to"),
     "what the Stop was, done again": (APP, "const last = was && was();", "const last = null;", [NEW], "throws"),
     "the bar off only once sent": (APP, "if (stopsMeant - stopsHanded <= unsent) holdStopBar", "holdStopBar", [NEW], "bar_stays_on"),
     "a finger still on a hold button": (APP, 'p.el.closest("[data-hold]")', "false", [NEW], "short_press or on_the_map"),

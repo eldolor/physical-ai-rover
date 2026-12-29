@@ -281,6 +281,14 @@ def test_two_quick_taps_by_touch(home, servers, stop, least):  # noqa: F811
 
 # ---------- B9: no Stop meant ----------
 
+CANCELS = "() => { window.cancels = 0; window.addEventListener('pointercancel', () => { window.cancels++; }, true); }"
+
+
+def scrolled(p):
+    """The browser took the finger for a scroll."""
+    assert p.page.evaluate("window.cancels") == 1, "the browser took no scroll: the scene proves nothing"
+
+
 def ready_to_start(home, servers):  # noqa: F811
     """The search has ended long ago, and the button says Start."""
     p = searching(home, servers)
@@ -294,6 +302,7 @@ def test_a_finger_down_on_start_that_scrolls(home, servers):  # noqa: F811
     p = ready_to_start(home, servers)
     x, y = p.center(START)
     f = Fingers(p.page)
+    p.page.evaluate(CANCELS)
     f.down(0, x, y)
     p.page.wait_for_timeout(1000)
     for step in range(1, 11):
@@ -301,6 +310,7 @@ def test_a_finger_down_on_start_that_scrolls(home, servers):  # noqa: F811
         p.page.wait_for_timeout(16)
     f.up(0)
     p.page.wait_for_timeout(2000)
+    scrolled(p)
     assert p.sent == [] and p.said(SLID) == []
 
 
@@ -310,12 +320,14 @@ def test_a_scroll_that_begins_beside_stop(home, servers):  # noqa: F811
     b = p.page.locator(START).bounding_box()
     x, y = b["x"] + b["width"] / 2, b["y"] - 24       # Chromium gives the button a finger up to 8 px off it
     f = Fingers(p.page)
+    p.page.evaluate(CANCELS)
     f.down(0, x, y)
     for step in range(1, 11):
         f.move(0, x, y + 10 * step)            # over the button
         p.page.wait_for_timeout(16)
     f.up(0)
     p.page.wait_for_timeout(2000)
+    scrolled(p)
     assert p.sent == [], p.sent
 
 
@@ -337,8 +349,11 @@ def test_a_tap_on_a_stops_neighbor(home, servers, stop, neighbor):  # noqa: F811
     else:
         assert a["y"] + a["height"] <= b["y"]
         x, y = b["x"] + b["width"] / 2, b["y"] + 1
+    p.page.evaluate("() => window.addEventListener('pointerdown', (e) => { window.hit = '#' + e.target.id; }, true)")
+    assert p.page.evaluate("([x, y]) => '#' + document.elementFromPoint(x, y).id", [x, y]) == neighbor
     Fingers(p.page).tap(0, x, y)
     p.page.wait_for_timeout(2000)
+    assert p.page.evaluate("window.hit") == neighbor
     assert p.sent == [], p.sent
     if stop == BAR:
         expect(p.page.locator(neighbor)).to_have_attribute("aria-selected", "true")
@@ -388,7 +403,27 @@ def test_a_press_whose_handler_throws_stops_as_it_lifts(home, servers, stop, at)
     assert p.sent.count(S) >= 1 and p.sent.count(MST) == 0, p.sent
     if stop not in DRIVES:
         assert p.sent.count(MS) >= 1, p.sent
-        assert _status(p.s.brain)["running"] is False
+    assert _status(p.s.brain)["running"] is False
+
+
+@pytest.mark.parametrize("stop,at", [(START, "handler"), (CLOSE, MS)], ids=["home", "close-mission-stop"])
+def test_a_press_and_a_lift_that_throw_leave_the_stop_to_the_click(home, servers, stop, at):  # noqa: F811
+    """Home's button is still a Stop then. Close has gone with the camera's view, and
+    its click lands on what lies under it."""
+    p = on(home, servers, stop)
+    p.page.evaluate(THROW, [at, 2])
+    press = Press(p, "mouse")
+    press.down(*p.center(stop))
+    p.page.wait_for_timeout(300)
+    assert at not in p.sent and p.page.evaluate("window.thrown") == 1, p.sent
+    press.up()
+    p.page.wait_for_timeout(3000)
+    assert p.page.evaluate("window.thrown") == 2, "the lift did not try"
+    if at == "handler":
+        assert [p.page.errors.pop() for _ in range(2)] == ["planted"] * 2
+        assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+    assert p.sent.count(MST) == 0 and p.sent.count(S) >= 1 and p.sent.count(MS) == 1, p.sent
+    assert _status(p.s.brain)["running"] is False
 
 
 def test_the_bar_stays_on_while_a_stop_has_not_gone(home, servers):  # noqa: F811
@@ -422,6 +457,7 @@ def test_a_second_finger_whose_press_throws_stops_as_it_lifts(home, servers):  #
     f.up(1)
     p.page.wait_for_timeout(3000)
     assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+    assert _status(p.s.brain)["running"] is False
     f.up(0)
 
 
@@ -440,6 +476,10 @@ def test_a_click_with_no_press_after_a_tap_stops_too(home, servers, how):  # noq
 
 # ---------- 3.399.AC: a start that waits, and another phone's search ----------
 
+# Which reads of the robot's /health are the waiting start's own, not the page's every 2 s.
+HOLDER = """() => { window.holder = 0; const real = window.fetch;
+  window.fetch = (url, o) => { if (String(url).endsWith('/health') && /personHolder/.test(new Error().stack)) window.holder++;
+    return real(url, o); }; }"""
 LOOK = "() => document.getElementById('btn-brain-mission').textContent"
 
 
@@ -460,12 +500,16 @@ class Waiting:
         self.held = not says
         p.page.route(p.s.robot + "/health", quiet(self._health))
         p.forget()
+        p.page.evaluate(HOLDER)
         p.tap(START)
         if says:
             expect(p.page.locator(START)).to_contain_text("Waiting", timeout=5000)
             self.held = True
         p.page.wait_for_timeout(400)
         assert p.sent == [], p.sent
+        assert p.page.evaluate("window.holder"), "the tap started no wait"
+        if not says:
+            assert self.health, "the start does not wait: no /health is held"
 
     def _status(self, route):
         self.late.append(route) if self.hold_status else route.fallback()
@@ -590,17 +634,22 @@ def test_the_canceled_start_leaves_stopping_alone(home, servers):  # noqa: F811
     w.says_stop()
     p.page.route(p.s.brain + MS, quiet(out.append))
     p.sent.clear()
+    p.page.evaluate("""() => { window.texts = []; const b = document.getElementById('btn-brain-mission');
+        const note = () => window.texts.push(b.textContent);
+        window.addEventListener('click', () => setTimeout(note), true);
+        new MutationObserver(note).observe(b, {childList: true, subtree: true, characterData: true, attributes: true}); }""")
     p.tap(START)
     p.page.wait_for_timeout(700)
-    assert "Stopping" in p.page.evaluate(LOOK), p.page.evaluate(LOOK)
     w.answer()
     p.page.wait_for_timeout(800)
-    assert "Stopping" in p.page.evaluate(LOOK), p.page.evaluate(LOOK)
+    texts = p.page.evaluate("[...window.texts, document.getElementById('btn-brain-mission').textContent]")
+    assert len(texts) > 1 and all("Stopping" in text for text in texts), texts
     p.page.unroute(p.s.brain + MS)
     out[0].fallback()
     expect(p.page.locator(START)).to_have_text("Start", timeout=5000)
-    p.page.wait_for_timeout(3000)
+    p.page.wait_for_timeout(5000)
     assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+    assert _status(p.s.brain)["running"] is False
 
 
 @pytest.mark.parametrize("stop", [BAR, DRIVE_STOP, PAD_STOP], ids=ids)
@@ -659,3 +708,28 @@ def test_waiting_turns_to_stop_under_a_press(home, servers, finger):  # noqa: F8
     assert p.sent.count(MST) == 0, p.sent
     if not press:
         assert p.count(S, MS) == (1, 1), p.sent
+
+
+@pytest.mark.parametrize("finger", ["touch", "mouse", "Space"])
+def test_the_waiting_start_meets_a_press(home, servers, finger):  # noqa: F811
+    """C7: the robot is free while the press on "Waiting..." is down. A finger's and the mouse's
+    has canceled the start as it landed, so none goes. A key acts at its lift: the start
+    goes under it, and the lift stops that search."""
+    w = Waiting(home, servers, says=True)
+    p, w.hold_status = w.p, False
+    for route in w.late:
+        route.fallback()
+    press = None if finger == "Space" else Press(p, finger)
+    if press:
+        press.down(*p.center(START))
+    else:
+        p.page.focus(START)
+        p.page.keyboard.down("Space")
+    p.page.wait_for_timeout(200)
+    w.answer()
+    p.page.wait_for_timeout(1500)
+    assert p.count(MST, S, MS) == ((0 if press else 1), 0, 0), p.sent
+    press.up() if press else p.page.keyboard.up("Space")
+    p.page.wait_for_timeout(5000)
+    assert p.count(MST, S, MS) == ((0, 0, 0) if press else (1, 1, 1)), p.sent
+    assert _status(p.s.brain)["running"] is False

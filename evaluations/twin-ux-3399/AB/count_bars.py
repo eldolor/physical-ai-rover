@@ -32,7 +32,8 @@ BARS = {
     "B8": (3, [(NEW, "two_quick_taps_by_touch")]),
     "B9": (6, [(NEW, "a_finger_down_on_start_that_scrolls|a_scroll_that_begins_beside_stop|the_mouses_right_button_on_stop"
                      "|a_tap_on_start_starts_at_the_lift|a_tap_on_a_stops_neighbor")]),
-    "B11": (9, [(NEW, "a_press_whose_handler_throws_stops_as_it_lifts|a_second_finger_whose_press_throws_stops_as_it_lifts")]),
+    "B11": (11, [(NEW, "a_press_whose_handler_throws_stops_as_it_lifts|a_second_finger_whose_press_throws_stops_as_it_lifts"
+                      "|a_press_and_a_lift_that_throw_leave_the_stop_to_the_click")]),
     "B12": (2, [(NEW, "a_click_with_no_press_after_a_tap_stops_too")]),
     "B10": (37, [
         (STATUS, "a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search"                      # 1
@@ -50,7 +51,7 @@ BARS = {
     "C4": (1, [(NEW, "the_canceled_start_leaves_stopping_alone")]),
     "C5": (3, [(NEW, "the_other_stops_while_a_start_waits")]),
     "C6": (1, [(NEW, "a_wanted_start_after_that_stop")]),
-    "C7": (3, [(NEW, "waiting_turns_to_stop_under_a_press")]),
+    "C7": (6, [(NEW, "waiting_turns_to_stop_under_a_press|the_waiting_start_meets_a_press")]),
 }
 
 
