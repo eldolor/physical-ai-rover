@@ -3,6 +3,7 @@
 """3.452.B's bars (docs/plans/ros-alignment/3.452-goal-lease-outlives-mission.md).
 
     python evaluations/goal-lease-3452/count_b.py trial ROWS.jsonl [--dev DEV_TREE] [--arm dev|branch] [--n N] [--only CELL,..]
+    python evaluations/goal-lease-3452/count_b.py run ROWS.jsonl --dev DEV_TREE
     python evaluations/goal-lease-3452/count_b.py judge ROWS.jsonl
 
 3.452.A's stub bridge, relay, brain and nav2 plugin (`fault.py`, `count.py`), imported and
@@ -11,9 +12,9 @@ next; a person's goal; and `gate.py`, a brain without a mission runner. The robo
 real one over HTTP (`mode: sim`, `WORLD_MODE=ros`), a process of its own on the arm's tree.
 
 Times in a row count from `over`, the moment the robot server answered the unclear post, or from
-the goal's landing at the bridge if that is later (`ref`). Rows with bar 0 are trials. The
-count's own command comes with stage 2's code, whose text its plants change; the plan and the judge
-are here now, and `judge_check_b.py` feeds the judge bad rows.
+the goal's landing at the bridge if that is later (`ref`). Rows with bar 0 are trials. `run`
+is the count; started again, it makes the rows that are missing. `judge_check_b.py` feeds the judge
+bad rows.
 """
 import argparse
 import concurrent.futures
@@ -41,6 +42,7 @@ LIMIT_S = 0.5               # nav2's last applied wheel post after `ref`; a pers
 HELD503 = {"status": 503, "body": {"error": "nav2 is not active", "hold": "nav2_starting", "fault": None}}
 BAD401 = {"status": 401, "body": {"error": "bad or missing x-app-secret"}}
 HANG_S = 4.0
+SLOW_S = 1.8                # under the robot server's 2 s a bridge call
 SLOW503, SLOW401 = {**HELD503, "delay": 1.0}, {**BAD401, "delay": 1.0}
 LOST = "drip400"            # the bridge takes the goal at once and its answer never ends
 # cell: (the bridge's faults for the brain's goal post, extras). A list is one entry a post.
@@ -64,6 +66,7 @@ CELLS = {
     "person-hung": ({"POST /goal": ["hang"]}, ("person", "hung")),      # and then all hangs for HANG_S
     # progress: the mission goes on after one unclear post
     "resend": ({"POST /goal": [LOST, 0.0]}, ("mission", "resend")),
+    "resend-slow": ({"POST /goal": [LOST, SLOW_S]}, ("mission", "resend", "slow")),    # every answer late
     "resend-503": ({"POST /goal": [HELD503, 0.0]}, ("mission", "resend")),
     # a goal with a clear yes, and a normal end: what they ask of the bridge
     "clean": ({}, ("clean",)),
@@ -94,16 +97,16 @@ class Bridge(count.Bridge):
     def __init__(self):
         super().__init__()
         self.faults, self.asked = Faults(), []      # every request that arrived
-        self.hang_on_post = False       # every other route hangs from the next goal post's arrival on
+        self.on_post = None     # "hang", or seconds late: every other route, from the next goal post's arrival on
         outer, Base = self, self.server.RequestHandlerClass
 
         class H(Base):
             def _refusing(self):
                 route = f"{self.command} {self.path.split('?')[0]}"
                 outer.asked.append((time.monotonic(), route))
-                if route == "POST /goal" and outer.hang_on_post:
-                    outer.hang_on_post = False
-                    outer.faults.update({k: "hang" for k in count.ALL if k != route})
+                if route == "POST /goal" and outer.on_post:
+                    outer.faults.update({k: outer.on_post for k in count.ALL if k != route})
+                    outer.on_post = None
                 f = outer.faults.peek(route)
                 if not isinstance(f, dict):
                     return Base._any(self)
@@ -199,7 +202,7 @@ def one(tree, cell):
             time.sleep(0.6)
             assert drives and side.get("/health").json()["goal_lease"]["owner"], "VOID no leased goal drove"
         bridge.faults = Faults({k: list(v) for k, v in faults.items()})
-        bridge.hang_on_post = "hung" in extras
+        bridge.on_post = "hang" if "hung" in extras else SLOW_S if "slow" in extras else None
         posts = lambda: [r for r in relay.rows("POST", "/world/goal") if r[0] >= mark]  # noqa: E731
         # A post the robot server itself refused, before the bridge, is not the cell's: at a mission's
         # start its own last verb still holds the robot (`preempted`).
@@ -245,7 +248,7 @@ def one(tree, cell):
             gid = again[6]["goal_id"]
             d = [t for t, g in drives if g == gid] or [over]
             h = side.get("/health").json()
-            return {"again_s": again[1] - over, "leased": again[6].get("leased"),
+            return {"again_s": again[1] - over, "answer_next_s": again[1] - again[0], "leased": again[6].get("leased"),
                     "driven_s": max(d) - min(d), "reason": first[6].get("reason"),
                     "longest_gap_s": max([b - a for a, b in zip(d, d[1:])], default=None), "first_drive_s": min(d) - again[1],
                     "cancels_after": len([1 for t, r, _ in bridge.log if r == "DELETE /goal" and took < t < took + 5]),
@@ -333,7 +336,7 @@ def made(trees, key):
     return {"bar": bar, "arm": arm, "cell": cell, "run": i, "voids": voids, **got}
 
 
-# One fault each in the branch's code, by what it does; the patched text is written with the code (stage 2).
+# One fault each in the branch's code, by what it does.
 PLANT_CELLS = {
     "no-end": "orphan-end",             # the unclear post is left alone, as on dev
     "no-landing-watch": "orphan-late",  # the first clear read settles it
@@ -341,7 +344,15 @@ PLANT_CELLS = {
     "ends-any-goal": "person-lost-then-end",    # the goal's id is not looked at
     "refusal-unclear": "person-401",    # a plain refusal is read as no clear answer
 }
-PLANTS = {}
+SPARED = 'spared = live and spare is not None and goal.get("goal_id") == spare'
+SEEN_OVER = '                        if not spared:\n                            goal_stop["over"] = gen '
+PLANTS = {
+    "no-end": ("robot/server.py", "unclear = reply is None and is_autonomy(driver)", "unclear = False and is_autonomy(driver)"),
+    "no-landing-watch": ("robot/server.py", 'unclear = goal_stop["unclear"]\n', "unclear = False\n"),
+    "quits-at-known": ("robot/server.py", SEEN_OVER, "                        if spared:\n                            return\n" + SEEN_OVER),
+    "ends-any-goal": ("robot/server.py", SPARED, "spared = False"),
+    "refusal-unclear": ("robot/server.py", " and not goal_never_taken(error)", ""),
+}
 WINDOW = ("person-503", "person-401", "person-pose-hang", "person-lost-post")   # 3.452.A's: the post is out at the end
 
 
@@ -352,7 +363,7 @@ def plan(n=None):
     return (rows(1, "branch", ORPHANS, 5) + rows(2, "dev", ORPHANS + WINDOW, 2)
             + [k for arm, c in PLANT_CELLS.items() for k in rows(3, arm, (c,), 2)]
             + rows(4, "branch", PERSONS, 5) + rows(4, "dev", ("person-lost-then-end", "person-hung"), 2)
-            + [(5, arm, c, i) for i in range(n or 5) for c in ("resend", "resend-503") for arm in ("dev", "branch")]
+            + [(5, arm, c, i) for i in range(n or 5) for c in ("resend", "resend-503", "resend-slow") for arm in ("dev", "branch")]
             + rows(6, "branch", ("clean",), 5) + rows(6, "dev", ("clean",), 5) + rows(8, "branch", ("lapse-health",), 3))
 
 
@@ -447,14 +458,18 @@ def judge(rows, want):
     ok[4] = (every(of(4, "branch"), lambda r: person_case(r) and person_kept(r) and quiet(r))
              and every(of(4, "dev"), lambda r: person_case(r) and persons_lives(r)))
 
-    def goes_on(cell):
+    def goes_on(cell, more=0.25, limit=1.5):
         dev, mine = of(5, "dev", cells=(cell,)), of(5, "branch", cells=(cell,))
-        why = "ros_unavailable" if cell == "resend" else "nav2_starting"
+        why = "nav2_starting" if cell == "resend-503" else "ros_unavailable"
         return (every(dev, lambda r: r["reason"] == why) and every(mine, lambda r: (
             r["reason"] == why and r["leased"] is True and r["driven_s"] >= 5.5 and r["longest_gap_s"] <= 0.25
-            and -0.1 <= r["first_drive_s"] <= 0.25 and r["cancels_after"] == 0 and quiet(r) and 0 < r["again_s"] <= 1.5))
-            and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + 0.25)
-    ok[5] = goes_on("resend") and goes_on("resend-503")
+            and -0.1 <= r["first_drive_s"] <= 0.25 and r["cancels_after"] == 0 and quiet(r) and 0 < r["again_s"] <= limit))
+            and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + more)
+    # Slow: the brain gives its own request up at 10 s, so each answer to the next post is timed.
+    slow = of(5, cells=("resend-slow",))
+    ok[5] = (goes_on("resend") and goes_on("resend-503") and goes_on("resend-slow", 4.25, 30.0)
+             and every(slow, lambda r: 0 < r["answer_next_s"] < 8.5 and r["answer_next_s"] <= r["again_s"])
+             and every(slow, lambda r: r["answer_next_s"] >= 2 * SLOW_S - 0.1))     # its pose and its post were slow
     ok[6] = bool(of(6, "dev")) and bool(of(6, "branch")) and every(of(6), lambda r: (
         r["asks"] == ["GET /slam/pose", "POST /goal"] and r["accepted"] is True and r["leased"] is True
         and r["answer_s"] <= 0.5 and -0.3 <= r["last_drive_after_end_s"] <= LIMIT_S and not r["goal_live"] and r["lapses"] == 0))
@@ -465,7 +480,7 @@ def judge(rows, want):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=("trial", "judge"))
+    p.add_argument("what", choices=("trial", "run", "judge"))
     p.add_argument("rows", type=Path)
     p.add_argument("--dev", default=REPO, type=Path)
     p.add_argument("--arm", default="dev", choices=("dev", "branch"))
@@ -477,6 +492,18 @@ if __name__ == "__main__":
         ok, missing, bad = judge([json.loads(x) for x in a.rows.read_text().splitlines()], plan())
         print("bars:", ok, "\nmissing:", len(missing), missing[:5], "\nvoid or broken:", bad)
         sys.exit(0 if all(ok.values()) and not missing and not bad else 1)
+    if a.what == "run":
+        assert a.dev.resolve() != REPO, "--dev names a tree of dev's code"
+        rows = [json.loads(x) for x in a.rows.read_text().splitlines()] if a.rows.exists() else []
+        have = {(r["bar"], r["arm"], r["cell"], r["run"]) for r in rows}
+        count.PLANTS = PLANTS
+        with tempfile.TemporaryDirectory() as scratch, a.rows.open("a") as out:
+            trees = count.trees_for(a.dev, scratch)
+            with concurrent.futures.ThreadPoolExecutor(a.lanes) as pool:
+                for f in concurrent.futures.as_completed([pool.submit(made, trees, k) for k in plan() if k not in have]):
+                    out.write(json.dumps(f.result()) + "\n")
+                    out.flush()
+        sys.exit()
     trees = {"dev": a.dev.resolve(), "branch": REPO}
     keys = [(0, a.arm, c, i) for i in range(a.n) for c in (a.only.split(",") if a.only else CELLS)]
     with a.rows.open("a") as out, concurrent.futures.ThreadPoolExecutor(a.lanes) as pool:

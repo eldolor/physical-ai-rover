@@ -25,7 +25,9 @@ def good(bar, arm, cell, run):
                 "last_drive_after_end_s": -0.02, "goal_live": False}
     if cell.startswith("resend"):
         return {**r, "again_s": 0.45, "leased": True, "driven_s": 6.0, "longest_gap_s": 0.06,
-                "reason": "ros_unavailable" if cell == "resend" else "nav2_starting", "first_drive_s": 0.01, "cancels_after": 0}
+                "reason": "nav2_starting" if cell == "resend-503" else "ros_unavailable", "first_drive_s": 0.01, "cancels_after": 0,
+                "answer_next_s": 0.02, **({} if cell != "resend-slow" else
+                                          {"again_s": 4.1 if red else 7.8, "answer_next_s": 3.65 if red else 7.35})}
     if cell == "lapse-health":
         return {**r, **LAPSED, "answer": "autonomy_lapsed", "last_refusal": "autonomy_lapsed",
                 "last_stop_reason": "autonomy_lapsed", "refusal_count": 1}
@@ -102,6 +104,16 @@ BAD = [     # (the bar, the arm, the cell, what is wrong)
     (5, "branch", "resend", {"cancels_after": 1}),
     (5, "branch", "resend", {"again_s": 1.6}),
     (5, "branch", "resend-503", {"first_drive_s": 0.4}),
+    (5, "branch", "resend-slow", {"answer_next_s": 8.6, "again_s": 9.0}),
+    (5, "dev", "resend-slow", {"answer_next_s": 8.6, "again_s": 9.0}),
+    (5, "branch", "resend-slow", {"answer_next_s": 0.02}),      # the bridge was not slow
+    (5, "branch", "resend-slow", {"answer_next_s": None}),
+    (5, "branch", "resend-slow", {"leased": False}),
+    (5, "branch", "resend-slow", {"driven_s": 3.0}),
+    (5, "branch", "resend-slow", {"longest_gap_s": 0.4}),
+    (5, "branch", "resend-slow", {"cancels_after": 1}),
+    (5, "branch", "resend-slow", {"reason": "nav2_starting"}),
+    (5, "branch", "resend-slow", LAPSED),
     (6, "branch", "clean", {"asks": ["GET /slam/pose", "POST /goal", "GET /goal"]}),
     (6, "branch", "clean", {"goal_live": True}),
     (6, "branch", "clean", {"accepted": False}),
@@ -143,12 +155,13 @@ def check():
         next(r for r in some if (r["bar"], r["arm"], r["cell"]) == (bar, arm, cell)).update(change)
         if b.judge(some, WANT)[0][bar]:
             wrong.append((bar, arm, cell, change))
-    slow = copy.deepcopy(rows)          # bar 5 is a median too
-    for r in slow:
-        if (r["arm"], r["cell"]) == ("branch", "resend"):
-            r["again_s"] = 0.75
-    if b.judge(slow, WANT)[0][5]:
-        wrong.append((5, "a late goal"))
+    for cell, late in (("resend", 0.75), ("resend-slow", 8.4)):         # bar 5 is a median too
+        slow = copy.deepcopy(rows)
+        for r in slow:
+            if (r["arm"], r["cell"]) == ("branch", cell):
+                r["again_s"] = late
+        if b.judge(slow, WANT)[0][5]:
+            wrong.append((5, cell, "a late goal"))
     _ok, missing, bad = b.judge([{**rows[0], "broken": "x"}] + rows, WANT)
     if not bad:
         wrong.append("a broken row, then a good one of the same run")
@@ -164,5 +177,5 @@ def check():
 
 if __name__ == "__main__":
     wrong = check()
-    print(f"{len(BAD) + 6} bad sets; not caught:", wrong or "none")
+    print(f"{len(BAD) + 7} bad sets; not caught:", wrong or "none")
     sys.exit(bool(wrong))
