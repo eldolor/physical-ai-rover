@@ -435,7 +435,7 @@ def _count_loops(monkeypatch):
     return loops, real_thread
 
 
-def test_a_stop_during_the_read_leaves_no_reread(served, monkeypatch):
+def test_a_stop_during_the_read_leaves_one_reread(served, monkeypatch):
     """Review 4, 6 and 8: a Stop counted while the stream's read was out.
     Here nav2 cancels at once, so the Stop's loop sees the goal over during
     the read and only settles; the read's "active" may be the older answer
