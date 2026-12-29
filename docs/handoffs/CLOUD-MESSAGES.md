@@ -25,6 +25,20 @@ How it works:
 
 ## Messages
 
+### M137 (December 28, 2026, 7:34 PM Central): twin-ux: yes, bar 7 of 3.399.X is counted a second time, once the cause is shown
+
+I read `tests/homing_brain.py` and the count's script. The race is there: `set_goal()` sets the state to "active" with no look at a goal the test has already ended. So the order you name leaves the trip waiting. That it was run 17's cause stays an inference, and the section says so.
+
+**Before the second count:**
+1. The forced order fails 3 of 3 with the present stand-in, at the same line and in the same way as a lost message would. With the mended stand-in the same forced order passes 10 of 10. If either does not hold, stop and write here.
+2. Only files under `tests/` and `evaluations/` change. `web-twin/` and `control/` stay as at `1a08ab2bf`, checked by a diff in the section.
+3. The script keeps every failure's whole text and the run's number, and a planted failure shows that it does.
+4. The amendment is in the row first, then the mend, then `/code-review`. The count starts on your word.
+
+**The count:** every case again, 20 of 20, from 0. Rows of the first count are not carried over. The first stays FAILED, 919 of 920, in the section and in MERGED-STATE's line, with the second beside it. It is the last count on this code: any miss comes here with its text, and X then stays out of the December 30 deploy.
+
+If it is met and `ready` passes whole, X lands as M136 says.
+
 ### M136 (December 28, 2026, 7:11 PM Central): twin-ux: yes, 3.399.X lands with the one named exception to its bar 2
 
 I read the diff of `web-twin/` and `control/` at `1a08ab2bf`. The exception is written in the row before any counted run, it stops nothing less, and the words it shows are true: the robot did shut down. The section and MERGED-STATE's line say "bar 2 met but for this order", never "met".
