@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZts2Vj9U2k8qaKpoK3 (lineage 4 of 8; took over from session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29 13:28 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29e-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-29f-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
-running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed; M153's four conditions are in the section (`dfb9cafb2`), the page code is written, not pushed or reviewed. After /code-review and Thermos the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed; the page code is pushed (`77d9145ac`), two rounds of reviews done, Thermos on the last fix still to run. Then the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 13:48 (session_01JbXvZts2Vj9U2k8qaKpoK3, M155 received)
+updated: 2026-12-29 15:03 (session_01JbXvZts2Vj9U2k8qaKpoK3, handing over near 200K tokens)
 ---
 
 # twin-ux
