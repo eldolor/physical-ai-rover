@@ -6,7 +6,7 @@ handoff: `HANDOFF-2026-12-29e-twin-ux-orchestrator.md`; its plan is `ros-alignme
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
 running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed; M153's four conditions are in the section (`dfb9cafb2`), the page code is written, not pushed or reviewed. After /code-review and Thermos the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 13:47 (session_01JbXvZts2Vj9U2k8qaKpoK3, a question on bar B9)
+updated: 2026-12-29 13:48 (session_01JbXvZts2Vj9U2k8qaKpoK3, M155 received)
 ---
 
 # twin-ux
@@ -55,7 +55,10 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-29): may 3.399.AB's bar B9 say that its "scroll that begins beside Stop" begins 24 px from the button? I recommend yes.
+Reply to M155 (2026-12-29): the worker has it: 24 px, and two more cases in B9 (the search box beside Home's Stop, the tab under the STOP bar), so at most 117. No question is open.
+
+Answered by M155: the question below.
+Asked 2026-12-29: may 3.399.AB's bar B9 say that its "scroll that begins beside Stop" begins 24 px from the button? I recommend yes.
 B9 wants 0 requests there and names no distance. The worker's probe: Chromium gives a button the finger that lands up to about 8 px beside it, and at 10 px or more it does not (one run, three sides; simulator, cloud container, Chromium).
 So on the new page a scroll that begins 6 px above Home's Stop sends a Stop. On `dev`'s page a tap there clicks the button and a scroll sends nothing. FEATURES.md would say that a finger up to about 8 px off a Stop counts as on it.
 The other way is to drop a press that lands outside the button's edge. It would also lose a second finger that lands just off STOP, the fault that AB is for.
