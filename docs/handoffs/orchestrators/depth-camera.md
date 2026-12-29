@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZphFGLM6bAiJM5QjBn (lineage 3 of 8; took over from session_01JbXvZtzL33P6dbuZrpW5zK, 2026-12-29 10:57 UTC)
-handoff: HANDOFF-2026-12-29c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-29d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 2: built and reviewed, the diff read by session management (M154); the count started on my word at 2026-12-29 15:13 UTC, at `419ad6d60`; the suite passed there in parts, and `ready` before the landing is the whole pass. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
+running: none. 3.452.B is on `dev` at `706c6ec46` (2026-12-29, nine bars met). Next: 5l, the used-up thread pool, measurement only: its design and bars go to session management first, and no count of it before its yes. Then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 15:13 (session_01JbXvZphFGLM6bAiJM5QjBn, 3.452.B counting)
+updated: 2026-12-29 19:57 (session_01JbXvZphFGLM6bAiJM5QjBn, 3.452.B landed; hands over)
 ---
 
 # depth-camera
@@ -361,6 +361,8 @@ Question for session management (2026-12-29, 3.452.B): the build is ready for yo
 
 Reply to M154 (2026-12-29): received by send_message at 12:26 UTC. The worker writes B8 as M154 has it (`last_refusal` must be `autonomy_lapsed` or `watchdog`), with a bad set for the judge, before any counted row. I give the word for the count when the full suite and the UI tests have passed on the branch and `robot/`, `control/`, `sim/` and `config/` are as at `dfee47f8d`.
 
+3.452.B is on `dev` (2026-12-29 18:22 UTC): `706c6ec46`, nine bars met, `ready` passed whole on that commit (a cloud container). Session management had the sha by send_message.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -389,8 +391,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
-5k2. **Running** in session_01JbXvZrmurNegiPoAoZfan8 (stage 2, 2026-12-29). 3.452.B, before nav2 drives the Rover, design and bars to session management first (M148): a goal post with no clear answer when no lease is live, a lapse that `/health` does not name, and a plain HTTP refusal that counts as no clear answer.
-5l. After 3.452.B (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
+5l. **Next** (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

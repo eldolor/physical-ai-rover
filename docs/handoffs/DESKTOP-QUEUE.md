@@ -52,6 +52,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 **(cloud body-agnostic orchestrator session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.450-ros-ramp-keeps-line` and the released claim `claim/3.450`. All of the branch is on `dev` at `27b7108f0`.
 
+**(cloud depth-camera orchestrator session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.452-goal-lease-outlives-mission` (used again for 3.452.B since the request below) and the released claim `claim/3.452.B`. All of the branch is on `dev` at `706c6ec46`.
+
 **(cloud depth-camera orchestrator session_01JbXvZsTaKjcVkVbeQY9Apm, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.452-goal-lease-outlives-mission` and the released claim `claim/3.452`, if 3.452.B does not hold them. All of the branch is on `dev` at `26742a212`.
 
 **(cloud depth-camera orchestrator session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.451-missed-board-reboot` and the released claims `claim/3.451`, `claim/3.451.A`. All of the branch is on `dev` at `107568faf`.

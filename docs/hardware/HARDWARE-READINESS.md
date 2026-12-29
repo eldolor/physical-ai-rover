@@ -731,7 +731,8 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   step of its own, before the Rover drives.
 * Before nav2 drives it (`drive: ros`) (session management, M117, 2026-12-28):
   3.452.A is in the build on the robot (`dev` `26742a212`, 2026-12-29), and
-  3.452.B is on `dev`. Without A a mission's nav2 goal could drive on for up to
+  3.452.B is on `dev` (`706c6ec46`, 2026-12-29). Without A a mission's nav2
+  goal could drive on for up to
   20 s after the mission ended, when the ROS bridge hung (simulator). B is the
   rest: a goal whose post never got a clear answer. The page's own Stop ends
   the goal in both cases. The brain and the robot server on the board are
