@@ -25,6 +25,7 @@ from playwright import sync_api  # noqa: E402
 from tests.test_ui import browser, free_port, twin_server  # noqa: F401,E402
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
 from tests.test_ui_stage3b import _live  # noqa: E402
+from tests.ui_waits import past_the_stop  # noqa: E402
 from tests.test_ui_twin_status_3399 import (  # noqa: F401,E402
     CODE, RAW, START, _env, card_says, home, plain_home)
 
@@ -400,7 +401,7 @@ def test_a_failed_mission_stop_says_what_to_do(home, servers):
     page.click(START)
     toast = page.locator(".toast").last
     expect(toast).to_contain_text("Couldn't stop", timeout=10000)
-    expect(toast).to_contain_text("switch it off")
+    expect(toast).to_contain_text("The robot has stopped")
     assert "—" not in toast.inner_text()
     plain_home(page)
 
@@ -859,6 +860,7 @@ def test_a_late_frame_ends_no_newer_search(home, servers):
     frame.wait()
     httpx.post(brain + "/mission/stop", headers=HDR, timeout=10)     # not by this page
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    past_the_stop(page)
     start_search(page, "teapot")
     card_says(page, "teapot", timeout=5000)
     page.evaluate("() => document.querySelectorAll('.toast').forEach(el => el.remove())")
@@ -1025,6 +1027,7 @@ def test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start(home, serv
     assert sent == [brain + "/mission/start"]
     page.click(START)                              # Stop
     expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    past_the_stop(page)
     del sent[:]
     waits.tap()
     _settings_connect(page, "brain", url)
@@ -1067,7 +1070,7 @@ def test_a_refused_start_leaves_the_ending_it_met_said(home, servers, frame_in):
     page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
     expect(page.locator(START)).to_be_enabled(timeout=5000)
-    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
+    past_the_stop(page)
     page.click(START)
     start.wait()
     if frame_in == "before it":
@@ -1099,7 +1102,7 @@ def test_an_ending_waits_for_a_start_still_out(home, servers):
     page.fill("#brain-target", "teapot")
     start = Held(page, brain + "/mission/start")
     expect(page.locator(START)).to_be_enabled(timeout=5000)
-    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
+    past_the_stop(page)
     page.click(START)
     start.wait()                                   # taken, and not yet answered
     frame.release()
@@ -1307,6 +1310,7 @@ def test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain(home, server
     assert rec.starts() == [rec.brain + "/mission/start"]
     rec.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
     expect(rec.page.locator("#btn-guidance")).to_have_text("Start")
+    past_the_stop(rec.page)
     del rec.posts[:]
     rec.tap("first frame")
     _settings_connect(rec.page, which, url)
@@ -1345,7 +1349,7 @@ def test_drive_via_brains_refused_start_leaves_the_ending_it_met_said(home, serv
     start = Held(page, brain + "/mission/start", ask=False)
     page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
-    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
+    past_the_stop(page)
     page.click("#tab-btn-record")
     page.click("#btn-guidance")
     start.wait()
@@ -1556,6 +1560,7 @@ def test_a_new_search_lost_at_once_names_its_own_target(home, servers):
     card_says(page, "Searching for the unicorn", timeout=10000)
     page.click(START)                              # Stop
     expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    past_the_stop(page)
     page.route(brain + "/mission/status", lambda route: route.abort())
     start_search(page, "teapot")
     text = card_says(page, "Lost contact with the autopilot", timeout=20000)

@@ -39,17 +39,18 @@ export function createPresses(win, doc, now) {
   win.addEventListener("pointercancel", function (e) { held.delete(e.pointerId); }, true);
   win.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
-    const key = held.get("key");
-    if (!e.repeat) held.set("key", { at: when(e), x: null, y: null, up: null, used: false, repeat: false, lost: false, button: button(e) });
-    else {
-      // Whatever has the focus by now. With no press on record, Enter's is a repeat
-      // all the same, and Space's one click is still to come.
-      if (!key) held.set("key", { at: when(e), x: null, y: null, up: null, used: e.key === "Enter" });
-      Object.assign(held.get("key"), { button: button(e), repeat: true, lost: false });
+    let key = held.get("key");
+    // A repeat with its press not on record: Enter's is one all the same, and
+    // Space's one click is still to come.
+    if (!e.repeat || !key || key.up !== null || key.name !== e.key) {
+      key = { at: when(e), x: null, y: null, up: null, used: e.repeat && e.key === "Enter", name: e.key };
+      held.set("key", key);
     }
+    // Whatever has the focus by now.
+    Object.assign(key, { button: button(e), repeat: !!e.repeat, lost: false });
   }, true);
   win.addEventListener("keyup", function (e) {
-    if (e.key === "Enter" || e.key === " ") lift("key");
+    if (held.has("key") && held.get("key").name === e.key) lift("key");
   }, true);
   // Its keyup may go elsewhere. It judges no click until the key is heard again.
   win.addEventListener("blur", function () { if (held.has("key")) held.get("key").lost = true; });

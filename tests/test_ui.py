@@ -52,6 +52,7 @@ import httpx
 import pytest
 
 from tests.conftest import REPO_ROOT, SERVER_START_TIMEOUT_S, free_port
+from tests.ui_waits import past_the_stop
 
 sync_api = pytest.importorskip(
     "playwright.sync_api",
@@ -2595,8 +2596,12 @@ def test_the_late_watch_stops_on_a_guide_start(browser, twin_server):
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
     page.fill("#guidance-target", "red backpack")
+    past_the_stop(page)
+    went = []
+    page.on("request", lambda r: r.url.endswith("/mission/start") and went.append(r))
     page.click("#btn-guidance")
     page.wait_for_timeout(1000)
+    assert len(went) == 1      # 3.399.AA
     held[0].fulfill(status=200, content_type="application/json",
                     body=_json(unconfirmed_status("confirmed")))
     page.wait_for_timeout(1500)
@@ -2649,8 +2654,12 @@ def test_a_refused_guide_start_keeps_watching_the_old_check(browser, twin_server
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
     page.fill("#guidance-target", "red backpack")
+    past_the_stop(page)
+    went = []
+    page.on("request", lambda r: r.url.endswith("/mission/start") and went.append(r))
     page.click("#btn-guidance")  # refused with a 400
     page.wait_for_timeout(1500)
+    assert len(went) == 1      # 3.399.AA
     current["body"] = unconfirmed_status("confirmed")
     sync_api.expect(page.locator(".toast", has_text="Late identity check")).to_have_count(
         1, timeout=8000)
@@ -2705,6 +2714,7 @@ def test_a_verdict_that_lands_during_a_refused_guide_start_is_shown(browser, twi
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
     page.fill("#guidance-target", "red backpack")
+    past_the_stop(page)
     page.click("#btn-guidance")
     sync_api.expect(page.locator(".toast", has_text="Late identity check")).to_have_count(
         1, timeout=5000)
@@ -2820,6 +2830,7 @@ def test_a_stale_resume_never_draws_over_a_newer_guide_start(browser, twin_serve
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
     page.fill("#guidance-target", "red backpack")
+    past_the_stop(page)
     page.click("#btn-guidance")  # Start #1: refused; its resume GET is held
     deadline = time.time() + 8
     while not held:
@@ -2828,6 +2839,7 @@ def test_a_stale_resume_never_draws_over_a_newer_guide_start(browser, twin_serve
     current["hold"] = False
     page.click("#btn-guidance")  # Start #2: accepted
     page.wait_for_timeout(1000)
+    assert current["starts"] == 2      # 3.399.AA: a refused start is no Stop
     held[0].fulfill(status=200, content_type="application/json",
                     body=_json(unconfirmed_status("confirmed")))
     page.wait_for_timeout(1500)
@@ -2893,6 +2905,7 @@ def test_two_refused_starts_in_a_row_still_watch_the_old_check(browser, twin_ser
     page.click('.tab-btn[data-tab="record"]')
     page.wait_for_timeout(300)
     page.fill("#guidance-target", "red backpack")
+    past_the_stop(page)
     page.click("#btn-guidance")  # Start #1: refused; resume held
     deadline = time.time() + 8
     while not held:
@@ -2901,6 +2914,7 @@ def test_two_refused_starts_in_a_row_still_watch_the_old_check(browser, twin_ser
     current["hold"] = False
     page.click("#btn-guidance")  # Start #2: refused as well
     page.wait_for_timeout(1500)
+    assert current["starts"] == 2      # 3.399.AA: a refused start is no Stop
     current["body"] = unconfirmed_status("confirmed")
     sync_api.expect(page.locator(".toast", has_text="Late identity check")).to_have_count(
         1, timeout=8000)
