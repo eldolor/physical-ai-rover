@@ -6,7 +6,7 @@ handoff: `HANDOFF-2026-12-29c-twin-ux-orchestrator.md`; its plan is `ros-alignme
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
 running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page code is on `plan/3.399-AA-second-tap` (`bfbbc3e3c`), the existing tests' waits in work; its sha goes to session management before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 08:27 (session_01JbXvZtCsZia3YYqV4b5pYq, took over; 3.399.AA runs on)
+updated: 2026-12-29 08:28 (session_01JbXvZtCsZia3YYqV4b5pYq, M149 passed to 3.399.AA's worker)
 ---
 
 # twin-ux
@@ -48,7 +48,10 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-29): may one assertion of `test_a_failed_mission_stop_says_what_to_do` (`tests/test_ui_twin_stuck_3399.py`) change from "switch it off" to "The robot has stopped"? I recommend yes. The autopilot alone misses the Stop there, and the approved words of 3.399.AA for that case leave "switch it off" out. It stays, and tested, for a robot that did not take the Stop. Ten more tests get a wait only, under M145's second yes.
+Reply to M149 (2026-12-29): read on `dev`; the worker has it. No question is open.
+
+Answered by M149: the question below.
+Asked 2026-12-29: may one assertion of `test_a_failed_mission_stop_says_what_to_do` (`tests/test_ui_twin_stuck_3399.py`) change from "switch it off" to "The robot has stopped"? I recommend yes. The autopilot alone misses the Stop there, and the approved words of 3.399.AA for that case leave "switch it off" out. It stays, and tested, for a robot that did not take the Stop. Ten more tests get a wait only, under M145's second yes.
 
 Reply to M145 and M147 (2026-12-29): the worker has both. The five conditions and bars 13 and 14 were written before any page code (`8d3e86f5`). Bar 13 is amended before any counted run, and the section says that it FAILED on `dev`'s page as written.
 3.399.AB has its line in HARDWARE-READINESS.md's Rover queue. The WebKit request is in `DESKTOP-QUEUE.md`.
