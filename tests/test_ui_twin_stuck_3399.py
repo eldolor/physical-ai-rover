@@ -1067,6 +1067,7 @@ def test_a_refused_start_leaves_the_ending_it_met_said(home, servers, frame_in):
     page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
     expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
     page.click(START)
     start.wait()
     if frame_in == "before it":
@@ -1098,6 +1099,7 @@ def test_an_ending_waits_for_a_start_still_out(home, servers):
     page.fill("#brain-target", "teapot")
     start = Held(page, brain + "/mission/start")
     expect(page.locator(START)).to_be_enabled(timeout=5000)
+    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
     page.click(START)
     start.wait()                                   # taken, and not yet answered
     frame.release()
@@ -1343,6 +1345,7 @@ def test_drive_via_brains_refused_start_leaves_the_ending_it_met_said(home, serv
     start = Held(page, brain + "/mission/start", ask=False)
     page.route(brain + "/mission/status", lambda route: route.fulfill(json=ended))
     expect(page.locator(START)).to_have_text("Start", timeout=5000)
+    page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
     page.click("#tab-btn-record")
     page.click("#btn-guidance")
     start.wait()

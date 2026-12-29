@@ -258,12 +258,9 @@ def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(
 
 
 class SecondTapStarted(AssertionError):
-    """Row 3.399.AA's fault, and nothing else, so no other failure hides under its xfail."""
+    """Row 3.399.AA's fault: a tap meant as a Stop started a search."""
 
 
-@pytest.mark.xfail(strict=True, raises=SecondTapStarted,
-                   reason="3.399.AA: the robot took the Stop and the search ended, the page says "
-                          "\"Couldn't stop\", and the second tap starts a new search")
 def test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search(home, own_stack):
     page = home(own_stack)
     _start_a_search(page)
