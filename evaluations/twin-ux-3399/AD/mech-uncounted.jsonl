@@ -1,0 +1,60 @@
+{"case": "verb-1", "over": "direct", "run": 0, "counted": false, "turned_deg": -90.5, "turned_when_dropped": -30.2, "turned_when_stopped": null, "server_heard_the_hang_up_ms": [-1], "server_answered_ms": [872], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.00872635184538},\"driver\":"]}
+{"case": "verb-1", "over": "direct", "run": 1, "counted": false, "turned_deg": -90.2, "turned_when_dropped": -29.5, "turned_when_stopped": null, "server_heard_the_hang_up_ms": [-1], "server_answered_ms": [873], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.08773766083458},\"driver\":"]}
+{"case": "verb-1", "over": "direct", "run": 2, "counted": false, "turned_deg": -93.1, "turned_when_dropped": -30.5, "turned_when_stopped": null, "server_heard_the_hang_up_ms": [-1], "server_answered_ms": [902], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.2482074880872},\"driver\":\""]}
+{"case": "verb-2-stop", "over": "direct", "run": 0, "counted": false, "turned_deg": -136.3, "turned_when_dropped": -28.4, "turned_when_stopped": -44.2, "server_heard_the_hang_up_ms": [0, 0], "server_answered_ms": [282, 1603], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-45.812659209971386,\"stopped_", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.07457358645964},\"driver\":"]}
+{"case": "verb-2-stop", "over": "direct", "run": 1, "counted": false, "turned_deg": -134.7, "turned_when_dropped": -29.1, "turned_when_stopped": -42.0, "server_heard_the_hang_up_ms": [0, 0], "server_answered_ms": [229, 1551], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-45.636594990710606,\"stopped_", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.0951618453556},\"driver\":\""]}
+{"case": "verb-2-stop", "over": "direct", "run": 2, "counted": false, "turned_deg": -134.6, "turned_when_dropped": -29.0, "turned_when_stopped": -42.2, "server_heard_the_hang_up_ms": [-1, -1], "server_answered_ms": [226, 1540], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-42.821643507900276,\"stopped_", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.27571322438732},\"driver\":"]}
+{"case": "room-none", "over": "direct", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 5305.3, "had": 5309.6, "proto": "http/1.1"}
+{"case": "room-none", "over": "direct", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 5304.4, "had": 5308.7, "proto": "http/1.1"}
+{"case": "room-none", "over": "direct", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 5303.3, "had": 5308.3, "proto": "http/1.1"}
+{"case": "room-one", "over": "direct", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 5303.7, "had": 5305.1, "proto": "http/1.1"}
+{"case": "room-one", "over": "direct", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 5302.7, "had": 5306.8, "proto": "http/1.1"}
+{"case": "room-one", "over": "direct", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 5301.9, "had": 5304.3, "proto": "http/1.1"}
+{"case": "room-before", "over": "direct", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 1.9, "had": 2.4, "proto": "http/1.1"}
+{"case": "room-before", "over": "direct", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 1.9, "had": 2.4, "proto": "http/1.1"}
+{"case": "room-before", "over": "direct", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 2.0, "had": 2.4, "proto": "http/1.1"}
+{"case": "room-after", "over": "direct", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 2.7, "had": 3.1, "proto": "http/1.1"}
+{"case": "room-after", "over": "direct", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 2.5, "had": 3.0, "proto": "http/1.1"}
+{"case": "room-after", "over": "direct", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 2.0, "had": 3.0, "proto": "http/1.1"}
+{"case": "verb-1", "over": "direct", "run": 0, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-1", "over": "direct", "run": 1, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-1", "over": "direct", "run": 2, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "direct", "run": 0, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "direct", "run": 1, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "direct", "run": 2, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "room-none", "over": "h1", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 5331.4, "had": 5333.4, "proto": "http/1.1"}
+{"case": "room-none", "over": "h1", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 5331.4, "had": 5333.5, "proto": "http/1.1"}
+{"case": "room-none", "over": "h1", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 5322.8, "had": 5325.2, "proto": "http/1.1"}
+{"case": "room-one", "over": "h1", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 5339.0, "had": 5341.1, "proto": "http/1.1"}
+{"case": "room-one", "over": "h1", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 5333.8, "had": 5340.3, "proto": "http/1.1"}
+{"case": "room-one", "over": "h1", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 5344.8, "had": 5347.5, "proto": "http/1.1"}
+{"case": "room-before", "over": "h1", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 16.6, "had": 18.6, "proto": "http/1.1"}
+{"case": "room-before", "over": "h1", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 14.4, "had": 17.5, "proto": "http/1.1"}
+{"case": "room-before", "over": "h1", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 14.4, "had": 16.6, "proto": "http/1.1"}
+{"case": "room-after", "over": "h1", "run": 0, "counted": false, "reads_at_the_server": 6, "left": 19.5, "had": 22.3, "proto": "http/1.1"}
+{"case": "room-after", "over": "h1", "run": 1, "counted": false, "reads_at_the_server": 6, "left": 12.8, "had": 15.4, "proto": "http/1.1"}
+{"case": "room-after", "over": "h1", "run": 2, "counted": false, "reads_at_the_server": 6, "left": 13.1, "had": 15.7, "proto": "http/1.1"}
+{"case": "room-none", "over": "h2", "run": 0, "counted": false, "broke": "Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:37973/manifest.json\nCall log:\n  - navigating to \"http://127.0.0.1:37973/manifest.json\", waiting until \"load\"\n"}
+{"case": "room-none", "over": "h2", "run": 1, "counted": false, "reads_at_the_server": 8, "left": 7.3, "had": 10.0, "proto": "h2"}
+{"case": "room-none", "over": "h2", "run": 2, "counted": false, "reads_at_the_server": 8, "left": 7.0, "had": 9.2, "proto": "h2"}
+{"case": "room-one", "over": "h2", "run": 0, "counted": false, "reads_at_the_server": 8, "left": 8.4, "had": 11.8, "proto": "h2"}
+{"case": "room-one", "over": "h2", "run": 1, "counted": false, "reads_at_the_server": 8, "left": 8.4, "had": 11.4, "proto": "h2"}
+{"case": "room-one", "over": "h2", "run": 2, "counted": false, "reads_at_the_server": 8, "left": 7.7, "had": 10.5, "proto": "h2"}
+{"case": "room-before", "over": "h2", "run": 0, "counted": false, "reads_at_the_server": 8, "left": 8.8, "had": 11.7, "proto": "h2"}
+{"case": "room-before", "over": "h2", "run": 1, "counted": false, "reads_at_the_server": 8, "left": 11.1, "had": 14.4, "proto": "h2"}
+{"case": "room-before", "over": "h2", "run": 2, "counted": false, "reads_at_the_server": 8, "left": 8.5, "had": 11.3, "proto": "h2"}
+{"case": "room-after", "over": "h2", "run": 0, "counted": false, "reads_at_the_server": 8, "left": 9.8, "had": 12.5, "proto": "h2"}
+{"case": "room-after", "over": "h2", "run": 1, "counted": false, "reads_at_the_server": 8, "left": 8.2, "had": 11.0, "proto": "h2"}
+{"case": "room-after", "over": "h2", "run": 2, "counted": false, "reads_at_the_server": 8, "left": 9.6, "had": 12.3, "proto": "h2"}
+{"case": "verb-1", "over": "h2", "run": 0, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-1", "over": "h2", "run": 1, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-1", "over": "h2", "run": 2, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "h2", "run": 0, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "h2", "run": 1, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-2-stop", "over": "h2", "run": 2, "counted": false, "broke": "KeyError: 'heading_deg'"}
+{"case": "verb-1", "over": "h2", "run": 0, "counted": false, "broke": "Error: Page.goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:39001/manifest.json\nCall log:\n  - navigating to \"http://127.0.0.1:39001/manifest.json\", waiting until \"load\"\n"}
+{"case": "verb-1", "over": "h2", "run": 1, "counted": false, "turned_deg": -90.4, "turned_when_dropped": -25.2, "turned_when_stopped": null, "server_heard_the_hang_up_ms": [null], "server_answered_ms": [943], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.05750997195175},\"driver\":"]}
+{"case": "verb-1", "over": "h2", "run": 2, "counted": false, "turned_deg": -90.4, "turned_when_dropped": -27.4, "turned_when_stopped": null, "server_heard_the_hang_up_ms": [null], "server_answered_ms": [908], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.09869043448303},\"driver\":"]}
+{"case": "verb-2-stop", "over": "h2", "run": 0, "counted": false, "turned_deg": -133.7, "turned_when_dropped": -26.7, "turned_when_stopped": -40.1, "server_heard_the_hang_up_ms": [null, null], "server_answered_ms": [256, 1596], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-40.86344067306794,\"stopped_s", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.18163038820016},\"driver\":"]}
+{"case": "verb-2-stop", "over": "h2", "run": 1, "counted": false, "turned_deg": -134.7, "turned_when_dropped": -28.9, "turned_when_stopped": -42.3, "server_heard_the_hang_up_ms": [null, null], "server_answered_ms": [232, 1548], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-42.61916646675999,\"stopped_s", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.01324313384426},\"driver\":"]}
+{"case": "verb-2-stop", "over": "h2", "run": 2, "counted": false, "turned_deg": -132.5, "turned_when_dropped": -29.2, "turned_when_stopped": -41.7, "server_heard_the_hang_up_ms": [null, null], "server_answered_ms": [227, 1525], "answers": ["{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-45.40091553890642,\"stopped_s", "{\"executed\":true,\"result\":{\"action\":\"turn_left\",\"turned_deg\":-90.22844082987349},\"driver\":"]}
