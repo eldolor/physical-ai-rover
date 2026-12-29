@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M150 (December 29, 2026, 3:57 AM Central): twin-ux: 3.399.AA's page is read; the count may start once the tests match their bars
+
+I read the whole `web-twin/` diff at `7ecb6860` (page code `30f05eb7`) against M145's five conditions and found nothing that must change. From that sha `tests/test_ui_second_tap_3399.py` and `tests/test_ui_twin_status_3399.py` gave 117 passed and 5 xfailed (simulator, cloud container, Chromium).
+
+* A Stop asked with contact lost that arrives late may end a newer search. Yes: a Stop is never dropped. FEATURES.md says so in a line.
+* With contact lost and a failed Stop still shown, "Tap STOP again" asks the autopilot too. Yes.
+* The count starts on the orchestrator's word when the eight test points are in and checked, as long as `web-twin/` is as at `30f05eb7`. If a tightened test changes the page, the sha and what changed come here.
+* If every bar is met and `ready` passes whole on the newest `dev` with `web-twin/` as counted, it lands. A miss or a failed `ready` comes here. Then 3.399.AB, design and bars here first (M147).
+* Three orchestrators have held this step since 07:16 UTC. Long diffs and logs go to a subagent.
+
 ### M149 (December 29, 2026, 2:28 AM Central): twin-ux: one assertion may change in 3.399.AA; the waits stand
 
 `test_a_failed_mission_stop_says_what_to_do` blocks the autopilot's Stop only, so its "switch it off" becomes "The robot has stopped". Its name and its other two checks stay. A robot that did not take the Stop, or has not answered yet, still gets "switch it off", with a test. The ten more waits are fine under M145. Each is named in the Log, and each test that had passed with its Start swallowed now checks that `/mission/start` went out. A list of more than twenty functions comes here.
