@@ -826,6 +826,7 @@ latch or `robot.stop()` -- the move itself runs. A move the safety layer
 then refuses still ends the goal (the press is the take-over), and an
 unnamed caller ranks as a person, so a script's `/action` move ends one too. Counted before the verb's
 own count is read, so its own loop never reads as a stop that overtook it.
+A move that a STOP overtook during that read counts nothing (3.454, below).
 Under `drive: ros` the bridge's cancel on a `twin-dpad` twist (3.15) is
 kept; the two cancels are harmless together.
 
@@ -836,7 +837,8 @@ person's `/wheels` is refused `not_the_actuator`) calls
 battery ladder's refusal and before arbitration, as `do_action` calls
 `begin_goal_end()`: in the request, so a command the safety layer then
 refuses still counts and the count lands before the person's next command
-reads `stops`. Not on every post, because the goal read is a bridge request
+reads `stops`. A post that a STOP overtook during its read counts nothing and
+leaves the read due (3.454, below). Not on every post, because the goal read is a bridge request
 and a held press re-posts every 250 ms (the joystick up to 10 a second).
 `person_wheels[driver]` keeps a count of the driver's posts (`seq`), the
 last non-zero one (`post_at`), whether a zero ended the stream (`ended`;
@@ -971,7 +973,8 @@ the baseline, so a watchdog stop cannot land in between. Nothing is logged
 under `goal_gen_lock`. A direct `/wheels` takes
 `stop_count` before its vet and, if any stop landed by the end of its write
 (`/stop` never takes `motion_lock`), zeroes the wheels again and answers
-`person_stop` (the brain, latched) or `stopped`. Never refused:
+`person_stop` (the brain, latched) or `stopped`. The latch never refuses (a
+command that a STOP overtook is another matter, 3.454 below):
 any `/stop`, `DELETE /world/goal`, a person's verbs and goals, unnamed
 goals (ranked `ros`, today's behaviour), and `ros`'s `/wheels` (the hold
 governs those). `brain`, `teleop` and `ros` stops set nothing. Only
@@ -982,6 +985,54 @@ never drive again. A start refused after the lift (400, 403, 409, any
 error) began no mission, so the brain puts the latch back with
 `POST /autonomy/relatch` (3.76 K2), which only latches and keeps a latch
 a Stop during the build set since.
+
+**A person's command that the server had before their STOP** (3.454) does not
+start to move the robot after that STOP has run, wherever it waited and
+whichever way it is carried out. One that arrives after the STOP is not touched.
+
+* `ArrivalOrder`, the outermost middleware, gives each HTTP request the next
+  number of one counter as uvicorn hands it over: the headers are in, no thread
+  has been asked for and `require_secret` has not run. `REQUEST_NO`, a context
+  variable, carries it into the route's thread.
+* `stop()` raises `goal_stop["halted"]` to its own number for a person's Stop, in
+  the lock hold that sets the latch, before `robot.stop()` and in every world. All
+  the ways a person stops the robot are that function: `POST /stop`, `/action`
+  with `STOP`, `POST /power/shutdown`. The shutdown signal's stop has no request,
+  so it takes a new number and is after all the server has. `halted` only rises,
+  and a mission's start leaves it. The brain's stop and `begin_goal_end()` do not
+  write it.
+* `overtaken(driver)` is true for a command whose number is below `halted`, from
+  any driver but `ros` and autonomy: the latch binds the brain and the hold binds
+  nav2. A person's motion with no number is never overtaken, and is logged once.
+* It is refused `stopped` through `refuse()`, HTTP 200.
+
+| Path | Where it is asked |
+|---|---|
+| `/action` | after the battery ladder and before the goal read; after that read, before arbitration; at execution |
+| ... through ROS | in `lift_hold_for_verb()`, in the lock hold that would lift the hold |
+| ... direct, and the `drive: ros` fallback | inside `motion_lock`, after `VERB_STOP_BASELINE` is set (the fallback's from `robot.inner`, the body it drives) |
+| `/wheels`, non-zero | before `person_wheels_take_over()`, after it, and inside `motion_lock` after `stops0`. A zero is never refused |
+| the "move" count of `begin_goal_end()` and `person_wheels_take_over()` | under `goal_gen_lock`: an older command does not end a goal sent after the STOP |
+| `POST /world/goal` | right after `stops` is read; from there `stops` covers it (3.82) |
+
+A STOP writes `halted` and then stops the robot, so either the test sees it or the
+stop count passes the baseline and the verb ends unmoved. A command dropped at one
+of the first two checks leaves the driver as it was. One dropped at execution had
+claimed the robot already, and the claim lapses on silence.
+
+Not covered:
+
+* The STOP's own wait in the browser: behind six open requests it was about 2 s with
+  a healthy bridge and 4 s with a hung one (simulator, 3.454's trials).
+* A STOP that waits for a pool thread: until it runs, older commands go on.
+* A tap that the server gets after the STOP though the finger was first: another
+  connection, the tunnel, or a CORS preflight on a twin from another origin. It
+  drives.
+* A held press on a second phone posts every 250 ms. Its next post is a new command.
+* The page's second stop of one tap writes its number too, up to about 2 s after the
+  tap with a hung bridge. A press between the two that still waits is dropped.
+* A camera step that passed the check just before the STOP finishes.
+* A brain verb that waits while a person's Stop is latched and a new search lifts it.
 
 **A start tapped before a person's Stop** (3.399.R). A start lost on the way
 for a while used to lift the Stop tapped after it. `StopMarks`
@@ -1187,7 +1238,7 @@ does not wait on the bridge ([body engineering](../body/ENGINEERING.md)).
 
 **A verb whose autonomous caller hung up (3.147).** The verb skip above
 let a FORWARD run to its end after its brain was killed (3.135.B F6, ~24 cm).
-`CallerWatch`, the outermost of the app's added middleware, puts a `threading.Event` in the
+`CallerWatch`, the outermost of the app's added middleware but `ArrivalOrder` (3.454), puts a `threading.Event` in the
 `CALLER_GONE` contextvar for every `POST /action` and, once the app has read
 the whole body, waits on the server's next message: `http.disconnect` sets
 the Event (a killed process's kernel closes its sockets; a busy brain keeps
@@ -1435,6 +1486,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_goal_lease_end_3452.py` | 3.452: a release ends the goal in its own request with the bridge failing, is answered with `goal_stop_lock` held, and ends nothing the second time; a goal in flight is ended as it lands, one of a retired id refused; a late beat revives nothing; a person's goal, claim, Stop latch and count survive a release; a silent brain's goal is a lapse before the bridge and as it lands; a release with the first goal's post still out holds nav2 at once, and M146's cases of how that hold ends; a late event loop is no silence; a dead brain's late goal never latches the next mission out; a restarted server leaves the cancel to the brain; 3.452.B: a goal whose post got no clear answer is ended with no release, also when it lands late, and a person's known goal is spared; each row of the refusal table; a Stop, a person's goal, a D-pad, a verb and a shutdown during that loop; a leased goal keeps its lease; an ended goal is never spared; `/health` `nav2_hold` under a hold with no end; the brain releases first, repeats an unanswered release, logs one that got no answer, and sends no cancel once retired, an older server's still |
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
 | `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
+| `tests/test_stop_outlives.py` | 3.454: a person's command held at each place it can wait (its pool thread, the goal read, after arbitration, `motion_lock`) while a STOP runs does not move the robot, through ROS, direct and on the fallback, for `/action`, `/wheels` and a goal; one after the STOP drives; every way to stop writes its number and nothing else does; the number over a real socket |
 | `tests/test_person_stop.py` | 3.84: a person's Stop (`twin-dpad`, unnamed, `teleop-operator`) during explore: nav2 at 0.0 rad/s for 3 s, explore's next goal never reaches the bridge, the mission ends `cancelled`/`stop`; under `drive: ros` a verb arbitrated before a Stop (held between arbitration and the hold lift) leaves its hold set, and a person's verb during the Stop's loop turns > 30 deg, then nav2 is held at 0.0 until the loop ends the goal and lifts it; a brain verb or `brain`-named goal after it is refused `person_stop`; a mission over `RemoteRobot` ends `cancelled`/`stop`; a `brain` or `ros` stop latches nothing; a person's verb and goal, and an unnamed goal, still drive; `/autonomy/resume` and a new mission lift it |
 | `tests/test_goal_arbitration.py` (12) | 3.23: a goal is an autonomous driver |
 | `tests/test_schedule.py` | 3.163.B: a schedule's start lifts no person's Stop (`{"lift": false}` under a latch opens nothing; a Stop landing between the check and the start is kept); each D3 reason skips with no start; a person's Stop ends a scheduled run `cancelled` 10 of 10 and the latch stays; at most once across a restart and a clock stepped back; `/sim/battery` sim only |

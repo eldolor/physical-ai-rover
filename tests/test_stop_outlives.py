@@ -412,16 +412,33 @@ def test_an_older_command_does_not_end_a_goal_sent_after_the_stop(rig, path, bod
     assert r.bridge.goal is not None and r.bridge.cancelled == cancelled
 
 
-@pytest.mark.parametrize("goals,place", [(False, "door"), (True, "read")])
-def test_a_tap_dropped_early_takes_the_robot_from_nobody(rig, goals, place):
-    r = rig(goals=goals)
-    asked, let_go = r.held(place, "/action", LEFT)
+def test_a_press_after_an_overtaken_wheel_post_still_ends_the_goal(rig):
+    """The older post read the goal and spared it; the stream's next post must read it again."""
+    r = rig(goals=True)
+    assert r.goal()["accepted"]
+    asked, let_go = r.held("read", "/wheels", SPIN)
     r.stop()
+    r.wait_for(lambda: r.bridge.goal is None, "the STOP never ended the first goal")
+    assert r.goal()["accepted"]
+    let_go()
+    asked.answer()
+    assert r.client.post("/wheels", json=SPIN, headers=ME).json()["executed"]
+    r.wait_for(lambda: r.bridge.goal is None, "the new press did not end the goal")
+
+
+@pytest.mark.parametrize("path,body", [("/action", LEFT), ("/wheels", SPIN)])
+@pytest.mark.parametrize("place", ["door", "read"])
+def test_one_dropped_early_takes_the_robot_from_nobody_and_reads_no_bridge(rig, place, path, body):
+    r = rig(goals=True)
+    asked, let_go = r.held(place, path, body)
+    r.stop()
+    reads = r.bridge.goal_reads
     state = r.cell("state")
     was = {k: state[k] for k in ("driver", "driver_at", "last_command_at", "verb_seq")}
     let_go()
     assert dropped(asked.answer())
     assert {k: state[k] for k in was} == was
+    assert r.bridge.goal_reads == reads
 
 
 # ---------- the number ----------
