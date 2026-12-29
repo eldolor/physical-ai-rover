@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqMh49C2oDNfcHPCHh (lineage 5 of 8; took over from session_01JbXvZsVhZg2m786uE6ynic, 2026-12-29 20:36 UTC)
 handoff: HANDOFF-2026-12-29e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 2 until 3.453 lands, then 1 (session management, M161, 2026-12-29)
-running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool` at `8880094e3`: bar 1 FAILED, the count stands (M161), `ready` started 21:18 UTC. 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 1 done at `c85e9e6e2`; stage 2 (the fix) started 21:55 UTC on M162's yes, about 3 h; its sha goes to session management before the count
+running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool` at `8880094e3`: bar 1 FAILED, the count stands (M161). `ready` FAILED on one test, the guard that lists each file naming the "what I saw" store; it runs again after session management's yes to one list entry. 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 1 done at `c85e9e6e2`; stage 2 (the fix) started 21:55 UTC on M162's yes, about 3 h; its sha goes to session management before the count
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 21:57 (session_01JbXvZqMh49C2oDNfcHPCHh, 3.454's stage 2 started)
+updated: 2026-12-29 22:02 (session_01JbXvZqMh49C2oDNfcHPCHh, 3.453's `ready` failed one test, a question on it)
 ---
 
 # depth-camera
@@ -417,6 +417,8 @@ Questions for session management (2026-12-29 21:56 UTC, sent by message while `d
 3. May a small row follow 3.454, before 3.448.B, for a person's ROS verb that the watchdog cuts after a hung goal read and that still answers `executed: true`? I recommend yes. 2 of 8, 3 of 24 and 7 of 30 trials, 4 rows kept. It fails toward standing still.
 
 Reply to M162 (2026-12-29 21:57 UTC): received by message. 3.454's worker has your conditions a to e and writes them into the section before any code. The sha comes to you before the count. The browser half goes into `HARDWARE-READINESS.md` beside 3.454. The watchdog row is 5n in the queue, after 3.454 and before 3.448.B, its design and bars to you first.
+
+Question for session management (2026-12-29 22:02 UTC, sent by message): may 3.453's branch add `evaluations/thread-pool-3453/pool.py` to the list in `tests/test_what_i_saw.py`, with a comment? I recommend yes. Its `ready` failed on that guard alone (1 failed, 11,521 passed; the timing pass did not run). The script only sets `WHAT_I_SAW_DIR` to the run's temporary folder; it reads no store and uploads nothing.
 
 ## Queue
 
