@@ -1,0 +1,362 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_goal_lease_end_3452.py
+
+`PLAN-ros-alignment.md` 3.452: a mission's nav2 goal ends with its mission, whatever the
+ROS bridge does. The brain releases its goal's lease first; the robot server ends the goal
+in that request and retires the lease id. A brain that falls silent with its goal post on
+the way has lapsed (bar 10).
+
+The robot server in process over 3.82's fake bridge, as tests/test_goal_lease.py; the
+brain's gate and navigator over a scripted client.
+"""
+
+import logging
+import threading
+import time
+
+import httpx
+import pytest
+
+from control import remote_navigator
+from control.mission_runner import _GatedNavigator
+from control.remote_navigator import RemoteNavigator
+from robot.interface import AUTONOMY_LAPSED
+from tests.test_goal_lease import (LEASE_S, _active, _beat, _goal, _lease, _watch,  # noqa: F401
+                                   live)
+from tests.test_person_stop import _nav2
+
+OLD = {"x-driver": "brain", "x-lease-id": "old"}
+NEW = {"x-driver": "brain", "x-lease-id": "new"}
+AT = {"x_m": 2.0, "y_m": 1.0}
+
+
+def _release(client, headers=OLD):
+    r = client.delete("/autonomy/heartbeat", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _until(cond, seconds=3.0):
+    end = time.monotonic() + seconds
+    while not cond() and time.monotonic() < end:
+        time.sleep(0.02)
+    return cond()
+
+
+def _latch(client):
+    return client.get("/health").json()["autonomy_latch"]
+
+
+def _post_in_flight(client, bridge, headers):
+    """A goal post held inside the bridge; (its reply, a function that lets it go)."""
+    bridge.post_gate, bridge.post_entered = threading.Event(), threading.Event()
+    reply = {}
+    t = threading.Thread(target=lambda: reply.update(
+        client.post("/world/goal", json=AT, headers=headers).json()), daemon=True)
+    t.start()
+    assert bridge.post_entered.wait(5), "the goal never reached the bridge"
+
+    def let_go():
+        bridge.post_gate.set()
+        t.join(5)
+        assert reply, "the goal post was never answered"
+        return reply
+    return let_go
+
+
+# ---------- the robot server ----------
+
+
+def test_a_release_ends_the_goal_in_the_same_request(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    tick, speed = _nav2(client, bridge)
+    tick()
+    assert speed() > 0.0, "the fake nav2 never drove -- the test proves nothing"
+    bridge.cancel_fails = True                  # the bridge cannot help
+    r = _release(client)
+    assert r["released"] is True and r["retired"] is True, r
+    tick()
+    assert speed() == 0.0, "nav2's next post still drove"
+    bridge.cancel_fails = False
+    assert _until(lambda: not _active(bridge)), "the ending loop never cancelled it"
+    assert _lease(client)["lapses"] == 0 and _latch(client) is None
+
+
+def test_a_release_never_waits_on_the_bridge(live):  # noqa: F811
+    """`goal_stop_lock` is held across a hung goal post: the release is answered all the same."""
+    client, bridge = live
+    _beat(client, OLD)
+    let_go = _post_in_flight(client, bridge, {"x-driver": "ros-script"})
+    try:
+        t = time.monotonic()
+        _release(client)
+        took = time.monotonic() - t
+    finally:
+        let_go()
+    assert took < remote_navigator.HEARTBEAT_TIMEOUT_S, took
+
+
+def test_a_release_after_the_goal_was_already_ended_holds_nothing_again(live):  # noqa: F811
+    """A person's Stop ended the goal and its hold is over: another driver's wheels are free."""
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    client.post("/stop", headers={"x-driver": "ros-script"})
+    assert _until(lambda: not _active(bridge))
+    time.sleep(1.2)                             # the ending loop's settle, and its hold
+    _release(client)
+    client.post("/wheels", json={"left_rad_s": 3.0, "right_rad_s": 3.0}, headers={"x-driver": "ros"})
+    w = client.get("/wheels").json()
+    assert abs(w["left"]["velocity_rad_s"]) > 0.0, "the release held the wheels again"
+
+
+def test_a_second_release_says_the_same_and_ends_nothing(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    assert _release(client)["retired"] is True
+    assert _until(lambda: not _active(bridge))
+    _beat(client, NEW)
+    _goal(client, bridge, NEW)
+    r = _release(client)
+    assert r["retired"] is True and r["released"] is False, r
+    stop = threading.Event()
+    beats = threading.Thread(target=lambda: [_beat(client, NEW) for _ in iter(lambda: stop.wait(0.2), True)],
+                             daemon=True)
+    beats.start()
+    try:
+        assert _watch(client, bridge, 1.0) is None, "the old release ended the next mission's goal"
+    finally:
+        stop.set()
+        beats.join()
+
+
+@pytest.mark.parametrize("first", [True, False], ids=["first goal", "after another"])
+def test_a_goal_in_flight_at_the_release_is_ended_as_it_lands(live, caplog, first):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    if not first:
+        _goal(client, bridge, OLD)
+    let_go = _post_in_flight(client, bridge, OLD)
+    assert _release(client)["retired"] is True
+    with caplog.at_level(logging.WARNING):
+        reply = let_go()
+    assert reply["accepted"] is False and reply["reason"] == "mission_ended", reply
+    assert _until(lambda: not _active(bridge)), "the orphan drove on"
+    assert _lease(client)["lapses"] == 0 and _latch(client) is None
+    assert "its lease was released" in caplog.text
+
+
+def test_a_goal_of_a_retired_id_is_refused_before_the_bridge(live, caplog):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    _release(client)
+    posted = len(bridge.posted)
+    with caplog.at_level(logging.WARNING):
+        r = client.post("/world/goal", json=AT, headers=OLD).json()
+    assert r["accepted"] is False and r["reason"] == "mission_ended", r
+    assert len(bridge.posted) == posted and "refused: its lease was released" in caplog.text
+
+
+def test_a_late_beat_after_the_release_revives_nothing(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    _release(client)
+    _beat(client, OLD)                          # it was on its way
+    assert _lease(client)["owner"] is None
+    assert _until(lambda: not _active(bridge))
+    assert client.post("/world/goal", json=AT, headers=OLD).json()["reason"] == "mission_ended"
+    assert _lease(client)["lapses"] == 0
+
+
+def test_a_live_goal_taken_without_a_lease_is_ended_by_its_release(live):  # noqa: F811
+    client, bridge = live
+    _goal(client, bridge, OLD)                  # its beats were never heard
+    assert _lease(client)["owner"] is None
+    r = _release(client)
+    assert r["released"] is False and r["retired"] is True, r
+    assert _until(lambda: not _active(bridge)), "the unleased goal drove on"
+
+
+def test_a_persons_goal_taken_just_before_the_end_survives_the_release(live):  # noqa: F811
+    client, bridge = live
+    person = {"x-driver": "twin-dpad"}
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    _goal(client, bridge, person)
+    cancelled = bridge.cancelled
+    r = _release(client)
+    assert r["released"] is False and r["retired"] is True, r
+    assert client.get("/health").json()["authority_holder"] == "twin-dpad"
+    time.sleep(LEASE_S + 0.3)                   # past the claim, which holds nav2's posts out
+    assert _watch(client, bridge, 0.5) is None, "the release ended a person's goal"
+    assert bridge.cancelled == cancelled
+
+
+def test_a_persons_stop_in_the_same_moment_keeps_its_latch_and_count(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    mark = client.post("/stop", headers={"x-driver": "twin-dpad"}).json()["stop_mark"]
+    _release(client)
+    h = client.get("/health").json()
+    assert h["autonomy_latch"] == {"by": "twin-dpad", "lapsed": False}, h["autonomy_latch"]
+    assert h["stop_mark"] == mark and h["goal_lease"]["lapses"] == 0
+    assert _until(lambda: not _active(bridge))
+    v = client.post("/action", json={"action": "LOOK_LEFT"}, headers=NEW).json()
+    assert v["reason"] == "person_stop", v
+
+
+# ---------- bar 10: a brain that fell silent with its goal on the way ----------
+
+
+def test_a_silent_brains_goal_is_a_lapse_as_it_lands(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    let_go = _post_in_flight(client, bridge, OLD)
+    time.sleep(LEASE_S + 0.2)
+    let_go()
+    held = _watch(client, bridge, 2.0)
+    assert held is not None, "a dead brain's goal drove on"
+    assert _until(lambda: not _active(bridge))
+    assert _lease(client)["lapses"] == 1 and _latch(client) == {"by": "brain", "lapsed": True}
+
+
+def test_a_silent_brains_goal_is_a_lapse_before_the_bridge(live):  # noqa: F811
+    client, bridge = live
+    _beat(client, OLD)
+    time.sleep(LEASE_S + 0.2)
+    r = client.post("/world/goal", json=AT, headers=OLD).json()
+    assert r["accepted"] is False and r["reason"] == AUTONOMY_LAPSED, r
+    assert not bridge.posted and _lease(client)["lapses"] == 1
+    assert _latch(client) == {"by": "brain", "lapsed": True}
+
+
+# ---------- the brain ----------
+
+
+class Server:
+    """A scripted robot server: `release` answers the DELETE, one entry a try."""
+
+    def __init__(self, release=(), beat=200):
+        self.calls, self.release, self.beat = [], list(release), beat
+        self.goal = {"state": "active", "x_m": 1.0, "y_m": 2.0}
+
+    def __call__(self, request):
+        call = f"{request.method} {request.url.path}"
+        self.calls.append(call)
+        if call == "DELETE /autonomy/heartbeat":
+            a = self.release.pop(0) if self.release else {"released": True, "retired": True}
+            if a is None:
+                raise httpx.ReadTimeout("lost", request=request)
+            return httpx.Response(200, json=a)
+        if call == "POST /autonomy/heartbeat":
+            return httpx.Response(self.beat, json={})
+        if call == "GET /world/goal":
+            return httpx.Response(200, json={"goal": self.goal})
+        return httpx.Response(200, json={"accepted": True, "goal_id": "g", "leased": True,
+                                         "cancelled": True})
+
+    def ended(self):
+        return [c for c in self.calls if c != "POST /autonomy/heartbeat"]
+
+
+def _gate(server):
+    running = [True]
+    nav = RemoteNavigator("http://robot", client=httpx.Client(
+        base_url="http://robot", transport=httpx.MockTransport(server)))
+    return _GatedNavigator(nav, lambda: running[0]), running
+
+
+def test_the_end_releases_first_and_sends_no_cancel_once_retired():
+    server = Server()
+    gate, running = _gate(server)
+    gate.set_goal(1.0, 2.0)
+    running[0] = False
+    gate.end()
+    assert server.ended() == ["POST /world/goal", "DELETE /autonomy/heartbeat", "DELETE /world/keepout"]
+    snap = gate.cancels_snapshot()
+    assert snap["goal_end_done"] is True
+    (n, gid, _t, taken), = snap["cancels"]      # 3.136.B: the release is what ended it
+    assert (n, gid, taken) == (1, "g", True)
+
+
+def test_an_older_robot_server_still_gets_the_cancel():
+    server = Server(release=[{"released": True}])
+    gate, running = _gate(server)
+    gate.set_goal(1.0, 2.0)
+    running[0] = False
+    gate.end()
+    assert server.ended()[1:] == ["DELETE /autonomy/heartbeat", "GET /world/goal",
+                                  "DELETE /world/goal", "DELETE /world/keepout"]
+
+
+def test_a_robot_server_with_no_lease_at_all_still_takes_goals():
+    """Older than 3.145: its 404 ends the beats, not the goals."""
+    server = Server(beat=404)
+    gate, _running = _gate(server)
+    assert gate.set_goal(1.0, 2.0)["accepted"] is True
+    assert gate.set_goal(1.0, 2.0)["accepted"] is True
+
+
+def test_a_release_whose_answer_was_lost_is_repeated_and_still_spares_the_cancel():
+    """The first was handled, so the second frees no lease: `retired` is what counts."""
+    server = Server(release=[None, {"released": False, "retired": True}])
+    gate, running = _gate(server)
+    gate.set_goal(1.0, 2.0)
+    running[0] = False
+    gate.end()
+    assert server.ended().count("DELETE /autonomy/heartbeat") == 2
+    assert "DELETE /world/goal" not in server.calls
+
+
+def test_a_release_that_got_no_answer_is_logged_and_the_cancel_goes(caplog):
+    server = Server(release=[None] * 3)
+    gate, running = _gate(server)
+    gate.set_goal(1.0, 2.0)
+    running[0] = False
+    with caplog.at_level(logging.WARNING):
+        t = time.monotonic()
+        gate.end()
+        took = time.monotonic() - t
+    assert server.ended().count("DELETE /autonomy/heartbeat") == 3
+    assert "DELETE /world/goal" in server.calls and "was not answered in 3 tries" in caplog.text
+    assert took < LEASE_S
+
+
+def test_a_goal_answered_after_the_end_sends_no_cancel():
+    """`set_goal()`'s own late cancel: the next mission's goal can stand at that place by then."""
+    server = Server()
+    gate, running = _gate(server)
+    entered, release = threading.Event(), threading.Event()
+    inner = gate._nav._send_goal
+
+    def slow(x, y):
+        got = inner(x, y)
+        entered.set()
+        release.wait(5)
+        return got
+    gate._nav._send_goal = slow
+    t = threading.Thread(target=gate.set_goal, args=(1.0, 2.0), daemon=True)
+    t.start()
+    assert entered.wait(5)
+    running[0] = False
+    gate.end()
+    release.set()
+    t.join(5)
+    assert not t.is_alive() and gate.done.is_set()
+    assert "GET /world/goal" not in server.calls and "DELETE /world/goal" not in server.calls
+    assert server.calls.count("DELETE /autonomy/heartbeat") == 1
+
+
+def test_no_goal_is_sent_once_the_navigator_is_released():
+    server = Server()
+    nav = _gate(server)[0]._nav
+    nav.stop_heartbeat()
+    assert nav.set_goal(1.0, 2.0) == {"accepted": False, "reason": "mission_ended"}
+    assert server.calls == []

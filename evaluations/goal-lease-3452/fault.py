@@ -63,6 +63,19 @@ CASES = {
 }
 
 
+# Bar 10's case: a brain process of its own, killed 0.3 s after its goal post went out.
+CASES["killed"] = ({"POST /goal": 1.8}, ("killed",), 13)
+BRAIN = """
+import sys
+from control import mission_runner as mr
+from control.remote_navigator import RemoteNavigator
+gate = mr._GatedNavigator(RemoteNavigator(sys.argv[1]), lambda: True)
+print("posting", flush=True)
+gate.set_goal(1.0, 1.0)
+sys.stdin.read()
+"""
+
+
 def free_port():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -72,6 +85,7 @@ def free_port():
 class Bridge:
     def __init__(self):
         self.goal, self.n, self.faults, self.over = None, 0, {}, threading.Event()
+        self.posting = None
         self.lock = threading.Lock()
         outer = self
 
@@ -82,6 +96,8 @@ class Bridge:
                 body = self.rfile.read(int(self.headers.get("content-length") or 0))
                 route = f"{self.command} {self.path.split('?')[0]}"
                 fault = outer.faults.get(route)
+                if route == "POST /goal":
+                    outer.posting = time.monotonic()
                 try:
                     if fault == "hang":
                         outer.over.wait(120)
@@ -96,7 +112,7 @@ class Bridge:
                     self.end_headers()
                     if isinstance(fault, str):
                         # drip14: the whole answer takes 14 s; drip: a byte a second
-                        gap = 14 / len(data) if fault == "drip14" else 1.0
+                        gap = float(fault[4:]) / len(data) if fault != "drip" else 1.0
                         for i in range(len(data)):
                             outer.over.wait(gap)
                             self.wfile.write(data[i:i + 1])
@@ -132,6 +148,39 @@ class Bridge:
             return {}
 
 
+def killed(case, bridge, url, side, faults, watch):
+    """Times are seconds after the bridge took the goal."""
+    bridge.faults = dict(faults)
+    brain = subprocess.Popen([sys.executable, "-c", BRAIN, url], cwd=REPO, text=True,
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    try:
+        assert brain.stdout.readline().strip() == "posting"
+        t = time.monotonic()
+        while bridge.posting is None:
+            assert time.monotonic() - t < 10, "the goal post never reached the bridge"
+            time.sleep(0.005)
+        time.sleep(0.3)
+    finally:
+        brain.kill()
+        brain.wait()
+    dead, taken, last = time.monotonic(), None, None
+    while time.monotonic() - dead < watch:
+        if bridge.goal is not None:
+            taken = taken or time.monotonic()
+            got = side.post("/wheels", json={"left_rad_s": -1.0, "right_rad_s": 1.0},
+                            headers={"x-driver": "ros"}).json().get("applied") or {}
+            if any(abs(v or 0) > 0 for v in got.values() if isinstance(v, (int, float))):
+                last = time.monotonic()
+        time.sleep(0.05)
+    assert taken is not None, "the bridge never took the goal"
+    h = side.get("/health").json()
+    return {"case": case, "taken_after_kill_s": round(taken - dead, 2),
+            "last_drive_s": None if last is None else round(last - taken, 2),
+            "goal_live_at_watch_end": bridge.goal is not None,
+            "watched_s": round(time.monotonic() - taken, 1), "lapses": h["goal_lease"]["lapses"],
+            "latched": h["autonomy_latch"], "counted": False}
+
+
 def run(case):
     faults, extras, watch = CASES[case]
     bridge, port = Bridge(), free_port()
@@ -154,7 +203,9 @@ def run(case):
                 time.sleep(0.1)
         else:
             raise RuntimeError("the robot server never answered")
-        events, wheels, drives, running = [], [], [], [True]
+        if "killed" in extras:
+            return killed(case, bridge, url, side, faults, watch)
+        events, drives, running = [], [], [True]
         nav = RemoteNavigator(url, timeout=load_brain_config()["request_timeout_s"])
 
         def heard(r):
