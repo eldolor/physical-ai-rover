@@ -406,3 +406,30 @@ def test_under_the_bar_with_the_low_battery_banner(home, own_stack, size, contro
         bar.style.visibility = ''; return out; }""")
     say("in the STOP bar's place on Drive with the low-battery banner, %dx%d, %s" % (*size, controls),
         page_y=rects, met=met)
+
+
+@pytest.mark.parametrize("sel", [START, "#btn-stop-bar", "#btn-joystick-stop"])
+def test_two_quick_taps_on_a_stop(home, own_stack, sel):  # noqa: F811
+    """Bar 14's number on this page: two taps 150 ms apart by the page's own clock, five times."""
+    counts = []
+    for _ in range(5):
+        page = home(own_stack)
+        page.set_viewport_size(PHONE_390)
+        _start_a_search(page)
+        if sel == START:
+            page.evaluate(PIN)
+        else:
+            page.click("#tab-btn-drive")
+            expect(page.locator(sel)).to_be_enabled(timeout=10000)
+        page.evaluate("() => { window.__t = []; window.addEventListener('pointerdown', e => window.__t.push(e.timeStamp), true); }")
+        sent = _posts(page)
+        x, y = center(page, sel)
+        page.mouse.click(x, y)
+        page.wait_for_function("() => performance.now() - window.__t[0] >= 140")
+        page.mouse.click(x, y)
+        page.wait_for_timeout(3000)
+        t = page.evaluate("window.__t")
+        counts.append({"gap_ms": round(t[1] - t[0]), **{p: sent.count(p) for p in ("/stop", "/mission/stop", "/mission/start")}})
+        other_phone_stops(own_stack[1])
+        page.close()
+    say("two quick taps on " + sel, runs=counts)
