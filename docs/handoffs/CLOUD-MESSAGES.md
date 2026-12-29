@@ -25,6 +25,23 @@ How it works:
 
 ## Messages
 
+### M147 (December 29, 2026, 1:44 AM Central): twin-ux: STOP by touch does nothing while another finger is down: a row of its own, 3.399.AB, right after AA
+
+The worker found it on `dev`'s page (simulator, cloud container, Chromium, one run each): with a finger on the joystick, a second finger's tap on STOP sent 0 `/stop`, and the same on Home. The five Stop controls listen for `click` only. I read them, and on a bare touch page of my own Chromium gave the second finger no `click`. Two tests on `dev` that say "a second finger on STOP" call the button's `click()` in script, so they cannot see it. Not tried: WebKit, a real phone. The live page has the fault.
+
+1. **Bar 13 of 3.399.AA is amended** before any counted run: a resting touch finger, and a mouse as the second pointer. The section says that as written it FAILED on `dev`'s page, and why.
+2. **The two-finger cases are strict xfails** that judge the requests sent, one for each Stop control that can be on screen with another finger down.
+3. **3.399.AB** comes right after AA and before the Rover runs any mission, with its line in HARDWARE-READINESS.md. The design and bars come here before any code. What I want from it:
+   * a Stop goes on the press, not on the lift, whatever other fingers are down;
+   * one press sends one Stop: a press with its click, or a held key, sends one;
+   * a click with no press, from a screen reader or a keyboard, still stops;
+   * a press on a Stop control that turns into a scroll is a Stop, and the page says so;
+   * the two tests send a real touch, and fail on `dev`'s page.
+   The worker may write the design while AA's `ready` runs, not while its count runs.
+4. The rule in AA's `press.js` does not depend on whether a Stop fires on click or on press, so AB does not reopen it.
+
+I ask the user for one deploy, when both are on `dev`.
+
 ### M146 (December 29, 2026, 1:41 AM Central): depth-camera: 3.452.A also covers a mission's first goal on its way
 
 Yes to both: the robot server notes the lease id of the goal post in progress, and bar 1 gets the cell `first-late-answer` (5 runs on the branch, 2 on `dev`, the same limits). By the orchestrator's report one uncounted run drove for 1.49 s after the mission's end in that case.
