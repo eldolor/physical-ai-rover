@@ -1,0 +1,34 @@
+One look at the page with both /stop routes blocked, then freed (the branch's page; 2 more looks said the same).
+Simulator, cloud container, Chromium, December 29, 2026. dev2 is dev f9e052342, br2 the branch 7525de0d5.
+Taken out: the servers' line for each step of a search, their start-up line, the deprecation warnings, the folders before a path.
+
+.                                                                        [100%]
+==================================== PASSES ====================================
+_____________________________ test_look[chromium] ______________________________
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stdout call -----------------------------
+SENT POST mission/start
+SENT POST stop
+SENT POST mission/stop
+TOASTS ["Stop didn't reach the robot: no answer came back. If it is still moving, go to it and switch it off. The autopilot's stop failed too: no answer came back. The search may still be running."]
+AFTER 3 s Stop
+UNBLOCKED
+SENT POST stop
+SENT POST mission/stop
+CARD Autopilot | Stopped — you pressed Stop. | What it saw (1) | Delete these pictures | Start | I'll look for | red backpack | . | How it looks: red. | Where did you last see it? | How the search went | Details | Didn't go back to the dock — you stopped the search. | Where it looked: | Looked in hallway, living room; 6 m² of floor mapped. | vision-picar | Simulator | Connected | Stopped — and so is the robot.
+----------------------------- Captured stderr call -----------------------------
+1798516099.192 INFO brain_server mission=20261229T034819.192311Z-red_backpack mission '20261229T034819.192311Z-red backpack' starting as 20261229T034819.192311Z-red_backpack: policy=frontier
+1798516099.198 INFO server mission=20261229T034819.192311Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T034819.192311Z-red_backpack
+1798516099.253 INFO mission_runner mission=20261229T034819.192311Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516099.289 INFO mission_runner mission=20261229T034819.192311Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516107.373 INFO mission_runner mission=20261229T034819.192311Z-red_backpack inventory: 1 reported, 0 candidates from 25 frames -- sofa
+1798516107.374 INFO mission_runner mission=20261229T034819.192311Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516107.376 INFO server mission=20261229T034819.192311Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T034819.192311Z-red_backpack)
+--------------------------- Captured stderr teardown ---------------------------
+1798516108.909 INFO shutdown_stop mission=20261229T034819.192311Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516109.074 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516109.274 INFO server mission=- shutdown: the wheels commanded to stop
+1798516109.274 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_tmp_look_3399.py::test_look[chromium]
+1 passed, 7 deselected in 12.09s

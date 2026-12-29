@@ -1,0 +1,398 @@
+test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search on both pages (1 run each), then on two broken pages, 3 runs each.
+Simulator, cloud container, Chromium, December 29, 2026. dev2 is dev f9e052342, br2 the branch 7525de0d5.
+Taken out: the servers' line for each step of a search, their start-up line, the deprecation warnings, the folders before a path.
+
+##### dev's page: the new test
+.                                                                        [100%]
+==================================== PASSES ====================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516507.991 INFO brain_server mission=20261229T035507.990819Z-red_backpack mission '20261229T035507.990819Z-red backpack' starting as 20261229T035507.990819Z-red_backpack: policy=frontier
+1798516507.997 INFO server mission=20261229T035507.990819Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035507.990819Z-red_backpack
+1798516508.049 INFO mission_runner mission=20261229T035507.990819Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516508.084 INFO mission_runner mission=20261229T035507.990819Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516508.189 INFO mission_runner mission=20261229T035507.990819Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516508.189 INFO mission_runner mission=20261229T035507.990819Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516508.191 INFO server mission=20261229T035507.990819Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035507.990819Z-red_backpack)
+--------------------------- Captured stderr teardown ---------------------------
+1798516510.197 INFO shutdown_stop mission=20261229T035507.990819Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516510.411 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516510.572 INFO server mission=- shutdown: the wheels commanded to stop
+1798516510.572 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 passed, 21 deselected in 4.63s
+exit 0
+##### the branch's page: the new test
+.                                                                        [100%]
+==================================== PASSES ====================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516513.141 INFO brain_server mission=20261229T035513.141184Z-red_backpack mission '20261229T035513.141184Z-red backpack' starting as 20261229T035513.141184Z-red_backpack: policy=frontier
+1798516513.146 INFO server mission=20261229T035513.141184Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035513.141184Z-red_backpack
+1798516513.209 INFO mission_runner mission=20261229T035513.141184Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516513.243 INFO mission_runner mission=20261229T035513.141184Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516513.440 INFO mission_runner mission=20261229T035513.141184Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516513.440 INFO mission_runner mission=20261229T035513.141184Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516513.442 INFO server mission=20261229T035513.141184Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035513.141184Z-red_backpack)
+--------------------------- Captured stderr teardown ---------------------------
+1798516515.451 INFO shutdown_stop mission=20261229T035513.141184Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission none
+1798516515.665 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516515.846 INFO server mission=- shutdown: the wheels commanded to stop
+1798516515.846 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+PASSED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 passed, 21 deselected in 4.84s
+exit 0
+--- a/web-twin/app.js
++++ b/web-twin/app.js
+-    if (state.brainMissionRunning) {
++    if (state.brainMissionRunning && (window.__t = (window.__t || 0) + 1) < 2) {
+##### broken page 1: the second tap starts a search, run 1
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f1a57cbb4c0>
+own_stack = ('http://127.0.0.1:58875', 'http://127.0.0.1:39297')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/start'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Right contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516518.258 INFO brain_server mission=20261229T035518.257457Z-red_backpack mission '20261229T035518.257457Z-red backpack' starting as 20261229T035518.257457Z-red_backpack: policy=frontier
+1798516518.263 INFO server mission=20261229T035518.257457Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035518.257457Z-red_backpack
+1798516518.312 INFO mission_runner mission=20261229T035518.257457Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516518.355 INFO mission_runner mission=20261229T035518.257457Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516520.474 INFO shutdown_stop mission=20261229T035518.257457Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516520.475 INFO mission_runner mission=20261229T035518.257457Z-red_backpack inventory: 0 reported, 1 candidates from 8 frames
+1798516520.475 INFO mission_runner mission=20261229T035518.257457Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516520.477 INFO server mission=20261229T035518.257457Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T035518.257457Z-red_backpack)
+1798516520.789 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516520.946 INFO server mission=- shutdown: the wheels commanded to stop
+1798516520.947 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 5.03s
+exit 1
+##### broken page 1: the second tap starts a search, run 2
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fad5eaaf4c0>
+own_stack = ('http://127.0.0.1:55177', 'http://127.0.0.1:37249')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/start'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Right contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516523.871 INFO brain_server mission=20261229T035523.870704Z-red_backpack mission '20261229T035523.870704Z-red backpack' starting as 20261229T035523.870704Z-red_backpack: policy=frontier
+1798516523.875 INFO server mission=20261229T035523.870704Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035523.870704Z-red_backpack
+1798516523.923 INFO mission_runner mission=20261229T035523.870704Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516523.962 INFO mission_runner mission=20261229T035523.870704Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516526.076 INFO shutdown_stop mission=20261229T035523.870704Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516526.077 INFO mission_runner mission=20261229T035523.870704Z-red_backpack inventory: 0 reported, 1 candidates from 8 frames
+1798516526.077 INFO mission_runner mission=20261229T035523.870704Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516526.079 INFO server mission=20261229T035523.870704Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T035523.870704Z-red_backpack)
+1798516526.340 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516526.496 INFO server mission=- shutdown: the wheels commanded to stop
+1798516526.496 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 5.22s
+exit 1
+##### broken page 1: the second tap starts a search, run 3
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f06664b34c0>
+own_stack = ('http://127.0.0.1:51121', 'http://127.0.0.1:38155')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/start'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Right contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516529.240 INFO brain_server mission=20261229T035529.239668Z-red_backpack mission '20261229T035529.239668Z-red backpack' starting as 20261229T035529.239668Z-red_backpack: policy=frontier
+1798516529.245 INFO server mission=20261229T035529.239668Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035529.239668Z-red_backpack
+1798516529.294 INFO mission_runner mission=20261229T035529.239668Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516529.329 INFO mission_runner mission=20261229T035529.239668Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516531.455 INFO shutdown_stop mission=20261229T035529.239668Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516531.456 INFO mission_runner mission=20261229T035529.239668Z-red_backpack inventory: 0 reported, 1 candidates from 8 frames
+1798516531.456 INFO mission_runner mission=20261229T035529.239668Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516531.458 INFO server mission=20261229T035529.239668Z-red_backpack robot mission 1 closed by brain (brain mission 20261229T035529.239668Z-red_backpack)
+1798516531.719 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516531.863 INFO server mission=- shutdown: the wheels commanded to stop
+1798516531.863 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 5.00s
+exit 1
+--- a/web-twin/app.js
++++ b/web-twin/app.js
+-      sayStop(stopRobotToo(true), stopBrainMission());      // 3.399.R
++      const stopped = stopBrainMission(); sayStop(stopRobotToo(true), stopped); stopped.then(function (p) { if (p.worked) startBrainMission(); });
+##### broken page 2: the second tap stops the search, then starts one, run 1
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f1cdd5c3560>
+own_stack = ('http://127.0.0.1:49723', 'http://127.0.0.1:51241')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/st...top', '/stop'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Left contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516534.624 INFO brain_server mission=20261229T035534.624382Z-red_backpack mission '20261229T035534.624382Z-red backpack' starting as 20261229T035534.624382Z-red_backpack: policy=frontier
+1798516534.629 INFO server mission=20261229T035534.624382Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035534.624382Z-red_backpack
+1798516534.689 INFO mission_runner mission=20261229T035534.624382Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516534.727 INFO mission_runner mission=20261229T035534.624382Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516534.821 INFO mission_runner mission=20261229T035534.624382Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516534.821 INFO mission_runner mission=20261229T035534.624382Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516534.822 INFO server mission=20261229T035534.624382Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035534.624382Z-red_backpack)
+1798516534.856 INFO brain_server mission=20261229T035534.855694Z-red_backpack mission '20261229T035534.855694Z-red backpack' starting as 20261229T035534.855694Z-red_backpack: policy=frontier
+1798516534.860 INFO server mission=20261229T035534.855694Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035534.855694Z-red_backpack
+1798516534.860 INFO server mission=20261229T035534.855694Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516534.890 INFO mission_runner mission=20261229T035534.855694Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516534.924 INFO mission_runner mission=20261229T035534.855694Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516536.850 INFO shutdown_stop mission=20261229T035534.855694Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516536.852 INFO mission_runner mission=20261229T035534.855694Z-red_backpack inventory: 0 reported, 1 candidates from 7 frames
+1798516536.852 INFO mission_runner mission=20261229T035534.855694Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516536.853 INFO server mission=20261229T035534.855694Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035534.855694Z-red_backpack)
+1798516537.065 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516537.251 INFO server mission=- shutdown: the wheels commanded to stop
+1798516537.251 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 4.96s
+exit 1
+##### broken page 2: the second tap stops the search, then starts one, run 2
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7fb1697af4c0>
+own_stack = ('http://127.0.0.1:55659', 'http://127.0.0.1:41631')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/st...top', '/stop'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Left contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516540.103 INFO brain_server mission=20261229T035540.102766Z-red_backpack mission '20261229T035540.102766Z-red backpack' starting as 20261229T035540.102766Z-red_backpack: policy=frontier
+1798516540.107 INFO server mission=20261229T035540.102766Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035540.102766Z-red_backpack
+1798516540.156 INFO mission_runner mission=20261229T035540.102766Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516540.197 INFO mission_runner mission=20261229T035540.102766Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516540.303 INFO mission_runner mission=20261229T035540.102766Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516540.303 INFO mission_runner mission=20261229T035540.102766Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516540.305 INFO server mission=20261229T035540.102766Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035540.102766Z-red_backpack)
+1798516540.339 INFO brain_server mission=20261229T035540.338786Z-red_backpack mission '20261229T035540.338786Z-red backpack' starting as 20261229T035540.338786Z-red_backpack: policy=frontier
+1798516540.342 INFO server mission=20261229T035540.338786Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035540.338786Z-red_backpack
+1798516540.342 INFO server mission=20261229T035540.338786Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516540.369 INFO mission_runner mission=20261229T035540.338786Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516540.402 INFO mission_runner mission=20261229T035540.338786Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516542.323 INFO shutdown_stop mission=20261229T035540.338786Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516542.324 INFO mission_runner mission=20261229T035540.338786Z-red_backpack inventory: 0 reported, 1 candidates from 7 frames
+1798516542.324 INFO mission_runner mission=20261229T035540.338786Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516542.325 INFO server mission=20261229T035540.338786Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035540.338786Z-red_backpack)
+1798516542.487 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516542.630 INFO server mission=- shutdown: the wheels commanded to stop
+1798516542.630 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 5.09s
+exit 1
+##### broken page 2: the second tap stops the search, then starts one, run 3
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium] _
+
+home = <function home.<locals>.open_ at 0x7f6c908b3560>
+own_stack = ('http://127.0.0.1:39493', 'http://127.0.0.1:53883')
+
+    def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+        """What the second tap above was for. Judged by the requests and the autopilot's status:
+        the button still says "Start" just after a tap that starts a search."""
+        page = home(own_stack)
+        _start_a_search(page)
+        first = _search(own_stack[1])
+        page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+        sent = _posts(page)
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+        expect(page.locator(START)).to_have_text("Stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        assert sorted(sent) == ["/mission/stop", "/stop"]
+        now = _search(own_stack[1])
+        assert now["running"] and now["mission_id"] == first["mission_id"]
+        page.unroute("**/stop")
+        sent.clear()
+        page.click(START)
+        page.wait_for_timeout(2000)                             # a start sent late counts too
+>       assert sorted(sent) == ["/mission/stop", "/stop"]
+E       AssertionError: assert ['/mission/st...top', '/stop'] == ['/mission/stop', '/stop']
+E
+E         At index 0 diff: '/mission/start' != '/mission/stop'
+E         Left contains one more item: '/stop'
+E         Use -v to get more diff
+
+tests/test_ui_twin_status_3399.py:252: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798516545.403 INFO brain_server mission=20261229T035545.403270Z-red_backpack mission '20261229T035545.403270Z-red backpack' starting as 20261229T035545.403270Z-red_backpack: policy=frontier
+1798516545.408 INFO server mission=20261229T035545.403270Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035545.403270Z-red_backpack
+1798516545.454 INFO mission_runner mission=20261229T035545.403270Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516545.485 INFO mission_runner mission=20261229T035545.403270Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516545.603 INFO mission_runner mission=20261229T035545.403270Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516545.603 INFO mission_runner mission=20261229T035545.403270Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516545.605 INFO server mission=20261229T035545.403270Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035545.403270Z-red_backpack)
+1798516545.640 INFO brain_server mission=20261229T035545.640044Z-red_backpack mission '20261229T035545.640044Z-red backpack' starting as 20261229T035545.640044Z-red_backpack: policy=frontier
+1798516545.643 INFO server mission=20261229T035545.640044Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035545.640044Z-red_backpack
+1798516545.643 INFO server mission=20261229T035545.640044Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516545.670 INFO mission_runner mission=20261229T035545.640044Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516545.701 INFO mission_runner mission=20261229T035545.640044Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798516547.622 INFO shutdown_stop mission=20261229T035545.640044Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516547.623 INFO mission_runner mission=20261229T035545.640044Z-red_backpack inventory: 0 reported, 1 candidates from 7 frames
+1798516547.623 INFO mission_runner mission=20261229T035545.640044Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516547.625 INFO server mission=20261229T035545.640044Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035545.640044Z-red_backpack)
+1798516547.786 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516547.927 INFO server mission=- shutdown: the wheels commanded to stop
+1798516547.927 INFO server mission=- shutdown: the lights commanded off
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+1 failed, 21 deselected in 4.93s
+exit 1

@@ -11,8 +11,11 @@ The page is the robot's own. Each test was seen to fail on the page before
 """
 
 import contextlib
+import json
 import os
 import re
+import urllib.request
+from urllib.parse import urlsplit
 
 import pytest
 
@@ -202,6 +205,54 @@ def test_a_running_search_and_a_failed_stop_are_in_plain_words(home, own_stack):
     page.unroute("**/mission/stop")
     expect(page.locator(START)).to_be_enabled(timeout=10000)
     expect(page.locator(START)).to_have_text("Start", timeout=15000)
+
+
+def _posts(page):
+    """The Stops and Starts the page sends from here on, by path, blocked ones too."""
+    sent = []
+    page.on("request", lambda r: sent.append(urlsplit(r.url).path)
+            if r.method == "POST" and r.url.endswith(("/stop", "/mission/start")) else None)
+    return sent
+
+
+def _search(brain):
+    """The autopilot's own word on its search, not the page's."""
+    req = urllib.request.Request(brain + "/mission/status", headers={"x-app-secret": CODE})
+    with urllib.request.urlopen(req, timeout=5) as r:
+        return json.loads(r.read())
+
+
+def _start_a_search(page):
+    page.fill("#brain-target", "red backpack")
+    expect(page.locator(START)).to_be_enabled(timeout=15000)
+    page.click(START)
+    expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+    expect(page.locator(START)).to_be_enabled()
+
+
+def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(home, own_stack):
+    """What the second tap above was for. Judged by the requests and the autopilot's status:
+    the button still says "Start" just after a tap that starts a search."""
+    page = home(own_stack)
+    _start_a_search(page)
+    first = _search(own_stack[1])
+    page.route("**/stop", lambda route: route.abort())      # both servers' /stop
+    sent = _posts(page)
+    page.click(START)
+    expect(page.locator(".toast").last).to_contain_text("The search may still be running", timeout=10000)
+    expect(page.locator(START)).to_have_text("Stop")
+    expect(page.locator(START)).to_be_enabled(timeout=10000)
+    assert sorted(sent) == ["/mission/stop", "/stop"]
+    now = _search(own_stack[1])
+    assert now["running"] and now["mission_id"] == first["mission_id"]
+    page.unroute("**/stop")
+    sent.clear()
+    page.click(START)
+    page.wait_for_timeout(2000)                             # a start sent late counts too
+    assert sorted(sent) == ["/mission/stop", "/stop"]
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)
+    now = _search(own_stack[1])
+    assert not now["running"] and now["mission_id"] == first["mission_id"]
 
 
 def test_survey_on_a_robot_that_cannot_is_off_before_a_tap(home, stack):
