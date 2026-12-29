@@ -1,0 +1,21 @@
+run 1: 35 passed in 45.81s
+run 2: 35 passed in 46.81s
+run 3: 35 passed in 46.10s
+run 4: 35 passed in 44.90s
+run 5: 35 passed in 45.66s
+run 6: 35 passed in 45.47s
+run 7: 35 passed in 45.54s
+run 8: 35 passed in 45.04s
+run 9: 35 passed in 45.59s
+run 10: 35 passed in 45.46s
+run 11: 35 passed in 44.95s
+run 12: 35 passed in 45.45s
+run 13: 35 passed in 44.90s
+run 14: 35 passed in 45.82s
+run 15: 35 passed in 45.50s
+run 16: 35 passed in 44.99s
+run 17: 35 passed in 45.14s
+run 18: 35 passed in 44.95s
+run 19: 35 passed in 44.69s
+run 20: 35 passed in 45.05s
+runs with a failure: 0
