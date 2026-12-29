@@ -1,0 +1,34 @@
+# Which existing UI tests tap a Start that the page now takes as a Stop (3.399.AA).
+# Method: tap_log.sh runs 28 UI test files in a copy of the repo whose page prints a line
+# each time a press is taken as a Stop (takeAsStop() in web-twin/app.js); a conftest line
+# writes down the test that was running. Page at bfbbc3e3, before the waits
+# (simulator, cloud container, Chromium): 927 passed, 13 failed, 2 skipped, 1 expected failure.
+tests/test_ui.py:test_a_refused_guide_start_keeps_watching_the_old_check[chromium] (call)
+tests/test_ui.py:test_a_stale_resume_never_draws_over_a_newer_guide_start[chromium] (call)
+tests/test_ui.py:test_a_verdict_that_lands_during_a_refused_guide_start_is_shown[chromium] (call)
+tests/test_ui.py:test_the_late_watch_stops_on_a_guide_start[chromium] (call)
+tests/test_ui.py:test_two_refused_starts_in_a_row_still_watch_the_old_check[chromium] (call)
+tests/test_ui_drive_via_brain_3399.py:test_a_late_stop_carries_the_code_for_its_address[chromium] (call)
+tests/test_ui_pipeline.py:test_a_previous_sessions_answer_never_reaches_the_next_session[chromium] (call)
+tests/test_ui_stage3.py:test_the_mission_card_is_one_plain_sentence_in_every_state[chromium] (call)
+tests/test_ui_twin_status_3399.py:test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] (call)
+tests/test_ui_twin_stuck_3399.py:test_a_late_frame_ends_no_newer_search[chromium] (call)
+tests/test_ui_twin_stuck_3399.py:test_a_new_search_lost_at_once_names_its_own_target[chromium] (call)
+tests/test_ui_twin_stuck_3399.py:test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain[chromium-brain] (call)
+tests/test_ui_twin_stuck_3399.py:test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain[chromium-robot] (call)
+tests/test_ui_twin_stuck_3399.py:test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start[chromium-hold] (call)
+tests/test_ui_twin_stuck_3399.py:test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start[chromium-policy] (call)
+# Failed in that run:
+tests/test_ui_drive_via_brain_3399.py::test_a_late_stop_carries_the_code_for_its_address[chromium] 
+tests/test_ui.py::test_a_verdict_that_lands_during_a_refused_guide_start_is_shown[chromium] 
+tests/test_ui.py::test_a_stale_resume_never_draws_over_a_newer_guide_start[chromium] 
+tests/test_ui.py::test_two_refused_starts_in_a_row_still_watch_the_old_check[chromium] 
+tests/test_ui.py::test_a_start_refused_at_low_battery_is_said_plainly[chromium-battery_low: the robot server reads the battery at low (10.43 V) -- cha
+tests/test_ui.py::test_a_start_refused_at_low_battery_is_said_plainly[chromium-battery_low: the robot server is reading a low battery again at rest --
+tests/test_ui_twin_stuck_3399.py::test_a_failed_mission_stop_says_what_to_do[chromium] 
+tests/test_ui_twin_stuck_3399.py::test_a_late_frame_ends_no_newer_search[chromium] 
+tests/test_ui_twin_stuck_3399.py::test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start[chromium-hold] 
+tests/test_ui_twin_stuck_3399.py::test_only_a_reconnect_to_the_same_autopilot_keeps_a_waiting_start[chromium-policy] 
+tests/test_ui_twin_stuck_3399.py::test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain[chromium-brain] 
+tests/test_ui_twin_stuck_3399.py::test_only_a_reconnect_to_the_same_address_keeps_drive_via_brain[chromium-robot] 
+tests/test_ui_twin_stuck_3399.py::test_a_new_search_lost_at_once_names_its_own_target[chromium] 

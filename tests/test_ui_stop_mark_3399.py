@@ -32,6 +32,7 @@ from tests.test_ui_drive_via_brain_3399 import HOME_LINE, LINE, RECORD, Late, sa
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
 from tests.test_ui_stage3b import _live  # noqa: E402
 from tests.test_ui_survey import takes_goals  # noqa: E402
+from tests.ui_waits import past_the_stop  # noqa: E402
 from tests.test_ui_twin_status_3399 import CODE, RAW, START, _env, home  # noqa: F401,E402
 from tests.test_ui_twin_stuck_3399 import (  # noqa: F401,E402
     HDR, Held, _another, _connected_to, _servers, _settings_connect, _status, quiet)
@@ -548,6 +549,9 @@ def test_the_first_start_after_ones_own_stop_goes(home, servers, control):  # no
     if s.via == "drive":
         expect(s.page.locator(RECORD)).to_have_text("Start", timeout=10000)
         expect(s.page.locator(RECORD)).to_be_enabled(timeout=10000)
+    else:
+        expect(s.page.locator(START)).to_have_text("Start", timeout=10000)
+    past_the_stop(s.page)
     s.tap_start(wait=False)
     runs_on(s.page, s.brain)
     assert s.answers[-1][0] == 200 and len(s.answers) == 2, s.answers

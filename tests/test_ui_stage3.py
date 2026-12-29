@@ -24,6 +24,7 @@ from playwright import sync_api  # noqa: E402
 
 from tests.test_ui import (TIERED_BRAIN_HEALTH, _json, browser,  # noqa: F401,E402
                            open_twin, private_twin_server, tiered_status, twin_server)
+from tests.ui_waits import past_the_stop  # noqa: E402
 from tests.test_ui_operator_words import ENDINGS, ended, jargon_hits  # noqa: E402
 
 TABS = ["home", "drive", "record", "settings"]
@@ -213,6 +214,8 @@ def test_the_mission_card_is_one_plain_sentence_in_every_state(browser, twin_ser
     card = page.locator("#mission-card")
     page.wait_for_function("() => !document.getElementById('mission-card').hidden", timeout=5000)
     seen = {"idle": card.inner_text()}
+    went = []
+    page.on("request", lambda r: r.url.endswith("/mission/start") and went.append(r))
     _start(page, status)
     page.wait_for_function("() => /searching/i.test(document.getElementById('mission-card').textContent)",
                            timeout=5000)
@@ -224,9 +227,11 @@ def test_the_mission_card_is_one_plain_sentence_in_every_state(browser, twin_ser
                                timeout=5000)
         page.wait_for_timeout(300)
         seen[case] = card.inner_text()
+        past_the_stop(page)
         _start(page, status)
         page.wait_for_function("() => /searching/i.test(document.getElementById('mission-card').textContent)",
                                timeout=5000)
+    assert len(went) == 1 + len(ENDINGS)      # 3.399.AA
     for state, text in seen.items():
         assert text.strip(), f"{state}: empty card"
         assert text.count(". ") == 0, f"{state}: more than one sentence: {text!r}"

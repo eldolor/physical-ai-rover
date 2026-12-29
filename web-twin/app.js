@@ -30,7 +30,7 @@
 import { qrEncode, qrRenderToCanvas } from "./js/qr.js";
 import { ICON, applyStaticIcons } from "./js/icons.js";
 import { PREF, prefGet, prefSet } from "./js/prefs.js";
-import { escapeHtml, setEmptyState, clearEmptyState, LOG_EMPTY, showToast, setButtonBusy } from "./js/ui.js";
+import { escapeHtml, setEmptyState, clearEmptyState, LOG_EMPTY, showToast, setButtonBusy, TOAST_LONG_MS } from "./js/ui.js";
 import { DEBUG_LOG_KEY, pushDebugLog, addressKind, scrubSecrets } from "./js/debuglog.js";
 import { renderTargetHistory, saveTargetToHistory } from "./js/history.js";
 import { state } from "./js/state.js";
@@ -40,6 +40,7 @@ import { createLastSeen, lastSeenView } from "./js/last_seen.js";
 import { debriefView, curveSvg } from "./js/debrief.js";
 import { boardHealthView } from "./js/board_health.js";
 import { createReading, readingView } from "./js/reading.js";
+import { createPresses, createClock } from "./js/press.js";
 
 (function () {
   "use strict";
@@ -314,6 +315,7 @@ import { createReading, readingView } from "./js/reading.js";
       if (told) told.remove();
       const mine = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
       told = mine;
+      if (part && part.spoke) standAgain(part.stands);      // 3.399.AA: as long as it shows
       // A later tap's answer ends "may still be running", and is said by that tap. The
       // words change where they stand: an old alarm is not put up anew (review).
       if (allOut) firstAnswer(again).then(function () {
@@ -354,16 +356,158 @@ import { createReading, readingView } from "./js/reading.js";
     await heard;
     if (waits) waits.remove();
     // Words that were taken away are always followed by others.
-    if (part.spoke) {
+    if (part.spoke && part.stands && tap && !told) robotOnlyWords(part);      // 3.399.AA
+    else if (part.spoke) {
       // Not once a later tap is answered: that tap says how the search is.
       const again = askedAgain();
       if (told && !asked && again.every(out)) part.spoke.forEach(function (own) {
         const said = showToast(own.textContent, "err");
         if (again.length) firstAnswer(again).then(function () { said.remove(); });
+        standAgain(part.stands);
       });
       if (told) showToast(t("stop.answeredLate"), "ok");
     } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
   }
+
+  // ---------- 3.399.AA: a tap meant as a Stop starts nothing ----------
+  // A search can end, or the page can learn that it had, while a finger is on its
+  // way to a Stop that is a Start when it lands. So a press that began within
+  // STOP_MEANT_MS (js/press.js) of the end of a Stop is that Stop. This only ever
+  // turns a start into a Stop. It never holds one back.
+  //
+  // `was`: { stop: what the Stop did, or null for nothing to send, waited: it was
+  // the "Waiting..." of a start that has ended }.
+  const pageNow = function () { return performance.now(); };
+  const presses = createPresses(window, document, pageNow);
+  // The search's, for all that starts a search or a walk; the STOP bar's, for its place alone.
+  const searchClock = createClock(document, pageNow), barClock = createClock(document, pageNow);
+  const homeWas = { stop: function () { sayStop(stopRobotToo(true), stopBrainMission()); } };
+  const driverWas = { stop: function () {
+    state.personStops++;             // as any STOP: a start that waits is canceled
+    sayStop(stopRobotToo(false), null);
+  } };
+  function stopGone(was) {
+    const last = searchClock.at(pageNow());
+    // A camera walk's end does not hide a search's.
+    searchClock.start(!was.stop && last && last.stop ? last : was);
+  }
+  // What Home's button is: "stop" (also "Stopping..."), "waiting", "starting" or "start".
+  let homeIs = "start";
+  function homeShows(what) {
+    const was = homeIs;
+    homeIs = what;
+    if (what === "stop" || what === "waiting") return;
+    if (was === "stop") stopGone(homeWas);
+    else if (was === "waiting") stopGone({ stop: null, waited: true });
+  }
+  // A Stop that the autopilot did not take stands while the page says so: its
+  // button stays a Stop, and the STOP bar stays. { where: "home" or "record", was,
+  // url: that autopilot, n: which Stop, turn: brainTurn then }.
+  let standing = null, standTimer = null, robotOnly = null;
+  let stopsSent = 0;
+  const stopTaken = {};                  // autopilot's address -> the newest Stop it took
+  function stand(it) {
+    clearTimeout(standTimer);
+    standing = it;
+    standTimer = setTimeout(standDown, TOAST_LONG_MS);
+    drawStanding();
+  }
+  function standDown() {
+    clearTimeout(standTimer);
+    if (!standing) return;
+    const gone = standing;
+    standing = null;
+    // Before the bar goes: it asks which Stop that was.
+    if (gone.where === "record" || !state.brainMissionRunning) stopGone(gone.was);
+    drawStanding();
+  }
+  function drawStanding() {
+    updateGuidanceButton();              // and the STOP bar
+    // A busy button keeps its words. freeHomeButton() draws it afterwards.
+    if (!brainStartStopBusy) updateBrainControls();
+  }
+  function stopStandsAt(where) { return !!standing && standing.where === where; }
+  function stopWasTaken(n, url) {
+    stopTaken[url] = Math.max(n, stopTaken[url] || 0);
+    if (standing && standing.url === url && standing.n <= n) standDown();
+  }
+  // What failed, for sayStop()'s `stands`; null if that autopilot took a later one.
+  function stopNotTaken(it) {
+    if (it.n < (stopTaken[it.url] || 0)) return null;
+    // A later one stands on, for as long as these words show.
+    stand(standing && standing.n > it.n ? standing : it);
+    return it;
+  }
+  // Its words are up anew.
+  function standAgain(it) { if (it && it.turn === brainTurn) stopNotTaken(it); }
+  function forgetStops() {               // the page turns to another autopilot
+    clearTimeout(standTimer);
+    standing = robotOnly = null;
+    homeIs = "start";
+    updateGuidanceButton();
+  }
+  function forgetClocks() {              // after forgetStops(): a Stop that goes starts them
+    searchClock.clear();
+    barClock.clear();
+  }
+  // The robot took the Stop and the autopilot did not: both, in the message that is up.
+  function robotOnlyWords(part) {
+    part.spoke.slice(1).forEach(function (own) { own.remove(); });
+    robotOnly = { el: part.spoke[0], why: part.why, ended: false,
+                  home: part.stands.where === "home" };
+    drawRobotOnly();
+  }
+  // Again when a status says that the search is over.
+  function drawRobotOnly() {
+    if (!robotOnly || robotOnly.ended) return;
+    robotOnly.ended = robotOnly.home && !state.brainMissionRunning;
+    robotOnly.el.lastElementChild.textContent =
+      t(robotOnly.ended ? "stop.robotOnlyEnded" : "stop.robotOnly", { why: robotOnly.why });
+  }
+  // Every control that starts a search or a walk asks this first. True: the press
+  // was meant as a Stop, and has been one.
+  function takenAsStop(press) {
+    const was = standing ? standing.was : searchClock.at(press.at);
+    if (was) takeAsStop(was);
+    return !!was;
+  }
+  function takeAsStop(was) {
+    if (was.waited && homeIs === "starting") return;      // it says so itself
+    showToast(t(was.waited ? "stop.waitOver" : "stop.wasHere"), "info");
+    if (was.stop) was.stop();
+  }
+  // The place of the STOP bar's button, whatever lies there once the bar has gone.
+  // Not the tabs, which start nothing, nor a Stop, nor the controls that drive.
+  // `barUp`: since when it is there: a finger already down then was not meant for it.
+  // `barWasAt`: its place while the camera view closes, which moves it.
+  let barPlace = null, barUp = 0, barWasAt = null;
+  function barRect() { return document.getElementById("btn-stop-bar").getBoundingClientRect(); }
+  function barGoes() {
+    const last = searchClock.at(pageNow());
+    barPlace = barWasAt || barRect();
+    barClock.start(last && last.stop ? last : driverWas, barUp);
+  }
+  function meantForBar(e, at, x, y) {
+    if (!barPlace || x === null || x < barPlace.left || x > barPlace.right
+        || y < barPlace.top || y > barPlace.bottom) return null;
+    const el = e.target && e.target.closest ? e.target.closest("button, canvas, div") : null;
+    if (el && (el.closest(".tab-btn, #stop-bar, #drive-controls, #btn-guidance-close")
+        || el.id === "btn-brain-mission" && homeIs !== "start"
+        || el.id === "btn-guidance" && recordIsStop)) return null;
+    return barClock.at(at);
+  }
+  // Some controls act as the finger lands (the look buttons), the others at the click.
+  window.addEventListener("pointerdown", function (e) {
+    if (meantForBar(e, presses.began(e), e.clientX, e.clientY)) e.stopPropagation();
+  }, true);
+  window.addEventListener("click", function (e) {
+    const press = presses.of(e), was = meantForBar(e, press.at, press.x, press.y);
+    if (!was) return;
+    e.preventDefault();
+    e.stopPropagation();
+    takeAsStop(was);
+  }, true);
+
   // Nothing answered. A 502, 503 or 504 is a tunnel's: nothing is behind it (review).
   function stopLost(e) { return !e.status || e.status >= 502 && e.status <= 504; }
   // `how`: what tap.over gave, or nothing for no answer yet.
@@ -4992,8 +5136,9 @@ import { createReading, readingView } from "./js/reading.js";
     drop.style.display = showDrop ? "" : "none";
     // 3.399.B: a block turns Start off, but never a Start waiting out a
     // person's hold: its tap is the cancel.
-    btn.disabled = !state.brainConnected || (startBlocked() && !startWaiting)
-      || (shown && !findStarting && !findFields());
+    // 3.399.AA: nor a Stop that stands.
+    btn.disabled = !stopStandsAt("home") && (!state.brainConnected || (startBlocked() && !startWaiting)
+      || (shown && !findStarting && !findFields()));
     renderLastSeen();
   }
 
@@ -5107,9 +5252,10 @@ import { createReading, readingView } from "./js/reading.js";
     go.disabled = findStarting || startBlocked();   // 3.399.B: as Start
     setLastSeenThumb(view.thumb);
   }
-  async function goCheck() {
-    const a = lastSeen.reading.answer;
+  async function goCheck(e) {
+    const a = lastSeen.reading.answer, press = presses.of(e);
     if (!a || !a.name || state.brainMissionRunning || findStarting || startBlocked()) return;   // 3.399.B
+    if (press.again || takenAsStop(press)) return;      // 3.399.AA
     // An ordinary find for the answered name: Start's path and body.
     findStarting = true;
     const turn = brainTurn;      // 3.399.P: a later autopilot's Start is not this one's to end
@@ -7048,6 +7194,7 @@ import { createReading, readingView } from "./js/reading.js";
     const wasRunning = state.brainMissionRunning;
     state.brainMissionRunning = !!status.running;
     if (state.brainMissionRunning && !wasRunning) boardHealthSoon();
+    drawRobotOnly();                 // 3.399.AA
     setBrainAsk(status.running && status.explore ? status.explore.ask : null);
     showRunningTarget(status);
     renderBrainStatus(status);
@@ -7264,6 +7411,7 @@ import { createReading, readingView } from "./js/reading.js";
   let brainTurn = 0;
   function letGoOfBrain() {
     brainTurn++;
+    forgetStops();                   // 3.399.AA
     stopBrainPolling();
     stopLateWatch();
     reportToken++;
@@ -7514,12 +7662,15 @@ import { createReading, readingView } from "./js/reading.js";
       writeStartLine(record, null);
     }
     const btn = document.getElementById("btn-brain-mission");
-    btn.disabled = !state.brainConnected;   // and a find's reading: renderFindBox()
-    btn.textContent = state.brainMissionRunning ? "Stop" : "Start";
+    btn.disabled = !state.brainConnected && !stopStandsAt("home");   // and a find's reading: renderFindBox()
+    const isStop = state.brainMissionRunning || stopStandsAt("home");      // 3.399.AA
+    if (!brainStartStopBusy) homeShows(isStop ? "stop" : "start");
+    if (btn.classList.contains("is-busy")) btn.dataset.idleHtml = isStop ? "Stop" : "Start";      // 3.399.AA: it keeps its words
+    else btn.textContent = isStop ? "Stop" : "Start";
     // Start is the panel's primary action; Stop is a stop. The default grey
     // style made Start read as a label -- see index.html.
-    btn.classList.toggle("primary", !state.brainMissionRunning);
-    btn.classList.toggle("danger", state.brainMissionRunning);
+    btn.classList.toggle("primary", !isStop);
+    btn.classList.toggle("danger", isStop);
     document.getElementById("brain-fault").disabled = state.brainMissionRunning;
     document.getElementById("brain-target").disabled = state.brainMissionRunning;
     document.getElementById("brain-policy").disabled = state.brainMissionRunning;
@@ -7560,7 +7711,9 @@ import { createReading, readingView } from "./js/reading.js";
   function updateStopBar() {
     const bar = document.getElementById("stop-bar");
     if (!bar) return;
-    const on = somethingMoves() || aLineSaysStop();
+    const on = somethingMoves() || aLineSaysStop() || !!standing;
+    if (on && bar.hidden && !barClock.at(pageNow())) barUp = pageNow();      // 3.399.AA: not one that comes back
+    if (!on && !bar.hidden) barGoes();
     bar.hidden = !on;
     document.body.classList.toggle("stop-bar-on", on);
   }
@@ -7573,8 +7726,10 @@ import { createReading, readingView } from "./js/reading.js";
     const btn = document.getElementById("btn-stop-bar");
     btn.disabled = true;
     const stops = [], autopilot = [];
-    const mission = state.brainConnected && state.brainMissionRunning, walk = driveViaBrainMoving();
-    const search = mission || walk && state.guidanceViaBrain;    // the autopilot is asked too
+    // 3.399.AA: "Tap STOP again" was said, so it is asked also once contact is lost.
+    const mission = state.brainConnected && state.brainMissionRunning || stopStandsAt("home");
+    const walk = driveViaBrainMoving(), last = !walk && stopStandsAt("record") ? standing.was : null;
+    const search = mission || !!last || walk && state.guidanceViaBrain;    // the autopilot is asked too
     let tap = null;
     if (state.connected) {
       tap = stopTap();
@@ -7596,12 +7751,13 @@ import { createReading, readingView } from "./js/reading.js";
       const told = stopGuidance();
       if (told) autopilot.push(told);
     }
+    else if (last) stops.push(autopilot[autopilot.push(last.ask()) - 1]);      // 3.399.AA: the last walk's Stop stands
     // 3.399.C: nothing this phone can ask.
     else if (!stops.length) showToast(t("stop.nothingReached"), "err");
     sayStop(tap, !autopilot.length ? null : Promise.all(autopilot).then(function (parts) {
       const failed = parts.filter(function (p) { return p.spoke; });
       return { spoke: failed.length ? failed.flatMap(function (p) { return p.spoke; }) : null,
-               why: failed.length ? failed[0].why : "",
+               why: failed.length ? failed[0].why : "", stands: failed.length ? failed[0].stands : null,
                worked: parts.some(function (p) { return p.worked; }) };
     }));
     try {
@@ -7753,7 +7909,7 @@ import { createReading, readingView } from "./js/reading.js";
       lastSeen.ask(name);
     }
   };
-  document.getElementById("btn-last-seen-go").onclick = function () { goCheck(); };
+  document.getElementById("btn-last-seen-go").onclick = goCheck;
 
   document.getElementById("brain-job").addEventListener("change", function () {
     state.brainJob = state.brainJobChosen = this.value;
@@ -7858,6 +8014,7 @@ import { createReading, readingView } from "./js/reading.js";
     // The thing, not the sentence: the Guide's boxes share this history and
     // do not read sentences (review).
     if (!survey) saveTargetToHistory(target);
+    homeShows("starting");
     setButtonBusy(btn, true, "Starting\u2026");
     brainStartStopBusy = true;
     const stops = state.personStops;
@@ -7910,6 +8067,7 @@ import { createReading, readingView } from "./js/reading.js";
         if (turn === brainTurn) {
           brainRunIsOurs = false;
           state.preStartRefusals = null;
+          homeShows("stop");
           setButtonBusy(btn, true, "Stopping\u2026");
         }
         await stopLateStart(start);
@@ -7997,6 +8155,7 @@ import { createReading, readingView } from "./js/reading.js";
   async function waitForPersonHold(btn, tap) {
     // A tap on the button cancels, so it says what it waits for (review).
     const waits = function (key) {
+      homeShows("waiting");                  // 3.399.AA
       setButtonBusy(btn, true, t(key));
       btn.classList.add("is-waiting");       // 3.399.B: busy, but its tap cancels
     };
@@ -8029,10 +8188,25 @@ import { createReading, readingView } from "./js/reading.js";
     }
   }
 
+  // 3.399.AA: a Stop that stands, tapped again with contact lost. Only asked: the
+  // page goes on trying to reconnect, and the next status says how the search is. One
+  // that arrives late may end a search started since: a Stop is never dropped.
+  function stopLostSearch(it) {
+    return stopStartsSearch(brainNow()).then(function () {
+      if (it.turn === brainTurn) stopWasTaken(it.n, it.url);
+      return { worked: true };
+    }, function (e) {
+      return { spoke: [showToast(t("mission.stopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
+               stands: it.turn === brainTurn ? stopNotTaken(it) : null };
+    });
+  }
   // Resolves as sayStop()'s `autopilot`.
   async function stopBrainMission() {
     const btn = document.getElementById("btn-brain-mission");
     state.personStops++;             // 3.399.Q: a start still out is stopped too
+    const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent, turn: brainTurn };      // 3.399.AA
+    if (!state.brainConnected) return stopLostSearch(it);
+    homeShows("stop");
     setButtonBusy(btn, true, "Stopping\u2026");
     // 3.76: the poll is paused while the Stop is in flight (one that landed
     // during the brain's report wait toasted the same ending a second time)
@@ -8045,7 +8219,10 @@ import { createReading, readingView } from "./js/reading.js";
     const turn = brainTurn;
     try {
       const res = await brainApi("POST", "/mission/stop");
-      if (turn === brainTurn) state.brainMissionRunning = false;
+      if (turn === brainTurn) {
+        state.brainMissionRunning = false;
+        stopWasTaken(it.n, it.url);
+      }
       if (turn === brainTurn && res.status) {
         renderBrainStatus(res.status);
         fetchReportOnce(res.status);   // 3.76: a report later than the Stop's 2 s wait
@@ -8053,18 +8230,23 @@ import { createReading, readingView } from "./js/reading.js";
       return { worked: true };
     } catch (e) {
       const own = showToast(t("mission.stopFailed", {why: whyOf(e)}), "err");
-      if (turn === brainTurn && state.brainConnected) startBrainPolling();
-      return { spoke: [own], why: whyOf(e) };
+      if (turn === brainTurn && state.brainConnected) {
+        startBrainPolling();
+        brainLastLook = !state.brainMissionRunning;      // 3.399.AA: over already, then the poll ends
+      }
+      return { spoke: [own], why: whyOf(e), stands: turn === brainTurn ? stopNotTaken(it) : null };
     } finally {
       freeHomeButton(turn);
     }
   }
 
-  document.getElementById("btn-brain-mission").onclick = function () {
+  document.getElementById("btn-brain-mission").onclick = function (e) {
+    const press = presses.of(e);
+    if (press.again) return;                   // 3.399.AA: a held key is one tap
     if (startWaiting) { startWaitCancelled = true; return; }
-    if (state.brainMissionRunning) {
-      sayStop(stopRobotToo(true), stopBrainMission());      // 3.399.R
-    } else startBrainMission();
+    // homeIs: also "Stopping...", for a key: no finger reaches a busy button.
+    if (state.brainMissionRunning || stopStandsAt("home") || homeIs === "stop") homeWas.stop();      // 3.399.R
+    else if (!takenAsStop(press)) startBrainMission();
   };
 
   document.getElementById("brain-policy").addEventListener("change", function () {
@@ -8124,6 +8306,7 @@ import { createReading, readingView } from "./js/reading.js";
       state.lastRunStatus = null;
       setSearchEnded(false);           // 3.399.E (review)
       updateBrainControls();           // 3.399.P: the button is live, so it says what its tap does
+      forgetClocks();                  // 3.399.AA: the last one's STOP bar has just gone
     }
     if (url !== state.brainUrl) state.brainKnowsMark = false;      // 3.399.R: until it says so
     state.brainUrl = url;
@@ -10887,8 +11070,32 @@ import { createReading, readingView } from "./js/reading.js";
   // camera live, per PLAN-ar-guidance.md.
   // Returns the autopilot's part, as sayStop() takes it: it speaks only of a
   // failure (undefined: no such part).
+  // 3.399.AA: the stop of a walk's search, at the autopilot that drives it.
+  function stopWalksSearch(to) {
+    const it = { where: "record", was: walkWas(to), url: to.url, n: ++stopsSent, turn: brainTurn }, turn = brainTurn;
+    return stopStartsSearch(to).then(function () {
+      if (turn === brainTurn) stopWasTaken(it.n, it.url);
+      return {};
+    }, function (e) {
+      return { spoke: [showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
+               stands: turn === brainTurn ? stopNotTaken(it) : null };
+    });
+  }
+  // What a Stop of that walk does, tapped again once the walk has gone.
+  function walkWas(to) {
+    const ask = function () {
+      return stopWalksSearch(to).then(function (p) { return p.spoke ? p : { worked: true }; });
+    };
+    return { ask: ask, stop: function () {
+      state.personStops++;               // as any STOP: a start that waits is canceled
+      sayStop(stopRobotToo(true), ask());
+    } };
+  }
+  let recordIsStop = false, recordWas = { stop: null };
   function stopGuidance() {
     let stopping;
+    barWasAt = document.getElementById("stop-bar").hidden ? null : barRect();
+    if (!stopStandsAt("record")) recordWas = state.guidanceViaBrain ? walkWas(guidanceBrain) : walkStartsVia ? driverWas : { stop: null };
     if (endGuidanceVideoWait) endGuidanceVideoWait();
     stopFramePush();
     state.streamWalkName = null;     // 3.90 E: a start that never began its walk
@@ -10899,9 +11106,7 @@ import { createReading, readingView } from "./js/reading.js";
       // a reason to leave the camera/UI half torn down. /mission/stop
       // always stops the robot too, so the mission ending cleanly matters
       // more than this page's confirmation of it.
-      stopping = stopStartsSearch(guidanceBrain).then(function () { return {}; }, function (e) {
-        return { spoke: [showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err")], why: whyOf(e) };
-      });
+      stopping = stopWalksSearch(guidanceBrain);
       state.guidanceViaBrain = false;
     }
     state.guidanceRunning = false;
@@ -10940,6 +11145,7 @@ import { createReading, readingView } from "./js/reading.js";
     renderGuidanceStatus(null, false);
     resetGuidanceAnnouncements();
     updateGuidanceButton();
+    barWasAt = null;
     // 3.399.T: closed with its start still out. Start is off until that is answered.
     if (guidanceStartOut) setButtonBusy(document.getElementById("btn-guidance"), true, t("mission.waitAnswer"));
     if (guidanceAudioCtx && guidanceAudioCtx.state === "running") guidanceAudioCtx.suspend();
@@ -10948,8 +11154,12 @@ import { createReading, readingView } from "./js/reading.js";
 
   function updateGuidanceButton() {
     const btn = document.getElementById("btn-guidance");
-    btn.textContent = state.guidanceRunning ? "Stop" : "Start";
-    btn.classList.toggle("active-mode", state.guidanceRunning);
+    const isStop = state.guidanceRunning || stopStandsAt("record");      // 3.399.AA
+    if (recordIsStop && !isStop) stopGone(recordWas);
+    recordIsStop = isStop;
+    if (btn.classList.contains("is-busy")) btn.dataset.idleHtml = isStop ? "Stop" : "Start";      // it keeps its words
+    else btn.textContent = isStop ? "Stop" : "Start";
+    btn.classList.toggle("active-mode", isStop);
     updateStopBar();
   }
 
@@ -11029,7 +11239,9 @@ import { createReading, readingView } from "./js/reading.js";
       onboardingIsReview ? "Close" : "Got it, start";
     document.getElementById("guide-onboarding").classList.add("visible");
   }
-  function dismissGuidanceOnboarding() {
+  function dismissGuidanceOnboarding(e) {
+    const press = presses.of(e);
+    if (!onboardingIsReview && (press.again || takenAsStop(press))) return;      // 3.399.AA
     document.getElementById("guide-onboarding").classList.remove("visible");
     if (onboardingIsReview) { onboardingIsReview = false; return; }
     guidanceOnboardingShown = true;
@@ -11088,10 +11300,15 @@ import { createReading, readingView } from "./js/reading.js";
     const counts = via ? !(close && walkSearchOver) : walkStartsVia;
     const tap = counts ? stopRobotToo(via) : null;
     const autopilot = stopGuidance();
+    if (close) stopGone(recordWas);          // 3.399.AA: Close goes, also over a start still out
     if (tap) sayStop(tap, autopilot || null);
   }
-  document.getElementById("btn-guidance").onclick = function () {
+  document.getElementById("btn-guidance").onclick = function (e) {
+    const press = presses.of(e);
+    if (press.again) return;                 // 3.399.AA
     if (state.guidanceRunning) { stopWalkTapped(false); return; }
+    if (stopStandsAt("record")) { standing.was.stop(); return; }
+    if (takenAsStop(press)) return;
     if (guidanceOnboardingShown) startGuidance();
     else showGuidanceOnboarding();
   };
