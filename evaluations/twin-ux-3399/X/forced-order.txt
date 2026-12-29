@@ -13,3 +13,31 @@ E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeo
 FORCED: goal_ended came before the first goal
 TRIP AT FAILURE {"running": true, "outcome": "running", "return": {"state": "returning", "after": "exhausted", "decided_at_s": 0.11996945099963341, "phase": "driving", "actions": 0, "reversals": 0, "metres": 0.0, "elapsed_s": 10.7, "goal_id": "still", "direct": true, "fine_goals": 0, "escapes": 0, "holds": 0}} ["map: not on a saved map's frame (none kept, or not anchored on one)", 'step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note', 'exhausted: nowhere reachable left to look -- returning to the dock']
 1 failed, 32 deselected in 14.75s
+
+== the stand-in with the event: the case that failed the count, and the D-pad's, each trip's first goal late, 3 times
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-returning] 
+============================== 2 passed in 8.79s ===============================
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-returning] 
+============================== 2 passed in 8.89s ===============================
+PASSED tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning] 
+PASSED tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-returning] 
+============================== 2 passed in 9.16s ===============================
+== the new test on a stand-in that does not wait for the goal, 3 times
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+1 failed, 33 deselected in 14.44s
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+1 failed, 33 deselected in 14.47s
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+1 failed, 33 deselected in 14.29s
+== the goals of the D-pad's trip, seconds of the autopilot's clock, 3 times (1 passed each)
+== run 1
+  1.064 goal set (was active, ended=False)
+  3.604 goal set (was canceled, ended=True)
+== run 2
+  1.112 goal set (was active, ended=False)
+  3.654 goal set (was canceled, ended=True)
+== run 3
+  1.125 goal set (was active, ended=False)
+  3.663 goal set (was canceled, ended=True)

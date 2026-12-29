@@ -1,0 +1,29 @@
+run 1: exit 1: ========================= 1 failed, 1 passed in 0.54s ==========================
+=================================== FAILURES ===================================
+______________________________ test_made_to_fail _______________________________
+[gw0] linux -- Python 3.13.18 /home/user/physical-ai-rover/.venv/bin/python
+tests/test_broken_pages_3399.py:4: in test_made_to_fail
+    assert "Stopped - the robot shut down." in said
+E   AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock']
+----------------------------- Captured stdout call -----------------------------
+what the server said
+=========================== short test summary info ============================
+FAILED tests/test_broken_pages_3399.py::test_made_to_fail - AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock']
+========================= 1 failed, 1 passed in 0.54s ==========================
+
+run 2: exit 1: ========================= 1 failed, 1 passed in 0.51s ==========================
+=================================== FAILURES ===================================
+______________________________ test_made_to_fail _______________________________
+[gw2] linux -- Python 3.13.18 /home/user/physical-ai-rover/.venv/bin/python
+tests/test_broken_pages_3399.py:4: in test_made_to_fail
+    assert "Stopped - the robot shut down." in said
+E   AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock']
+----------------------------- Captured stdout call -----------------------------
+what the server said
+=========================== short test summary info ============================
+FAILED tests/test_broken_pages_3399.py::test_made_to_fail - AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock', 'Going back to the dock']
+========================= 1 failed, 1 passed in 0.51s ==========================
+
+0 passed, 2 failed of 2  tests/test_broken_pages_3399.py::test_made_to_fail
+2 passed, 0 failed of 2  tests/test_broken_pages_3399.py::test_ok
+2 tests, 2 results each

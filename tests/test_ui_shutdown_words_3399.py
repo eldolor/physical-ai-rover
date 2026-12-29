@@ -231,6 +231,17 @@ def test_an_older_autopilots_words_for_the_robot_server_are_read_too(home, homin
     assert not [s for s in said if NOT_YOURS.search(s)], said
 
 
+def test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same(home, homing):  # noqa: F811
+    """The order that failed the first count: the page says the robot is going
+    back, and the stop comes, before the trip's first goal."""
+    homing.to("late_goal")
+    page = homing.page_in(home, "returning")
+    page.evaluate(WATCH)
+    homing.shut_down(page, "robot", "returning")
+    said = _said(page, _dock_line("robot", "returning"))
+    assert not [s for s in said if NOT_YOURS.search(s)], said
+
+
 # ---------- an answer cut off cleanly ----------
 
 @contextlib.contextmanager

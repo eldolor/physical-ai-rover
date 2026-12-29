@@ -8,14 +8,21 @@ has no nav2, so no search here goes home by itself. `POST /test/phase?to=` ends
 the running search as a search with nothing left does (`returning`), or as a low
 battery does and the trip as docked (`charging`), over a nav2 goal that never
 arrives. `to=goal_ended` ends that goal, as the robot server's own Stop does, so
-the trip sends its next move. The trip, the charge, every refusal and every end
-are the autopilot's own. `to=hold` keeps each status read until the mission has
-ended, and `status-held` in the working directory says that one is waiting."""
+the trip sends its next move; asked before the trip has a goal, it waits for one,
+or `set_goal()` would undo it. `to=late_goal`, before `returning`, makes that so:
+the trip's first goal waits until `goal_ended` is asked. The trip, the charge,
+every refusal and every end are the autopilot's own. `to=hold` keeps each status
+read until the mission has ended, and `status-held` in the working directory says
+that one is waiting."""
 import asyncio
 import pathlib
 import threading
 
+from fastapi import HTTPException
+
 from control.brain_server import app
+
+WAIT_S = 8.0        # under the 10 s a test gives the request
 
 
 class _StillNav:
@@ -23,9 +30,15 @@ class _StillNav:
 
     def __init__(self):
         self.state, self.done = "active", threading.Event()
+        self.has_goal, self.end_asked = threading.Event(), threading.Event()
+        self.late = _state["late"]
 
     def set_goal(self, x_m, y_m):
+        if self.late:
+            self.late = False
+            self.end_asked.wait(WAIT_S)
         self.state = "active"
+        self.has_goal.set()
         return {"accepted": True, "goal_id": "still"}
 
     def get_goal(self):
@@ -44,14 +57,21 @@ class _StillNav:
         self.done.set()
 
 
-_state = {"nav": None, "hold": False}
+_state = {"nav": None, "hold": False, "late": False}
 
 
 @app.post("/test/phase")
 def phase(to: str):
     runner = app.state.brain_state["runner"]
     if to == "goal_ended":
-        _state["nav"].state = "canceled"
+        nav = _state["nav"]
+        nav.end_asked.set()
+        if not nav.has_goal.wait(WAIT_S):
+            raise HTTPException(500, "the trip has sent no goal")
+        nav.has_goal.clear()
+        nav.state = "canceled"
+    elif to == "late_goal":
+        _state["late"] = True
     elif to == "hold":
         _state["hold"] = True
     else:
