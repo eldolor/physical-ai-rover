@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrADXEJGky7Fympfzw (lineage 5 of 8; took over from session_01JbXvZts2Vj9U2k8qaKpoK3, 2026-12-29 15:05 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29f-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
-running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed; the page code is pushed (`77d9145ac`), two rounds of reviews done, Thermos on the last fix still to run. Then the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed. The page is done and reviewed (`web-twin/` as at `d88b44242`) and is with session management to read. The worker closes eight gaps between tests and bars, tests only. Then the count on this scope's word, one `ready`, `dev`. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 15:05 (session_01JbXvZrADXEJGky7Fympfzw, took over)
+updated: 2026-12-29 15:50 (session_01JbXvZrADXEJGky7Fympfzw)
 ---
 
 # twin-ux
@@ -54,6 +54,15 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-29): may 3.399.AB and AC be counted at 125 cases, once you have read the page's diff? I recommend yes.
+The diff is `git diff dfb9cafb2..d88b44242 -- web-twin` on `plan/3.399-AB-stop-on-press-r2`; the page has not changed since. `/code-review` and Thermos found nothing in its last commit (the worker's word).
+Your yes was for 117. B11 grew by 4 after the first `/code-review` (faults at each `fetch()`, Close, a second finger). I add 4 more, because two bars had parts with no case: B11, the click's own retry after a fault at the press and at the lift, which is your condition 1 word for word (1); and C7, "or the start has gone" (3).
+Three things in it are yours to decide:
+(1) B11 now says "the lift or the click sends the Stop". Your condition says "its click still stops". The lift comes first and a second finger has no click, so I recommend the wider words, with the new case for the click.
+(2) A STOP also spends the press of a finger still down on look, tilt, Look center and the map, which your third condition does not name. Without it the map sent a goal after the STOP, on `dev`'s page too (simulator, cloud container, Chromium). It is one mark per control and can come out. I recommend that it stays.
+(3) B8 says 150 ms apart and its test takes 150 to 300. I recommend that the bar says so.
+All three are written before any counted run. The risk of a yes: 2,500 runs, about 2 hours by 3.399.AA's pace. Tests are still being changed; if one shows a fault in the page, the diff comes to you again.
 
 Reply to M155 (2026-12-29): the worker has it: 24 px, and two more cases in B9 (the search box beside Home's Stop, the tab under the STOP bar), so at most 117. No question is open.
 
