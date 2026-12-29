@@ -29,11 +29,12 @@ import show
 from show import ME, REPO, now
 
 RIGHT = {"action": "RIGHT", "angle": 90}
+SLOW_S = 0.8                    # inside the watchdog's 1 s
 NAV2 = 1.0                      # the stub nav2's own pivot, wheel rad/s: slower than any press
 TAP_DOWN_S = 0.08               # shorter than the page's HOLD_START_MS (300 ms), so a tap
 
 # drive: `direct`, `ros` (the actuator posts) or `fallback` (`drive: ros`, the actuator silent).
-# bridge: `ok`, or `hang` from the first tap on. at: seconds of each LEFT; stop: of the STOP (None: no
+# bridge: `ok`, or from the first tap on `hang` (every route) or `slow` (`GET /goal` alone, SLOW_S late). at: seconds of each LEFT; stop: of the STOP (None: no
 # STOP); again: seconds from the STOP to the RIGHT press. wheels: the last LEFT is a held press's
 # post. nav2: a goal is live and driving when the first tap lands.
 CELLS = {
@@ -46,18 +47,20 @@ CELLS = {
     "page1-hang": dict(drive="direct", page=True, bridge="hang", at=(0.0,), stop=0.6),
     "page8-hang": dict(drive="direct", page=True, bridge="hang", at=[0.25 * i for i in range(8)], stop=2.0),
     "page1-ros-hang": dict(drive="ros", page=True, bridge="hang", nav2=True, at=(0.0,), stop=0.6, again=3.5),
+    # the goal read alone is slow, so the late verb still has ROS to run through. Not a hang of 2 s: the
+    # watchdog then cuts about one verb in four on dev (the section's "Found beside it")
+    "page1-ros-slow": dict(drive="ros", page=True, bridge="slow", at=(0.0,), stop=0.4, again=5.0),
     "page8-ros-hang": dict(drive="ros", page=True, bridge="hang", nav2=True, at=[0.25 * i for i in range(8)],
                            stop=2.0, again=6.0),
     # the order at the server
     "queue2": dict(drive="direct", at=(0.0, 0.25), stop=0.6),
     "queue2-fallback": dict(drive="fallback", at=(0.0, 0.25), stop=0.6),
     "wheels-queue": dict(drive="direct", wheels=True, at=(0.0, 0.25), stop=0.6),
-    "wheels-hang": dict(drive="direct", wheels=True, bridge="hang", at=(0.0,), stop=0.6),
     # no STOP: every tap is carried out
     "go1": dict(drive="direct", page=True, at=(0.0,), stop=None),
-    "go4": dict(drive="direct", page=True, at=[0.25 * i for i in range(4)], stop=None),
+    "go8": dict(drive="direct", page=True, at=[0.25 * i for i in range(8)], stop=None),
     "go1-ros": dict(drive="ros", page=True, at=(0.0,), stop=None),
-    "go4-ros": dict(drive="ros", page=True, at=[0.25 * i for i in range(4)], stop=None),
+    "go8-ros": dict(drive="ros", page=True, at=[0.25 * i for i in range(8)], stop=None),
 }
 
 
@@ -127,10 +130,12 @@ class Hands:
 
     def open(self):
         self.page.add_init_script("localStorage.setItem('vp_server_url', %s);"
-                                  "localStorage.setItem('vp_active_tab', 'drive');" % json.dumps(self.stack.url))
+                                  "localStorage.setItem('vp_active_tab', 'drive');"
+                                  "localStorage.setItem('vp_debug_readouts', '1');"      # the D-pad, not the joystick
+                                  "localStorage.setItem('vp_drive_controls', 'buttons');" % json.dumps(self.stack.url))
         self.page.goto(self.stack.url, wait_until="load")
         self.page.wait_for_function("() => { const b = document.getElementById('btn-left');"
-                                    " return b && !b.disabled && b.offsetParent; }", timeout=20000)
+                                    " return b && !b.disabled && b.getClientRects().length; }", timeout=20000)
         self.page.locator("#btn-left").scroll_into_view_if_needed()
 
     def _post(self, path, body, **head):
@@ -174,10 +179,18 @@ def one(stack, page, cell):
         log0 = stack.setpoints()
         seq = log0[-1]["seq"] if log0 else 0
         n, asked, posts = len(stack.rows), len(stack.bridge.faults.log), stack.nav2_posts
-        h0 = stack.heading()
+        truth, over = [], threading.Event()
+
+        def poll():                             # the simulated body's true heading, 20 Hz
+            c = httpx.Client(timeout=5)
+            while not over.is_set():
+                truth.append((now(), c.get(stack.body + "/truth").json()["heading_deg"]))
+                over.wait(0.05)
+        poller = threading.Thread(target=poll, daemon=True)
+        poller.start()
         t0 = now() + 0.05
         if c.get("bridge"):
-            stack.bridge.faults["*"] = c["bridge"]
+            stack.bridge.faults.update({"*": "hang"} if c["bridge"] == "hang" else {"GET /goal": SLOW_S})
         for i, at in enumerate(c["at"]):
             hands.wait(t0 + at)
             hands.tap("LEFT", wheels=c.get("wheels") and i == len(c["at"]) - 1)
@@ -198,9 +211,10 @@ def one(stack, page, cell):
         hands.wait(now() + 1.3)                 # an accepted wheel command ends at the watchdog's 1 s
         for t in hands.threads:
             t.join(5)
-        return {"cell": cell, "stop_tap": stop_tap, "h0": h0, "h1": stack.heading(),
-                **facts(c, mine(), stack.setpoints(seq), stack.bridge.faults.log[asked:], t0, stop_tap),
-                "nav2_drove": stack.nav2_posts - posts}
+        over.set()
+        poller.join(5)
+        return {"cell": cell, **facts(c, mine(), stack.setpoints(seq), stack.bridge.faults.log[asked:], t0,
+                                      stop_tap, truth), "nav2_drove": stack.nav2_posts - posts}
     except Exception as e:  # noqa: BLE001 -- a void row says why
         return {"cell": cell, "void": f"{type(e).__name__}: {e}"[:400]}
 
@@ -214,7 +228,28 @@ def spans(log, side):
     return out
 
 
-def facts(c, reqs, log, asked, t0, stop_tap):
+def merged(parts):
+    """Spans that follow each other within 5 ms are one motion (under `drive: ros` each twist is a span)."""
+    out = []
+    for a, b in parts:
+        if out and out[-1][1] is not None and a - out[-1][1] < 5:
+            out[-1][1] = b
+        else:
+            out.append([a, b])
+    return out
+
+
+def turned(truth, since):
+    """Degrees truly turned (left, right) after `since`."""
+    left = right = 0.0
+    for (_, a), (t, b) in zip(truth, truth[1:]):
+        d = (b - a + 180) % 360 - 180
+        if t > since:
+            left, right = left + max(-d, 0.0), right + max(d, 0.0)
+    return [round(left, 1), round(right, 1)]
+
+
+def facts(c, reqs, log, asked, t0, stop_tap, truth):
     """Every time in a row is ms from the moment the server had the STOP (no STOP: from the first tap)."""
     stop = next((r for r in reqs if r["p"].endswith("/stop")), None)
     zero = stop["t"] if stop else t0
@@ -230,17 +265,168 @@ def facts(c, reqs, log, asked, t0, stop_tap):
                      "executed": ans.get("executed"), "reason": ans.get("reason"), "via": got.get("via"),
                      "superseded": got.get("superseded")})
     return {"tap_ms": ms(stop_tap), "stop_end": ms(stop["end"]) if stop else None, "cmds": cmds,
-            "left": [[ms(a), ms(b), v] for a, b, v in spans(log, -1)],
-            "right": [[ms(a), ms(b), v] for a, b, v in spans(log, 1)],
+            "left": merged([[ms(a), ms(b)] for a, b, _ in spans(log, -1)]),
+            "right": merged([[ms(a), ms(b)] for a, b, _ in spans(log, 1)]),
+            "turned_after": turned(truth, stop["end"] if stop else t0),
             "asked": collections.Counter(f"{r} {w or 'ok'}" for t, r, w in asked if t >= t0),
             "goal_reads": [[ms(t), w or "ok"] for t, r, w in asked if r == "GET /goal" and t >= t0]}
 
 
-def block(cell, repo, runs, lane=0):
-    """`runs` runs of one cell on one stack, a row each."""
+# ---------- the count and its bars (the section's "The bars") ----------
+QUEUE = ("page8", "page8-fallback", "queue2", "queue2-fallback", "wheels-queue")    # a command waits behind a turn
+HANG1, HANG8 = ("page1-hang", "page1-ros-hang", "page1-ros-slow"), ("page8-hang", "page8-ros-hang")   # it waits on the bridge
+FAULT = (*QUEUE, *HANG1, *HANG8)
+CONTROL = ("page1", "page1-ros", "page8-ros")
+GO = ("go1", "go8", "go1-ros", "go8-ros")
+RUNS = {**{("branch", c): 20 for c in FAULT}, **{("dev", c): 10 for c in FAULT},
+        **{("branch", c): 10 for c in (*CONTROL, *GO)}, **{("dev", c): 5 for c in (*CONTROL, *GO)}}
+TRIES, VOIDS = 3, 3             # attempts at one run; void attempts one cell of one arm may have
+LATE_MS, LATE_DEG = 100.0, 8.0  # after the STOP's answer: the most an older command may still move
+TAP_LATE_MS = 250.0             # the same from the STOP's tap, where the browser holds nothing back
+SHOWN_MS, SHOWN = 200.0, 8      # on dev: moved this long after the STOP, in this many of 10
+HELD_MS = {"hang": 1500.0, "slow": 600.0}       # the bridge held the first command at least this long
+RIGHT_DEG, RIGHT_LATE_MS, GO_LATE_MS, GO_ROS_DEG = 12.0, 200.0, 50.0, 15.0
+BLOCK = 5
+
+
+def older(r):
+    return [x for x in r["cmds"] if x["what"] != "RIGHT"]
+
+
+def why_void(r):
+    """Only from what was true before the STOP reached the server, which the fix cannot change."""
+    c = CELLS[r["cell"]]
+    if "void" in r:
+        return r["void"]
+    if c["stop"] is None:
+        return None if len(older(r)) == len(c["at"]) else "a tap never reached the server"
+    if r["stop_end"] is None and not any(x["t"] < 0 for x in older(r)):
+        return "the STOP never reached the server"
+    if len([x for x in older(r) if x["t"] < 0]) != len(c["at"]):
+        return "a tap never reached the server before the STOP"
+    waiting = [x for x in older(r) if x["end"] is None or x["end"] > 0]
+    if r["cell"] in QUEUE and (len(waiting) < 2 or not any(a <= 0 and (b is None or b >= 0) for a, b in r["left"])):
+        return "no command waited behind a running one at the STOP"
+    if r["cell"] in (*HANG1, *HANG8) and not waiting:
+        return "no command waited on the bridge at the STOP"
+    return None
+
+
+def late(r):
+    """ms after the STOP's answer that an older command (LEFT) still moved the robot. A LEFT that starts
+    after the RIGHT did is that press's own correction under `drive: ros`; bar 4's degrees bound it."""
+    old = [b for a, b in r["left"] if not r["right"] or a < r["right"][0][0]]
+    if r["stop_end"] is None or any(b is None for _, b in r["left"]):
+        return math.inf
+    return max([b - r["stop_end"] for b in old] + [0.0])
+
+
+def right_wait(r):
+    x = next((x for x in r["cmds"] if x["what"] == "RIGHT"), None)
+    return r["right"][0][0] - x["t"] if x and r["right"] else math.inf
+
+
+def judge(rows):
+    """({bar: [what missed]}, {finding: value}). An empty list is a pass."""
+    miss, found = {n: [] for n in range(1, 8)}, {}
+    voided = [f"{r['arm']} {r['cell']} {r['run']}: {r['voided']}" for r in rows if r["voided"]]
+    by = {k: [r for r in rows if (r["arm"], r["cell"]) == k and not r["voided"]] for k in RUNS}
+    for k, n in RUNS.items():                                   # 1: every run is there
+        ids = sorted(r["run"] for r in by[k])
+        bad = sum(1 for r in rows if (r["arm"], r["cell"]) == k and r["voided"])
+        if ids != list(range(n)) or bad > VOIDS:
+            miss[1].append(f"{k}: {len(ids)} of {n} runs, {bad} void")
+    for arm in ("dev", "branch"):
+        shas = {r["sha"] for r in rows if r["arm"] == arm}
+        if len(shas) != 1:
+            miss[1].append(f"{arm} ran {shas}")
+    valid = [r for v in by.values() for r in v]
+
+    def name(r):
+        return f"{r['arm']} {r['cell']} {r['run']}"
+    for r in valid:                                             # 2: the fault that was meant is the one that ran
+        c = CELLS[r["cell"]]
+        kinds = {k.rsplit(" ", 1)[1] for k in r["asked"] if c.get("bridge") != "slow" or k.startswith("GET /goal")}
+        first = older(r)[0]
+        if c.get("bridge"):
+            reads = [t for t, w in r["goal_reads"] if t <= 0]
+            if (kinds != {"hang" if c["bridge"] == "hang" else str(SLOW_S)} or not reads
+                    or (first["end"] or math.inf) - first["t"] < HELD_MS[c["bridge"]]):
+                miss[2].append(f"{name(r)}: bridge {kinds}, {len(reads)} goal reads before the STOP, first held "
+                               f"{first['end'] and first['end'] - first['t']} ms")
+        elif kinds - {"ok"}:
+            miss[2].append(f"{name(r)}: bridge {kinds}")
+        # and a move went the way the cell is for (a ROS that hangs whole falls back, so it is not asked)
+        via = {"direct": None, "ros": "ros", "fallback": "direct-fallback"}[c["drive"]]
+        if c.get("bridge") != "hang" and any(x["executed"] and x["what"] != "WHEELS" and x["via"] != via for x in r["cmds"]):
+            miss[2].append(f"{name(r)}: carried out via {[x['via'] for x in r['cmds']]}")
+    for c in FAULT:                                             # 3: dev shows the fault
+        n = sum(late(r) > SHOWN_MS for r in by["dev", c])
+        if n < SHOWN:
+            miss[3].append(f"{c}: moved after the STOP in {n} of {len(by['dev', c])}")
+    stops = [r for r in valid if CELLS[r["cell"]]["stop"] is not None]
+    for r in stops:                                             # 4: no older command moves it after the STOP
+        if r["arm"] == "dev" and r["cell"] in FAULT:
+            continue
+        from_tap = late(r) + (r["stop_end"] or 0.0) - r["tap_ms"] if r["cell"] in (*HANG1, "page1", "page1-ros") else 0.0
+        if late(r) > LATE_MS or r["turned_after"][0] > LATE_DEG or from_tap > TAP_LATE_MS:
+            miss[4].append(f"{name(r)}: {late(r):.0f} ms, {r['turned_after'][0]} deg, {from_tap:.0f} ms from the tap")
+    for r in valid:                                             # 5: what a dropped one is told, and only those
+        if r["arm"] != "branch":
+            continue
+        told = [x for x in r["cmds"] if x["reason"] == "stopped"]
+        wrong = [x for x in told if x["what"] == "RIGHT" or x["t"] >= 0 or CELLS[r["cell"]]["stop"] is None]
+        ran = [x for x in older(r) if x["end"] is None or (x["end"] > 0 and x["executed"] and not x["superseded"])]
+        if wrong or (r["cell"] in FAULT and (not told or len(ran) > (r["cell"] not in HANG1))):
+            miss[5].append(f"{name(r)}: {len(told)} told stopped, {len(wrong)} of them wrongly, {len(ran)} say they ran")
+    for r in stops:                                             # 6: the press after the STOP drives
+        x = [x for x in r["cmds"] if x["what"] == "RIGHT"]
+        if r["arm"] == "branch" and not (x and x[0]["executed"] and abs(r["turned_after"][1] - 90) <= RIGHT_DEG):
+            miss[6].append(f"{name(r)}: turned {r['turned_after'][1]} deg right, {x and x[0]['reason']}")
+    for c in (*FAULT, *CONTROL):
+        a, b = ([right_wait(r) for r in by[arm, c]] for arm in ("branch", "dev"))
+        if not a or not b or statistics.median(a) > statistics.median(b) + RIGHT_LATE_MS:
+            miss[6].append(f"{c}: the next press waited {a and statistics.median(a)} ms, dev {b and statistics.median(b)}")
+    for c in GO:                                                # 7: with no STOP nothing changes
+        n, direct = len(CELLS[c]["at"]), CELLS[c]["drive"] == "direct"
+        for r in by["branch", c]:
+            if not all(x["executed"] for x in r["cmds"]) or (direct and abs(r["turned_after"][0] - 90 * n) > 5 * n):
+                miss[7].append(f"{name(r)}: turned {r['turned_after'][0]} deg, answers {[x['reason'] for x in r['cmds']]}")
+
+        def med(arm, f):
+            return statistics.median([f(r) for r in by[arm, c]] or [math.inf])
+        for what, f, most in (("deg turned", lambda r: r["turned_after"][0], GO_ROS_DEG),
+                              ("ms to the first motion", lambda r: (r["left"] or [[math.inf]])[0][0] - r["cmds"][0]["t"],
+                               GO_LATE_MS)):
+            a, b = med("branch", f), med("dev", f)
+            if not abs(a - b) <= most:
+                miss[7].append(f"{c}: {what}, medians {a:.0f} and dev {b:.0f}")
+    found["voided attempts"] = voided
+    for k, v in by.items():
+        if v and CELLS[k[1]]["stop"] is not None:
+            f = {"moved after the STOP": f"{sum(late(r) > LATE_MS for r in v)} of {len(v)}",
+                 "ms after its answer": [late(r) for r in v], "deg": [r["turned_after"][0] for r in v],
+                 "ms from its tap": [late(r) + (r["stop_end"] or 0) - r["tap_ms"] for r in v],
+                 "STOP's tap to the server, ms": [-r["tap_ms"] for r in v],
+                 "the next press's wait, ms": [right_wait(r) for r in v]}
+            found[" ".join(k)] = {a: b if isinstance(b, str) else [round(statistics.median(b), 1), round(max(b), 1)
+                                  if max(b) < math.inf else math.inf] for a, b in f.items()}
+    return miss, found
+
+
+def report(rows):
+    miss, found = judge(rows)
+    for k, v in found.items():
+        print(f"{k}: {v}")
+    for n, m in miss.items():
+        print(f"bar {n}: {'PASS' if not m else f'MISS ({len(m)}) ' + '; '.join(m[:5])}")
+    return any(miss.values())
+
+
+def block(cell, repo, ids, tried):
+    """The runs `ids` of one cell on one stack: a row for each attempt."""
     from playwright import sync_api
-    stack = None
-    c = CELLS[cell]
+    stack, c = None, CELLS[cell]
     try:
         with sync_api.sync_playwright() as p:
             stack = Stack(c["drive"], repo)
@@ -249,30 +435,70 @@ def block(cell, repo, runs, lane=0):
                 page = p.chromium.launch().new_context(viewport={"width": 390, "height": 844}).new_page()
                 Hands(stack, page).open()
             time.sleep(1.0)
-            for _ in range(runs):
-                yield one(stack, page, cell)
-    except Exception as e:  # noqa: BLE001
-        yield {"cell": cell, "void": f"{type(e).__name__}: {e}"[:400]}
+            for i in ids:
+                while tried[i] < TRIES:
+                    r = one(stack, page, cell)
+                    r = {**r, "run": i, "attempt": tried[i], "voided": why_void(r)}
+                    tried[i] += 1
+                    yield r
+                    if r["voided"] is None:
+                        break
+    except Exception as e:  # noqa: BLE001 -- the stack itself: the first run not yet made carries it
+        i = next((i for i in ids if tried[i] < TRIES), None)
+        if i is not None:
+            tried[i] += 1
+            why = f"{type(e).__name__}: {e}"[:400]
+            yield {"cell": cell, "void": why, "voided": why, "run": i, "attempt": tried[i] - 1}
     finally:
         if stack is not None:
             stack.close()
 
 
+def sha(repo):
+    def git(*a):
+        return subprocess.run(["git", "-C", str(repo), *a], capture_output=True, text=True, check=True).stdout.strip()
+    parts = ("robot", "control", "brain", "sim", "world", "config", "web-twin", "web-shared", "bodies")
+    return git("log", "-1", "--format=%H", "--", *parts) + ("+edits" if git("status", "--porcelain", "--", *parts) else "")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["trial"])
+    ap.add_argument("what", choices=["trial", "run", "judge"])
     ap.add_argument("rows")
     ap.add_argument("--only", default=",".join(CELLS))
-    ap.add_argument("--runs", type=int, default=1)
-    ap.add_argument("--lanes", type=int, default=2)
+    ap.add_argument("--runs", type=int, default=1, help="of a trial")
+    ap.add_argument("--lanes", type=int, default=3)
+    ap.add_argument("--dev", type=Path, help="the dev arm: a checkout of dev")
     a = ap.parse_args()
-    lock = threading.Lock()
+    if a.what == "judge":
+        sys.exit(report([json.loads(x) for x in Path(a.rows).read_text().splitlines()]))
+    out = Path(a.rows)
+    have = [json.loads(x) for x in out.read_text().splitlines()] if out.exists() else []
+    repos = {"dev": a.dev, "branch": REPO} if a.what == "run" else {"dev": a.dev or REPO}
+    if a.what == "run" and not a.dev:
+        ap.error("run needs --dev")
+    shas, lock, todo = {k: sha(v) for k, v in repos.items()}, threading.Lock(), []
+    for (arm, cell), n in RUNS.items():
+        if a.what == "trial":
+            n = a.runs if arm == "dev" and cell in a.only.split(",") else 0
+        todo += [(at, arm, cell, range(at, min(at + BLOCK, n))) for at in range(0, n, BLOCK)]
 
-    def lane(cell):
-        for row in block(cell, REPO, a.runs):
-            with lock, open(a.rows, "a") as f:
-                f.write(json.dumps({**row, "arm": "dev", "counted": False}) + "\n")
-                print(json.dumps(row), flush=True)
+    def lane(job):
+        _, arm, cell, ids = job
+        mine = [r for r in have if (r["arm"], r["cell"]) == (arm, cell)] if a.what == "run" else []
+        tried = {i: TRIES if any(r["run"] == i and not r["voided"] for r in mine) else
+                 sum(r["run"] == i for r in mine) for i in ids}
+        while any(n < TRIES for n in tried.values()):
+            done = set()
+            for r in block(cell, repos[arm], [i for i in ids if tried[i] < TRIES], tried):
+                row = {**r, "arm": arm, "sha": shas[arm], "counted": a.what == "run"}
+                with lock, open(out, "a") as f:
+                    f.write(json.dumps(row) + "\n")
+                print(arm, cell, r["run"], r["voided"] and "void: " + r["voided"] or "ok", flush=True)
+                if r["voided"] is None:
+                    done.add(r["run"])
+            tried.update(dict.fromkeys(done, TRIES))
+    todo.sort(key=lambda j: j[0])                   # the arms and cells take turns
     with concurrent.futures.ThreadPoolExecutor(a.lanes) as x:
-        for f in [x.submit(lane, c) for c in a.only.split(",")]:
+        for f in [x.submit(lane, j) for j in todo]:
             f.result()

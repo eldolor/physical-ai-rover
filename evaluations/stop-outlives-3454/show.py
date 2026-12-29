@@ -59,11 +59,12 @@ class Stack:
 
     def __init__(self, drive, repo=REPO):
         self.bridge, self.rows, self.procs = Bridge(), [], []
+        self.shm = f"p3454_{uuid.uuid4().hex[:8]}"
         self.log = tempfile.TemporaryFile("w+")
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
         base.update(SIM_MAP="scaled_house", PYTHONPATH=str(repo), PICAR_INSECURE="1",
-                    SIM_BODY_SHM=f"p3454_{uuid.uuid4().hex[:8]}")
+                    SIM_BODY_SHM=self.shm)
         try:
             self.body = self._start("sim.body_server:app", base)
             self.sensors = self._start("sim.sensor_server:app", base)
@@ -108,6 +109,7 @@ class Stack:
         for p in self.procs:
             p.kill()
             p.wait()
+        Path("/dev/shm", self.shm).unlink(missing_ok=True)      # a killed body program leaves its block
         self.bridge.server.shutdown()
 
 
