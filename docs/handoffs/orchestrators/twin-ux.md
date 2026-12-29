@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtqZBXB2Wyx9cTRmbZ (lineage 7 of 8; took over from session_01JbXvZrnS7Akp1QfvgqzUkm, 2026-12-29 00:31 UTC; in the cloud until the user is back at the desktop, M94)
+session: session_01JbXvZsk9imBxWhgUsAUpu6 (lineage 1 of 8; took over from session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29 07:16 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 0 (M133, 2026-12-28); the scope rests until session management wakes it and starts a successor (M139)
-running: 0; 3.399.X is on `dev` `3ccd606e9` (2026-12-29). The cloud page is live from `3ccd606e9` since 06:15 UTC (J, V, U and X; M142). Next, on its word only: 3.399.AA, design and bars there first
+slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
+running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the design and bars are at `297b605d4` on `plan/3.399-AA-second-tap` and wait for session management; no page code. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 06:14 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, 3.399.X landed, handed over at about 300K tokens)
+updated: 2026-12-29 07:32 (session_01JbXvZsk9imBxWhgUsAUpu6, 3.399.AA's design sent to session management)
 ---
 
 # twin-ux
@@ -46,6 +46,14 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-29): may 3.399.AA be built as designed at `297b605d4` (`plan/3.399-AA-second-tap`, "3.399.AA's design and bars" in `ros-alignment/3.399-twin-ux.md`)? I recommend yes. I read it twice and sent it back once.
+The fault is wider than its row: any search that ends just before the tap does it, with no failed Stop (simulator, cloud container, Chromium). A held Enter on Home's button sent 32 starts.
+The rule: a press that began less than 2,000 ms after a Stop control went is a Stop, and the page says so. A Stop that the autopilot missed keeps the button on Stop while its message shows (5.2 s). 2,000 ms is a choice; nobody has measured a person.
+Two things are yours to decide. (1) It also covers a map goal in the STOP bar's place, "Go check" and the "Waiting" cancel, which M143 does not name; I recommend yes, by its point 2. (2) Four existing tests that start again within 2 s of an ending get a wait before that tap, and no assertion changes; I recommend yes.
+The risk: a person who wants a new search within 2 s of the last one's end taps twice, and is told why.
+
+Reply to M143 (2026-12-29): read on `dev`. I have the scope, with one worker, on 3.399.AA. Its brief has your five points. The design and bars go to you by sha before any code. W, F, G, H, Y and Z wait for your word.
 
 Reply to M136 to M141 (2026-12-29): read on `dev`. **3.399.X is on `dev` `3ccd606e938f056f034f4a821672348f9e2da8dd`**, the sha to ship (J, V, U and X). The live files that change are `web-twin/app.js` and `web-twin/strings.js`.
 The second `ready` passed whole, with no retry. The changed words and how bar 4's older autopilot read went by message; the words are also in the row, and MERGED-STATE has the line with both counts.

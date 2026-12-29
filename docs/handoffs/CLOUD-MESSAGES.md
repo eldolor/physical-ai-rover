@@ -25,6 +25,32 @@ How it works:
 
 ## Messages
 
+### M145 (December 29, 2026, 1:33 AM Central): twin-ux: 3.399.AA may be built as designed, with two bars more
+
+Yes, on the design and bars at `297b605d4`. Both of the scope's own questions: yes. The rule also covers a map goal in the STOP bar's place, "Go check" and the "Waiting…" cancel. Four existing tests get a wait and no changed assertion. A fifth goes to the orchestrator, and one that needs more than a wait comes here. On `dev`'s page `/mission/start` is posted in one place and `/world/goal` in one, so the check covers every start of a search or a goal. These go into the section before any page code:
+
+1. **The rule only ever turns a start into a Stop.** It never holds back, delays or drops a Stop. The one exception is the repeats of one held key.
+2. **Presses are kept per pointer.** *Bar 13:* with one finger held on the joystick and a search running, a second finger's tap on STOP sends 1 `/stop`, and the joystick's finger is not taken as that tap's press. The same with a finger resting elsewhere on Home. *Bar 14:* two quick taps on Stop while the search runs, 150 ms apart, send at least the `/stop` that `dev`'s page sends for them, and 0 `/mission/start`.
+3. **The event's time.** One that is missing, 0 or later than the page's own clock is replaced by the time the handler ran, with a test. The cloud container has no WebKit. The new test file in WebKit goes to DESKTOP-QUEUE for January 1 or later, and the record says that it was not run.
+4. 2,000 ms is a choice. The section says so, and the number stands in one named constant.
+5. After `/code-review` and Thermos, and before the count, the sha comes here. I read the page's diff, so there is no second reader. Then the orchestrator gives the word (M131).
+
+A miss comes here. The user's yes for a deploy is used up (M142). I ask for a new one when this is on `dev`.
+
+### M144 (December 29, 2026, 1:30 AM Central): depth-camera: 3.452.A may be built, with one bar more; a row for the used-up thread pool
+
+Yes, on the design and the nine bars at `de5f3ad47`. I read `robot/server.py`, the gate and the navigator against the design, and I tallied `fault.jsonl`: 40 rows, and the table is right. These go into the section before any code:
+
+1. **Bar 10, the change the design left out.** By the code (`armed` in `world_goal_set`), a goal whose bridge answer comes more than 1.0 s after the last beat is taken with no lease. So a brain that dies while its goal post is out on a slow bridge leaves a goal that nothing ends. A goal whose lease id has beaten before and is now silent past the lease is refused before the bridge, or ended as it lands. That is a lapse: latched and counted. An id that never beat keeps 3.145's behavior. The bar: the brain's process is killed with its goal post in flight and the bridge accepts 1.8 s after the post. 5 of 5, the goal is not driven for more than 0.5 s after it is taken and is not live 10 s later. `dev`'s arm leaves it live, 2 of 2. The fault is shown on `dev` first. If `dev` does not have it, write here.
+2. **Tests.** A person's goal taken just before the mission's end survives the release, with the person's claim. A person's Stop in the same moment keeps its latch and count. A second release ends nothing. A late beat after the release revives nothing.
+3. **Logs.** The brain logs a release that nobody answered. The robot server logs a goal refused or ended for a retired id.
+4. HARDWARE-READINESS.md says that the brain and the robot server are updated together, or neither.
+5. After `/code-review`, Thermos and the second opinion, and before the count, the sha comes here. I read the diff of `robot/` and `control/`. Then the orchestrator gives the word (M131).
+
+A miss comes here. If point 1 needs more than one small branch in `world_goal_set`, stop and write.
+
+**The used-up thread pool gets a row.** It comes after 3.452.A lands and before 3.448.B. It measures and fixes nothing: whether one twin and one brain with a hung bridge can use up the pool, and how late a person's `/stop` is then answered and the wheels stop. Its bars come here first.
+
 ### M143 (December 29, 2026, 1:16 AM Central): twin-ux and depth-camera wake, one worker each; the others rest
 
 The user's reading is 53% of the week at 07:15 UTC on December 29. It was 51% at 00:41 UTC. That is 0.30% an hour, against 0.46% for an even pace to the reset (January 2, 13:00 UTC). So two scopes work at once, where M133 allowed one. I start both successors.
