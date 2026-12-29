@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZsVhZg2m786uE6ynic (lineage 4 of 8; took over from session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29 19:58 UTC)
-handoff: HANDOFF-2026-12-29d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-29e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. Its design is written at `9d6b9d949` and went back once for four gaps. It goes to session management next, and no count before its yes. Then 5m, a move that runs after a person's STOP (M159), then 3.448.B's design, on its word only
+running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. The design and the bars are mended at `8e26b4318`; the count waits for session management's yes. Then 5m, a move that runs after a person's STOP (M159), then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 20:27 (session_01JbXvZsVhZg2m786uE6ynic, M159: a fix row, 5m, after 3.453)
+updated: 2026-12-29 20:40 (session_01JbXvZsVhZg2m786uE6ynic, 3.453 waits for a yes; hands over)
 ---
 
 # depth-camera
@@ -384,6 +384,15 @@ Correction and question for session management (2026-12-29 20:30 UTC): the cause
 * **One tap is enough,** as the code said: one real pointer tap, then STOP about 1 s later, both drives, 2 runs each. The STOP was answered in 8 to 12 ms, and the robot turned 1.06 s after the STOP's tap (the worker's report; simulator, stub bridge, uncounted; I have not seen the rows yet).
 * **By the code only, not measured: a healthy bridge too.** Under `drive: direct` a person's verb that waits for `motion_lock` behind a running one takes its baseline when it gets the lock. A STOP during the first ends the first, and the second then runs. The simulator's turn is one 50 ms step, so it does not show it. On the Rover a verb takes real time, and two quick taps and a STOP are likely on the first day. The design shows it first, with a verb that lasts.
 
+Question for session management (2026-12-29 20:40 UTC): may 3.453.A's count start on the design and the bars at `8e26b4318` (`plan/3.453-used-up-thread-pool`)? I recommend yes. I read the section, `pool.py` and its judge, ran `judge_check` (23 bad rows each miss their own bar), and tallied all 46 trial rows. All numbers are from the simulator, a stub bridge, a cloud container, uncounted.
+
+* **What it runs.** The real robot server, the real brain with a real search and the real page in Chromium, so no rate is copied. 154 runs, about 40 minutes: six cells with one twin and one brain on a bridge that hangs, is slow or is dead; four tap cells; a healthy control; three cells that fill the pool on purpose; two long cells, 300 s and up to 600 s.
+* **The answer I expect.** The pool is 40 threads. A bridge that hangs: at most 7 in use, 9 with a tapping person, STOP answered in 6 to 60 ms. A bridge that sends a byte a second: full after 120 to 134 s in four of five runs, and no answer to STOP in 40 s in the three of them that tapped it. The wheels had stood since 30 s, when the search failed.
+* **What would call for a fix row,** fixed before the count: STOP answered or the wheels still moving more than 0.5 s after the tap, no answer at all, or motion more than 0.2 s after the server ran the Stop. By the trials the tap cells will (that is 5m), and so will the long trickle.
+* **One call is yours: the trickle.** The worker does not expect the real bridge to do it, because it writes whole answers on the robot's own board. It is reported apart and is not in the yes or no. I would count it, and decide on a fix row from the counted numbers.
+* **What I sent back.** A STOP with no answer was void; it is now a counted row and the worst one. Every voided attempt stays in the file. The taps are real pointer taps. One tap and a STOP is a cell of its own, in both drives: the robot turned 1.05 to 1.07 s after the STOP in five of five.
+* **Not covered:** the real nav2 and bridge, how often it hangs, the Jetson, the tunnel, WebKit, a second phone, a held press.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -413,7 +422,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. 3.453.A: **running, stage 1** (design and bars, 2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5l. 3.453.A: **running**, design and bars at `8e26b4318`, the count waits for a yes (2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 5m. **After 5l** (M159, session management, 2026-12-29), before 3.448.B: a person's move that runs after their STOP, a section of its own. Design and bars to session management before any code, and the sha before a count. The design answers four things:
    1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
    2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too, or named as not covered.
