@@ -5347,12 +5347,12 @@ import { createReading, readingView } from "./js/reading.js";
   }
   // 3.399.X: a trip home that a Stop ended. The autopilot's own shutdown gives
   // the same "stop" as a person's, told apart by `via`; an autopilot before it
-  // sends none, and then nobody is named.
+  // sends none. With none, or one this page does not know, nobody is named.
   function returnWhy(ret, status) {
     if (ret.reason === "person") return endedByShutdown(status) || "person";
     if (ret.state !== "cancelled") return returnWhyKey(ret.reason);
     return shutdownOf(ret.via, ret.reason)
-      || (ret.reason === "stop" && !ret.via ? "stopped" : returnWhyKey(ret.reason));
+      || (ret.reason === "stop" && ret.via !== "brain_stop" ? "stopped" : returnWhyKey(ret.reason));
   }
   function returnView(status) {
     if (!status) return null;

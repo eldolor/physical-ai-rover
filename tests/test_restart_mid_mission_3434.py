@@ -504,6 +504,56 @@ def test_the_same_on_the_way_home_and_for_a_refused_goal(who, kinds):
     assert [n["kind"] for n in noted] == kinds
 
 
+def _going_home(robot):
+    """A mission over the real robot server on its way home, its next step a verb."""
+    robot.resume_autonomy()
+    runner = MissionRunner(robot, "red backpack", max_steps=100000, world=mock_world_for(fresh_mock_robot()))
+    runner.start()
+    assert runner.tick()
+
+    class Trip:
+        log = []
+
+        def summary(self):
+            return {}
+
+        def step(self):
+            robot.look_center()
+    with runner._lock:
+        runner._pending_end = ("exhausted", "a mission's own end", {})
+        runner._return_trip, runner._return = Trip(), {"state": "returning"}
+    return runner
+
+
+@pytest.mark.parametrize("driver, ends, reason", [
+    ("twin-dpad", "search", "stop: twin-dpad pressed Stop on the search"),
+    ("twin-dpad", "", "stop: twin-dpad pressed Stop --"),
+    ("server-shutdown", "", "stop: server-shutdown pressed Stop --")])
+def test_a_refusal_that_ends_the_trip_home_names_who_stopped_it(robot_over_asgi, driver, ends, reason):
+    """3.399.X: the trip's other end, past `_finish()`. It sets no `via`: the
+    refusal's words, which the page reads, say who. A later stop changes nothing."""
+    runner = _going_home(robot_over_asgi)
+    robot_over_asgi._client.post("/stop", headers={"x-driver": driver, "x-stop-ends": ends}).raise_for_status()
+    assert not runner.tick()
+    runner.stop("mission loop cancelled")
+    ret = runner.status()["return"]
+    assert ret["state"] == "cancelled" and ret["reason"].startswith(reason) and "via" not in ret
+
+
+@pytest.mark.parametrize("shutdown, via", [(True, "loop_cancelled"), (False, "brain_stop")])
+def test_the_brains_own_stop_refuses_no_step_of_the_trip_home(robot_over_asgi, shutdown, via):
+    """3.399.X: a `/stop` the brain sends latches nothing, so the trip's step
+    after it is not refused and `_finish()` alone ends the trip."""
+    runner = _going_home(robot_over_asgi)
+    robot_over_asgi.stop()
+    assert runner.tick()
+    runner.loop_cancelled = shutdown
+    runner.stop("mission loop cancelled")
+    assert not runner.tick()
+    ret = runner.status()["return"]
+    assert (ret["state"], ret["reason"], ret["via"]) == ("cancelled", "stop", via)
+
+
 def test_a_persons_stop_the_brain_heard_before_the_servers_is_an_intervention(tmp_path, robot_over_asgi):
     """Heard: a brain command met that latch before the server's stop wrote
     over it. One it had not met reads as the server's (the known limit)."""

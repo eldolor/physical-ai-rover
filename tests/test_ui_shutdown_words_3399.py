@@ -202,6 +202,26 @@ def test_an_older_autopilots_stop_on_the_way_back_names_nobody(home, homing, end
     plain_home(page)
 
 
+def test_a_via_the_page_does_not_know_names_nobody(home, homing):  # noqa: F811
+    @quiet
+    def later(route):
+        r = route.fetch()
+        body = r.json()
+        for s in (body, body.get("status") if isinstance(body.get("status"), dict) else {}):
+            if (s.get("return") or {}).get("via"):
+                s["return"]["via"] = "a_later_word"
+        route.fulfill(response=r, json=body)
+
+    def plant(page):
+        page.route(homing.brain + "/mission/status", later)
+        page.route(homing.brain + "/mission/stop", later)
+    page = homing.page_in(home, "returning", plant=plant)
+    page.evaluate(WATCH)
+    page.click(START)
+    said = _said(page, "Stopped going back to the dock — it was told to stop.")
+    assert not [s for s in said if NOT_YOURS.search(s) or "shut down" in s], said
+
+
 @pytest.mark.parametrize("phase", ["search", "returning"])
 def test_an_older_autopilots_words_for_the_robot_server_are_read_too(home, homing, phase):  # noqa: F811
     page = homing.page_in(home, phase, plant=_older(homing.brain))

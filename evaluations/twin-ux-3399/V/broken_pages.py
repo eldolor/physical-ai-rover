@@ -73,7 +73,7 @@ def cases():
         C.APP, '? "robotShutdown" : null;', "? null : null;",
         X + "test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-standard]")
     out["an-older-autopilots-stop-said-yours"] = (
-        C.APP, 'ret.reason === "stop" && !ret.via ? "stopped" : ', "",
+        C.APP, 'ret.reason === "stop" && ret.via !== "brain_stop" ? "stopped" : ', "",
         X + "test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-brain]")
     out["a-clean-cut-read-as-nothing"] = (
         C.APP, "if (read && /^", "if (false && /^",
