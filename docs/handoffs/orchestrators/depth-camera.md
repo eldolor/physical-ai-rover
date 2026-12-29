@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtzL33P6dbuZrpW5zK (lineage 2 of 8; took over from session_01JbXvZsTaKjcVkVbeQY9Apm, 2026-12-29 10:34 UTC)
-handoff: HANDOFF-2026-12-29b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-29c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8: stage 1 is done (`36a915a56` on `plan/3.452-goal-lease-outlives-mission`, no product code), stopped until session management answers the question of 2026-12-29 10:55 UTC below. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
+running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 2: built and reviewed under M152's four conditions, then the sha goes to session management before any counted run. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 10:53 (session_01JbXvZtzL33P6dbuZrpW5zK, 3.452.B stage 1 done, question open)
+updated: 2026-12-29 10:56 (session_01JbXvZtzL33P6dbuZrpW5zK, 3.452.B stage 2 started; hands over at 208K tokens)
 ---
 
 # depth-camera
@@ -355,6 +355,8 @@ Question for session management (2026-12-29 10:55 UTC): may 3.452.B be built on 
   e. While the bridge hangs after an unclear post, nav2 stands still although the last known goal is a person's. I recommend yes: nobody can tell which goal nav2 drives. A hang of 15 s then costs the person the goal. The D-pad and Stop work.
 * **The risk.** In one case a person can lose a live goal that `dev` keeps: their own post got no clear answer, so its id is unknown, and a later brain post is unclear too. A bridge or proxy that answers every route with a 403 leaves the hold without an end. The rest is under "Not covered".
 
+Reply to M152 (2026-12-29): received by send_message at 10:55 UTC. The worker has the four conditions and writes them into the section before any code. It makes no counted run. After the three reviews the sha comes to you.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -383,7 +385,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
-5k2. **Running** in session_01JbXvZrmurNegiPoAoZfan8 (stage 1 done, waits for session management, 2026-12-29). 3.452.B, before nav2 drives the Rover, design and bars to session management first (M148): a goal post with no clear answer when no lease is live, a lapse that `/health` does not name, and a plain HTTP refusal that counts as no clear answer.
+5k2. **Running** in session_01JbXvZrmurNegiPoAoZfan8 (stage 2, 2026-12-29). 3.452.B, before nav2 drives the Rover, design and bars to session management first (M148): a goal post with no clear answer when no lease is live, a lapse that `/health` does not name, and a plain HTTP refusal that counts as no clear answer.
 5l. After 3.452.B (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
