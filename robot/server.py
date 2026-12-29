@@ -1738,6 +1738,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # `halted` is the arrival number of the newest person's Stop that ran
     # (3.454): it only rises, and a mission's start leaves it.
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None, "halted": 0,
+                 # The number of the newest goal request that went to the bridge.
+                 "goal_no": 0,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
                  "over": None, "counted": None,
                  # Why nav2 is held (one word) and since when, for /health.
@@ -3676,17 +3678,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                           if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
                     del person_wheels[d]
                 entry = {"seq": 0, "post_at": now, "ended": False, "mark": None,
-                         "reading": False, "unread": None, "retry_at": None, "retry_s": watchdog_timeout}
+                         "reading": False, "newest": 0, "retry_at": None, "retry_s": watchdog_timeout}
                 person_wheels[driver] = entry
             entry["seq"] += 1
             seq = entry["seq"]
             entry["post_at"] = now
             entry["ended"] = False
+            entry["newest"] = max(entry["newest"], REQUEST_NO.get() or 0)    # 3.454
             if entry["reading"]:
-                # 3.454: the read that is out may be a post's that a STOP
-                # overtakes. It then speaks for this one, unless overtaken too.
-                if not overtaken(driver):
-                    entry["unread"] = (goal_stop["halted"], goal_stop["gen"])
                 return False
             due = (fresh or entry["mark"] != mark
                    or (entry["retry_at"] is not None and now >= entry["retry_at"]))
@@ -3707,12 +3706,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                          and goal_stop["counted"] == goal_stop["gen"]
                          and goal_stop["over"] != goal_stop["gen"])
                 # 3.454: a post that a STOP overtook during the read ends no
-                # goal, which may be one sent since, and leaves the read due;
-                # but a press after that STOP and after the goal, which made
-                # no read of its own meanwhile, still ends it.
+                # goal, which may be one sent since, and leaves the read due.
+                # But the driver's posts meanwhile made no read: this one
+                # speaks for the newest, if that is after the STOP and the goal.
                 late = (overtaken(driver)
-                        and entry["unread"] != (goal_stop["halted"], goal_stop["gen"]))
-                entry["unread"] = None
+                        and entry["newest"] <= max(goal_stop["halted"], goal_stop["goal_no"]))
                 if goal is not None and not owned and not late:
                     gen = _count_goal_end("move")
                 if late:
@@ -4415,6 +4413,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             if latch.get("lapsed") and latch["at"] == at:
                                 logger.warning(f"goal lease lapsed: {lapse_detail(person, at - beat)}")
                             return {"accepted": False, **person_stop_refusal(person, latch)}
+                    with goal_gen_lock:     # 3.454: before nav2 can have it
+                        goal_stop["goal_no"] = max(goal_stop["goal_no"], REQUEST_NO.get() or 0)
                     reply = failed = None
                     try:
                         reply = world.set_goal(req.x_m, req.y_m)

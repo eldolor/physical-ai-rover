@@ -103,7 +103,7 @@ class Asked:
 class Rig:
     """The robot server under one drive, with a hold for each place a command can wait."""
 
-    def __init__(self, monkeypatch, drive="direct", goals=False):
+    def __init__(self, monkeypatch, drive="direct", goals=False, bridge=CountingBridge):
         monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
         monkeypatch.delenv("ROBOT_DRIVE", raising=False)
         real = server.require_secret
@@ -116,7 +116,7 @@ class Rig:
         monkeypatch.setattr(server, "require_secret", gate)
         if goals:
             truth = FakeTruth(1.0, 1.0, 90.0)
-            self.bridge = CountingBridge(
+            self.bridge = bridge(
                 start_truth={k: truth.pose[k] for k in ("x_m", "y_m", "heading_deg")})
             world, _ = world_with(truth=truth, bridge=self.bridge)
             monkeypatch.setattr(server, "get_world", lambda *a, **kw: world)
@@ -426,33 +426,52 @@ def test_a_press_after_an_overtaken_wheel_post_still_ends_the_goal(rig):
     r.wait_for(lambda: r.bridge.goal is None, "the new press did not end the goal")
 
 
-@pytest.mark.parametrize("goal_first", [True, False])
-def test_a_press_that_ends_while_an_older_read_is_out_decides_for_the_goal(rig, goal_first):
-    """`/code-review`: one read per driver at a time, so a new press makes none while the older post's
-    is out. That read, back at last, ends the goal the press took over, never one sent after it."""
-    r = rig(goals=True)
-    assert r.goal()["accepted"]
-    asked, let_go = r.held("read", "/wheels", SPIN)
-    r.stop()
-    r.wait_for(lambda: r.bridge.goal is None, "the STOP never ended the first goal")
+class SlowTakingBridge(CountingBridge):
+    """Its answer to a goal post can be held once nav2 has the goal."""
+    hold_take = None
 
-    def press():
-        for body in (SPIN, ZERO):
-            assert r.client.post("/wheels", json=body, headers=ME).json()["executed"]
-    if goal_first:
-        assert r.goal()["accepted"]
-        press()
-    else:
-        press()
-        assert r.goal()["accepted"]
-    gen = r.cell("goal_stop")["gen"]
-    let_go()
-    assert dropped(asked.answer())
-    assert (r.cell("goal_stop")["gen"] != gen) == goal_first
-    if goal_first:
+    def handler(self, request):
+        answer = super().handler(request)
+        if request.method == "POST" and request.url.path == "/goal" and self.hold_take:
+            self.hold_take.here()
+        return answer
+
+
+@pytest.mark.parametrize("order,ends", [
+    ("goal press read", True), ("press goal read", False),
+    ("sent press taken read", True), ("sent press read taken", True), ("press sent read taken", False)])
+def test_a_press_while_an_older_read_is_out_ends_the_goals_sent_before_it_alone(rig, order, ends):
+    """The reviews: one read per driver at a time, so a press after the STOP makes none while the older
+    post's is out. That read, back at last, speaks for the press: it ends a goal sent before the press,
+    also one whose answer is late (`sent`, then `taken`), and never one sent after it."""
+    r = rig(goals=True, bridge=SlowTakingBridge)
+    assert r.goal()["accepted"]
+    old, let_go = r.held("read", "/wheels", SPIN)
+    r.stop()
+    ending = r.cell("goal_stop")        # its loop done: until then `owned` counts no press's goal (3.335.C)
+    r.wait_for(lambda: ending["over"] == ending["gen"], "the STOP never ended the first goal")
+    late_goal = None
+    for step in order.split():
+        if step == "press":
+            for body in (SPIN, ZERO):
+                assert r.client.post("/wheels", json=body, headers=ME).json()["executed"]
+        elif step == "goal":
+            assert r.goal()["accepted"]
+        elif step == "sent":
+            r.bridge.hold_take = Hold()
+            late_goal = r.send("/world/goal", {"x_m": 2.0, "y_m": 1.0})
+            assert r.bridge.hold_take.reached.wait(WAIT_S)
+        elif step == "taken":
+            r.bridge.hold_take.go.set()
+            late_goal.answer()
+        else:
+            let_go()
+            assert dropped(old.answer())
+    if ends:
         r.wait_for(lambda: r.bridge.goal is None, "the goal outlived the press")
     else:
-        assert r.bridge.goal is not None
+        time.sleep(3 * server.GOAL_STOP_POLL_S)         # a loop that ended it would have by now
+        assert r.bridge.goal is not None and not r.cell("goal_stop")["hold"]
 
 
 @pytest.mark.parametrize("path,body", [("/action", LEFT), ("/wheels", SPIN)])

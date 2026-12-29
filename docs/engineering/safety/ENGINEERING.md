@@ -838,8 +838,9 @@ battery ladder's refusal and before arbitration, as `do_action` calls
 `begin_goal_end()`: in the request, so a command the safety layer then
 refuses still counts and the count lands before the person's next command
 reads `stops`. A post that a STOP overtook during its read counts nothing and
-leaves the read due (3.454, below), unless a post after the STOP and after the
-goal skipped its own read meanwhile (`unread`): that press ends the goal. Not on every post, because the goal read is a bridge request
+leaves the read due (3.454, below), unless the driver's newest post arrived after
+both the STOP and the newest goal request (`newest`, `goal_stop["goal_no"]`): that
+post made no read of its own, so this read ends the goal for it. Not on every post, because the goal read is a bridge request
 and a held press re-posts every 250 ms (the joystick up to 10 a second).
 `person_wheels[driver]` keeps a count of the driver's posts (`seq`), the
 last non-zero one (`post_at`), whether a zero ended the stream (`ended`;
@@ -1006,7 +1007,8 @@ whichever way it is carried out. One that arrives after the STOP is not touched.
   any driver but `ros` and autonomy: the latch binds the brain and the hold binds
   nav2. A person's motion with no number is never overtaken, and is logged once.
 * It is refused `stopped` through `refuse()`, HTTP 200. A goal is answered so
-  without being recorded or counted, as one that a STOP overtook at the bridge is (3.82).
+  without being recorded or counted, as one that a STOP overtook at the bridge is (3.82). As every refusal, it becomes
+  `last_stop_reason`, so after a dropped tap that reads `stopped` and not `person_stop`.
 
 | Path | Where it is asked |
 |---|---|
