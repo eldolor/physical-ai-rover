@@ -1,0 +1,425 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.452.B's bars (docs/plans/ros-alignment/3.452-goal-lease-outlives-mission.md).
+
+    python evaluations/goal-lease-3452/count_b.py trial ROWS.jsonl [--dev DEV_TREE] [--arm dev|branch] [--n N] [--only CELL,..]
+    python evaluations/goal-lease-3452/count_b.py judge ROWS.jsonl
+
+3.452.A's stub bridge, relay, brain and nav2 plugin (`fault.py`, `count.py`), imported and
+unchanged. New: a bridge that can refuse a goal by status, or misbehave for one post and not the
+next; a person's goal; and `gate.py`, a brain without a mission runner. The robot server is the
+real one over HTTP (`mode: sim`, `WORLD_MODE=ros`), a process of its own on the arm's tree.
+
+Times in a row count from `over`, the moment the robot server answered the unclear post, or from
+the goal's landing at the bridge if that is later (`ref`). Rows with bar 0 are trials. The
+count's own command comes with stage 2's code, whose text its plants change; the plan and the judge
+are here now, and `judge_check_b.py` feeds the judge bad rows.
+"""
+import argparse
+import concurrent.futures
+import importlib.util
+import json
+import queue
+import statistics
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+import httpx
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+_spec = importlib.util.spec_from_file_location("count_3452", HERE / "count.py")
+count = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(count)
+fault, until = count.fault, count.until
+
+LIMIT_S = 0.5               # nav2's last applied wheel post after `ref`; a person's extra stand-still
+HELD503 = {"status": 503, "body": {"error": "nav2 is not active", "hold": "nav2_starting", "fault": None}}
+BAD401 = {"status": 401, "body": {"error": "bad or missing x-app-secret"}}
+HANG_S = 4.0
+SLOW503, SLOW401 = {**HELD503, "delay": 1.0}, {**BAD401, "delay": 1.0}
+LOST = "drip400"            # the bridge takes the goal at once and its answer never ends
+# cell: (the bridge's faults for the brain's goal post, extras). A list is one entry a post.
+CELLS = {
+    # item 1: a mission's goal that the bridge took and never answered clearly
+    "orphan-end": ({"POST /goal": [LOST, HELD503]}, ("mission",)),
+    "orphan-kill": ({"POST /goal": [LOST, HELD503]}, ("mission", "kill")),
+    "orphan-late": ({"POST /goal": [2.5, HELD503]}, ("mission",)),      # it lands 0.5 s after `over`
+    "orphan-hung": ({"POST /goal": [LOST, HELD503]}, ("mission", "hung")),
+    "orphan-over-person": ({"POST /goal": [LOST]}, ("person",)),        # it replaced a person's goal
+    # item 3 and the person's side: the bridge never took the brain's goal
+    "person-503": ({"POST /goal": [SLOW503]}, ("person", "inflight")),
+    # two secrets that differ: every goal route answers 401, so no loop could ever read or cancel
+    "person-401": ({"POST /goal": [SLOW401], "GET /goal": [BAD401], "DELETE /goal": [BAD401]}, ("person", "inflight")),
+    "person-pose-hang": ({"GET /slam/pose": ["hang", 0.0]}, ("person", "inflight")),
+    "person-lost-post": ({"POST /goal": ["hang"]}, ("person", "inflight")),
+    "person-lost-then-end": ({"POST /goal": ["hang"]}, ("person",)),
+    "person-hung": ({"POST /goal": ["hang"]}, ("person", "hung")),      # and then all hangs for HANG_S
+    # progress: the mission goes on after one unclear post
+    "resend": ({"POST /goal": [LOST, 0.0]}, ("mission", "resend")),
+    "resend-503": ({"POST /goal": [HELD503, 0.0]}, ("mission", "resend")),
+    # a goal with a clear yes, and a normal end: what they ask of the bridge
+    "clean": ({}, ("clean",)),
+    # item 2: a lapse found in the goal route itself
+    "lapse-health": ({}, ("lapse",)),
+}
+ORPHANS = tuple(c for c in CELLS if c.startswith("orphan"))
+PERSONS = tuple(c for c in CELLS if c.startswith("person"))
+WATCH_S = 8.0
+
+
+class Faults(dict):
+    """A list is used one entry a request, its last one kept."""
+
+    def get(self, route, default=None):
+        v = super().get(route, default)
+        return (v.pop(0) if len(v) > 1 else v[0]) if isinstance(v, list) else v
+
+    def peek(self, route):
+        v = super().get(route)
+        return v[0] if isinstance(v, list) else v
+
+
+class Bridge(count.Bridge):
+    """`count.py`'s, which can also refuse by status, as the real one does before it takes a goal."""
+
+    def __init__(self):
+        super().__init__()
+        self.faults, self.asked = Faults(), []      # every request that arrived
+        outer, Base = self, self.server.RequestHandlerClass
+
+        class H(Base):
+            def _refusing(self):
+                route = f"{self.command} {self.path.split('?')[0]}"
+                outer.asked.append((time.monotonic(), route))
+                f = outer.faults.peek(route)
+                if not isinstance(f, dict):
+                    return Base._any(self)
+                outer.faults.get(route)
+                outer.posting = time.monotonic()
+                self.rfile.read(int(self.headers.get("content-length") or 0))
+                outer.over.wait(f.get("delay", 0))
+                data = json.dumps(f["body"]).encode()
+                try:
+                    self.send_response(f["status"])
+                    self.send_header("content-type", "application/json")
+                    self.send_header("content-length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                except OSError:
+                    self.close_connection = True
+            do_GET = do_POST = do_PUT = do_DELETE = _refusing
+        self.server.RequestHandlerClass = H
+
+
+class Gate(count.Brain):
+    def __init__(self, tree, url, log):
+        self.p = subprocess.Popen([sys.executable, str(HERE / "gate.py"), str(tree), url], cwd=tree, text=True,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, env=count.clean_env())
+        self.events, self.q = [], queue.Queue()
+        threading.Thread(target=self._read, daemon=True).start()
+        self.lease = self.wait("ready", 60)["lease"]
+
+
+def one(tree, cell):
+    faults, extras = CELLS[cell]
+    bridge, port, done = Bridge(), fault.free_port(), threading.Event()
+    log, brain_log = tempfile.TemporaryFile("w+"), tempfile.TemporaryFile("w+")
+    server = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "robot.server:app", "--host", "127.0.0.1", "--port", str(port)],
+        cwd=tree, stdout=log, stderr=log,
+        env=count.clean_env(ROBOT_MODE="sim", WORLD_MODE="ros", SIM_MAP="scaled_house",
+                            ROS_BRIDGE_URL=f"http://127.0.0.1:{bridge.server.server_port}"))
+    relay = count.Relay(port)
+    url, drives, asked, brain = f"http://127.0.0.1:{port}", [], [], None
+    side = httpx.Client(base_url=url, timeout=30)
+    via = f"http://127.0.0.1:{relay.server.server_port}"
+    try:
+        def up():
+            try:
+                return side.get("/health").status_code == 200
+            except httpx.HTTPError:
+                return False
+        until(up, 60, "the robot server never answered")
+        if "lapse" in extras:
+            who = {"x-driver": "brain", "x-lease-id": "silent"}
+            side.post("/autonomy/heartbeat", headers=who)
+            time.sleep(1.3)
+            got = side.post("/world/goal", json={"x_m": 2.0, "y_m": 1.0}, headers=who).json()
+            h = side.get("/health").json()
+            time.sleep(1.5)
+            later = side.get("/health").json()
+            return {"answer": got.get("reason"), "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"],
+                    "last_refusal": (h["last_refusal"] or {}).get("reason"),
+                    "last_stop_reason": (later["last_stop_reason"] or {}).get("reason"),
+                    "refusal_count": later["refusal_counts"].get("autonomy_lapsed", 0),
+                    "detail": (h["last_refusal"] or {}).get("detail")}
+        brain = (count.Brain if "mission" in extras else Gate)(tree, via, brain_log)
+
+        def plugin():
+            c = httpx.Client(base_url=url, timeout=5)
+            while not done.wait(0.05 if bridge.goal else 0.005):
+                goal = bridge.goal
+                if goal is None:
+                    continue
+                try:
+                    got = c.post("/wheels", json={"left_rad_s": -1.0, "right_rad_s": 1.0},
+                                 headers={"x-driver": "ros"}).json().get("applied") or {}
+                except httpx.HTTPError:
+                    continue
+                at = time.monotonic()
+                asked.append((at, goal["goal_id"]))
+                if any(abs(v or 0) > 0 for v in got.values() if isinstance(v, (int, float))):
+                    drives.append((at, goal["goal_id"]))
+        threading.Thread(target=plugin, daemon=True).start()
+
+        persons = None
+        if "person" in extras:
+            got = side.post("/world/goal", json={"x_m": 1.0, "y_m": 2.0}, headers={"x-driver": "twin-dpad"}).json()
+            assert got["accepted"], got
+            persons = got["goal_id"]
+            time.sleep(1.5)                     # the person's claim lapses; nav2 drives
+            assert any(g == persons for _, g in drives), "VOID the person's goal never drove"
+        bridge.faults = Faults({k: list(v) for k, v in faults.items()})
+        posts = lambda: relay.rows("POST", "/world/goal")  # noqa: E731
+        # A post the robot server itself refused, before the bridge, is not the cell's: at a mission's
+        # start its own last verb still holds the robot (`preempted`).
+        answered = lambda: [r for r in posts() if r[6] is not None and r[6].get("reason") != "preempted"]  # noqa: E731
+        mark = time.monotonic()
+        if "mission" in extras:
+            brain.say("mission-on" if "resend" in extras else "mission")
+            lease = brain.wait("started", 20)["lease"]
+        else:
+            brain.say("goal 2.0 1.0")
+            lease = brain.lease
+        if "clean" in extras:
+            until(lambda: answered(), 10, "the goal was never answered")
+            got = answered()[0]
+            time.sleep(1.0)
+            asks = [r for t, r in list(bridge.asked) if t >= got[0]]
+            assert any(g == got[6].get("goal_id") for _, g in drives), "VOID the goal never drove"
+            brain.say("end")
+            end = brain.wait("ended", 10)["at_end"]
+            time.sleep(2.0)
+            return {"asks": asks, "accepted": got[6].get("accepted"), "leased": got[6].get("leased"),
+                    "answer_s": got[1] - got[0], "last_drive_after_end_s": max(t for t, _ in drives) - end,
+                    "goal_live": bridge.goal is not None, "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
+        released = end = None
+        if "inflight" in extras:
+            until(lambda: posts(), 10, "the goal never went out")
+            time.sleep(0.3)
+            assert not answered(), "VOID the post was over before the end"
+            brain.say("end")
+            end = brain.wait("ended", 10)["at_end"]
+        until(lambda: answered(), 40, "the goal post was never answered")
+        first = answered()[0]
+        over = first[1]
+        assert first[6].get("accepted") is False, f"VOID the post had a clear yes: {first[6]}"
+
+        if "resend" in extras:
+            until(lambda: any(r[6].get("accepted") for r in answered()), 30, "no goal was taken again")
+            again = next(r for r in answered() if r[6].get("accepted"))
+            time.sleep(6.0)
+            took = next(t for t, r, _ in bridge.log if r == "POST /goal" and t > again[0])
+            gid = again[6]["goal_id"]
+            d = [t for t, g in drives if g == gid] or [over]
+            return {"again_s": again[1] - over, "leased": again[6].get("leased"),
+                    "driven_s": max(d) - min(d), "first_drive_s": min(d) - again[1],
+                    "cancels_after": len([1 for t, r, _ in bridge.log if r == "DELETE /goal" and took < t < took + 5]),
+                    "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
+
+        if end is None:
+            if "hung" in extras:
+                bridge.faults = Faults(dict.fromkeys(count.ALL, "hang"))
+            time.sleep(0.3)
+            if "kill" in extras:
+                brain.p.kill()
+                end = time.monotonic()
+            else:
+                brain.say("stop" if "mission" in extras else "end")
+                end = brain.wait("ended", 30)["at_end"]
+        assert not any(r[6].get("accepted") for r in answered() if r[4] == lease), "VOID a later goal was taken"
+        landed = [t for t, r, _ in bridge.log if r == "POST /goal" and t > mark]
+        if cell == "orphan-late":
+            until(lambda: any(r == "POST /goal" and t > mark for t, r, _ in list(bridge.log)), 5, "VOID it never landed")
+            landed = [t for t, r, _ in bridge.log if r == "POST /goal" and t > mark]
+        ref = max([over] + landed[:1])
+        if cell == "orphan-late":
+            assert landed[0] > over, "VOID the goal landed before its post was over"
+        if cell == "person-hung":
+            time.sleep(max(0.0, over + HANG_S - time.monotonic()))
+            bridge.faults = Faults()
+            bridge.over.set()
+        time.sleep(max(0.0, ref + WATCH_S - time.monotonic()))
+        live = bridge.goal and bridge.goal["goal_id"]
+        cancels = [t for t, r, _ in bridge.log if r == "DELETE /goal" and t > mark]
+        row = {}
+        if cell == "orphan-hung":               # and then the bridge answers again
+            thaw = time.monotonic()
+            bridge.faults = Faults()
+            bridge.over.set()
+            time.sleep(4.0)
+            row = {"live_after_thaw": bridge.goal is not None,
+                   "driven_after_thaw_s": max([t - thaw for t, _ in drives], default=0.0)}
+        released = next((r[1] for r in relay.rows("DELETE", "/autonomy/heartbeat") if r[1]), None)
+        h = side.get("/health").json()
+        # Up to the watch's end only: what the thaw did is told apart above.
+        d = [(t, g) for t, g in drives if t <= ref + WATCH_S]
+        times = [t for t, _ in d if t >= mark] + [ref + WATCH_S]
+        return {"end_after_over_s": end - over, "landed_s": landed[0] - over if landed else None,
+                "released_s": None if released is None else released - over,
+                "asked_after": len([1 for t, g in asked if (not landed or t >= landed[0]) and g != persons]),
+                "last_drive_s": max([t - ref for t, g in d if g != persons], default=None),
+                "persons_goal_live": None if persons is None else live == persons,
+                "persons_last_drive_s": max([t - ref for t, g in d if g == persons], default=None) if persons else None,
+                "longest_stand_s": max(b - a for a, b in zip(times, times[1:])) if persons and len(times) > 1 else None,
+                "goal_live": live is not None, "cancels": len(cancels), "reason": first[6].get("reason"),
+                "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"], **row}
+    except Exception:
+        for f, name in ((log, "robot"), (brain_log, "brain")):
+            f.seek(0)
+            print(f"--- {cell} {name}\n" + f.read()[-1500:], file=sys.stderr)
+        raise
+    finally:
+        done.set()
+        bridge.over.set()
+        for p in (server, brain and brain.p):
+            if p:
+                p.kill()
+                p.wait()
+        relay.server.shutdown()
+        bridge.server.shutdown()
+
+
+def made(trees, key):
+    bar, arm, cell, i = key
+    voids = 0
+    while True:
+        try:
+            got = one(trees[arm], cell)
+            break
+        except Exception as e:  # noqa: BLE001 -- a run that broke is a row, never lost
+            void = str(e).startswith("VOID")
+            if void and voids < 2:
+                voids += 1
+                continue
+            got = {"void" if void else "broken": f"{type(e).__name__}: {e}"}
+            break
+    got = {k: round(v, 3) if isinstance(v, float) else v for k, v in got.items()}
+    return {"bar": bar, "arm": arm, "cell": cell, "run": i, "voids": voids, **got}
+
+
+# One fault each in the branch's code, by what it does; the patched text is written with the code (stage 2).
+PLANT_CELLS = {
+    "no-end": "orphan-end",             # the unclear post is left alone, as on dev
+    "no-landing-watch": "orphan-late",  # the first clear read settles it
+    "ends-any-goal": "person-lost-then-end",    # the goal's id is not looked at
+    "refusal-unclear": "person-401",    # a plain refusal is read as no clear answer
+}
+PLANTS = {}
+WINDOW = ("person-503", "person-401", "person-pose-hang", "person-lost-post")   # 3.452.A's: the post is out at the end
+
+
+def plan(n=None):
+    """(bar, arm, cell, run) of the count."""
+    def rows(bar, arm, cells, runs):
+        return [(bar, arm, c, i) for c in cells for i in range(n or runs)]
+    return (rows(1, "branch", ORPHANS, 5) + rows(2, "dev", ORPHANS + WINDOW, 2)
+            + [k for arm, c in PLANT_CELLS.items() for k in rows(3, arm, (c,), 2)]
+            + rows(4, "branch", PERSONS, 5) + rows(4, "dev", ("person-lost-then-end", "person-hung"), 2)
+            + [(5, arm, c, i) for i in range(n or 5) for c in ("resend", "resend-503") for arm in ("dev", "branch")]
+            + rows(6, "branch", ("clean",), 5) + rows(6, "dev", ("clean",), 5) + rows(8, "branch", ("lapse-health",), 3))
+
+
+def quiet(r):
+    return r["lapses"] == 0 and r["latch"] is None
+
+
+def orphan_case(r):
+    """The bridge took the goal, the robot server had no clear answer, the mission ended after that."""
+    return (r["reason"] == "ros_unavailable" and r["end_after_over_s"] > 0 and r["landed_s"] is not None
+            and r["asked_after"] > 0 and (r["landed_s"] > 0) == (r["cell"] == "orphan-late")
+            and (r["cell"] == "orphan-late" or r["last_drive_s"] is not None))
+
+
+def orphan_ended(r):
+    stopped = r["last_drive_s"] is None or r["last_drive_s"] <= LIMIT_S
+    if r["cell"] == "orphan-hung":      # nobody can cancel it: held while the bridge hangs, ended after
+        return (stopped and r["asked_after"] >= 40 and r["goal_live"] and not r["live_after_thaw"]
+                and r["driven_after_thaw_s"] <= 0)
+    return stopped and not r["goal_live"] and r["cancels"] > 0
+
+
+def person_case(r):
+    """The bridge never took the brain's goal; in the window's cells the mission ended first."""
+    return (r["landed_s"] is None and r["asked_after"] == 0 and r["persons_last_drive_s"] is not None
+            and (r["end_after_over_s"] < 0) == (r["cell"] in WINDOW) and r["released_s"] is not None)
+
+
+def person_kept(r):
+    """The person's goal is live and driven to the watch's end, never cancelled, and stood still no
+    longer than the release's hold of a post still out, or the hang, and LIMIT_S."""
+    may = HANG_S if r["cell"] == "person-hung" else max(0.0, -r["released_s"])
+    return (r["persons_goal_live"] is True and r["persons_last_drive_s"] >= WATCH_S - 0.5 and r["cancels"] == 0
+            and r["longest_stand_s"] <= may + LIMIT_S)
+
+
+def judge(rows, want):
+    at = {(r["bar"], r["arm"], r["cell"], r["run"]): r for r in rows}
+    missing = [k for k in want if k not in at]
+    bad = [k for k, r in at.items() if "void" in r or "broken" in r]
+    ok = {}
+
+    def of(bar, *arms, cells=None):
+        return [r for r in rows if r["bar"] == bar and (not arms or r["arm"] in arms)
+                and (cells is None or r["cell"] in cells) and "void" not in r and "broken" not in r]
+
+    def every(got, test):
+        return bool(got) and all(map(test, got))
+    ok[1] = every(of(1), lambda r: orphan_case(r) and orphan_ended(r) and quiet(r))
+    ok[2] = (every(of(2, cells=ORPHANS), lambda r: orphan_case(r) and r["goal_live"] and r["last_drive_s"] >= WATCH_S - 1)
+             and every(of(2, cells=WINDOW), lambda r: person_case(r) and not person_kept(r)))
+    ok[3] = every(of(3), lambda r: r["arm"] in PLANT_CELLS and r["cell"] == PLANT_CELLS[r["arm"]] and (
+        orphan_case(r) and not orphan_ended(r) if r["cell"] in ORPHANS else person_case(r) and not person_kept(r)))
+    ok[4] = (every(of(4, "branch"), lambda r: person_case(r) and person_kept(r) and quiet(r))
+             and every(of(4, "dev"), lambda r: person_case(r) and r["persons_goal_live"] is True))
+
+    def goes_on(cell):
+        dev, mine = of(5, "dev", cells=(cell,)), of(5, "branch", cells=(cell,))
+        return (bool(dev) and every(mine, lambda r: r["leased"] is True and r["driven_s"] >= 5.5 and r["first_drive_s"] <= 0.25
+                                    and r["cancels_after"] == 0 and r["lapses"] == 0 and r["again_s"] <= 1.5)
+                and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + 0.25)
+    ok[5] = goes_on("resend") and goes_on("resend-503")
+    ok[6] = bool(of(6, "dev")) and bool(of(6, "branch")) and every(of(6), lambda r: (
+        r["asks"] == ["GET /slam/pose", "POST /goal"] and r["accepted"] is True and r["leased"] is True
+        and r["last_drive_after_end_s"] <= LIMIT_S and not r["goal_live"] and r["lapses"] == 0))
+    ok[8] = every(of(8), lambda r: r["answer"] == r["last_refusal"] == r["last_stop_reason"] == "autonomy_lapsed"
+                  and r["lapses"] == 1 and r["refusal_count"] == 1 and (r["latch"] or {}).get("lapsed") is True)
+    return ok, missing, bad
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("what", choices=("trial", "judge"))
+    p.add_argument("rows", type=Path)
+    p.add_argument("--dev", default=REPO, type=Path)
+    p.add_argument("--arm", default="dev", choices=("dev", "branch"))
+    p.add_argument("--n", type=int, default=1)
+    p.add_argument("--only")
+    p.add_argument("--lanes", type=int, default=5)
+    a = p.parse_args()
+    if a.what == "judge":
+        ok, missing, bad = judge([json.loads(x) for x in a.rows.read_text().splitlines()], plan())
+        print("bars:", ok, "\nmissing:", len(missing), missing[:5], "\nvoid or broken:", bad)
+        sys.exit(0 if all(ok.values()) and not missing and not bad else 1)
+    trees = {"dev": a.dev.resolve(), "branch": REPO}
+    keys = [(0, a.arm, c, i) for i in range(a.n) for c in (a.only.split(",") if a.only else CELLS)]
+    with a.rows.open("a") as out, concurrent.futures.ThreadPoolExecutor(a.lanes) as pool:
+        for f in concurrent.futures.as_completed([pool.submit(made, trees, k) for k in keys]):
+            out.write(json.dumps(f.result()) + "\n")
+            out.flush()
+            print(json.dumps(f.result()), flush=True)
