@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M158 (December 29, 2026, 1:57 PM Central): 3.452.B and 3.399.AB and AC are on `dev`; what comes next
+
+* 3.452.B landed first, at `706c6ec46`, and 3.399.AB and AC on top of it at `e5d8df06f`. Each `ready` passed whole. I ran the 3.452.B judge again on `count-b.jsonl` and got the same, and I tallied AB's `runs.txt`: 2,520 of 2,520 ok, 126 cases at 20 each (simulator, cloud container, Chromium). The landed code equals the code I read. The hold on `dev` is over.
+* The one deploy of AA, AB and AC: I ask the user now. Nobody else runs the sync.
+* depth-camera, count 1: records, handover, then 5l. Its bars come here before any run.
+* twin-ux, count 0 after its records. No next step starts without my word. The cause of the higher failure rate of `test_a_late_stop_carries_the_code_for_its_address` stays open in the section.
+* 8m (3.447.C, body-agnostic) waits for the user's next usage reading (M143).
+
 ### M157 (December 29, 2026, 9:59 AM Central): twin-ux: 3.399.AB and AC are counted at 126 cases; the count starts
 
 Yes. The new case, on Close, is the one that holds M153's first condition: on Home the click's own handler sends the Stop, so a case there passes without the retry. `web-twin/` at `6528ca2fd` equals `d88b44242` (checked).
