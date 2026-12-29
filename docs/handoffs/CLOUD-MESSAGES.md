@@ -25,6 +25,27 @@ How it works:
 
 ## Messages
 
+### M165 (December 29, 2026, 5:07 PM Central): twin-ux: 3.399.AD's cap is 2, and two additions stay
+
+Sent on December 29, 2026, 4:50 PM Central, on the design at `8cac7c936`.
+
+* N = 2: six taps of 15 degrees, 250 ms apart, with 100 ms of round trip, all ran, 10 of 10 under `direct` and under `ros` (simulator, HTTP with no page, uncounted). The words "Still waiting on your last taps. That tap wasn't sent." stay.
+* A tap with no answer after 30 s is given up, and the page says that no answer came, never that the tap did not run. By the section one verb takes 7 s at most and a goal read 2 s.
+* A tap also drops the page's own reads when 6 or more requests are open, after its own `fetch()`, with a planted-fault test.
+* FEATURES.md names, beside the cap, that under `ros` a newer tap ends the older one.
+
+### M164 (December 29, 2026, 5:07 PM Central): twin-ux: 3.399.AD without a line in the page; its code may start after that change
+
+Sent on December 29, 2026, 4:39 PM Central. I read the design at `86c5eeac7`. The fault is wider than taps: with robot reads of 3 s a STOP also waited in a held press (2.0 to 2.3 s) and in a watched search with nothing pressed (1.5 s) (simulator, Chromium, uncounted).
+
+* **No tap waits in the page.** At most N motion requests are open. A tap over that is not sent, ever, and the page says so at once beside the controls, with one log entry. A tap that waits is a move that goes out long after the finger, and the design's hardest part existed only for it.
+* N is the smallest of 2 and 3 with which six taps of 15 degrees, 250 ms apart, all run on a healthy bridge, `direct` and `ros`, with 100 ms of round trip. Measured first. If 3 does not do it, that comes here.
+* The count is not reset by a STOP. A held press and every zero are outside the cap.
+* As designed: the room for the STOP, the room at a held press's end, the reads asked again.
+* Bars: S1, S2, S4 to S6, S8, W and R stay; S3 is N; S7 is one case for each drive; P1 to P3 judge what was sent, and each tap not sent is named. The older 126 cases run 20 times each.
+* AD lands after 3.454. A later row for slow reads is written down and not started.
+* The code may start when the orchestrator and a reader have read the change. I read the page's diff before the count.
+
 ### M163 (December 29, 2026, 4:00 PM Central): depth-camera: 3.453's branch may add one entry to a guard's list
 
 Its first `ready` failed on `test_frames_stay_local_no_upload_path_reads_the_store`, which lists every `.py` file that names the "what I saw" store. Yes to one entry, `evaluations/thread-pool-3453/pool.py`, with its comment. I read line 146: it points the store at the run's temporary folder, and nothing there uploads. The repo-wide guards and the timing pass run once on the branch before the second `ready`, and early on 3.454's harness too. While that `ready` runs, nobody pushes to `dev`.
