@@ -1,0 +1,43 @@
+The design's probes on dev's page, 8e813b67 (web-twin/ unchanged): probe_buttons.py, each case once unless a count is given.
+Simulator, cloud container, Chromium, December 29, 2026. Judged by the requests sent. 'moves': Home's own layout, whose Stop button
+goes up 69 px when the search ends (390 and 430 px wide). 'stays': the probe holds the button in place.
+The Enter case's list of requests is counted here, not printed: it holds over 60 key repeats.
+
+PROBE home find: ended elsewhere, tap on the new Start: {"job": ["find"], "sent": ["/mission/start"], "start_sent": true}
+PROBE home survey: ended elsewhere, tap on the new Start: {"job": ["survey"], "sent": ["/mission/start"], "start_sent": true}
+PROBE home: Enter held over the change: {"focus": "btn-brain-mission", "sent": {"/stop": 29, "/mission/stop": 29, "/mission/start": 32}, "start_sent": true}
+PROBE home: Space held over the change: {"focus": "btn-brain-mission", "sent": ["/mission/start"], "start_sent": true}
+PROBE home: the autopilot never answers the Stop: {"at_6s": "Stopping\u2026", "sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home: the wait gave up, the cancel tap lands on Start: {"sent": ["/mission/start"], "start_sent": true}
+PROBE under the STOP bar on home: {"scroll_px": 0, "met": {}}
+PROBE under the STOP bar on drive: {"scroll_px": 266, "met": {"world-map": 16}}
+PROBE under the STOP bar on record: {"scroll_px": 47, "met": {"btn-how-it-works": 3}}
+PROBE a double tap on the STOP bar over Home's Start: {"start_at": [306, 298.390625, 0], "bar_at": [195.0, 746.0], "first": "btn-stop-bar", "second": null, "sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home's layout: {"stop_was": {"x": 249, "y": 276.390625, "width": 114, "height": 44}, "start_is": {"x": 249, "y": 207.5, "width": 114, "height": 44}, "under": null}
+PROBE drive via brain: close: {"second_tap_met": null, "at_any_scroll": {}, "sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE drive via brain: record stop (keyboard): {"focus_was": "btn-guidance", "stop_reachable_by_finger": false, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE drive via brain: stop bar: {"second_tap_met": "tab-btn-record", "at_any_scroll": {"tab-btn-record": 5}, "sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home: mouse down on Stop, up on Start, the button moves: {"moved": [336.0, 298.390625, 335.99998474121094, 229.5], "events": ["pointerdown:btn-brain-mission:Stop", "pointerup:home-mission-panel:Start", "click:home-mission-panel:Start"], "sent": [], "start_sent": false}
+PROBE home: mouse down on Stop, up on Start, the button stays: {"moved": [336.0, 298.390625, 336.00001525878906, 298.390625], "events": ["pointerdown:btn-brain-mission:Stop", "pointerup:btn-brain-mission:Start", "click:btn-brain-mission:Start"], "sent": ["/mission/start"], "start_sent": true}
+PROBE home: touch down on Stop, up on Start, the button moves: {"moved": [336.0, 298.390625, 336.0, 229.5], "events": ["pointerdown:btn-brain-mission:Stop", "touchstart:btn-brain-mission:Stop", "pointerup:btn-brain-mission:Start", "click:home-mission-panel:Start"], "sent": [], "start_sent": false}
+PROBE home: touch down on Stop, up on Start, the button stays: {"moved": [336.0, 298.390625, 336.0, 298.390625], "events": ["pointerdown:btn-brain-mission:Stop", "touchstart:btn-brain-mission:Stop", "pointerup:btn-brain-mission:Start", "click:btn-brain-mission:Start"], "sent": ["/mission/start"], "start_sent": true}
+PROBE home: mouse down on Stopping, up on Start: {"off": "false/none", "events": ["pointerdown:brain-target", "pointerup:btn-brain-mission", "click:brain-target-row"], "sent": [], "start_sent": false}
+PROBE home: touch down on Stopping, up on Start: {"off": "false/none", "events": ["pointerdown:brain-target", "touchstart:brain-target", "pointerup:brain-target", "click:btn-brain-mission"], "sent": ["/mission/start"], "start_sent": true}
+PROBE home: double tap, 150 ms apart, both servers answer, the button moves: {"sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home: double tap, 300 ms apart, both servers answer, the button moves: {"sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home: double tap, 600 ms apart, both servers answer, the button moves: {"sent": ["/stop", "/mission/stop"], "start_sent": false}
+PROBE home: double tap, 150 ms apart, both servers answer, the button stays: {"sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE home: double tap, 300 ms apart, both servers answer, the button stays: {"sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE home: double tap, 600 ms apart, both servers answer, the button stays: {"sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 128, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 146, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 79, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 144, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 60, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 130, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 138, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 149, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 200, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 152, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 132, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
+PROBE the strict xfail's tap comes this many ms after Start: {"late": 169, "sent": ["/stop", "/mission/stop", "/mission/start"], "start_sent": true}
