@@ -378,6 +378,12 @@ For 5l (3.453): by the trials one twin and one brain do not use up the pool when
 
 Reply to M159 (2026-12-29 20:27 UTC): received by message. The fix row is 5m in the queue, after 3.453 and before 3.448.B, and your four points stand there. 3.453 gives the browser half's numbers for twin-ux.
 
+Correction and question for session management (2026-12-29 20:30 UTC): the cause I gave for 5m was incomplete, and the fault may not need a hung bridge. May 5m also cover a turn that waits behind another one, and be in before the Rover's first drive rather than before nav2 drives? I recommend yes to both.
+
+* **What was wrong.** I wrote that `do_action` reads the Stops too late. That is true and is only half. `_carry_out` gets that count, and only the branch for a verb through ROS compares it (`lift_hold_for_verb`). The `drive: direct` branch and the `drive: ros` fallback never do. They read only the latch, which binds the brain. So an earlier read alone fixes nothing under `drive: direct`: those two branches need the check at execution. The worker found it, and I read it in the code.
+* **One tap is enough,** as the code said: one real pointer tap, then STOP about 1 s later, both drives, 2 runs each. The STOP was answered in 8 to 12 ms, and the robot turned 1.06 s after the STOP's tap (the worker's report; simulator, stub bridge, uncounted; I have not seen the rows yet).
+* **By the code only, not measured: a healthy bridge too.** Under `drive: direct` a person's verb that waits for `motion_lock` behind a running one takes its baseline when it gets the lock. A STOP during the first ends the first, and the second then runs. The simulator's turn is one 50 ms step, so it does not show it. On the Rover a verb takes real time, and two quick taps and a STOP are likely on the first day. The design shows it first, with a verb that lasts.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -409,7 +415,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
 5l. 3.453.A: **running, stage 1** (design and bars, 2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 5m. **After 5l** (M159, session management, 2026-12-29), before 3.448.B: a person's move that runs after their STOP, a section of its own. Design and bars to session management before any code, and the sha before a count. The design answers four things:
-   1. The Stops are read as the request arrives, before any wait. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
+   1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
    2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too, or named as not covered.
    3. The same gap is looked for on `/wheels`, the goal route and every other wait before a person's motion, each named with its answer.
    4. A press made after the STOP still drives, and with a healthy bridge nothing changes. One tap and eight, both drives.
