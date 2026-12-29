@@ -85,8 +85,7 @@ class Stack:
                              stdout=subprocess.PIPE if watched else self.log)
         self.procs.append(p)
         if watched:
-            threading.Thread(target=lambda: [self.rows.append(json.loads(x)) for x in p.stdout
-                                             if x.startswith("{")], daemon=True).start()
+            threading.Thread(target=self._read, args=(p.stdout,), daemon=True).start()
         url = f"http://127.0.0.1:{port}"
         end = now() + 60
         while now() < end and p.poll() is None:
@@ -97,6 +96,18 @@ class Stack:
                 time.sleep(0.05)
         self.log.seek(0)
         raise RuntimeError(f"{target} never answered: {self.log.read()[-600:]}")
+
+    def _read(self, lines):
+        """`arrivals`' lines, one row a request, filled in as its body and its answer come."""
+        known = {}
+        for x in lines:
+            if x.startswith("{"):
+                got = json.loads(x)
+                if got["id"] in known:
+                    known[got["id"]].update(got)
+                else:
+                    known[got["id"]] = got
+                    self.rows.append(got)
 
     def heading(self):
         return self.http.get(self.body + "/truth").json()["heading_deg"]

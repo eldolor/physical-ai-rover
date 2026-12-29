@@ -4,41 +4,52 @@
 
     uvicorn arrivals:app --app-dir evaluations/stop-outlives-3454 --port N
 
-It only watches. For each POST it prints when the server had the request (`t`), when its route
-began and when the answer was out. No route, limit or answer is changed. Times are
-`time.monotonic()`, one clock for every process on the host, the fake board's log included."""
+It only watches. For each POST it prints a line when the server has the request (`t`), one when its
+body is in and one when its answer is out (`end`, `status`) or its route raised, each with the
+request's `id`: a request that is never answered has a row all the same. No route, limit or answer
+is changed. Times are `time.monotonic()`, one clock for every process on the host, the fake board's
+log included."""
+import itertools
 import json
 import sys
 import time
 
 from robot.server import app as inner
 
-now = time.monotonic
+now, ids = time.monotonic, itertools.count()
 
 
 async def app(scope, receive, send):
-    if scope["type"] != "http" or scope["method"] != "POST":
+    head = {k.decode(): v.decode("latin-1") for k, v in scope.get("headers", ())}
+    if scope["type"] != "http" or scope["method"] != "POST" or head.get("x-driver") == "ros":
         return await inner(scope, receive, send)
-    row = {"p": scope["path"], "t": now(), "end": None, "body": "", "answer": ""}
-    head = {k.decode(): v.decode("latin-1") for k, v in scope["headers"]}
-    row["driver"] = head.get("x-driver", "")
+    n, body, answer, status = next(ids), "", "", None
+
+    def tell(**k):
+        sys.stdout.write(json.dumps({"id": n, **k}) + "\n")
+        sys.stdout.flush()
+    tell(p=scope["path"], t=now(), driver=head.get("x-driver", ""), end=None, status=None, body="", answer="")
 
     async def heard():
+        nonlocal body
         got = await receive()
         if got["type"] == "http.request":
-            row["body"] += got.get("body", b"").decode("utf-8", "replace")
+            body += got.get("body", b"").decode("utf-8", "replace")
+            if not got.get("more_body"):
+                tell(body=body)
         return got
 
     async def said(msg):
+        nonlocal answer, status
         await send(msg)
-        if msg["type"] == "http.response.body":
-            row["answer"] += msg.get("body", b"").decode("utf-8", "replace")
+        if msg["type"] == "http.response.start":
+            status = msg["status"]
+        elif msg["type"] == "http.response.body":
+            answer += msg.get("body", b"").decode("utf-8", "replace")
             if not msg.get("more_body"):
-                row["end"] = now()
+                tell(end=now(), status=status, answer=answer[:4000])
     try:
         await inner(scope, heard, said)
-    finally:
-        if row["driver"] != "ros":
-            row["answer"] = row["answer"][:600]
-            sys.stdout.write(json.dumps(row) + "\n")
-            sys.stdout.flush()
+    except Exception as e:
+        tell(raised=repr(e)[:200])
+        raise
