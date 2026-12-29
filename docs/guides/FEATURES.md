@@ -972,6 +972,14 @@ finished map at mission start; N1's discovered map replaced it.)
   `/mission/status`, so a mission started from another phone or the API
   shows here within one period (3.132 F1); a Drive via brain walk from
   this page is left to its own loop.
+- **A tap just after a Stop has gone (3.399.AA).** A search can end while your
+  finger is on its way to Stop. For 2 s after the button changes, a tap there is
+  taken as a Stop, never as a new start, and the page says so: "STOP was here a
+  moment ago, so that tap was taken as a Stop. Tap again if you didn't mean it."
+  "Go check", Record's Start and the place where the STOP bar was do the same. When the robot
+  took your Stop and the autopilot did not, the page says both, and Stop stays
+  for as long as that message shows. A tap meant to cancel a Start that has just
+  given up starts nothing either: "That start had already ended. Tap Start again."
 - **Start after driving (3.132 F2).** A person's claim on the robot (a
   D-pad press here, for the watchdog's lapse after it ends, or a map goal
   while it drives) outranks the brain, so a Start right after driving into

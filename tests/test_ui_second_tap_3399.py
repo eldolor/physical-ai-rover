@@ -782,7 +782,27 @@ def test_a_change_on_a_hidden_page_counts_from_when_it_shows(rule):
 def test_a_press_is_used_up(rule, end):
     """And a click with an ID, or with none (an older WebKit), does not find it."""
     for who in ("", "pointerId: undefined, "):
-        assert rule(f"press({{timeStamp: 4000}}); {end} t = 9000; return click({{{who}timeStamp: 9000}}).at;") == 9000
+        assert rule(f"press({{timeStamp: 4000}}); {end} t += 500; const tap = click({{{who}timeStamp: t}});"
+                    " return [tap.at === t, tap.again];") == [True, False]
+
+
+def test_a_held_keys_press_ends_at_its_keyup(rule):
+    """Its repeats are one tap; a screen reader's click right after it is another, and may be a Stop."""
+    assert rule("const b = document.getElementById('btn-brain-mission');"
+                " const key = (type) => win.dispatchEvent(ev(type, {target: b, key: 'Enter', timeStamp: 4900}));"
+                " const tap = () => presses.of(ev('click', {target: b, detail: 0, timeStamp: t}));"
+                " key('keydown'); const first = tap(); t += 30; const second = tap(); key('keyup'); t += 30;"
+                " const other = tap(); return [first.at, first.again, second.again, other.at, other.again];"
+                ) == [4900, False, True, 5060, False]
+
+
+def test_a_key_pressed_elsewhere_is_not_a_buttons_press(rule):
+    """A target typed with a space in it, or another button's Enter, just before a screen reader's click."""
+    for other in ("brain-target", "tab-btn-home"):
+        assert rule("const el = (id) => document.getElementById(id);"
+                    f" win.dispatchEvent(ev('keydown', {{target: el('{other}'), key: ' ', timeStamp: 4900}}));"
+                    " win.dispatchEvent(ev('keyup', {key: ' '})); t += 200;"
+                    " return presses.of(ev('click', {target: el('btn-brain-mission'), detail: 0, timeStamp: t})).at;") == 5200
 
 
 def test_a_click_without_an_id_takes_the_finger_that_lifted(rule):

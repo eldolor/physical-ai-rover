@@ -36,6 +36,7 @@ export const LOG_EMPTY = ["clock", "No moves yet — start a mission to see the 
 
 // Transient confirmations for actions whose outcome would otherwise only
 // appear as rewritten text in a panel the user may not be looking at.
+export const TOAST_LONG_MS = 5200;      // a warning's or an error's
 const TOAST_ICON = { ok: "target", err: "warning", warn: "warning", info: "clock" };
 export function showToast(message, kind) {
   const stack = document.getElementById("toast-stack");
@@ -53,7 +54,7 @@ export function showToast(message, kind) {
   setTimeout(function () {
     el.classList.add("leaving");
     setTimeout(function () { el.remove(); }, 220);
-  }, kind === "err" || kind === "warn" ? 5200 : 3200);
+  }, kind === "err" || kind === "warn" ? TOAST_LONG_MS : 3200);
   return el;
 }
 
