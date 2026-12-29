@@ -299,9 +299,9 @@ def test_a_tap_on_start_starts_at_the_lift(home, servers):  # noqa: F811
 
 # ---------- B11: a fault before the requests have gone ----------
 
-THROW = """(at) => {
+THROW = """([at, times]) => {
   window.thrown = 0;
-  const once = () => { if (window.thrown) return; window.thrown = performance.now(); throw new Error('planted'); };
+  const once = () => { if (window.thrown >= times) return; window.thrown++; throw new Error('planted'); };
   if (at === 'handler') { const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (a) => { once(); return real(a); }; return; }
   const real = window.fetch;
@@ -310,11 +310,13 @@ THROW = """(at) => {
 }"""
 
 
-@pytest.mark.parametrize("stop,at", [(START, "handler"), (BAR, "handler"), (DRIVE_STOP, "handler"), (START, S), (START, MS)],
-                         ids=["home", "stop-bar", "joystick", "home-stop", "home-mission-stop"])
-def test_a_press_whose_handler_throws_leaves_the_stop_to_its_click(home, servers, stop, at):  # noqa: F811
+@pytest.mark.parametrize("stop,at", [(START, "handler"), (BAR, "handler"), (DRIVE_STOP, "handler"), (START, S), (START, MS),
+                                     (BAR, S), (BAR, MS), (CLOSE, MS)],
+                         ids=["home", "stop-bar", "joystick", "home-stop", "home-mission-stop",
+                              "stop-bar-stop", "stop-bar-mission-stop", "close-mission-stop"])
+def test_a_press_whose_handler_throws_stops_as_it_lifts(home, servers, stop, at):  # noqa: F811
     p = on(home, servers, stop)
-    p.page.evaluate(THROW, at)
+    p.page.evaluate(THROW, [at, 1])
     press = Press(p, "mouse")
     press.down(*p.center(stop))
     p.page.wait_for_timeout(300)
@@ -329,6 +331,24 @@ def test_a_press_whose_handler_throws_leaves_the_stop_to_its_click(home, servers
     if stop not in DRIVES:
         assert p.sent.count(MS) >= 1, p.sent
         assert _status(p.s.brain)["running"] is False
+
+
+def test_a_second_finger_whose_press_throws_stops_as_it_lifts(home, servers):  # noqa: F811
+    """It has no click. Its `pointerdown` and its `touchstart` both meet the fault."""
+    p = on(home, servers, BAR)
+    f = Fingers(p.page)
+    f.down(0, *p.center("#joystick"))
+    p.page.wait_for_timeout(200)
+    p.forget()
+    p.page.evaluate(THROW, ["handler", 2])
+    f.down(1, *p.center(BAR))
+    p.page.wait_for_timeout(300)
+    assert p.sent == [] and p.page.evaluate("window.thrown") == 2, p.sent
+    assert [p.page.errors.pop() for _ in range(2)] == ["planted"] * 2
+    f.up(1)
+    p.page.wait_for_timeout(3000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+    f.up(0)
 
 
 # ---------- B12: one click dropped for one press ----------

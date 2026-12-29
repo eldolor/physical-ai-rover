@@ -390,18 +390,29 @@ import { createPresses, createClock } from "./js/press.js";
   // 3.399.AB: a Stop goes as the finger lands. `act` does what the control's click
   // would do if it is a Stop now ("stop"), or a wait to cancel ("cancel"); else null,
   // and the click does the rest. The press is marked only once fetch() has every
-  // request of its Stop. A fault before that leaves the Stop to the click, `retry`,
-  // wherever that lands: a "Stopping..." button takes none.
-  function landOn(id, act) {
+  // request of its Stop. A fault before that leaves the Stop to `retry`, at the lift
+  // or the click, wherever that lands. By then the half that went may have ended the
+  // search: then what the Stop was, `was()`, is done again.
+  function landOn(id, act, was) {
     const btn = document.getElementById(id);
     const land = function (press) {
-      if (!press || press.acted || btn.disabled) return;
-      stopsMeant = stopsHanded = 0;
-      // The other half of a Stop may have ended the search by then: the robot hears one all the same.
-      press.retry = function () { if (!act()) driverWas.stop(); return true; };
-      const did = act();
-      if (!did || stopsHanded >= stopsMeant) press.retry = null;
-      if (did && !press.retry) press.acted = did;
+      if (!press || press.acted) return;
+      if (press.retry) { press.retry(); return; }
+      if (btn.disabled) return;
+      const go = function (first) {
+        stopsMeant = stopsHanded = 0;
+        let did = act();
+        if (!did && !first) {
+          const last = was && was();
+          (last && last.stop ? last : driverWas).stop();
+          did = "stop";
+        }
+        if (!did || stopsHanded >= stopsMeant) press.retry = null;
+        if (did && !press.retry) press.acted = did;
+        return true;
+      };
+      press.retry = function () { return go(false); };
+      go(true);
     };
     btn.addEventListener("pointerdown", function (e) { if (e.button === 0) land(presses.landed(e)); });
     // The only word of a finger that lands while another one scrolls the page.
@@ -2755,8 +2766,11 @@ import { createPresses, createClock } from "./js/press.js";
   function holdEnd(why, tap) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
-    // 3.399.AB: another finger's STOP: the click this one makes as it lifts drives nothing.
-    if (why === "stop" && hold.pointerId !== null) hold.swallowBtn = hold.btn;
+    // 3.399.AB: another finger's STOP: the click that each one still on the D-pad makes
+    // as it lifts drives nothing.
+    if (why === "stop") presses.down().forEach(function (p) {
+      if (p.el.closest && p.el.closest(".dpad button") && !p.el.closest("#btn-stop")) p.acted = "held";
+    });
     if (!hold.driving) {
       // Never drove: a release is a tap (its click follows), anything else
       // is nothing.
@@ -7786,6 +7800,7 @@ import { createPresses, createClock } from "./js/press.js";
   // so a hung request never leaves the person without it.
   const STOP_BAR_HOLD_MS = 4000;
   function stopEverything() {
+    const unsent = stopsMeant - stopsHanded;
     const stops = [], autopilot = [];
     // 3.399.AA: "Tap STOP again" was said, so it is asked also once contact is lost.
     const mission = state.brainConnected && state.brainMissionRunning || stopStandsAt("home");
@@ -7821,10 +7836,10 @@ import { createPresses, createClock } from "./js/press.js";
                why: failed.length ? failed[0].why : "", stands: failed.length ? failed[0].stands : null,
                worked: parts.some(function (p) { return p.worked; }) };
     }));
-    holdStopBar(stops);
+    // 3.399.AB: off only once the Stops have gone: a fault before that leaves it on.
+    if (stopsMeant - stopsHanded <= unsent) holdStopBar(stops);
     return "stop";
   }
-  // Off only once the Stops have gone (3.399.AB): a fault before that leaves it on.
   async function holdStopBar(stops) {
     const btn = document.getElementById("btn-stop-bar");
     btn.disabled = true;
@@ -8339,7 +8354,7 @@ import { createPresses, createClock } from "./js/press.js";
     if (endStartWait) endStartWait();
     return "cancel";
   }
-  landOn("btn-brain-mission", homeStop);
+  landOn("btn-brain-mission", homeStop, function () { return homeWas; });
   clickOn("btn-brain-mission", function (press) {
     if (!homeStop() && !takenAsStop(press)) startBrainMission();
   });
@@ -11405,7 +11420,7 @@ import { createPresses, createClock } from "./js/press.js";
     else return null;
     return "stop";
   }
-  landOn("btn-guidance", recordStop);
+  landOn("btn-guidance", recordStop, function () { return recordWas; });
   clickOn("btn-guidance", function (press) {
     if (recordStop() || takenAsStop(press)) return;
     if (guidanceOnboardingShown) startGuidance();
@@ -11417,7 +11432,7 @@ import { createPresses, createClock } from "./js/press.js";
     if (!state.guidanceViaBrain && !walkStartsVia) return null;
     stopWalkTapped(true);
     return "stop";
-  });
+  }, function () { return recordWas; });
   clickOn("btn-guidance-close", function () { stopWalkTapped(true); });
   document.getElementById("btn-guidance-mute").onclick = function () {
     state.guidanceMuted = !state.guidanceMuted;

@@ -38,21 +38,27 @@ export function createPresses(win, doc, now, slid) {
   function button(e) { return e.target && e.target.closest ? e.target.closest("button") : null; }
 
   // `acted`: null, or what this press has done as it landed. `retry`: what it is still
-  // to do, at its click, after a fault. `touch`: its touch's
-  // identifier, once that is known.
-  function landing(e, x, y) { return { at: when(e), x: x, y: y, up: null, used: false, acted: null, retry: null, touch: null }; }
+  // to do after a fault, as it lifts, or at its click if that fails too: a second
+  // finger has no click. `el`: where it landed. `touch`: its touch's identifier.
+  function landing(e, x, y) { return { at: when(e), x: x, y: y, el: e.target, up: null, used: false, acted: null, retry: null, touch: null }; }
   function same(a, b) {
     return Math.abs(a.at - b.at) <= SAME_MS && Math.abs(a.x - b.x) <= SAME_PX && Math.abs(a.y - b.y) <= SAME_PX;
   }
   function lost(id) {
     const press = held.get(id);
     held.delete(id);
+    if (press && press.retry) press.retry();
     if (press && press.acted && slid) slid(press);
   }
   win.addEventListener("pointerdown", function (e) {
     held.set(e.pointerId, landing(e, e.clientX, e.clientY));
   }, true);
-  win.addEventListener("pointerup", function (e) { lift(e.pointerId); }, true);
+  function up(id) {
+    lift(id);
+    const press = held.get(id);
+    if (press && press.retry) press.retry();
+  }
+  win.addEventListener("pointerup", function (e) { up(e.pointerId); }, true);
   win.addEventListener("pointercancel", function (e) { lost(e.pointerId); }, true);
   // A finger that lands while another one scrolls the page gives no pointer
   // events (Chromium), so its press is known by its touch alone.
@@ -71,7 +77,7 @@ export function createPresses(win, doc, now, slid) {
   ["touchend", "touchcancel"].forEach(function (name) {
     win.addEventListener(name, function (e) {
       Array.from(e.changedTouches).forEach(function (t) {
-        if (name === "touchend") lift("t" + t.identifier);
+        if (name === "touchend") up("t" + t.identifier);
         else lost("t" + t.identifier);
       });
     }, { capture: true, passive: true });
@@ -121,6 +127,10 @@ export function createPresses(win, doc, now, slid) {
       let press = null;
       held.forEach(function (p) { if (p.touch === t.identifier) press = p; });
       return press;
+    },
+    // Every finger, and the mouse, that is down now.
+    down: function () {
+      return Array.from(held.values()).filter(function (p) { return p.el && p.up === null; });
     },
     // { at: when it began, x, y (null: no finger), again: a held key's repeat, acted, retry }.
     // A click with no press of its own (a screen reader) began when it came. A press
