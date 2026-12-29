@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZsTaKjcVkVbeQY9Apm (lineage 1 of 8; took over from session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29 07:17 UTC)
+session: session_01JbXvZtzL33P6dbuZrpW5zK (lineage 2 of 8; took over from session_01JbXvZsTaKjcVkVbeQY9Apm, 2026-12-29 10:34 UTC)
 handoff: HANDOFF-2026-12-29b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: none; 3.452.A (5k) is on `dev` at `26742a212` (2026-12-29). Next: 3.452.B, design and bars to session management before any code (M148); then 5l, the used-up thread pool; then 3.448.B's design, on its word only
+running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 1 only (the fault, the design and the bars, no product code; estimate 1.5 h, then 2.5 h to build and count). The design and the bars go to session management before any code (M148). Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 10:40 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452.A landed; hands over at 295K tokens)
+updated: 2026-12-29 10:34 (session_01JbXvZtzL33P6dbuZrpW5zK, taken over; 3.452.B stage 1 started)
 ---
 
 # depth-camera
@@ -369,7 +369,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
-5k2. **Next.** 3.452.B, before nav2 drives the Rover, design and bars to session management first (M148): a goal post with no clear answer when no lease is live, a lapse that `/health` does not name, and a plain HTTP refusal that counts as no clear answer.
+5k2. **Running** in session_01JbXvZrmurNegiPoAoZfan8 (stage 1, 2026-12-29). 3.452.B, before nav2 drives the Rover, design and bars to session management first (M148): a goal post with no clear answer when no lease is live, a lapse that `/health` does not name, and a plain HTTP refusal that counts as no clear answer.
 5l. After 3.452.B (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
