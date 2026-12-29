@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZtqZBXB2Wyx9cTRmbZ (lineage 7 of 8; took over from session_01JbXvZrnS7Akp1QfvgqzUkm, 2026-12-29 00:31 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 0 (M133, 2026-12-28); the scope rests until session management wakes it and starts a successor (M139)
-running: 0; 3.399.X is on `dev` `3ccd606e9` (2026-12-29). Live page behind `dev` by 3.399.J, V, U and X; session management runs the deploy, the user said yes (M134). Next, on its word only: 3.399.AA, design and bars there first
+running: 0; 3.399.X is on `dev` `3ccd606e9` (2026-12-29). The cloud page is live from `3ccd606e9` since 06:15 UTC (J, V, U and X; M142). Next, on its word only: 3.399.AA, design and bars there first
 paused: no
 updated: 2026-12-29 06:14 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, 3.399.X landed, handed over at about 300K tokens)
 ---
@@ -34,10 +34,10 @@ screen, and an Engineer mode that says what went wrong.
    `9118d5e0b`; on the cloud page, not yet on the Jetson. 3.399.P done, on `dev`
    `1c9d30b73`; on the cloud page, not yet on the Jetson. 3.399.Q done, on `dev` `eae9b7525`,
    the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; on
-   the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
-   3.399.V done, on `dev` `7cb8d6d62`; not on the cloud page, not on the Jetson.
-   3.399.U done, on `dev` `4a233bc6a`; not on the cloud page, not on the Jetson.
-   3.399.X done, on `dev` `3ccd606e9`; not on the cloud page, not on the Jetson.
+   the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; on the cloud page since 2026-12-29 (M142), not on the Jetson.
+   3.399.V done, on `dev` `7cb8d6d62`; on the cloud page since 2026-12-29 (M142), not on the Jetson.
+   3.399.U done, on `dev` `4a233bc6a`; on the cloud page since 2026-12-29 (M142), not on the Jetson.
+   3.399.X done, on `dev` `3ccd606e9`; on the cloud page since 2026-12-29 (M142), not on the Jetson.
    Next, on session management's word only (M133, M140), in order: AA (a second tap on a Stop that the autopilot missed starts a new search; a fault in what a Stop does,
    fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then

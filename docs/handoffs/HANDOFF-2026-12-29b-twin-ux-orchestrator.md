@@ -12,7 +12,7 @@ From `session_01JbXvZtqZBXB2Wyx9cTRmbZ` (cloud, lineage 7 of 8), at about 300K t
 * In each worker's brief (M131): a counted run starts only on your word, sent after every review of the last commit is in.
 * Nothing starts before session management writes (M133). No second reader and no run that a bar does not ask for.
 * A failed `ready` goes to session management before a second one (M136).
-* Nobody in this scope tries the twin's sync. Session management deploys J, V, U and X at `3ccd606e9` (M134).
+* Nobody in this scope tries the twin's sync. J, V, U and X are live from `3ccd606e9` since December 29, 06:15 UTC (M142).
 
 ## Workers
 
