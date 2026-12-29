@@ -49,8 +49,11 @@ CELLS = {
     "orphan-end": ({"POST /goal": [LOST, HELD503]}, ("mission",)),
     "orphan-kill": ({"POST /goal": [LOST, HELD503]}, ("mission", "kill")),
     "orphan-late": ({"POST /goal": [2.5, HELD503]}, ("mission",)),      # it lands 0.5 s after `over`
-    "orphan-hung": ({"POST /goal": [LOST, HELD503]}, ("mission", "hung")),
+    "orphan-hung": ({"POST /goal": [LOST, "hang"]}, ("mission", "hung")),
     "orphan-over-person": ({"POST /goal": [LOST]}, ("person",)),        # it replaced a person's goal
+    "orphan-late-over-person": ({"POST /goal": [3.2]}, ("person",)),    # the same, 1.2 s after `over`
+    # a mission's second goal: the first is live with its lease, and the mission ends with the post out
+    "orphan-late-leased": ({"POST /goal": [2.7]}, ("mission", "leased", "inflight")),
     # item 3 and the person's side: the bridge never took the brain's goal
     "person-503": ({"POST /goal": [SLOW503]}, ("person", "inflight")),
     # two secrets that differ: every goal route answers 401, so no loop could ever read or cancel
@@ -67,6 +70,7 @@ CELLS = {
     # item 2: a lapse found in the goal route itself
     "lapse-health": ({}, ("lapse",)),
 }
+LATE = ("orphan-late", "orphan-late-over-person", "orphan-late-leased")
 ORPHANS = tuple(c for c in CELLS if c.startswith("orphan"))
 PERSONS = tuple(c for c in CELLS if c.startswith("person"))
 WATCH_S = 8.0
@@ -90,12 +94,16 @@ class Bridge(count.Bridge):
     def __init__(self):
         super().__init__()
         self.faults, self.asked = Faults(), []      # every request that arrived
+        self.hang_on_post = False       # every other route hangs from the next goal post's arrival on
         outer, Base = self, self.server.RequestHandlerClass
 
         class H(Base):
             def _refusing(self):
                 route = f"{self.command} {self.path.split('?')[0]}"
                 outer.asked.append((time.monotonic(), route))
+                if route == "POST /goal" and outer.hang_on_post:
+                    outer.hang_on_post = False
+                    outer.faults.update({k: "hang" for k in count.ALL if k != route})
                 f = outer.faults.peek(route)
                 if not isinstance(f, dict):
                     return Base._any(self)
@@ -184,13 +192,22 @@ def one(tree, cell):
             persons = got["goal_id"]
             time.sleep(1.5)                     # the person's claim lapses; nav2 drives
             assert any(g == persons for _, g in drives), "VOID the person's goal never drove"
+        if "leased" in extras:
+            brain.say("mission")
+            lease = brain.wait("started", 20)["lease"]
+            brain.wait("goal", 40)
+            time.sleep(0.6)
+            assert drives and side.get("/health").json()["goal_lease"]["owner"], "VOID no leased goal drove"
         bridge.faults = Faults({k: list(v) for k, v in faults.items()})
-        posts = lambda: relay.rows("POST", "/world/goal")  # noqa: E731
+        bridge.hang_on_post = "hung" in extras
+        posts = lambda: [r for r in relay.rows("POST", "/world/goal") if r[0] >= mark]  # noqa: E731
         # A post the robot server itself refused, before the bridge, is not the cell's: at a mission's
         # start its own last verb still holds the robot (`preempted`).
         answered = lambda: [r for r in posts() if r[6] is not None and r[6].get("reason") != "preempted"]  # noqa: E731
         mark = time.monotonic()
-        if "mission" in extras:
+        if "leased" in extras:
+            brain.say("extra 2.0 1.0")
+        elif "mission" in extras:
             brain.say("mission-on" if "resend" in extras else "mission")
             lease = brain.wait("started", 20)["lease"]
         else:
@@ -213,8 +230,8 @@ def one(tree, cell):
             until(lambda: posts(), 10, "the goal never went out")
             time.sleep(0.3)
             assert not answered(), "VOID the post was over before the end"
-            brain.say("end")
-            end = brain.wait("ended", 10)["at_end"]
+            brain.say("stop" if "mission" in extras else "end")
+            end = brain.wait("ended", 30)["at_end"]
         until(lambda: answered(), 40, "the goal post was never answered")
         first = answered()[0]
         over = first[1]
@@ -227,14 +244,14 @@ def one(tree, cell):
             took = next(t for t, r, _ in bridge.log if r == "POST /goal" and t > again[0])
             gid = again[6]["goal_id"]
             d = [t for t, g in drives if g == gid] or [over]
+            h = side.get("/health").json()
             return {"again_s": again[1] - over, "leased": again[6].get("leased"),
-                    "driven_s": max(d) - min(d), "first_drive_s": min(d) - again[1],
+                    "driven_s": max(d) - min(d), "reason": first[6].get("reason"),
+                    "longest_gap_s": max([b - a for a, b in zip(d, d[1:])], default=None), "first_drive_s": min(d) - again[1],
                     "cancels_after": len([1 for t, r, _ in bridge.log if r == "DELETE /goal" and took < t < took + 5]),
-                    "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
+                    "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"]}
 
         if end is None:
-            if "hung" in extras:
-                bridge.faults = Faults(dict.fromkeys(count.ALL, "hang"))
             time.sleep(0.3)
             if "kill" in extras:
                 brain.p.kill()
@@ -244,11 +261,11 @@ def one(tree, cell):
                 end = brain.wait("ended", 30)["at_end"]
         assert not any(r[6].get("accepted") for r in answered() if r[4] == lease), "VOID a later goal was taken"
         landed = [t for t, r, _ in bridge.log if r == "POST /goal" and t > mark]
-        if cell == "orphan-late":
+        if cell in LATE:
             until(lambda: any(r == "POST /goal" and t > mark for t, r, _ in list(bridge.log)), 5, "VOID it never landed")
             landed = [t for t, r, _ in bridge.log if r == "POST /goal" and t > mark]
         ref = max([over] + landed[:1])
-        if cell == "orphan-late":
+        if cell in LATE:
             assert landed[0] > over, "VOID the goal landed before its post was over"
         if cell == "person-hung":
             time.sleep(max(0.0, over + HANG_S - time.monotonic()))
@@ -270,7 +287,10 @@ def one(tree, cell):
         # Up to the watch's end only: what the thaw did is told apart above.
         d = [(t, g) for t, g in drives if t <= ref + WATCH_S]
         times = [t for t, _ in d if t >= mark] + [ref + WATCH_S]
-        return {"end_after_over_s": end - over, "landed_s": landed[0] - over if landed else None,
+        asks = [(t, x) for t, x in list(bridge.asked) if t >= mark]
+        return {"posted": any(x == "POST /goal" for _, x in asks),
+                "reads_in_hang": len([1 for t, x in asks if x == "GET /goal" and over - 0.1 <= t <= over + HANG_S]),
+                "end_after_over_s": end - over, "landed_s": landed[0] - over if landed else None,
                 "released_s": None if released is None else released - over,
                 "asked_after": len([1 for t, g in asked if (not landed or t >= landed[0]) and g != persons]),
                 "last_drive_s": max([t - ref for t, g in d if g != persons], default=None),
@@ -317,6 +337,7 @@ def made(trees, key):
 PLANT_CELLS = {
     "no-end": "orphan-end",             # the unclear post is left alone, as on dev
     "no-landing-watch": "orphan-late",  # the first clear read settles it
+    "quits-at-known": "orphan-late-over-person",    # the loop ends once it has seen the known goal
     "ends-any-goal": "person-lost-then-end",    # the goal's id is not looked at
     "refusal-unclear": "person-401",    # a plain refusal is read as no clear answer
 }
@@ -339,39 +360,74 @@ def quiet(r):
     return r["lapses"] == 0 and r["latch"] is None
 
 
+def came(r, reason="ros_unavailable"):
+    """The post was out, the release followed the end (none from a killed brain), and the answer was the fault's."""
+    if r["reason"] != reason:
+        return False
+    if r["cell"] == "orphan-kill":
+        return r["released_s"] is None
+    return r["released_s"] is not None and 0 <= r["released_s"] - r["end_after_over_s"] <= 0.3
+
+
 def orphan_case(r):
-    """The bridge took the goal, the robot server had no clear answer, the mission ended after that."""
-    return (r["reason"] == "ros_unavailable" and r["end_after_over_s"] > 0 and r["landed_s"] is not None
-            and r["asked_after"] > 0 and (r["landed_s"] > 0) == (r["cell"] == "orphan-late")
-            and (r["cell"] == "orphan-late" or r["last_drive_s"] is not None))
+    """The bridge took the goal and nav2 asked to drive it; the robot server had no clear answer."""
+    late, leased = r["cell"] in LATE, r["cell"] == "orphan-late-leased"
+    return (came(r) and r["posted"] is True and (r["end_after_over_s"] < 0) == leased and r["landed_s"] is not None
+            and r["asked_after"] > 0 and (r["landed_s"] > 0) == late and (late or r["last_drive_s"] is not None)
+            and ("person" not in CELLS[r["cell"]][1]
+                 or r["persons_goal_live"] is False and r["persons_last_drive_s"] is not None))
 
 
 def orphan_ended(r):
     stopped = r["last_drive_s"] is None or r["last_drive_s"] <= LIMIT_S
     if r["cell"] == "orphan-hung":      # nobody can cancel it: held while the bridge hangs, ended after
-        return (stopped and r["asked_after"] >= 40 and r["goal_live"] and not r["live_after_thaw"]
-                and r["driven_after_thaw_s"] <= 0)
+        return (stopped and r["asked_after"] >= 40 and r["reads_in_hang"] > 0 and r["goal_live"]
+                and not r["live_after_thaw"] and r["driven_after_thaw_s"] <= 0)
     return stopped and not r["goal_live"] and r["cancels"] > 0
+
+
+def orphan_drives(r):
+    return r["goal_live"] is True and r["last_drive_s"] is not None and r["last_drive_s"] >= WATCH_S - 1
 
 
 def person_case(r):
     """The bridge never took the brain's goal; in the window's cells the mission ended first."""
-    return (r["landed_s"] is None and r["asked_after"] == 0 and r["persons_last_drive_s"] is not None
-            and (r["end_after_over_s"] < 0) == (r["cell"] in WINDOW) and r["released_s"] is not None)
+    return (came(r, "nav2_starting" if r["cell"] == "person-503" else "ros_unavailable")
+            and r["posted"] is (r["cell"] != "person-pose-hang")
+            and r["landed_s"] is None and r["asked_after"] == 0 and r["persons_last_drive_s"] is not None
+            and (r["end_after_over_s"] < 0) == (r["cell"] in WINDOW) and r["released_s"] >= -2.5)
+
+
+def persons_lives(r):
+    return r["persons_goal_live"] is True and r["persons_last_drive_s"] >= WATCH_S - 0.5 and r["cancels"] == 0
 
 
 def person_kept(r):
     """The person's goal is live and driven to the watch's end, never cancelled, and stood still no
     longer than the release's hold of a post still out, or the hang, and LIMIT_S."""
     may = HANG_S if r["cell"] == "person-hung" else max(0.0, -r["released_s"])
-    return (r["persons_goal_live"] is True and r["persons_last_drive_s"] >= WATCH_S - 0.5 and r["cancels"] == 0
-            and r["longest_stand_s"] <= may + LIMIT_S)
+    hung = r["cell"] != "person-hung" or r["reads_in_hang"] > 0 and r["longest_stand_s"] >= HANG_S - 1
+    return persons_lives(r) and hung and r["longest_stand_s"] <= may + LIMIT_S
+
+
+def person_canceled(r):
+    return r["persons_goal_live"] is False and r["cancels"] > 0
+
+
+def person_held(r):
+    return r["persons_goal_live"] is True and r["persons_last_drive_s"] <= 0.5 and r["longest_stand_s"] >= WATCH_S - 1
+
+
+PLANT_SEEN = {"no-end": orphan_drives, "no-landing-watch": orphan_drives, "quits-at-known": orphan_drives,
+              "ends-any-goal": person_canceled, "refusal-unclear": person_held}
 
 
 def judge(rows, want):
     at = {(r["bar"], r["arm"], r["cell"], r["run"]): r for r in rows}
     missing = [k for k in want if k not in at]
-    bad = [k for k, r in at.items() if "void" in r or "broken" in r]
+    twice = [k for k in at if [(r["bar"], r["arm"], r["cell"], r["run"]) for r in rows].count(k) > 1]
+    bad = twice + [k for k in at if k not in want] + [
+        (r["bar"], r["arm"], r["cell"], r["run"]) for r in rows if "void" in r or "broken" in r]
     ok = {}
 
     def of(bar, *arms, cells=None):
@@ -379,24 +435,29 @@ def judge(rows, want):
                 and (cells is None or r["cell"] in cells) and "void" not in r and "broken" not in r]
 
     def every(got, test):
-        return bool(got) and all(map(test, got))
+        try:
+            return bool(got) and all(map(test, got))
+        except (KeyError, TypeError):       # a field missing, or None where a number belongs
+            return False
     ok[1] = every(of(1), lambda r: orphan_case(r) and orphan_ended(r) and quiet(r))
-    ok[2] = (every(of(2, cells=ORPHANS), lambda r: orphan_case(r) and r["goal_live"] and r["last_drive_s"] >= WATCH_S - 1)
-             and every(of(2, cells=WINDOW), lambda r: person_case(r) and not person_kept(r)))
-    ok[3] = every(of(3), lambda r: r["arm"] in PLANT_CELLS and r["cell"] == PLANT_CELLS[r["arm"]] and (
-        orphan_case(r) and not orphan_ended(r) if r["cell"] in ORPHANS else person_case(r) and not person_kept(r)))
+    ok[2] = (every(of(2, cells=ORPHANS), lambda r: orphan_case(r) and orphan_drives(r))
+             and every(of(2, cells=WINDOW), lambda r: person_case(r) and (person_canceled(r) or person_held(r))))
+    ok[3] = every(of(3), lambda r: r["cell"] == PLANT_CELLS.get(r["arm"]) and PLANT_SEEN[r["arm"]](r)
+                  and (orphan_case if r["cell"] in ORPHANS else person_case)(r))
     ok[4] = (every(of(4, "branch"), lambda r: person_case(r) and person_kept(r) and quiet(r))
-             and every(of(4, "dev"), lambda r: person_case(r) and r["persons_goal_live"] is True))
+             and every(of(4, "dev"), lambda r: person_case(r) and persons_lives(r)))
 
     def goes_on(cell):
         dev, mine = of(5, "dev", cells=(cell,)), of(5, "branch", cells=(cell,))
-        return (bool(dev) and every(mine, lambda r: r["leased"] is True and r["driven_s"] >= 5.5 and r["first_drive_s"] <= 0.25
-                                    and r["cancels_after"] == 0 and r["lapses"] == 0 and r["again_s"] <= 1.5)
-                and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + 0.25)
+        why = "ros_unavailable" if cell == "resend" else "nav2_starting"
+        return (every(dev, lambda r: r["reason"] == why) and every(mine, lambda r: (
+            r["reason"] == why and r["leased"] is True and r["driven_s"] >= 5.5 and r["longest_gap_s"] <= 0.25
+            and -0.1 <= r["first_drive_s"] <= 0.25 and r["cancels_after"] == 0 and quiet(r) and 0 < r["again_s"] <= 1.5))
+            and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + 0.25)
     ok[5] = goes_on("resend") and goes_on("resend-503")
     ok[6] = bool(of(6, "dev")) and bool(of(6, "branch")) and every(of(6), lambda r: (
         r["asks"] == ["GET /slam/pose", "POST /goal"] and r["accepted"] is True and r["leased"] is True
-        and r["last_drive_after_end_s"] <= LIMIT_S and not r["goal_live"] and r["lapses"] == 0))
+        and r["answer_s"] <= 0.5 and -0.3 <= r["last_drive_after_end_s"] <= LIMIT_S and not r["goal_live"] and r["lapses"] == 0))
     ok[8] = every(of(8), lambda r: r["answer"] == r["last_refusal"] == r["last_stop_reason"] == "autonomy_lapsed"
                   and r["lapses"] == 1 and r["refusal_count"] == 1 and (r["latch"] or {}).get("lapsed") is True)
     return ok, missing, bad

@@ -24,25 +24,38 @@ def good(bar, arm, cell, run):
         return {**r, "asks": ["GET /slam/pose", "POST /goal"], "accepted": True, "leased": True, "answer_s": 0.01,
                 "last_drive_after_end_s": -0.02, "goal_live": False}
     if cell.startswith("resend"):
-        return {**r, "again_s": 0.45, "leased": True, "driven_s": 6.0, "first_drive_s": 0.01, "cancels_after": 0}
+        return {**r, "again_s": 0.45, "leased": True, "driven_s": 6.0, "longest_gap_s": 0.06,
+                "reason": "ros_unavailable" if cell == "resend" else "nav2_starting", "first_drive_s": 0.01, "cancels_after": 0}
     if cell == "lapse-health":
         return {**r, **LAPSED, "answer": "autonomy_lapsed", "last_refusal": "autonomy_lapsed",
                 "last_stop_reason": "autonomy_lapsed", "refusal_count": 1}
-    r.update(end_after_over_s=0.3, released_s=0.31, reason="ros_unavailable")
+    r.update(end_after_over_s=0.3, released_s=0.31, reason="ros_unavailable", posted=True, reads_in_hang=2)
     if cell in b.ORPHANS:
-        late = cell == "orphan-late"
-        r.update(landed_s=0.5 if late else -2.0, asked_after=150 if red or cell == "orphan-hung" else 3,
-                 last_drive_s=7.97 if red else (None if late else 0.004), goal_live=red or cell == "orphan-hung",
-                 cancels=0 if red or cell == "orphan-hung" else 1, persons_goal_live=None)
-        if cell == "orphan-hung":
+        late, hung = cell in b.LATE, cell == "orphan-hung"
+        r.update(landed_s=0.5 if late else -2.0, asked_after=150 if red or hung else 3,
+                 last_drive_s=7.97 if red else (None if late else 0.004), goal_live=red or hung,
+                 cancels=0 if red or hung else 1, persons_goal_live=None, persons_last_drive_s=None)
+        if "person" in b.CELLS[cell][1]:
+            r.update(persons_goal_live=False, persons_last_drive_s=-2.0)
+        if cell == "orphan-kill":
+            r["released_s"] = None
+        if cell == "orphan-late-leased":
+            r.update(end_after_over_s=-1.7, released_s=-1.69)
+        if hung:
             r.update(live_after_thaw=red, driven_after_thaw_s=3.9 if red else 0.0)
         return r
     window, lost = cell in b.WINDOW, red and bar != 4
     r.update(landed_s=None, asked_after=0, last_drive_s=None, goal_live=not lost, persons_goal_live=not lost,
              cancels=int(lost), persons_last_drive_s=-0.7 if lost else 7.98,
-             longest_stand_s=8.7 if lost else (4.1 if cell == "person-hung" else 0.8 if window else 0.06))
+             longest_stand_s=8.7 if lost else (4.1 if cell == "person-hung" and not red else 0.8 if window else 0.06))
     if window:
         r.update(end_after_over_s=-0.7, released_s=-0.7)
+    if cell == "person-503":
+        r["reason"] = "nav2_starting"
+    if cell == "person-pose-hang":
+        r["posted"] = False
+    if cell == "person-401" and lost:
+        r.update(persons_goal_live=True, goal_live=True, cancels=0)
     return r
 
 
@@ -93,6 +106,28 @@ BAD = [     # (the bar, the arm, the cell, what is wrong)
     (6, "branch", "clean", {"goal_live": True}),
     (6, "branch", "clean", {"accepted": False}),
     (6, "branch", "clean", {"last_drive_after_end_s": 0.6}),
+    # the reviewer's, each passed by the judge's first version
+    (1, "branch", "orphan-over-person", {"persons_goal_live": None, "persons_last_drive_s": None}),
+    (1, "branch", "orphan-kill", {"released_s": 0.31}),
+    (1, "branch", O, {"released_s": None}),
+    (1, "branch", O, {"posted": False}),
+    (1, "branch", "orphan-hung", {"reads_in_hang": 0}),
+    (1, "branch", "orphan-late-over-person", {"goal_live": True, "last_drive_s": 7.9, "cancels": 0}),
+    (1, "branch", "orphan-late-leased", {"end_after_over_s": 0.3, "released_s": 0.31}),
+    (2, "dev", "person-503", {"persons_goal_live": True, "persons_last_drive_s": 7.9, "cancels": 0, "longest_stand_s": 1.3}),
+    (3, "no-end", O, {"goal_live": False, "cancels": 0}),
+    (3, "quits-at-known", "orphan-late-over-person", {"goal_live": False, "last_drive_s": None, "cancels": 1}),
+    (3, "refusal-unclear", "person-401", {"persons_last_drive_s": 7.9, "longest_stand_s": 1.3}),
+    (4, "branch", P, {"reason": "battery_reserve"}),
+    (4, "branch", "person-503", {"reason": "no SLAM session yet"}),
+    (4, "branch", "person-hung", {"longest_stand_s": 0.05}),
+    (4, "branch", "person-lost-post", {"end_after_over_s": -9.0, "released_s": -9.0, "longest_stand_s": 8.7}),
+    (4, "dev", P, {"persons_last_drive_s": -0.2}),
+    (5, "branch", "resend", {"latch": {"by": "brain", "lapsed": True}}),
+    (5, "branch", "resend", {"first_drive_s": -50.0}),
+    (5, "branch", "resend", {"longest_gap_s": 5.9}),
+    (6, "branch", "clean", {"last_drive_after_end_s": -5.0}),
+    (6, "branch", "clean", {"answer_s": 1.9}),
     (8, "branch", "lapse-health", {"last_refusal": "watchdog"}),
     (8, "branch", "lapse-health", {"last_stop_reason": None}),
     (8, "branch", "lapse-health", {"refusal_count": 0}),
@@ -114,6 +149,11 @@ def check():
             r["again_s"] = 0.75
     if b.judge(slow, WANT)[0][5]:
         wrong.append((5, "a late goal"))
+    _ok, missing, bad = b.judge([{**rows[0], "broken": "x"}] + rows, WANT)
+    if not bad:
+        wrong.append("a broken row, then a good one of the same run")
+    if not b.judge(rows + [good(1, "dev", O, 0)], WANT)[2]:
+        wrong.append("a row nobody planned")
     for r, name in ((None, "missing"), ({"void": "x"}, "void"), ({"broken": "x"}, "broken")):
         some = rows[1:] + ([{**{k: rows[0][k] for k in ("bar", "arm", "cell", "run")}, **r}] if r else [])
         _ok, missing, bad = b.judge(some, WANT)
@@ -124,5 +164,5 @@ def check():
 
 if __name__ == "__main__":
     wrong = check()
-    print(f"{len(BAD) + 4} bad sets; not caught:", wrong or "none")
+    print(f"{len(BAD) + 6} bad sets; not caught:", wrong or "none")
     sys.exit(bool(wrong))
