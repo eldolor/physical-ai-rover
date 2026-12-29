@@ -53,6 +53,7 @@ BAD = [     # (the bar, the arm, the cell, what is wrong)
     (2, "dev", "c-goal-lock", {"post_out_at_end": False}),
     (3, "release-last", "a-hang", {"lease_over_s": 0.1, "last_drive_s": 0.1, **LAPSED}),
     (3, "no-retired-ids", "e-lost-answer", {"lease_over_s": 0.1, "last_drive_s": 0.1}),
+    (3, "no-retired-ids", "e-lost-answer", {"lease_over_s": 0.1, "last_drive_s": 0.1, "lapses": 1}),
     (4, "branch", "normal", {"last_drive_s": 0.6}),
     (4, "branch", "normal", {"canceled": False}),
     (4, "branch", "normal", {"lease_over_s": None}),

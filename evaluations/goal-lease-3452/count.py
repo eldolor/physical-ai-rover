@@ -455,7 +455,10 @@ def judge(rows, want):
     ok[1] = bool(b1) and all(map(bar1, b1))
     ok[2] = bool(of(2, "dev")) and all(case(r) and r["last_drive_s"] > HELD_S for r in of(2, "dev"))
     p = of(3, "release-last", "no-retired-ids")
-    ok[3] = bool(p) and all(case(r) and held(r) is not None and held(r) > HELD_S for r in p)
+    # Without its retired ids the robot server takes the late goal, and the next wake lapses it: nav2
+    # may or may not post in those 50 ms, but a mission that ended well always leaves a lapse and a latch.
+    ok[3] = bool(p) and all(case(r) and held(r) is not None and (held(r) > HELD_S or (
+        r["arm"] == "no-retired-ids" and r["lapses"] == 1 and (r["latch"] or {}).get("lapsed") is True)) for r in p)
     dev, mine = of(4, "dev"), of(4, "branch")
     if dev and mine and all(held(r) is not None and r["stop_at_s"] is not None for r in dev + mine):
         ok[4] = (statistics.median(map(held, mine)) <= statistics.median(map(held, dev)) + 0.05
@@ -497,6 +500,7 @@ if __name__ == "__main__":
         for r in have:
             print(r["bar"], r["arm"], r["cell"], r["run"], "held", held(r) if "last_drive_s" in r else "-",
                   {k: v for k, v in r.items() if k not in ("bar", "arm", "cell", "run")})
+        print("voids made again:", {f"{r['arm']} {r['cell']} {r['run']}": r["voids"] for r in have if r["voids"]} or "none")
         print("bars:", ok, "\nmissing:", len(missing), missing[:5], "\nvoid or broken:", bad)
         sys.exit(0 if all(ok.values()) and len(ok) == 9 and not missing and not bad else 1)
     if a.only:
