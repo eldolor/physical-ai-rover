@@ -255,6 +255,29 @@ def test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search(
     assert not now["running"] and now["mission_id"] == first["mission_id"]
 
 
+class SecondTapStarted(AssertionError):
+    """Row 3.399.AA's fault, and nothing else, so no other failure hides under its xfail."""
+
+
+@pytest.mark.xfail(strict=True, raises=SecondTapStarted,
+                   reason="3.399.AA: the robot took the Stop and the search ended, the page says "
+                          "\"Couldn't stop\", and the second tap starts a new search")
+def test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search(home, own_stack):
+    page = home(own_stack)
+    _start_a_search(page)
+    page.route("**/mission/stop", lambda route: route.abort())
+    sent = _posts(page)
+    page.click(START)
+    expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+    expect(page.locator(START)).to_have_text("Start", timeout=15000)      # the order that shows it
+    expect(page.locator(START)).to_be_enabled(timeout=10000)
+    assert sorted(sent) == ["/mission/stop", "/stop"]
+    page.click(START)
+    page.wait_for_timeout(3000)
+    if "/mission/start" in sent:
+        raise SecondTapStarted(sent)
+
+
 def test_survey_on_a_robot_that_cannot_is_off_before_a_tap(home, stack):
     """The simulator's world takes no goals: GET /world/goal answers 501."""
     page = home(stack)
