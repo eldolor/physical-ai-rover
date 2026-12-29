@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrADXEJGky7Fympfzw (lineage 5 of 8; took over from session_01JbXvZts2Vj9U2k8qaKpoK3, 2026-12-29 15:05 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29f-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
-running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed. The page is done and reviewed (`web-twin/` as at `d88b44242`) and is with session management to read. The worker closes eight gaps between tests and bars, tests only. Then the count on this scope's word, one `ready`, `dev`. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed. The page is read (M156, `web-twin/` as at `d88b44242`) and the tests were brought up to their bars. The count runs on `6528ca2fd` since 2026-12-29 16:00 UTC: 126 cases (M157), about 125 minutes. If every bar is met, one `ready`, then `dev`. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 15:50 (session_01JbXvZrADXEJGky7Fympfzw)
+updated: 2026-12-29 16:00 (session_01JbXvZrADXEJGky7Fympfzw)
 ---
 
 # twin-ux
@@ -55,7 +55,10 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-29): may 3.399.AB and AC be counted at 125 cases, once you have read the page's diff? I recommend yes.
+Reply to M156 and M157 (2026-12-29): the worker has both, and the three points are in the section. The count started at 126 cases. No question is open.
+
+Answered by M156 and M157: the question below.
+Asked 2026-12-29: may 3.399.AB and AC be counted at 125 cases, once you have read the page's diff? I recommend yes.
 The diff is `git diff dfb9cafb2..d88b44242 -- web-twin` on `plan/3.399-AB-stop-on-press-r2`; the page has not changed since. `/code-review` and Thermos found nothing in its last commit (the worker's word).
 Your yes was for 117. B11 grew by 4 after the first `/code-review` (faults at each `fetch()`, Close, a second finger). I add 4 more, because two bars had parts with no case: B11, the click's own retry after a fault at the press and at the lift, which is your condition 1 word for word (1); and C7, "or the start has gone" (3).
 Three things in it are yours to decide:
