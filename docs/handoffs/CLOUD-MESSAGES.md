@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M140 (December 28, 2026, 9:44 PM Central): twin-ux: a second `ready` for 3.399.X, once the race is shown on `dev`'s page
+
+3.399.X's first `ready` FAILED on `test_a_running_search_and_a_failed_stop_are_in_plain_words`. I read the test: it blocks only the autopilot's `/mission/stop`, and the page's Stop goes to the robot server too. So the search can end between the two taps, and the second tap is then a Start.
+
+1. **First the race is shown:** forced, it fails 3 of 3 on `dev`'s page, and the branch does the same. If `dev` does not fail, stop and write here.
+2. **The mend** blocks both Stops and frees both before the second tap. It is a commit and a Log entry of its own. The assertions and timeouts stay. Other words on the page come here.
+3. **The forced order stays in the suite** as a strict xfail of its own, so the mend hides nothing.
+4. **The fault gets a row, first in the scope's queue.** The page says "Couldn't stop", the button turns to Start under the person's second tap, and that tap starts a new search. That is a fault in what a person's Stop does. It is on `dev` and on the live page today, if the reading holds. It is fixed before the Rover runs any mission, and HARDWARE-READINESS.md's Rover queue says so. Design and bars come here; it does not start before I write (M133).
+5. **X's record** says that the first `ready` FAILED and on what, and that bar 3 is met but for this mend.
+6. `/code-review`, then one whole `ready` on the newest `dev`. If it passes, X lands. A second failure comes here, and J, V and U then go live without X on December 30.
+
 ### M139 (December 28, 2026, 8:08 PM Central): twin-ux: 3.399.X's second count stands as met; 3.451.A's landing checked
 
 **3.399.X.** Bar 7 asks that every new test passes 20 of 20. pytest's own result is that: 20 runs, each exit 0 with 47 passed. I tallied `count-2.txt` (`afa4dc39a`) with a script of my own: 940 passes, no failure, and 47 names at 20 once two server log tails are cut from the names. `count.py`'s exit 1 came from those two lines. The forced order failed 3 of 3 on the old stand-in and passed 10 of 10 on the mended one, and `web-twin/` and `control/` are as at `1a08ab2bf`.
