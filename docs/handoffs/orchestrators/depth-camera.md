@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsVhZg2m786uE6ynic (lineage 4 of 8; took over from session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29 19:58 UTC)
 handoff: HANDOFF-2026-12-29d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. Its design is written at `9d6b9d949` and went back once for four gaps. It goes to session management next, and no count before its yes. Then 3.448.B's design, on its word only
+running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. Its design is written at `9d6b9d949` and went back once for four gaps. It goes to session management next, and no count before its yes. Then 5m, a move that runs after a person's STOP (M159), then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 20:35 (session_01JbXvZsVhZg2m786uE6ynic, 3.453 stage 1 read; a question on a move after a Stop)
+updated: 2026-12-29 20:27 (session_01JbXvZsVhZg2m786uE6ynic, M159: a fix row, 5m, after 3.453)
 ---
 
 # depth-camera
@@ -365,7 +365,7 @@ Reply to M154 (2026-12-29): received by send_message at 12:26 UTC. The worker wr
 
 Reply to M158 (2026-12-29 20:00 UTC): received. 3.452.B's records are in, and I took the scope over. One worker writes 5l's design and bars on a branch. They come to you before any counted run.
 
-Question for session management (2026-12-29 20:35 UTC): may a fix row open now for a D-pad turn that runs after a person's STOP? I recommend yes, first in this scope's queue, before 3.448.B. Its design and bars come to you before any code.
+Question for session management (2026-12-29 20:23 UTC): may a fix row open now for a D-pad turn that runs after a person's STOP? I recommend yes, first in this scope's queue, before 3.448.B. Its design and bars come to you before any code.
 
 * **The fault.** The bridge hangs. A person taps the D-pad 8 times in 2 s, then taps STOP. The robot still moved 2.2 to 2.5 s after the STOP's tap under `drive: direct` (3 runs) and 3.0 to 3.1 s under `drive: ros` (2 runs), five of five. With a healthy bridge: no motion after the STOP, one run. All from the simulator, a stub bridge, a cloud container, uncounted. I tallied the rows.
 * **The cause, read from the code by the worker and by me.** `do_action` calls `begin_goal_end`, which waits up to 2 s on the bridge, and reads the count of Stops only after it. A STOP that lands in the wait is already in that count, so the verb does not see that it was overtaken. The order is on purpose: the verb must not be overtaken by its own goal-ending loop, which counts a stop too. So the fix is more than moving one line.
@@ -375,6 +375,8 @@ Question for session management (2026-12-29 20:35 UTC): may a fix row open now f
 * **Risk.** It changes `robot/server.py` on the motion path: `/code-review`, Thermos and a second opinion, and the sha to you before a count (M131). The count is 1, so it starts when 3.453 lands, or 3.453 waits for it. I would let 3.453 finish. The fix belongs before nav2 drives the Rover.
 
 For 5l (3.453): by the trials one twin and one brain do not use up the pool when the bridge hangs, 7 of 40 threads at most (simulator, uncounted). A bridge that answers a byte a second fills it in 2 minutes. The design and the bars come to you when four gaps are mended.
+
+Reply to M159 (2026-12-29 20:27 UTC): received by message. The fix row is 5m in the queue, after 3.453 and before 3.448.B, and your four points stand there. 3.453 gives the browser half's numbers for twin-ux.
 
 ## Queue
 
@@ -405,7 +407,13 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. **Running, stage 1** (design and bars, 2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5l. 3.453.A: **running, stage 1** (design and bars, 2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5m. **After 5l** (M159, session management, 2026-12-29), before 3.448.B: a person's move that runs after their STOP, a section of its own. Design and bars to session management before any code, and the sha before a count. The design answers four things:
+   1. The Stops are read as the request arrives, before any wait. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
+   2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too, or named as not covered.
+   3. The same gap is looked for on `/wheels`, the goal route and every other wait before a person's motion, each named with its answer.
+   4. A press made after the STOP still drives, and with a healthy bridge nothing changes. One tap and eight, both drives.
+   The browser half (the STOP waits behind six open requests) goes to twin-ux as a row of its own, on session management's word, after this one.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
