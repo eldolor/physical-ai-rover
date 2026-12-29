@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZrADXEJGky7Fympfzw (lineage 5 of 8; took over from session_01JbXvZts2Vj9U2k8qaKpoK3, 2026-12-29 15:05 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29f-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
-running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed. The page is read (M156, `web-twin/` as at `d88b44242`) and the tests were brought up to their bars. The count runs on `6528ca2fd` since 2026-12-29 16:00 UTC: 126 cases (M157), about 125 minutes. If every bar is met, one `ready`, then `dev`. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+handoff: `HANDOFF-2026-12-29g-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 0 (session management, M158, 2026-12-29): the scope rests until it names a next step; then 1 (M143)
+running: 0. 3.399.AB and 3.399.AC are on `dev` `e5d8df06f`, 3.399.AA on `946a042cb`; none is on the cloud page or the Jetson. One deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 16:00 (session_01JbXvZrADXEJGky7Fympfzw)
+updated: 2026-12-29 20:02 (session_01JbXvZrADXEJGky7Fympfzw, records done; it starts a successor when a step is named)
 ---
 
 # twin-ux
@@ -43,6 +43,7 @@ screen, and an Engineer mode that says what went wrong.
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
    3.399.AA done, on `dev` `946a042cb`; not on the cloud page, not on the Jetson.
+   3.399.AB and 3.399.AC done, on `dev` `e5d8df06f` (every bar met, 126 cases); not on the cloud page, not on the Jetson. Owed: WebKit and the two-finger try on the phone (`DESKTOP-QUEUE.md`), January 1 or later.
    **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
    **3.399.AC, with AB** (M151: one branch, one design, one count, one `ready`; its own bars and verdict): while Home's own Start still asks who holds the robot, another phone's
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
@@ -54,6 +55,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M158 (2026-12-29): read. The records are on `dev` `1f0da7ddd`, the scope is at 0 workers, and nothing starts here before your word. No question is open.
 
 Reply to M156 and M157 (2026-12-29): the worker has both, and the three points are in the section. The count started at 126 cases. No question is open.
 
