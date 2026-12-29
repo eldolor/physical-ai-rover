@@ -381,7 +381,10 @@ import { createPresses, createClock } from "./js/press.js";
   // The search's, for all that starts a search or a walk; the STOP bar's, for its place alone.
   const searchClock = createClock(document, pageNow), barClock = createClock(document, pageNow);
   const homeWas = { stop: function () { sayStop(stopRobotToo(true), stopBrainMission()); } };
-  const driverWas = { stop: function () { sayStop(stopRobotToo(false), null); } };
+  const driverWas = { stop: function () {
+    state.personStops++;             // as any STOP: a start that waits is canceled
+    sayStop(stopRobotToo(false), null);
+  } };
   function stopGone(was) {
     const last = searchClock.at(pageNow());
     // A camera walk's end does not hide a search's.
@@ -397,32 +400,36 @@ import { createPresses, createClock } from "./js/press.js";
     else if (was === "waiting") stopGone({ stop: null, waited: true });
   }
   // A Stop that the autopilot did not take stands while the page says so: its
-  // button stays a Stop, and the STOP bar stays. `where`: "home" or "record".
+  // button stays a Stop, and the STOP bar stays. { where: "home" or "record", was,
+  // url: that autopilot, n: which Stop }.
   let standing = null, standTimer = null, robotOnly = null;
-  let stopsSent = 0, stopTaken = 0;       // at the autopilot; the newest it took
+  let stopsSent = 0;
+  const stopTaken = {};                  // autopilot's address -> the newest Stop it took
   function stand(it) {
     clearTimeout(standTimer);
     standing = it;
     standTimer = setTimeout(standDown, TOAST_LONG_MS);
-    updateGuidanceButton();
-    updateBrainControls();
+    drawStanding();
   }
   function standDown() {
     clearTimeout(standTimer);
     if (!standing) return;
     standing = null;
-    updateGuidanceButton();
-    updateBrainControls();
+    drawStanding();
+  }
+  function drawStanding() {
+    updateGuidanceButton();              // and the STOP bar
+    // A busy button keeps its words. freeHomeButton() draws it afterwards.
+    if (!brainStartStopBusy) updateBrainControls();
   }
   function stopStandsAt(where) { return !!standing && standing.where === where; }
-  function stopWasTaken(n) {
-    stopTaken = Math.max(n, stopTaken);
-    standDown();
+  function stopWasTaken(n, url) {
+    stopTaken[url] = Math.max(n, stopTaken[url] || 0);
+    if (standing && standing.url === url && standing.n <= n) standDown();
   }
-  // What failed, for sayStop()'s `stands`; null if a later Stop was taken since.
-  function stopNotTaken(n, where, was) {
-    if (n < stopTaken) return null;
-    const it = { where: where, was: was };
+  // What failed, for sayStop()'s `stands`; null if that autopilot took a later one.
+  function stopNotTaken(it) {
+    if (it.n < (stopTaken[it.url] || 0)) return null;
     stand(it);
     return it;
   }
@@ -430,9 +437,12 @@ import { createPresses, createClock } from "./js/press.js";
     clearTimeout(standTimer);
     standing = robotOnly = null;
     homeIs = "start";
+    updateGuidanceButton();
+    forgetClocks();                      // last: a Stop that goes starts them
+  }
+  function forgetClocks() {
     searchClock.clear();
     barClock.clear();
-    updateGuidanceButton();
   }
   // The robot took the Stop and the autopilot did not: both, in the message that is up.
   function robotOnlyWords(part) {
@@ -458,17 +468,18 @@ import { createPresses, createClock } from "./js/press.js";
   function takeAsStop(was) {
     if (was.waited && homeIs === "starting") return;      // it says so itself
     showToast(t(was.waited ? "stop.waitOver" : "stop.wasHere"), "info");
-    if (!was.stop) return;
-    state.personStops++;                     // as any STOP: a start that waits is canceled
-    was.stop();
+    if (was.stop) was.stop();
   }
   // The place of the STOP bar's button, whatever lies there once the bar has gone.
   // Not the tabs, which start nothing, nor a Stop, nor the controls that drive.
-  let barPlace = null;
-  function barGoes(btn) {
+  // `barUp`: since when it is there: a finger already down then was not meant for it.
+  // `barWasAt`: its place while the camera view closes, which moves it.
+  let barPlace = null, barUp = 0, barWasAt = null;
+  function barRect() { return document.getElementById("btn-stop-bar").getBoundingClientRect(); }
+  function barGoes() {
     const last = searchClock.at(pageNow());
-    barPlace = btn.getBoundingClientRect();
-    barClock.start(last && last.stop ? last : driverWas);
+    barPlace = barWasAt || barRect();
+    barClock.start(last && last.stop ? last : driverWas, barUp);
   }
   function meantForBar(e, at, x, y) {
     if (!barPlace || x === null || x < barPlace.left || x > barPlace.right
@@ -5120,7 +5131,7 @@ import { createPresses, createClock } from "./js/press.js";
     // 3.399.B: a block turns Start off, but never a Start waiting out a
     // person's hold: its tap is the cancel.
     // 3.399.AA: nor a Stop that stands.
-    btn.disabled = !state.brainConnected || !stopStandsAt("home") && ((startBlocked() && !startWaiting)
+    btn.disabled = !stopStandsAt("home") && (!state.brainConnected || (startBlocked() && !startWaiting)
       || (shown && !findStarting && !findFields()));
     renderLastSeen();
   }
@@ -7645,7 +7656,7 @@ import { createPresses, createClock } from "./js/press.js";
       writeStartLine(record, null);
     }
     const btn = document.getElementById("btn-brain-mission");
-    btn.disabled = !state.brainConnected;   // and a find's reading: renderFindBox()
+    btn.disabled = !state.brainConnected && !stopStandsAt("home");   // and a find's reading: renderFindBox()
     const isStop = state.brainMissionRunning || stopStandsAt("home");      // 3.399.AA
     if (!brainStartStopBusy) homeShows(isStop ? "stop" : "start");
     btn.textContent = isStop ? "Stop" : "Start";
@@ -7694,7 +7705,8 @@ import { createPresses, createClock } from "./js/press.js";
     const bar = document.getElementById("stop-bar");
     if (!bar) return;
     const on = somethingMoves() || aLineSaysStop() || !!standing;
-    if (!on && !bar.hidden) barGoes(document.getElementById("btn-stop-bar"));      // 3.399.AA
+    if (on && bar.hidden) barUp = pageNow();      // 3.399.AA
+    if (!on && !bar.hidden) barGoes();
     bar.hidden = !on;
     document.body.classList.toggle("stop-bar-on", on);
   }
@@ -7707,7 +7719,8 @@ import { createPresses, createClock } from "./js/press.js";
     const btn = document.getElementById("btn-stop-bar");
     btn.disabled = true;
     const stops = [], autopilot = [];
-    const mission = state.brainConnected && (state.brainMissionRunning || stopStandsAt("home"));
+    // 3.399.AA: "Tap STOP again" was said, so it is asked also once contact is lost.
+    const mission = state.brainConnected && state.brainMissionRunning || stopStandsAt("home");
     const walk = driveViaBrainMoving(), last = !walk && stopStandsAt("record") ? standing.was : null;
     const search = mission || !!last || walk && state.guidanceViaBrain;    // the autopilot is asked too
     let tap = null;
@@ -8172,7 +8185,7 @@ import { createPresses, createClock } from "./js/press.js";
   async function stopBrainMission() {
     const btn = document.getElementById("btn-brain-mission");
     state.personStops++;             // 3.399.Q: a start still out is stopped too
-    const n = ++stopsSent;           // 3.399.AA
+    const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent };      // 3.399.AA
     homeShows("stop");
     setButtonBusy(btn, true, "Stopping\u2026");
     // 3.76: the poll is paused while the Stop is in flight (one that landed
@@ -8188,7 +8201,7 @@ import { createPresses, createClock } from "./js/press.js";
       const res = await brainApi("POST", "/mission/stop");
       if (turn === brainTurn) {
         state.brainMissionRunning = false;
-        stopWasTaken(n);
+        stopWasTaken(it.n, it.url);
       }
       if (turn === brainTurn && res.status) {
         renderBrainStatus(res.status);
@@ -8201,7 +8214,7 @@ import { createPresses, createClock } from "./js/press.js";
         startBrainPolling();
         brainLastLook = !state.brainMissionRunning;      // 3.399.AA: over already, then the poll ends
       }
-      return { spoke: [own], why: whyOf(e), stands: turn === brainTurn ? stopNotTaken(n, "home", homeWas) : null };
+      return { spoke: [own], why: whyOf(e), stands: turn === brainTurn ? stopNotTaken(it) : null };
     } finally {
       freeHomeButton(turn);
     }
@@ -8272,6 +8285,7 @@ import { createPresses, createClock } from "./js/press.js";
       state.lastRunStatus = null;
       setSearchEnded(false);           // 3.399.E (review)
       updateBrainControls();           // 3.399.P: the button is live, so it says what its tap does
+      forgetClocks();                  // 3.399.AA: the last one's STOP bar has just gone
     }
     if (url !== state.brainUrl) state.brainKnowsMark = false;      // 3.399.R: until it says so
     state.brainUrl = url;
@@ -11037,13 +11051,13 @@ import { createPresses, createClock } from "./js/press.js";
   // failure (undefined: no such part).
   // 3.399.AA: the stop of a walk's search, at the autopilot that drives it.
   function stopWalksSearch(to) {
-    const n = ++stopsSent, turn = brainTurn;
+    const it = { where: "record", was: walkWas(to), url: to.url, n: ++stopsSent }, turn = brainTurn;
     return stopStartsSearch(to).then(function () {
-      if (turn === brainTurn) stopWasTaken(n);
+      if (turn === brainTurn) stopWasTaken(it.n, it.url);
       return {};
     }, function (e) {
       return { spoke: [showToast(t("mission.guideStopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
-               stands: turn === brainTurn ? stopNotTaken(n, "record", walkWas(to)) : null };
+               stands: turn === brainTurn ? stopNotTaken(it) : null };
     });
   }
   // What a Stop of that walk does, tapped again once the walk has gone.
@@ -11051,11 +11065,15 @@ import { createPresses, createClock } from "./js/press.js";
     const ask = function () {
       return stopWalksSearch(to).then(function (p) { return p.spoke ? p : { worked: true }; });
     };
-    return { ask: ask, stop: function () { sayStop(stopRobotToo(true), ask()); } };
+    return { ask: ask, stop: function () {
+      state.personStops++;               // as any STOP: a start that waits is canceled
+      sayStop(stopRobotToo(true), ask());
+    } };
   }
   let recordIsStop = false, recordWas = { stop: null };
   function stopGuidance() {
     let stopping;
+    barWasAt = document.getElementById("stop-bar").hidden ? null : barRect();
     if (!stopStandsAt("record")) recordWas = state.guidanceViaBrain ? walkWas(guidanceBrain) : walkStartsVia ? driverWas : { stop: null };
     if (endGuidanceVideoWait) endGuidanceVideoWait();
     stopFramePush();
@@ -11106,6 +11124,7 @@ import { createPresses, createClock } from "./js/press.js";
     renderGuidanceStatus(null, false);
     resetGuidanceAnnouncements();
     updateGuidanceButton();
+    barWasAt = null;
     // 3.399.T: closed with its start still out. Start is off until that is answered.
     if (guidanceStartOut) setButtonBusy(document.getElementById("btn-guidance"), true, t("mission.waitAnswer"));
     if (guidanceAudioCtx && guidanceAudioCtx.state === "running") guidanceAudioCtx.suspend();
@@ -11117,7 +11136,8 @@ import { createPresses, createClock } from "./js/press.js";
     const isStop = state.guidanceRunning || stopStandsAt("record");      // 3.399.AA
     if (recordIsStop && !isStop) stopGone(recordWas);
     recordIsStop = isStop;
-    btn.textContent = isStop ? "Stop" : "Start";
+    if (btn.classList.contains("is-busy")) btn.dataset.idleHtml = isStop ? "Stop" : "Start";      // it keeps its words
+    else btn.textContent = isStop ? "Stop" : "Start";
     btn.classList.toggle("active-mode", isStop);
     updateStopBar();
   }

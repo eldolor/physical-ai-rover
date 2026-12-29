@@ -37,8 +37,10 @@ export function createPresses(win, doc, now) {
   win.addEventListener("pointerup", function (e) { lift(e.pointerId); }, true);
   win.addEventListener("pointercancel", function (e) { held.delete(e.pointerId); }, true);
   win.addEventListener("keydown", function (e) {
-    if (e.repeat || (e.key !== "Enter" && e.key !== " ")) return;
-    held.set("key", { at: when(e), x: null, y: null, up: null, used: false, button: button(e) });
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const key = held.get("key");
+    if (!e.repeat) held.set("key", { at: when(e), x: null, y: null, up: null, used: false, repeat: false, button: button(e) });
+    else if (key) key.repeat = true;
   }, true);
   win.addEventListener("keyup", function (e) {
     if (e.key === "Enter" || e.key === " ") lift("key");
@@ -46,17 +48,19 @@ export function createPresses(win, doc, now) {
   doc.addEventListener("visibilitychange", function () { if (doc.hidden) held.clear(); });
 
   // The press a click came from, or null. A click that names no pointer (an older
-  // WebKit) is the finger's that lifted last: one still down has not clicked.
+  // WebKit), or none that pressed, is the finger's that lifted last: one still down
+  // has not clicked. A key's press that has clicked clicks again only at a repeat,
+  // so one whose keyup was lost takes no screen reader's click.
   function find(e) {
     if (!e) return null;
     if (e.detail === 0) {
       const key = held.get("key");
-      return key && fresh(key) && key.button === button(e) ? ["key", key] : null;
+      return key && fresh(key) && key.button === button(e) && (!key.used || key.repeat) ? ["key", key] : null;
     }
     const own = held.get(e.pointerId);
     if (own) return fresh(own) ? [e.pointerId, own] : null;
     let last = null;
-    if (e.pointerId === undefined) held.forEach(function (press, id) {
+    held.forEach(function (press, id) {
       if (id !== "key" && press.up !== null && fresh(press) && (!last || press.up >= last[1].up)) last = [id, press];
     });
     return last;
@@ -73,6 +77,7 @@ export function createPresses(win, doc, now) {
         const press = hit[1];
         tap = { at: press.at, x: press.x, y: press.y, again: press.used };
         press.used = true;
+        press.repeat = false;
         if (hit[0] !== "key" || press.up !== null) held.delete(hit[0]);
       }
       if (e) met.set(e, tap);
@@ -83,16 +88,16 @@ export function createPresses(win, doc, now) {
 
 // A Stop has gone: for STOP_MEANT_MS, a press is meant for it. `what` is the
 // caller's, and says what it did. If the page was hidden then, the time counts
-// from when it shows again.
+// from when it shows again. `from`: a press that began before it was for something else.
 export function createClock(doc, now) {
-  let left = null, what = null, unseen = false;
+  let left = null, what = null, since = 0, unseen = false;
   doc.addEventListener("visibilitychange", function () {
     if (!doc.hidden && unseen) { left = now(); unseen = false; }
   });
   return {
-    start: function (was) { left = now(); what = was; unseen = !!doc.hidden; },
+    start: function (was, from) { left = now(); what = was; since = from || 0; unseen = !!doc.hidden; },
     clear: function () { left = what = null; unseen = false; },
     // What a press that began at `at` was meant for, or null.
-    at: function (at) { return left !== null && at < left + STOP_MEANT_MS ? what : null; },
+    at: function (at) { return left !== null && at >= since && at < left + STOP_MEANT_MS ? what : null; },
   };
 }
