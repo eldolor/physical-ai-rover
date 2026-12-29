@@ -32,6 +32,5 @@ caught | bar clock out | 1 failed, 98 deselected in 11.06s | test_a_tap_where_th
 caught | standing Stop out | 1 failed, 1 passed, 99 deselected in 20.26s | test_a_second_stop_reaches_the_autopilot[chromium-stop-bar]
 caught | a later one stands on | 1 failed, 100 deselected in 13.60s | test_a_newer_failed_stop_keeps_standing[chromium]
 caught | as long as the words | 1 failed, 100 deselected in 15.36s | test_a_newer_failed_stop_keeps_standing[chromium]
-caught | a start drops the lost Stop | 1 failed, 100 deselected in 16.66s | test_a_start_ends_a_stop_that_never_got_through[chromium]
 caught | a busy button's words | 1 failed, 100 deselected in 7.10s | test_a_key_on_stopping_is_a_stop[chromium]
 caught | a key on Stopping | 1 failed, 100 deselected in 8.73s | test_a_key_on_stopping_is_a_stop[chromium]

@@ -334,7 +334,7 @@ import { createPresses, createClock } from "./js/press.js";
       if (asked) heard.then(function () {
         const shows = told.isConnected;
         // Its own words stand if they may be the only ones about the search (review).
-        if (took || part.gone || part.spoke && (!shows || askedAgain().length)) return;
+        if (took || part.spoke && (!shows || askedAgain().length)) return;
         if (part.spoke) { takeOwnWords(); joined = true; asked = false; }      // as if it had failed in time
         if (shows) sayFailed();
         else showToast(t("mission.searchStopped"), "ok");
@@ -355,7 +355,6 @@ import { createPresses, createClock } from "./js/press.js";
     const waits = part ? null : showToast(t(tap ? "stop.autopilotSilent" : "stop.autopilotSilentAlone"), "warn");
     await heard;
     if (waits) waits.remove();
-    if (part.gone) return;
     // Words that were taken away are always followed by others.
     if (part.spoke && part.stands && tap && !told) robotOnlyWords(part);      // 3.399.AA
     else if (part.spoke) {
@@ -405,7 +404,7 @@ import { createPresses, createClock } from "./js/press.js";
   // button stays a Stop, and the STOP bar stays. { where: "home" or "record", was,
   // url: that autopilot, n: which Stop, turn: brainTurn then }.
   let standing = null, standTimer = null, robotOnly = null;
-  let stopsSent = 0, lostStop = null;    // lostStop: stopLostSearch()'s request, while it is out
+  let stopsSent = 0;
   const stopTaken = {};                  // autopilot's address -> the newest Stop it took
   function stand(it) {
     clearTimeout(standTimer);
@@ -470,7 +469,6 @@ import { createPresses, createClock } from "./js/press.js";
   function takenAsStop(press) {
     const was = standing ? standing.was : searchClock.at(press.at);
     if (was) takeAsStop(was);
-    else if (lostStop) lostStop.abort();      // it must not end the search that starts now
     return !!was;
   }
   function takeAsStop(was) {
@@ -7494,10 +7492,10 @@ import { createPresses, createClock } from "./js/press.js";
   }
   // 3.399.T: the stop for a start, to the autopilot that took it. Refused for its
   // code, it goes there once more with the tap's: the present one may be mistyped.
-  function stopStartsSearch(to, signal) {
-    return brainApi("POST", "/mission/stop", undefined, signal, to).catch(function (e) {
+  function stopStartsSearch(to) {
+    return brainApi("POST", "/mission/stop", undefined, undefined, to).catch(function (e) {
       if (e.status !== 401) throw e;
-      return brainApi("POST", "/mission/stop", undefined, signal, Object.assign({ tapCode: true }, to));
+      return brainApi("POST", "/mission/stop", undefined, undefined, Object.assign({ tapCode: true }, to));
     });
   }
   // 3.399.T: did this start end with no word from the autopilot? It may have
@@ -7760,8 +7758,7 @@ import { createPresses, createClock } from "./js/press.js";
       const failed = parts.filter(function (p) { return p.spoke; });
       return { spoke: failed.length ? failed.flatMap(function (p) { return p.spoke; }) : null,
                why: failed.length ? failed[0].why : "", stands: failed.length ? failed[0].stands : null,
-               worked: parts.some(function (p) { return p.worked; }),
-               gone: parts.every(function (p) { return p.gone; }) };
+               worked: parts.some(function (p) { return p.worked; }) };
     }));
     try {
       await Promise.race([
@@ -8192,16 +8189,13 @@ import { createPresses, createClock } from "./js/press.js";
   }
 
   // 3.399.AA: a Stop that stands, tapped again with contact lost. Only asked: the
-  // page goes on trying to reconnect, and the next status says how the search is.
+  // page goes on trying to reconnect, and the next status says how the search is. One
+  // that arrives late may end a search started since: a Stop is never dropped.
   function stopLostSearch(it) {
-    const ctl = lostStop = new AbortController();
-    return stopStartsSearch(brainNow(), ctl.signal).finally(function () {
-      if (lostStop === ctl) lostStop = null;
-    }).then(function () {
+    return stopStartsSearch(brainNow()).then(function () {
       if (it.turn === brainTurn) stopWasTaken(it.n, it.url);
       return { worked: true };
     }, function (e) {
-      if (ctl.signal.aborted) return { gone: true };      // the person has gone on to another search
       return { spoke: [showToast(t("mission.stopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
                stands: it.turn === brainTurn ? stopNotTaken(it) : null };
     });

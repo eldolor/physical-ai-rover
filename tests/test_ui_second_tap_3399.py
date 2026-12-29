@@ -831,31 +831,6 @@ def test_a_newer_failed_stop_keeps_standing(home, servers):  # noqa: F811
     assert p.left("btn-brain-mission") - said >= 5000, "the words showed longer than the Stop"
 
 
-def test_a_start_ends_a_stop_that_never_got_through(home, servers):  # noqa: F811
-    """Asked with contact lost, it hangs. Let through later, it would end the next search."""
-    p = searching(home, servers)
-    p.page.route(p.s.brain + "/**", quiet(lambda r: r.abort()))
-    p.tap(START)
-    p.page.wait_for_function("() => window.said.some(([, w]) => /Tap STOP again/.test(w))", timeout=5000)
-    p.page.wait_for_timeout(1500)
-    p.page.unroute(p.s.brain + "/**")
-    kept, dropped = [], []
-    p.page.route(p.s.brain + MS, quiet(kept.append))
-    p.page.on("requestfailed", lambda r: r.url.endswith(MS) and dropped.append(r))
-    p.tap(BAR)
-    expect(p.page.locator(START)).to_have_text("Start", timeout=12000)
-    expect(p.page.locator(START)).to_be_enabled(timeout=5000)
-    p.page.wait_for_timeout(2100)
-    assert len(kept) == 1 and dropped == []
-    said = p.now()
-    p.tap(START)
-    p.page.wait_for_timeout(2500)
-    assert p.count(MST) == (1,) and len(dropped) == 1, (p.sent, dropped)
-    late = [w for at, w in p.page.evaluate("window.said") if at > said]
-    assert not [w for w in late if re.search("top", w)], late
-    expect(p.page.locator(START)).to_have_text("Stop")
-
-
 def test_a_key_on_stopping_is_a_stop(home, servers):  # noqa: F811
     """The search is over by a status, its Stop still unanswered: the button keeps "Stopping..."."""
     p = searching(home, servers)
