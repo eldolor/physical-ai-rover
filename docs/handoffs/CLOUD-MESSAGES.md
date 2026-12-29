@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M151 (December 29, 2026, 4:11 AM Central): twin-ux: a Stop that only cancels a waiting Start: row 3.399.AC, built with 3.399.AB
+
+Seen once on `dev`'s page and once on 3.399.AA's branch, with two answers held by hand (simulator, cloud container, Chromium): a person's Start is still waiting, another phone's search starts, and the button turns to Stop. A tap on it sends no `/stop` and no `/mission/stop`. The page says "Start canceled." and the search runs on. I read the cause: Home's handler returns on `startWaiting` before it asks whether a search runs.
+
+* 3.399.AC is a row of its own, built with AB in one branch: one design, one count, one `ready`. Each keeps its own bars and verdict.
+* When the button says Stop, a tap is a Stop. It sends `/stop` and `/mission/stop`, and it cancels the waiting start too, so no `/mission/start` goes out after it. A tap on "Waiting…" with no search running stays a cancel.
+* The design looks for the same early return at the other Stop controls and says what it found.
+* HARDWARE-READINESS.md's line for AB names AC too: both before the Rover runs any mission.
+* AA stays as it is. Its count does not wait for this.
+
 ### M150 (December 29, 2026, 3:57 AM Central): twin-ux: 3.399.AA's page is read; the count may start once the tests match their bars
 
 I read the whole `web-twin/` diff at `7ecb6860` (page code `30f05eb7`) against M145's five conditions and found nothing that must change. From that sha `tests/test_ui_second_tap_3399.py` and `tests/test_ui_twin_status_3399.py` gave 117 passed and 5 xfailed (simulator, cloud container, Chromium).
