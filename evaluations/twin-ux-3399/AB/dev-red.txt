@@ -1,6 +1,9 @@
-The 84 new cases of 3.399.AB and AC (all but bar B10's) on dev's page (web-twin/ of 946a042cb), once each: 51 failed, 33 passed.
-Tests of c5aaad981. Simulator, cloud container, Chromium, December 29, 2026, four at a time.
+The 89 new cases of 3.399.AB and AC (all but bar B10's) on dev's page (web-twin/ of 946a042cb), once each: 55 failed, 34 passed.
+The 32 that were new or changed on the afternoon's check of tests against bars are as run then, the others with the tests of c5aaad981.
+Simulator, cloud container, Chromium, December 29, 2026, four at a time.
 
+FAILED test_a_press_and_a_lift_that_throw_leave_the_stop_to_the_click[close-mission-stop]
+FAILED test_a_press_and_a_lift_that_throw_leave_the_stop_to_the_click[home]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[close]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[drive]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[home]
@@ -46,6 +49,8 @@ FAILED test_the_lift_on_record_after_closes_stop
 FAILED test_the_lift_on_start_after_the_presss_stop[mouse]
 FAILED test_the_lift_on_start_after_the_presss_stop[touch]
 FAILED test_the_lift_on_the_map_after_the_bars_stop
+FAILED test_the_waiting_start_meets_a_press[mouse]
+FAILED test_the_waiting_start_meets_a_press[touch]
 FAILED test_waiting_becomes_stop_when_a_search_runs
 FAILED test_waiting_turns_to_stop_under_a_press[Space]
 FAILED test_waiting_turns_to_stop_under_a_press[mouse]
@@ -82,6 +87,7 @@ PASSED test_the_mouses_right_button_on_stop
 PASSED test_the_other_stops_while_a_start_waits[drive]
 PASSED test_the_other_stops_while_a_start_waits[joystick]
 PASSED test_the_other_stops_while_a_start_waits[stop-bar]
+PASSED test_the_waiting_start_meets_a_press[Space]
 PASSED test_two_quick_taps_by_touch[drive]
 PASSED test_two_quick_taps_by_touch[home]
 PASSED test_two_quick_taps_by_touch[stop-bar]
