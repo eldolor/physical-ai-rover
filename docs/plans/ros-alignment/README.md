@@ -452,6 +452,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.447](3.447-slowed-move-keeps-line.md) | A move the vet slowed keeps the line it was asked at |
 | [3.448](3.448-stop-resend.md) | A Stop a silent robot server did not hear |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
+| [3.451](3.451-missed-board-reboot.md) | A missed board reboot |
 <!-- /sections -->
 
 ## By category
@@ -552,6 +553,7 @@ board --category <name>` lists one category's open steps.
 | [3.318](3.318-hardware-close-idempotent.md) | HardwareRobot.close() is safe to call twice |
 | [3.397](3.397-c1-pivot-short.md) | test_c1's 90-degree pivot ends short under load: cause and fix |
 | [3.401](3.401-pivot-coast-lead.md) | The pivot stop rule allows for the coast after the stop |
+| [3.451](3.451-missed-board-reboot.md) | A missed board reboot |
 
 ### `explore`: explore and its goal choice, the learned choosers included
 
