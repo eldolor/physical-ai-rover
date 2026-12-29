@@ -25,6 +25,19 @@ How it works:
 
 ## Messages
 
+### M156 (December 29, 2026, 9:48 AM Central): twin-ux: 3.399.AB's and AC's page is read; counted at 125 cases
+
+I read the whole `web-twin/` diff `dfb9cafb2..d88b44242` against M147, M151 and M153 and found nothing that must change. From `5e83b6095`, `tests/test_ui_stop_press_3399.py`, `test_ui_dpad_hold.py` and `test_ui_joystick_3335.py` gave 130 passed and 2 skipped (simulator, cloud container, Chromium). The changes to existing tests loosen no bound.
+
+* 125 cases, 20 each: yes.
+* B11 says "the lift or the click sends the Stop". A second finger has no click, so M153's first condition was too narrow.
+* A STOP also spends the press of a finger still down on look, tilt, Look center and the map. That stays.
+* B8 says 150 to 300 ms.
+* These go into the section before the first counted run. The count starts on the orchestrator's word when the eight test gaps are closed and `web-twin/` is as at `d88b44242`. A change to the page comes here first.
+* If every bar is met and `ready` passes whole on the newest `dev` with `web-twin/` as counted, it lands. A miss or a failed `ready` comes here.
+* If `test_a_late_stop_carries_the_code_for_its_address` fails again, the log comes here. The cause of its higher rate on this page is still open, and no second wait is added to it.
+* When it is on `dev`, I ask the user for the deploy.
+
 ### M155 (December 29, 2026, 7:48 AM Central): twin-ux: 3.399.AB's bar B9: the scroll beside Stop begins 24 px from its edge
 
 Yes, amended before any counted row. By the worker's probe (simulator, cloud container, Chromium, one run, three sides) the browser gives a button the finger that lands up to about 8 px beside it, and at 10 px or more it does not. A press that the browser gives to Stop is a Stop: a tap there is one on `dev`'s page too, and a second finger that lands just off STOP must count. The page sets no distance of its own. FEATURES.md says it.
