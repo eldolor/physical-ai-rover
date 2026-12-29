@@ -1,0 +1,21 @@
+Two fingers, for 3.399.AB: probe_two_fingers.py on dev's page (0025d66b, web-twin/ unchanged), each case once.
+Cloud container, simulator, Chromium, December 29, 2026. A finger rests on the D-pad's Forward, the joystick, Home's top
+or the camera view, and a second finger taps the Stop control. "sent" is each POST to /stop, /mission/stop, /mission/start or /world/goal
+in the 1.5 s after.
+
+PROBE bare page, phone, one finger taps B: ['pointerdown 2 b', 'pointerup 2 b', 'click 2 b']
+PROBE bare page, phone, a finger rests on the pad, a second taps B: ['pointerdown 3 pad', 'pointerdown 4 b', 'pointerup 4 b']
+PROBE bare page, phone, a finger rests on the pad, the mouse clicks B: ['pointerdown 1 b', 'pointerup 1 b', 'click 1 b']
+PROBE bare page, desktop, one finger taps B: ['pointerdown 2 b', 'pointerup 2 b', 'click 2 b']
+PROBE bare page, desktop, a finger rests on the pad, a second taps B: ['pointerdown 3 pad', 'pointerdown 4 b', 'pointerup 4 b']
+PROBE bare page, desktop, a finger rests on the pad, the mouse clicks B: ['pointerdown 1 b', 'pointerup 1 b', 'click 1 b']
+PROBE the twin, phone, a finger down and a second taps #btn-stop: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, desktop, a finger down and a second taps #btn-stop: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, phone, a finger down and a second taps #btn-joystick-stop: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, desktop, a finger down and a second taps #btn-joystick-stop: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, phone, a finger down and a second taps #btn-stop-bar: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, desktop, a finger down and a second taps #btn-stop-bar: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, phone, a finger down and a second taps #btn-brain-mission: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, desktop, a finger down and a second taps #btn-brain-mission: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, phone, a finger down and a second taps #btn-guidance-close: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []
+PROBE the twin, desktop, a finger down and a second taps #btn-guidance-close: events ['pointerdown elsewhere', 'pointerdown on it', 'pointerup on it'], sent []

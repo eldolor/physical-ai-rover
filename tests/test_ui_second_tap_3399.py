@@ -1,0 +1,792 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.399.AA: a tap meant as a Stop never starts anything, and a person who means
+Start gets one (docs/plans/ros-alignment/3.399-twin-ux.md, "3.399.AA's design and
+bars"; each test names its bar).
+
+The page is the real one against a live simulator robot server and autopilot.
+Each test is judged by the requests the page sends. When a press began is read
+from its own event, against the page's own clock. A press outside its window is
+`PressMissed`, raised before any request is looked at: that run says nothing
+about the page, and only the counted run may make it again (at most 2 of 20).
+What fails on the page before 3.399.AA: `evaluations/twin-ux-3399/AA/dev-red.txt`.
+"""
+import json
+import os
+import re
+import time
+import urllib.request
+from urllib.parse import urlsplit
+
+import pytest
+
+pytest.importorskip("playwright")
+
+from tests.test_ui import _battery_reply, _route_battery, browser, free_port, twin_server  # noqa: F401,E402
+from tests.test_ui_drive_via_brain_3399 import RECORD  # noqa: E402
+from tests.test_ui_last_seen import ASK_BTN  # noqa: E402
+from tests.test_ui_operator_words import jargon_hits  # noqa: E402
+from tests.test_ui_stop_mark_3399 import Scene, expect, models, servers  # noqa: F401,E402
+from tests.test_ui_twin_status_3399 import CODE, RAW, START, home  # noqa: F401,E402
+from tests.test_ui_twin_stuck_3399 import _status, quiet  # noqa: E402
+
+BAR, GO, DRIVE_STOP, MAP = "#btn-stop-bar", "#btn-last-seen-go", "#btn-joystick-stop", "#world-map"
+S, MS, MST, GOAL = "/stop", "/mission/stop", "/mission/start", "/world/goal"
+SIZE = {"width": 390, "height": 844}
+WAS_STOP = "STOP was here a moment ago"
+WAIT_OVER = "That start had already ended"
+
+
+class PressMissed(Exception):
+    """The press did not begin in its window. Not a word about the page."""
+
+
+# When a control became Start, or went, by the page's own clock; and each press.
+WATCH = """() => {
+  window.left = {}; window.downs = []; window.said = [];
+  const starts = (id) => { const b = document.getElementById(id);
+    return b.textContent === 'Start' && !b.disabled && !b.classList.contains('is-busy'); };
+  const was = {};
+  const look = () => { for (const id of ['btn-brain-mission', 'btn-guidance']) {
+      const now = starts(id); if (now && was[id] === false) window.left[id] = performance.now(); was[id] = now; }
+    const bar = document.getElementById('stop-bar').hidden;
+    if (bar && was.bar === false) window.left.bar = performance.now(); was.bar = bar; };
+  look();
+  new MutationObserver(look).observe(document.body, {subtree: true, childList: true, characterData: true,
+    attributes: true, attributeFilter: ['hidden', 'class', 'disabled']});
+  for (const n of ['pointerdown', 'keydown'])
+    window.addEventListener(n, (e) => { if (!e.repeat) window.downs.push(e.timeStamp); }, true);
+  const heard = (n) => window.said.push([performance.now(), n.textContent]);
+  new MutationObserver((ms) => ms.forEach((m) => { m.addedNodes.forEach((n) => n.nodeType === 1 && n.matches('.toast') && heard(n));
+      const t = m.target.closest ? m.target.closest('.toast') : null; if (t) heard(t); }))
+    .observe(document.getElementById('toast-stack'), {childList: true, subtree: true});
+}"""
+PIN = """(id) => { const b = document.getElementById(id), r = b.getBoundingClientRect();
+  Object.assign(b.style, {position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px',
+                          height: r.height + 'px', zIndex: 5}); }"""
+
+
+class Page:
+    """A Scene with what these tests read of it."""
+
+    def __init__(self, scene):
+        self.s, self.page, self.sent, self.answers = scene, scene.page, [], []
+        self.page.set_viewport_size(SIZE)
+        self.page.on("request", self._note)
+        self.page.on("response", lambda r: self.answers.append((urlsplit(r.url).path, r.status)))
+        self.page.evaluate(WATCH)
+
+    def _note(self, r):
+        path = urlsplit(r.url).path
+        if r.method == "POST" and path in (S, MS, MST, GOAL):
+            self.sent.append(path)
+
+    def count(self, *paths):
+        return tuple(self.sent.count(p) for p in paths)
+
+    def center(self, sel):
+        b = self.page.locator(sel).bounding_box()
+        return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+    def now(self):
+        return self.page.evaluate("performance.now()")
+
+    def left(self, what, timeout=20000):
+        """Waits until this control has become Start, or the bar has gone; when."""
+        self.page.wait_for_function("(w) => window.left[w]", arg=what, timeout=timeout)
+        return self.page.evaluate("(w) => window.left[w]", what)
+
+    def forget(self):
+        """Only what comes from here on counts."""
+        self.sent.clear()
+        self.answers.clear()
+        self.page.evaluate("() => { window.left = {}; }")
+
+    def press_at(self, since, ms, do, late=400):
+        """`do()` presses `ms` after `since`. Its own event says when it began."""
+        self.page.wait_for_function("(t) => performance.now() >= t", arg=since + ms, polling=10)
+        n = self.page.evaluate("window.downs.length")
+        do()
+        downs = self.page.evaluate("window.downs")
+        gap = downs[n] - since if len(downs) > n else None
+        print(f"PRESS asked {ms} began {gap}")
+        if gap is None or not ms <= gap <= ms + late:
+            raise PressMissed(f"asked for {ms} ms, began at {gap}")
+        return since + gap
+
+    def tap(self, sel):
+        self.page.mouse.click(*self.center(sel))
+
+    def words(self, rx, since, within=1000):
+        """The page says it no later than `within` ms after `since`; in plain words."""
+        self.page.wait_for_function("([rx, t]) => window.said.some(([at, w]) => at >= t && new RegExp(rx).test(w))",
+                                    arg=[rx, since], timeout=within + 4000)
+        at, text = next((a, w) for a, w in self.page.evaluate("window.said") if a >= since and re.search(rx, w))
+        assert at - since <= within, (at - since, text)
+        assert jargon_hits(text) == [] and not RAW.search(text), text
+        return text
+
+    def said(self, rx):
+        return [w for _, w in self.page.evaluate("window.said") if re.search(rx, w)]
+
+
+def other_phone_stops(brain):
+    req = urllib.request.Request(brain + MS, method="POST", data=b"", headers={"x-app-secret": CODE})
+    urllib.request.urlopen(req, timeout=10).read()
+
+
+def searching(home, servers, via="find", start=None):  # noqa: F811
+    """A search that this page started, under way."""
+    s = Scene(home, servers, via, hold=False)
+    p = Page(s)
+    s.tap_start(wait=False)
+    expect(s.page.locator(RECORD if via == "drive" else START)).to_have_text("Stop", timeout=20000)
+    if via == "drive":
+        expect(s.page.locator("#guide-fullscreen")).to_be_visible()
+    s.page.wait_for_timeout(300)
+    p.forget()
+    return p
+
+
+def end(p, how, via="find"):
+    """The search ends; when the button became Start. "failed": the robot takes the Stop,
+    the autopilot's is lost once."""
+    button = "btn-guidance" if via == "drive" else "btn-brain-mission"
+    if how == "elsewhere":
+        other_phone_stops(p.s.brain)
+    else:
+        if how == "failed":
+            fail_once(p)
+        if via == "drive":
+            p.tap("#btn-guidance-close")
+            if how == "failed":        # Start until the autopilot's Stop has failed, then a Stop that stands
+                expect(p.page.locator(RECORD)).to_have_text("Stop", timeout=5000)
+                p.page.evaluate("() => { delete window.left['btn-guidance']; }")
+        else:
+            p.tap(START)
+    return p.left(button)
+
+
+def fail_once(p):
+    lost = []
+
+    def stop(route):
+        if lost:
+            route.fallback()
+        else:
+            lost.append(route)
+            route.abort()
+    p.page.route(p.s.brain + MS, quiet(stop))
+
+
+def slam(p, moves=lambda: None):
+    """The simulator's map, called a SLAM map, on a robot that takes goals. `moves`: what
+    makes the page read the map again, if nothing moves yet."""
+    robot = p.s.robot
+    grid = json.loads(urllib.request.urlopen(urllib.request.Request(
+        robot + "/world/map", headers={"x-app-secret": CODE})).read())
+    grid["map_id"] = "slam-test"
+    p.page.route(robot + "/world/map", quiet(lambda r: r.fulfill(json=grid)))
+    p.page.route(robot + GOAL, quiet(lambda r: r.fulfill(
+        json={"accepted": True} if r.request.method == "POST" else {"goal": None})))
+    p.page.click("#tab-btn-drive")
+    moves()
+    p.page.wait_for_function("() => { const r = document.querySelector('.remap-row');"
+                             " return r && r.style.display !== 'none'; }", timeout=15000)
+
+
+def map_under(p, at):
+    """Scrolls so that the map lies at `at` on the screen."""
+    p.page.evaluate("""([sel, y]) => { const r = document.querySelector(sel).getBoundingClientRect();
+        window.scrollBy(0, r.top + r.height / 2 - y); }""", [MAP, at[1]])
+    on = p.page.evaluate("([x, y]) => document.elementFromPoint(x, y).id", list(at))
+    assert on == "world-map", on
+
+
+def shot(p, name):
+    if folder := os.environ.get("UI_SHOTS"):
+        p.page.screenshot(path=f"{folder}/{name}")
+
+
+# ---------- bar 2: just after the end ----------
+
+@pytest.mark.parametrize("ms", [0, 500, 1500])
+@pytest.mark.parametrize("how", ["elsewhere", "own"])
+@pytest.mark.parametrize("via", ["find", "survey"])
+def test_a_tap_just_after_the_end_is_a_stop(home, servers, via, how, ms):  # noqa: F811
+    p = searching(home, servers, via)
+    since = end(p, how)
+    p.sent.clear()
+    began = p.press_at(since, ms, lambda: p.tap(START))
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+    p.words(WAS_STOP, began)
+    if (via, how, ms) == ("find", "elsewhere", 500):
+        shot(p, "tap-was-stop-390.png")
+
+
+# ---------- bar 3: the change comes under the finger ----------
+
+@pytest.mark.parametrize("finger", ["mouse", "touch"])
+def test_down_on_stop_up_on_start(home, servers, finger):  # noqa: F811
+    p = searching(home, servers)
+    p.page.evaluate(PIN, "btn-brain-mission")
+    touch = Fingers(p.page) if finger == "touch" else None
+    x, y = p.center(START)
+    if touch:
+        touch.down(0, x, y)
+    else:
+        p.page.mouse.move(x, y)
+        p.page.mouse.down()
+    other_phone_stops(p.s.brain)
+    p.left("btn-brain-mission")
+    if touch:
+        touch.up(0)
+    else:
+        p.page.mouse.up()
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+
+
+def test_down_on_stopping_up_on_start(home, servers):  # noqa: F811
+    """A busy button takes no pointer: the press is reported on the field under it."""
+    p = searching(home, servers)
+    p.page.evaluate(PIN, "btn-brain-mission")
+    kept = []
+    p.page.route(p.s.brain + MS, quiet(lambda r: r.fallback() if kept else kept.append(r)))
+    p.tap(START)
+    expect(p.page.locator(START)).to_contain_text("Stopping")
+    touch = Fingers(p.page)
+    touch.down(0, *p.center(START))
+    p.page.wait_for_timeout(100)
+    kept[0].continue_()
+    p.left("btn-brain-mission")
+    p.sent.clear()
+    touch.up(0)
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+
+
+class Fingers:
+    """More than one finger on the screen, through the browser's own input."""
+
+    def __init__(self, page):
+        self.cdp, self.on = page.context.new_cdp_session(page), {}
+        self.cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 5})
+
+    def _send(self, kind, on=None):
+        self.cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [
+            {"x": x, "y": y, "id": i} for i, (x, y) in (self.on if on is None else on).items()]})
+
+    def down(self, i, x, y):
+        self.on[i] = (x, y)
+        self._send("touchStart")
+
+    def move(self, i, x, y):
+        self.on[i] = (x, y)
+        self._send("touchMove")
+
+    def up(self, i):
+        at = self.on.pop(i)            # a touchEnd names the finger that lifts, or none for the last
+        self._send("touchEnd", {i: at} if self.on else {})
+
+    def tap(self, i, x, y):
+        self.down(i, x, y)
+        self.up(i)
+
+
+# ---------- bar 4: the keyboard ----------
+
+def test_enter_held_on_stop_is_one_stop(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    p.page.focus(START)
+    t0 = time.monotonic()
+    p.page.keyboard.down("Enter")
+    while time.monotonic() - t0 < 2:
+        p.page.wait_for_timeout(33)
+        p.page.keyboard.down("Enter")
+    p.page.keyboard.up("Enter")
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+
+
+def test_space_down_on_stop_up_on_start(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    p.page.focus(START)
+    p.page.keyboard.down("Space")
+    other_phone_stops(p.s.brain)
+    p.left("btn-brain-mission")
+    p.page.keyboard.up("Space")
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (0, 1, 1), p.sent
+
+
+# ---------- bar 5: Record's button, by keyboard ----------
+
+@pytest.mark.parametrize("autopilot", ["answers", "fails once"])
+def test_records_button_twice_by_keyboard(home, servers, autopilot):  # noqa: F811
+    p = searching(home, servers, "drive")
+    if autopilot == "fails once":
+        fail_once(p)
+    p.page.focus(RECORD)
+    p.page.keyboard.press("Enter")
+    first = p.page.evaluate("window.downs.at(-1)")
+    p.press_at(first, 300, lambda: p.page.keyboard.press("Enter"))
+    p.page.wait_for_timeout(5000)
+    assert p.count(MST, S, MS) == (0, 2, 2), p.sent
+    assert (MS, 200) in p.answers, p.answers
+    assert _status(p.s.brain)["running"] is False
+
+
+# ---------- bar 6: where the STOP bar was ----------
+
+def test_a_tap_where_the_stop_bar_was_is_no_goal(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    slam(p)
+    expect(p.page.locator(BAR)).to_be_visible(timeout=10000)
+    at = p.center(BAR)
+    p.forget()
+    other_phone_stops(p.s.brain)
+    since = p.left("bar")
+    map_under(p, at)
+    began = p.press_at(since, 500, lambda: p.page.mouse.click(*at))
+    p.page.wait_for_timeout(2000)
+    assert p.count(GOAL, S) == (0, 1), p.sent
+    p.words(WAS_STOP, began)
+
+
+# ---------- bar 6b: guards ----------
+
+def health_held(p):
+    """The robot says that a person drives it."""
+    def held(route):
+        body = route.fetch().json()
+        body["authority_holder"] = "twin-dpad"
+        route.fulfill(json=body)
+    p.page.route(p.s.robot + "/health", quiet(held))
+
+
+def waiting_gave_up(p, first=lambda p: None):
+    """A Start that waits for another driver, until it gives up (10 s); when."""
+    health_held(p)
+    p.page.fill("#brain-target", "unicorn")
+    expect(p.page.locator(START)).to_be_enabled(timeout=15000)
+    p.page.wait_for_timeout(300)
+    first(p)
+    p.forget()
+    p.tap(START)
+    expect(p.page.locator(START)).to_contain_text("Waiting", timeout=5000)
+    since = p.left("btn-brain-mission")
+    p.page.unroute(p.s.robot + "/health")
+    return since
+
+
+def ask_where(p):
+    """"Where did you last see it?", asked and answered. Whatever the answer, it offers Go check."""
+    expect(p.page.locator(ASK_BTN)).to_be_enabled(timeout=5000)
+    p.tap(ASK_BTN)
+    expect(p.page.locator(GO)).to_be_visible(timeout=3000)
+
+
+def test_go_check_after_a_wait_gave_up_starts_nothing(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    since = waiting_gave_up(p, ask_where)
+    p.press_at(since, 500, lambda: p.tap(GO))
+    p.page.wait_for_timeout(3000)
+    assert p.count(MST, S, MS) == (0, 0, 0), p.sent
+
+
+@pytest.mark.parametrize("controls", ["joystick", "buttons"])
+@pytest.mark.parametrize("size", [(360, 640), (390, 844), (430, 932), (844, 390), (640, 360)],
+                         ids=lambda s: "%dx%d" % s)
+def test_no_drive_control_lies_in_the_bars_place(home, servers, size, controls):  # noqa: F811
+    s = Scene(home, servers, "find", hold=False)
+    if controls == "buttons":
+        s.page.route(s.robot + "/wheels", quiet(lambda r: r.fulfill(status=404, json={"detail": "Not Found"})
+                                                if r.request.method == "GET" else r.continue_()))
+        s.page.reload(wait_until="load")
+    p = Page(s)
+    p.page.set_viewport_size({"width": size[0], "height": size[1]})
+    s.tap_start(wait=False)
+    p.page.click("#tab-btn-drive")
+    expect(p.page.locator(BAR)).to_be_visible(timeout=20000)
+    for banner in (False, True):
+        if banner:
+            _route_battery(p.page, _battery_reply("low", 10.4))
+            expect(p.page.locator("#battery-banner")).to_be_visible(timeout=15000)
+        p.page.wait_for_timeout(700)
+        met = p.page.evaluate("""() => { const bar = document.getElementById('stop-bar'), out = {};
+            const b = document.getElementById('btn-stop-bar').getBoundingClientRect(); bar.style.visibility = 'hidden';
+            const top = document.documentElement.scrollHeight - innerHeight;
+            for (let s = 0; s <= top; s += 5) { window.scrollTo(0, s);
+              for (const fx of [.02, .25, .5, .75, .98]) for (const fy of [.02, .5, .98]) {
+                const e = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy);
+                const c = e && e.closest('#joystick, .dpad button, #btn-joystick-stop, #world-map');
+                if (c) out[c.id] = (out[c.id] || 0) + 1; } }
+            bar.style.visibility = ''; window.scrollTo(0, 0); return out; }""")
+        assert met.pop("world-map", 0) > 0, "the look at the bar's place saw no map: it looks at nothing"
+        assert met == {}, (banner, met)
+
+
+# ---------- bar 7: the robot took the Stop, the autopilot did not ----------
+
+@pytest.mark.parametrize("again", [START, BAR], ids=["home", "stop-bar"])
+def test_a_second_stop_reaches_the_autopilot(home, servers, again):  # noqa: F811
+    p = searching(home, servers)
+    fail_once(p)
+    p.tap(START)
+    first = p.page.evaluate("window.downs.at(-1)")
+    p.page.wait_for_function("() => window.said.length > 0", timeout=5000)
+    message = p.page.evaluate("window.said[0][0]")
+    text = p.words(r"The robot has stopped.*Couldn't stop the autopilot", first, 1300)
+    assert "HTTP" not in text
+    shot(p, "robot-stopped-autopilot-not-390.png")
+    p.words(r"The robot has stopped and the search has ended\. Couldn't stop the autopilot", first, 4000)
+    shot(p, "robot-stopped-search-ended-390.png")
+    p.sent.clear()
+    p.answers.clear()
+
+    def press():
+        expect(p.page.locator(again)).to_be_visible(timeout=500)
+        p.tap(again)
+    p.press_at(message, 3000, press)
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, MS) == (0, 1), p.sent
+    assert (MS, 200) in p.answers, p.answers
+    assert p.sent.count(S) == 1, p.sent
+
+
+# ---------- bar 8: a cancel, once the wait has given up ----------
+
+def test_a_cancel_after_the_wait_gave_up_starts_nothing(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    since = waiting_gave_up(p)
+    began = p.press_at(since, 500, lambda: p.tap(START))
+    p.words(WAIT_OVER, began)
+    shot(p, "start-had-ended-390.png")
+    p.page.wait_for_timeout(3000)
+    assert p.count(MST, S, MS) == (0, 0, 0), p.sent
+
+
+# ---------- bar 9: a person who means Start gets one ----------
+
+@pytest.mark.parametrize("via,how", [("find", "elsewhere"), ("find", "own"), ("find", "failed"),
+                                     ("survey", "elsewhere"), ("survey", "own"), ("survey", "failed"),
+                                     ("drive", "own"), ("drive", "failed")])
+def test_a_wanted_start_goes_after_two_seconds(home, servers, via, how):  # noqa: F811
+    p = searching(home, servers, via)
+    p.page.evaluate("window.said = []")
+    since = end(p, how, via)
+    message = p.page.evaluate("window.said.length ? window.said[0][0] : null")
+    button = RECORD if via == "drive" else START
+    p.sent.clear()
+    began = p.press_at(since, 2100, lambda: p.tap(button))
+    p.page.wait_for_timeout(5000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    assert p.said(WAS_STOP) == []
+    if how == "failed":
+        assert message is not None and began - message <= 7500, (began, message)
+
+
+def test_a_wanted_go_check_goes_after_two_seconds(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    since = end(p, "elsewhere")
+    ask_where(p)
+    p.sent.clear()
+    p.press_at(since, 2100, lambda: p.tap(GO))
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+
+
+def test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    slam(p)
+    at = p.center(BAR)
+    p.forget()
+    other_phone_stops(p.s.brain)
+    p.left("bar")
+    p.page.wait_for_timeout(4000)                 # the bar can come back once
+    since = p.left("bar")
+    map_under(p, at)
+    p.press_at(since, max(2100, p.now() - since + 50), lambda: p.page.mouse.click(*at))
+    p.page.wait_for_timeout(1500)
+    assert p.count(GOAL, S, MS) == (1, 0, 0), p.sent
+
+
+# ---------- bar 10: too early, told, and then ----------
+
+@pytest.mark.parametrize("via", ["find", "survey"])
+def test_a_start_too_early_is_told_and_the_next_one_goes(home, servers, via):  # noqa: F811
+    p = searching(home, servers, via)
+    since = end(p, "elsewhere")
+    p.forget()
+    began = p.press_at(since, 500, lambda: p.tap(START))
+    p.words(WAS_STOP, began)
+    since = p.left("btn-brain-mission")
+    assert MST not in p.sent, p.sent
+    p.press_at(since, 2100, lambda: p.tap(START))
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (1, 1, 1), p.sent
+
+
+# ---------- bar 11: no search has just ended ----------
+
+@pytest.mark.parametrize("via", ["find", "survey", "drive"])
+def test_the_first_tap_on_a_fresh_page_starts(home, servers, via):  # noqa: F811
+    p = Page(Scene(home, servers, via, hold=False))
+    p.s.tap_start(wait=False)
+    p.page.wait_for_timeout(5000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+
+
+def test_a_tap_after_a_refused_start_starts(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    n = []
+
+    def refuse(route):
+        n.append(route)
+        route.fulfill(status=409, json={"detail": "the robot is busy"}) if len(n) == 1 else route.fallback()
+    p.page.route(p.s.brain + MST, quiet(refuse))
+    p.page.fill("#brain-target", "unicorn")
+    expect(p.page.locator(START)).to_be_enabled(timeout=15000)
+    p.forget()
+    p.tap(START)
+    since = p.left("btn-brain-mission")
+    p.press_at(since, 0, lambda: p.tap(START))
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (2, 0, 0), p.sent
+
+
+CLICK = "() => document.getElementById('btn-brain-mission').click()"
+
+
+def test_a_click_with_no_press_starts(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    p.page.fill("#brain-target", "unicorn")
+    expect(p.page.locator(START)).to_be_enabled(timeout=15000)
+    p.page.evaluate(CLICK)
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+
+
+# ---------- bar 11b: plain driving ----------
+
+def driven(p):
+    """This phone's own drive, let go; when the bar went for good."""
+    p.page.click("#tab-btn-drive")
+    pad = p.page.locator("#joystick")
+    expect(pad).to_have_attribute("aria-disabled", "false", timeout=15000)
+    x, y = p.center("#joystick")
+    p.page.mouse.move(x, y)
+    p.page.mouse.down()
+    p.page.mouse.move(x, y - 60, steps=4)
+    expect(p.page.locator(BAR)).to_be_visible(timeout=10000)
+    p.forget()
+    p.page.mouse.up()
+    return p.left("bar")
+
+
+def test_a_start_after_driving_goes(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    p.page.fill("#brain-target", "unicorn")
+    expect(p.page.locator(START)).to_be_enabled(timeout=15000)
+    since = driven(p)
+    p.page.click("#tab-btn-home")
+    p.press_at(since, 500, lambda: p.tap(START))
+    p.page.wait_for_timeout(6000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    assert p.said(WAS_STOP) == []
+
+
+def test_a_goal_after_driving_goes(home, servers):  # noqa: F811
+    p = Page(Scene(home, servers, "find", hold=False))
+    slam(p, lambda: driven(p))
+    p.page.evaluate("window.scrollTo(0, 0)")
+    since = driven(p)
+    map_under(p, (195, 400))
+    p.press_at(since, 500, lambda: p.page.mouse.click(195, 400))
+    p.page.wait_for_timeout(1500)
+    assert p.count(GOAL, S, MST) == (1, 0, 0), p.sent
+    assert p.said(WAS_STOP) == []
+
+
+# ---------- bar 11c: an old press judges nothing ----------
+
+@pytest.mark.parametrize("old", ["scroll", "typed"])
+def test_an_old_press_does_not_judge_a_later_click(home, servers, old):  # noqa: F811
+    p = searching(home, servers)
+    if old == "scroll":
+        f = Fingers(p.page)
+        f.down(0, 100, 600)
+        for y in range(590, 380, -20):
+            f.move(0, 100, y)
+        f.up(0)
+    else:
+        p.page.focus("#tab-btn-home")
+        p.page.keyboard.press("Shift+Tab")
+        p.page.keyboard.type("red backpack")
+    other_phone_stops(p.s.brain)
+    p.left("btn-brain-mission")
+    p.page.wait_for_timeout(10000)
+    p.sent.clear()
+    p.page.evaluate(CLICK)
+    p.page.wait_for_timeout(4000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+
+
+# ---------- bar 13: a finger at rest, and another pointer ----------
+
+@pytest.mark.parametrize("rests", ["joystick", "home"])
+def test_a_resting_finger_is_not_another_ones_press(home, servers, rests):  # noqa: F811
+    """The second pointer is the mouse (amended, M147): Chromium sends no click for a second finger."""
+    p = searching(home, servers)
+    f = Fingers(p.page)
+    if rests == "joystick":
+        p.page.click("#tab-btn-drive")
+        expect(p.page.locator("#joystick")).to_have_attribute("aria-disabled", "false", timeout=15000)
+        f.down(0, *p.center("#joystick"))
+        stop = DRIVE_STOP
+    else:
+        f.down(0, 40, 60)
+        stop = START
+    p.page.wait_for_timeout(200)
+    p.tap(stop)
+    p.page.wait_for_timeout(1000)
+    assert p.count(MST, S) == (0, 1), p.sent
+    since = p.left("btn-brain-mission")
+    if rests == "joystick":
+        p.tap("#tab-btn-home")
+        expect(p.page.locator(START)).to_be_visible()
+    p.sent.clear()
+    p.press_at(since, max(2100, p.now() - since + 50), lambda: p.tap(START))
+    p.page.wait_for_timeout(5000)
+    assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    f.up(0)
+
+
+# ---------- 3.399.AB: by touch, with another finger down ----------
+
+class StopNotSent(Exception):
+    """Row 3.399.AB's fault, and nothing else, so no other failure hides under its xfail."""
+
+
+def two_fingers(home, servers, stop):  # noqa: F811
+    """One finger down, a second taps the Stop control: (the page, its events, the POSTs)."""
+    p = searching(home, servers, "drive" if stop == "#btn-guidance-close" else "find")
+    if stop == "#btn-stop":
+        p.page.route(p.s.robot + "/wheels", quiet(lambda r: r.fulfill(status=404, json={"detail": "Not Found"})
+                                                  if r.request.method == "GET" else r.continue_()))
+        p.page.reload(wait_until="load")
+        p.page.evaluate(WATCH)
+    if stop in ("#btn-stop", DRIVE_STOP, BAR):
+        p.page.click("#tab-btn-drive")
+        rest = "#btn-forward" if stop == "#btn-stop" else "#joystick"
+        expect(p.page.locator(rest)).to_be_visible(timeout=15000)
+        if rest == "#joystick":
+            expect(p.page.locator(rest)).to_have_attribute("aria-disabled", "false", timeout=15000)
+        at = p.center(rest)
+    else:
+        at = (40, 60) if stop == START else (195, 600)
+    expect(p.page.locator(stop)).to_be_visible(timeout=15000)
+    expect(p.page.locator(stop)).to_be_enabled(timeout=15000)
+    p.page.evaluate("""(sel) => { window.seen = []; const b = document.querySelector(sel);
+        for (const n of ['pointerdown', 'pointerup', 'pointercancel', 'click'])
+          window.addEventListener(n, (e) => window.seen.push(n + (b.contains(e.target) ? ' on it' : ' elsewhere')), true); }""", stop)
+    f = Fingers(p.page)
+    f.down(0, *at)
+    p.page.wait_for_timeout(200)
+    p.sent.clear()
+    f.tap(1, *p.center(stop))
+    p.page.wait_for_timeout(1500)
+    sent, seen = list(p.sent), p.page.evaluate("window.seen")
+    f.up(0)
+    return p, seen, sent
+
+
+@pytest.mark.xfail(strict=True, raises=StopNotSent,
+                   reason="3.399.AB: by touch, a tap on a Stop control sends nothing while another finger is down")
+@pytest.mark.parametrize("stop", ["#btn-stop", DRIVE_STOP, BAR, START, "#btn-guidance-close"],
+                         ids=["drive", "joystick", "stop-bar", "home", "close"])
+def test_a_second_finger_on_a_stop_stops(home, servers, stop):  # noqa: F811
+    """Record's own Stop lies under the camera view while a walk runs: no finger reaches it, so Close stands for both."""
+    _, seen, sent = two_fingers(home, servers, stop)
+    assert "pointerdown on it" in seen, seen
+    if S not in sent:
+        raise StopNotSent(f"{seen} sent {sent}")
+
+
+# ---------- bar 14: two quick taps ----------
+
+@pytest.mark.parametrize("sel,least", [(START, 1), (BAR, 1), (DRIVE_STOP, 2)], ids=["home", "stop-bar", "drive"])
+def test_two_quick_taps_on_a_stop(home, servers, sel, least):  # noqa: F811
+    """`least`: what dev's page sent for the same taps (evaluations/twin-ux-3399/AA/probe.txt)."""
+    p = searching(home, servers)
+    if sel == START:
+        p.page.evaluate(PIN, "btn-brain-mission")
+    else:
+        p.page.click("#tab-btn-drive")
+        expect(p.page.locator(sel)).to_be_enabled(timeout=15000)
+        expect(p.page.locator(sel)).to_be_visible()
+    x, y = p.center(sel)
+    p.page.mouse.click(x, y)
+    first = p.page.evaluate("window.downs.at(-1)")
+    p.press_at(first, 150, lambda: p.page.mouse.click(x, y), late=150)
+    p.page.wait_for_timeout(4000)
+    assert p.sent.count(MST) == 0 and p.sent.count(S) >= least, p.sent
+
+
+# ---------- the rule itself (js/press.js): the event's time, and a hidden page ----------
+
+IN_PAGE = """async (body) => { const m = await import(new URL('js/press.js', document.baseURI));
+  return await (new Function('m', 'return (async () => {' + body + '})()'))(m); }"""
+FAKE = """const win = new EventTarget(), doc = new EventTarget(); doc.hidden = false; let t = 5000;
+  const now = () => t, presses = m.createPresses(win, doc, now), clock = m.createClock(doc, now);
+  const ev = (type, o) => { const e = new Event(type); for (const k in o) Object.defineProperty(e, k, {value: o[k]}); return e; };
+  const press = (o) => win.dispatchEvent(ev('pointerdown', Object.assign({pointerId: 1, clientX: 1, clientY: 1}, o)));
+  const click = (o) => presses.of(ev('click', Object.assign({pointerId: 1, detail: 1, clientX: 1, clientY: 1}, o)));
+"""
+
+
+@pytest.fixture
+def rule(home, servers):  # noqa: F811
+    page = home((servers[0], servers[1]))
+    return lambda body: page.evaluate(IN_PAGE, FAKE + body)
+
+
+@pytest.mark.parametrize("stamp", ["undefined", "NaN", "0", "-1", "5001", "1798515269289"])
+def test_an_event_time_that_cannot_be_is_the_handlers(rule, stamp):
+    """Session management's condition 3: missing, 0 or later than the page's own clock."""
+    assert rule(f"press({{timeStamp: {stamp}}}); t = 5200; return click({{timeStamp: 5200}}).at;") == 5000
+    assert rule(f"return click({{timeStamp: {stamp}}}).at;") == 5000
+    assert rule("press({timeStamp: 4900}); return click({timeStamp: 5000}).at;") == 4900
+
+
+def test_the_two_seconds_are_one_constant(rule):
+    assert rule("return m.STOP_MEANT_MS;") == 2000
+    assert rule("clock.start('x'); return [clock.at(5000 + m.STOP_MEANT_MS - 1), clock.at(5000 + m.STOP_MEANT_MS),"
+                " clock.at(10)];") == ["x", None, "x"]
+
+
+def test_a_change_on_a_hidden_page_counts_from_when_it_shows(rule):
+    assert rule("doc.hidden = true; clock.start('x'); t = 60000; doc.hidden = false;"
+                " doc.dispatchEvent(new Event('visibilitychange')); return clock.at(61000);") == "x"
+    assert rule("clock.start('x'); t = 60000; doc.hidden = true; doc.dispatchEvent(new Event('visibilitychange'));"
+                " doc.hidden = false; doc.dispatchEvent(new Event('visibilitychange')); return clock.at(61000);") is None
+
+
+@pytest.mark.parametrize("end", ["win.dispatchEvent(ev('pointercancel', {pointerId: 1}));",
+                                 "doc.hidden = true; doc.dispatchEvent(new Event('visibilitychange'));",
+                                 "win.dispatchEvent(ev('pointerup', {pointerId: 1})); t += 1001;",
+                                 "win.dispatchEvent(ev('pointerup', {pointerId: 1})); click({timeStamp: t});"],
+                         ids=["canceled", "hidden", "lifted 1 s ago", "clicked"])
+def test_a_press_is_used_up(rule, end):
+    """And a click with an ID, or with none (an older WebKit), does not find it."""
+    for who in ("", "pointerId: undefined, "):
+        assert rule(f"press({{timeStamp: 4000}}); {end} t = 9000; return click({{{who}timeStamp: 9000}}).at;") == 9000
+
+
+def test_a_click_without_an_id_takes_the_finger_that_lifted(rule):
+    """WebKit's click may name no pointer: the resting finger, still down, is not it."""
+    assert rule("press({pointerId: 7, timeStamp: 1000}); press({pointerId: 8, timeStamp: 4900});"
+                " win.dispatchEvent(ev('pointerup', {pointerId: 8}));"
+                " return click({pointerId: undefined, timeStamp: 5000}).at;") == 4900
