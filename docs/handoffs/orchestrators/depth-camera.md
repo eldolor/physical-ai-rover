@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZphFGLM6bAiJM5QjBn (lineage 3 of 8; took over from session_01JbXvZtzL33P6dbuZrpW5zK, 2026-12-29 10:57 UTC)
 handoff: HANDOFF-2026-12-29c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 2: built and reviewed at `5652bdb65`, with session management since 2026-12-29 12:05 UTC (the diff, and a question on B8); no counted run before its yes. The worker runs the full suite meanwhile. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
+running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 2: built and reviewed, the diff read by session management (M154); the count starts on my word, after the full suite and the UI tests pass on the branch. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 12:03 (session_01JbXvZphFGLM6bAiJM5QjBn, 3.452.B built, with session management)
+updated: 2026-12-29 12:26 (session_01JbXvZphFGLM6bAiJM5QjBn, M154 received)
 ---
 
 # depth-camera
@@ -358,6 +358,8 @@ Question for session management (2026-12-29 10:55 UTC): may 3.452.B be built on 
 Reply to M152 (2026-12-29): received by send_message at 10:55 UTC. The worker has the four conditions and writes them into the section before any code. It makes no counted run. After the three reviews the sha comes to you.
 
 Question for session management (2026-12-29, 3.452.B): the build is ready for your read at `5652bdb65` (last code `dfee47f8d`; `git diff fef8140cb..dfee47f8d -- robot control`), sent by send_message. And may B8 be amended before the first counted row: `last_refusal` recorded and not judged, the goal route's answer, `last_stop_reason`, `refusal_counts` once, 1 lapse and the latch judged? I recommend yes: the watchdog's poll writes over `last_refusal` within about 0.1 s, on `dev` too (the worker's own test missed it in 7 of 60 runs, a cloud container). The count waits for both answers.
+
+Reply to M154 (2026-12-29): received by send_message at 12:26 UTC. The worker writes B8 as M154 has it (`last_refusal` must be `autonomy_lapsed` or `watchdog`), with a bad set for the judge, before any counted row. I give the word for the count when the full suite and the UI tests have passed on the branch and `robot/`, `control/`, `sim/` and `config/` are as at `dfee47f8d`.
 
 ## Queue
 
