@@ -41,9 +41,19 @@ class PressMissed(Exception):
     """The press did not begin in its window. Not a word about the page."""
 
 
-# When a control became Start, or went, by the page's own clock; and each press.
+# When a control became Start, or went, by the page's own clock; each press; and
+# each request: when it was asked, when its answer (or its failure) came, and
+# whether a status said that a search runs.
 WATCH = """() => {
-  window.left = {}; window.downs = []; window.said = [];
+  window.left = {}; window.downs = []; window.said = []; window.net = [];
+  const real = window.fetch;
+  window.fetch = (url, o) => {
+    const one = {at: performance.now(), path: new URL(url, location.href).pathname, over: null, running: null};
+    window.net.push(one);
+    return real(url, o).then((r) => { one.over = performance.now();
+      if (one.path === '/mission/status') r.clone().json().then((b) => { one.running = b.running; }, () => {});
+      return r; }, (e) => { one.over = performance.now(); throw e; });
+  };
   const starts = (id) => { const b = document.getElementById(id);
     return b.textContent === 'Start' && !b.disabled && !b.classList.contains('is-busy'); };
   const was = {};
@@ -117,6 +127,20 @@ class Page:
     def tap(self, sel):
         self.page.mouse.click(*self.center(sel))
 
+    def net(self, path, since):
+        return [n for n in self.page.evaluate("window.net") if n["path"] == path and n["at"] >= since]
+
+    def starts_within(self, press, within=1000):
+        """Bar 11: no added wait. The first /mission/start after this press."""
+        asked = self.net(MST, press)
+        assert asked and asked[0]["at"] - press <= within, [n["at"] - press for n in asked]
+
+    def when(self, rx, since, timeout=10000):
+        """When the page first said it, after `since`."""
+        self.page.wait_for_function("([rx, t]) => window.said.some(([at, w]) => at >= t && new RegExp(rx).test(w))",
+                                    arg=[rx, since], timeout=timeout)
+        return next(a for a, w in self.page.evaluate("window.said") if a >= since and re.search(rx, w))
+
     def words(self, rx, since, within=1000):
         """The page says it no later than `within` ms after `since`; in plain words."""
         self.page.wait_for_function("([rx, t]) => window.said.some(([at, w]) => at >= t && new RegExp(rx).test(w))",
@@ -154,6 +178,9 @@ def end(p, how, via="find"):
     button = "btn-guidance" if via == "drive" else "btn-brain-mission"
     if how == "elsewhere":
         other_phone_stops(p.s.brain)
+        if via == "drive":             # the walk then waits under the camera view, till the person closes it
+            expect(p.page.locator("#btn-guidance-resume")).to_be_visible(timeout=10000)
+            p.tap("#btn-guidance-close")
     else:
         if how == "failed":
             fail_once(p)
@@ -403,9 +430,17 @@ def ask_where(p):
 def test_go_check_after_a_wait_gave_up_starts_nothing(home, servers):  # noqa: F811
     p = Page(Scene(home, servers, "find", hold=False))
     since = waiting_gave_up(p, ask_where)
-    p.press_at(since, 500, lambda: p.tap(GO))
+
+    def press():
+        expect(p.page.locator(GO)).to_be_enabled(timeout=100)
+        p.tap(GO)
+    began = p.press_at(since, 500, press)
+    p.words(WAIT_OVER, began)
     p.page.wait_for_timeout(3000)
     assert p.count(MST, S, MS) == (0, 0, 0), p.sent
+
+
+DPAD = ("forward", "reverse", "left", "right", "stop")
 
 
 @pytest.mark.parametrize("controls", ["joystick", "buttons"])
@@ -422,6 +457,8 @@ def test_no_drive_control_lies_in_the_bars_place(home, servers, size, controls):
     s.tap_start(wait=False)
     p.page.click("#tab-btn-drive")
     expect(p.page.locator(BAR)).to_be_visible(timeout=20000)
+    for control in ["#joystick"] if controls == "joystick" else [f"#btn-{c}" for c in DPAD]:
+        expect(p.page.locator(control)).to_be_visible(timeout=5000)
     for banner in (False, True):
         if banner:
             _route_battery(p.page, _battery_reply("low", 10.4))
@@ -442,18 +479,25 @@ def test_no_drive_control_lies_in_the_bars_place(home, servers, size, controls):
 
 # ---------- bar 7: the robot took the Stop, the autopilot did not ----------
 
+ENDED_TOO = r"The robot has stopped and the search has ended\. Couldn't stop the autopilot"
+
+
 @pytest.mark.parametrize("again", [START, BAR], ids=["home", "stop-bar"])
 def test_a_second_stop_reaches_the_autopilot(home, servers, again):  # noqa: F811
     p = searching(home, servers)
     fail_once(p)
     p.tap(START)
     first = p.page.evaluate("window.downs.at(-1)")
-    p.page.wait_for_function("() => window.said.length > 0", timeout=5000)
-    message = p.page.evaluate("window.said[0][0]")
-    text = p.words(r"The robot has stopped.*Couldn't stop the autopilot", first, 1300)
+    message = p.when("Couldn't stop", first)
+    both = p.when(r"The robot has stopped.*Couldn't stop the autopilot", first)
+    later = max(p.net(path, first)[0]["over"] for path in (S, MS))
+    text = p.words(r"The robot has stopped.*Couldn't stop the autopilot", first, 5000)
+    assert both - later <= 1000, (later, both)
     assert "HTTP" not in text
     shot(p, "robot-stopped-autopilot-not-390.png")
-    p.words(r"The robot has stopped and the search has ended\. Couldn't stop the autopilot", first, 4000)
+    p.words(ENDED_TOO, first, 5000)
+    over = next(n["over"] for n in p.net("/mission/status", first) if n["running"] is False)
+    assert p.when(ENDED_TOO, first) - over <= 1000, (over, p.when(ENDED_TOO, first))
     shot(p, "robot-stopped-search-ended-390.png")
     p.sent.clear()
     p.answers.clear()
@@ -484,7 +528,7 @@ def test_a_cancel_after_the_wait_gave_up_starts_nothing(home, servers):  # noqa:
 
 @pytest.mark.parametrize("via,how", [("find", "elsewhere"), ("find", "own"), ("find", "failed"),
                                      ("survey", "elsewhere"), ("survey", "own"), ("survey", "failed"),
-                                     ("drive", "own"), ("drive", "failed")])
+                                     ("drive", "elsewhere"), ("drive", "own"), ("drive", "failed")])
 def test_a_wanted_start_goes_after_two_seconds(home, servers, via, how):  # noqa: F811
     p = searching(home, servers, via)
     p.page.evaluate("window.said = []")
@@ -500,9 +544,10 @@ def test_a_wanted_start_goes_after_two_seconds(home, servers, via, how):  # noqa
         assert message is not None and began - message <= 7500, (began, message)
 
 
-def test_a_wanted_go_check_goes_after_two_seconds(home, servers):  # noqa: F811
+@pytest.mark.parametrize("how", ["elsewhere", "own", "failed"])
+def test_a_wanted_go_check_goes_after_two_seconds(home, servers, how):  # noqa: F811
     p = searching(home, servers)
-    since = end(p, "elsewhere")
+    since = end(p, how)
     ask_where(p)
     p.sent.clear()
     p.press_at(since, 2100, lambda: p.tap(GO))
@@ -510,18 +555,26 @@ def test_a_wanted_go_check_goes_after_two_seconds(home, servers):  # noqa: F811
     assert p.count(MST, S, MS) == (1, 0, 0), p.sent
 
 
-def test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds(home, servers):  # noqa: F811
+@pytest.mark.parametrize("how", ["elsewhere", "own", "failed"])
+def test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds(home, servers, how):  # noqa: F811
     p = searching(home, servers)
     slam(p)
     at = p.center(BAR)
+    no_driver(p)
+    p.page.wait_for_timeout(2500)              # past the next reading
     p.forget()
-    other_phone_stops(p.s.brain)
-    p.left("bar")
-    p.page.wait_for_timeout(4000)                 # the bar can come back once
+    if how == "elsewhere":
+        other_phone_stops(p.s.brain)
+    else:
+        if how == "failed":
+            fail_once(p)
+        p.tap(BAR)
     since = p.left("bar")
     map_under(p, at)
-    p.press_at(since, max(2100, p.now() - since + 50), lambda: p.page.mouse.click(*at))
+    p.sent.clear()
+    p.press_at(since, 2100, lambda: p.page.mouse.click(*at))
     p.page.wait_for_timeout(1500)
+    assert p.page.evaluate("window.left.bar") == since, "the bar came back"
     assert p.count(GOAL, S, MS) == (1, 0, 0), p.sent
 
 
@@ -549,6 +602,7 @@ def test_the_first_tap_on_a_fresh_page_starts(home, servers, via):  # noqa: F811
     p.s.tap_start(wait=False)
     p.page.wait_for_timeout(5000)
     assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    p.starts_within(p.page.evaluate("window.downs.at(-1)"))
 
 
 def test_a_tap_after_a_refused_start_starts(home, servers):  # noqa: F811
@@ -564,9 +618,10 @@ def test_a_tap_after_a_refused_start_starts(home, servers):  # noqa: F811
     p.forget()
     p.tap(START)
     since = p.left("btn-brain-mission")
-    p.press_at(since, 0, lambda: p.tap(START))
+    began = p.press_at(since, 0, lambda: p.tap(START))
     p.page.wait_for_timeout(4000)
     assert p.count(MST, S, MS) == (2, 0, 0), p.sent
+    p.starts_within(began)
 
 
 CLICK = "() => document.getElementById('btn-brain-mission').click()"
@@ -576,9 +631,11 @@ def test_a_click_with_no_press_starts(home, servers):  # noqa: F811
     p = Page(Scene(home, servers, "find", hold=False))
     p.page.fill("#brain-target", "unicorn")
     expect(p.page.locator(START)).to_be_enabled(timeout=15000)
+    clicked = p.now()
     p.page.evaluate(CLICK)
     p.page.wait_for_timeout(4000)
     assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    p.starts_within(clicked)
 
 
 # ---------- bar 11b: plain driving ----------
@@ -634,9 +691,15 @@ def test_an_old_press_does_not_judge_a_later_click(home, servers, old):  # noqa:
             f.move(0, 100, y)
         f.up(0)
     else:
-        p.page.focus("#tab-btn-home")
-        p.page.keyboard.press("Shift+Tab")
+        p.page.click("#tab-btn-record")        # Home's own box is off while a search runs
+        p.page.fill("#guidance-target", "")
+        p.page.focus("#guidance-target")
         p.page.keyboard.type("red backpack")
+        assert p.page.input_value("#guidance-target") == "red backpack"
+        assert p.page.evaluate("document.activeElement.id") == "guidance-target"
+        p.page.focus("#tab-btn-home")
+        p.page.evaluate("() => document.getElementById('tab-btn-home').click()")      # no press of its own
+    assert p.count(S, MS) == (0, 0) and _status(p.s.brain)["running"] is True, p.sent
     other_phone_stops(p.s.brain)
     p.left("btn-brain-mission")
     p.page.wait_for_timeout(10000)
