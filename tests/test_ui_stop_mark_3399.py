@@ -548,6 +548,8 @@ def test_the_first_start_after_ones_own_stop_goes(home, servers, control):  # no
     if s.via == "drive":
         expect(s.page.locator(RECORD)).to_have_text("Start", timeout=10000)
         expect(s.page.locator(RECORD)).to_be_enabled(timeout=10000)
+    else:
+        expect(s.page.locator(START)).to_have_text("Start", timeout=10000)
     s.page.wait_for_timeout(2100)       # 3.399.AA: a tap within 2 s of the end is a Stop
     s.tap_start(wait=False)
     runs_on(s.page, s.brain)

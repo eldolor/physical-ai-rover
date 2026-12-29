@@ -315,7 +315,7 @@ import { createPresses, createClock } from "./js/press.js";
       if (told) told.remove();
       const mine = showToast(stopFailedWords(failed, !!autopilot) + (search ? " " + t(search, part) : ""), "err");
       told = mine;
-      if (part && part.spoke && part.stands && standing === part.stands) stand(standing);      // 3.399.AA: as long as it shows
+      if (part && part.spoke) standAgain(part.stands);      // 3.399.AA: as long as it shows
       // A later tap's answer ends "may still be running", and is said by that tap. The
       // words change where they stand: an old alarm is not put up anew (review).
       if (allOut) firstAnswer(again).then(function () {
@@ -363,6 +363,7 @@ import { createPresses, createClock } from "./js/press.js";
       if (told && !asked && again.every(out)) part.spoke.forEach(function (own) {
         const said = showToast(own.textContent, "err");
         if (again.length) firstAnswer(again).then(function () { said.remove(); });
+        standAgain(part.stands);
       });
       if (told) showToast(t("stop.answeredLate"), "ok");
     } else if (part.worked || told || waits) showToast(t(tap ? "mission.stopped" : "mission.searchStopped"), "ok");
@@ -401,7 +402,7 @@ import { createPresses, createClock } from "./js/press.js";
   }
   // A Stop that the autopilot did not take stands while the page says so: its
   // button stays a Stop, and the STOP bar stays. { where: "home" or "record", was,
-  // url: that autopilot, n: which Stop }.
+  // url: that autopilot, n: which Stop, turn: brainTurn then }.
   let standing = null, standTimer = null, robotOnly = null;
   let stopsSent = 0;
   const stopTaken = {};                  // autopilot's address -> the newest Stop it took
@@ -414,7 +415,10 @@ import { createPresses, createClock } from "./js/press.js";
   function standDown() {
     clearTimeout(standTimer);
     if (!standing) return;
+    const gone = standing;
     standing = null;
+    // Before the bar goes: it asks which Stop that was.
+    if (gone.where === "record" || !state.brainMissionRunning) stopGone(gone.was);
     drawStanding();
   }
   function drawStanding() {
@@ -433,6 +437,8 @@ import { createPresses, createClock } from "./js/press.js";
     stand(it);
     return it;
   }
+  // Its words are up anew.
+  function standAgain(it) { if (it && it.turn === brainTurn) stopNotTaken(it); }
   function forgetStops() {               // the page turns to another autopilot
     clearTimeout(standTimer);
     standing = robotOnly = null;
@@ -7122,7 +7128,8 @@ import { createPresses, createClock } from "./js/press.js";
     state.brainLivenessTimerId = setInterval(async function () {
       if (document.hidden || !state.brainUrl || state.brainConnecting) return;
       if (!state.brainConnected) {
-        if (!state.brainRefused) await connectBrain({ silent: true, retry: true });
+        // 3.399.AA: nor while a Stop is out there: its answer says how the search is.
+        if (!state.brainRefused && !(brainStartStopBusy && homeIs === "stop")) await connectBrain({ silent: true, retry: true });
         return;
       }
       // Connected and idle: a mission's own status poll covers the running
@@ -7705,7 +7712,7 @@ import { createPresses, createClock } from "./js/press.js";
     const bar = document.getElementById("stop-bar");
     if (!bar) return;
     const on = somethingMoves() || aLineSaysStop() || !!standing;
-    if (on && bar.hidden) barUp = pageNow();      // 3.399.AA
+    if (on && bar.hidden && !barClock.at(pageNow())) barUp = pageNow();      // 3.399.AA: not one that comes back
     if (!on && !bar.hidden) barGoes();
     bar.hidden = !on;
     document.body.classList.toggle("stop-bar-on", on);
@@ -8185,7 +8192,7 @@ import { createPresses, createClock } from "./js/press.js";
   async function stopBrainMission() {
     const btn = document.getElementById("btn-brain-mission");
     state.personStops++;             // 3.399.Q: a start still out is stopped too
-    const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent };      // 3.399.AA
+    const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent, turn: brainTurn };      // 3.399.AA
     homeShows("stop");
     setButtonBusy(btn, true, "Stopping\u2026");
     // 3.76: the poll is paused while the Stop is in flight (one that landed
@@ -11051,7 +11058,7 @@ import { createPresses, createClock } from "./js/press.js";
   // failure (undefined: no such part).
   // 3.399.AA: the stop of a walk's search, at the autopilot that drives it.
   function stopWalksSearch(to) {
-    const it = { where: "record", was: walkWas(to), url: to.url, n: ++stopsSent }, turn = brainTurn;
+    const it = { where: "record", was: walkWas(to), url: to.url, n: ++stopsSent, turn: brainTurn }, turn = brainTurn;
     return stopStartsSearch(to).then(function () {
       if (turn === brainTurn) stopWasTaken(it.n, it.url);
       return {};
