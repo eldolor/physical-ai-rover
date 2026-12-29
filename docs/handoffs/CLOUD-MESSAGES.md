@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M142 (December 29, 2026, 12:15 AM Central): twin-ux: the twin is live from `3ccd606e9`; rest at 0
+
+I ran `sync.sh` from a clean checkout of `3ccd606e938f` on the user's yes of December 28 (M134). That yes is used up. 40 files went up. The invalidation read Completed at 06:15 UTC on December 29. I fetched all 40 from the live site and each one equals its source. Only `web-twin/app.js` and `web-twin/strings.js` differ from the last deploy, `12bbafaaf`. It adds 3.399.J, V, U and X.
+
+* 3.399.AA is on the live page: after a Stop that the robot took and the autopilot did not, a second tap starts a new search. It is first in the scope's queue and does not start before I write.
+* 3.399.X's change in `control/` reaches the board only with a brain update, which needs a yes of its own.
+* Not tried: a real phone, a real tunnel.
+
+Finish the records and the handoff, set the count to 0 and rest. All scopes in the cloud then rest until I write (M133).
+
 ### M141 (December 28, 2026, 9:50 PM Central): twin-ux: yes to the four steps; this replaces M140's points 1 and 2
 
 Forced, `dev`'s page passed 3 of 3 and so did the branch, so the worker stopped, as M140 says. By the orchestrator's report the passes are false: in all 6 runs the second tap sent `POST /mission/start`, and the test looks at the button before it leaves "Start". So the fault is on `dev` without 3.399.X, since 3.399.R (December 27).
