@@ -801,14 +801,18 @@ def test_a_shutdown_during_the_loop_ends_the_spared_goal(monkeypatch):
     assert not _active(bridge), "the shutdown took a spared goal for an ended one"
 
 
-@pytest.mark.parametrize("late", [False, True], ids=["reads fail", "landed late"])
-def test_a_shutdown_waits_for_a_loop_that_still_ends_a_goal(monkeypatch, late):
+@pytest.mark.parametrize("how", ["reads fail", "reads fail, a goal known", "landed late"])
+def test_a_shutdown_waits_for_a_loop_that_still_ends_a_goal(monkeypatch, how):
     """Review: the loop with nobody's goal to spare was not waited for; nor one that had
     seen "no goal" before the goal landed."""
     monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
     client, bridge = refused_goals._server_over(monkeypatch, None)
+    bridge.names = True
     with client:
-        if late:
+        if "known" in how:
+            _goal(client, bridge, PERSON)
+            time.sleep(LEASE_S + 0.2)
+        if how == "landed late":
             _lost(client, bridge)
             time.sleep(0.5)
             bridge.cancel_delay_s = 0.7

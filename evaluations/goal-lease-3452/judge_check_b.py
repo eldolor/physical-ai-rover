@@ -170,6 +170,8 @@ def check():
     for other in ("another", None, "code of dev"):
         if not b.judge([{**rows[0], "code": other}] + rows[1:], WANT)[2]:
             wrong.append(("a row of another code", other))
+    if b.judge(rows, WANT, "code of branch")[2] or not b.judge(rows, WANT, "newer code")[2]:
+        wrong.append("a count of older code")
     if not b.judge(rows + [good(1, "dev", O, 0)], WANT)[2]:
         wrong.append("a row nobody planned")
     for r, name in ((None, "missing"), ({"void": "x"}, "void"), ({"broken": "x"}, "broken")):
@@ -182,5 +184,5 @@ def check():
 
 if __name__ == "__main__":
     wrong = check()
-    print(f"{len(BAD) + 10} bad sets; not caught:", wrong or "none")
+    print(f"{len(BAD) + 11} bad sets; not caught:", wrong or "none")
     sys.exit(bool(wrong))

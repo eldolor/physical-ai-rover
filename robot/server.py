@@ -1690,8 +1690,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                  # 3.452.B: `known` is the bridge's id of the last goal this
                  # server took, until something ends that goal. `unclear`: an
                  # autonomous goal's post got no clear answer since, so a goal
-                 # may still land. `sparing` is the loop that spares `known`.
-                 "known": None, "unclear": False, "sparing": None}
+                 # may still land.
+                 "known": None, "unclear": False}
     stop_marks = StopMarks()            # 3.399.R: guarded by `goal_gen_lock`, as the latch is
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
@@ -2401,8 +2401,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             return None
         with goal_gen_lock:
             ending = goal_stop["ending"]
-            if ending is not None and ending == goal_stop["sparing"]:
-                ending = None       # 3.452.B: it may spare a live goal: end that one too
+            goal_stop["known"] = None       # 3.452.B: nor is any goal spared now
         if ending is not None:
             return {"gen": ending, "thread": None}
         found = {"gen": None}
@@ -3878,10 +3877,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     goal = ((world_model.get_goal() or {}).get("goal")
                             if settled_at is None or unclear else None)
                     live = bool(goal) and goal.get("state") in ("pending", "active")
-                    spared = live and goal_stop["known"] is not None and goal.get("goal_id") == goal_stop["known"]
                     with goal_gen_lock:
                         if goal_stop["gen"] != gen:
                             return           # a Stop or a goal's end while it was read
+                        spared = live and goal_stop["known"] is not None and goal.get("goal_id") == goal_stop["known"]
                         if live and not spared and goal_stop["ending"] != gen:
                             # Landed after the hold was lifted for the spared
                             # goal. A verb's end gives the hold back (3.84).
@@ -4171,7 +4170,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 spare = None if covered else goal_stop["known"]
                 gen = _end_goal_unstopped("unclear", verbs_too=False)   # a person may be turning by now
                 goal_stop["known"] = spare              # this loop alone keeps it
-                goal_stop["sparing"] = gen if spare else None
             elif ours and free and not (isinstance(reply, dict) and reply.get("accepted") is True):
                 goal_stop["hold"] = False
         if gen is not None:

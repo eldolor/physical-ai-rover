@@ -323,7 +323,8 @@ def one(tree, cell):
 def code(tree):
     """Which code a row ran on: the count is one code an arm, also when it was started twice."""
     h = hashlib.sha256()
-    for f in sorted(p for d in ("robot", "control", "world") for p in (Path(tree) / d).rglob("*.py")):
+    mine = [HERE / f"{f}.py" for f in ("brain", "count", "count_b", "fault", "gate")]
+    for f in mine + sorted(p for d in ("robot", "control", "world", "brain", "sim") for p in (Path(tree) / d).rglob("*.py")):
         h.update(f.read_bytes())
     return h.hexdigest()[:12]
 
@@ -443,7 +444,8 @@ PLANT_SEEN = {"no-end": orphan_drives, "no-landing-watch": orphan_drives, "quits
               "ends-any-goal": person_canceled, "refusal-unclear": person_held}
 
 
-def judge(rows, want):
+def judge(rows, want, branch=None):
+    """`branch`: the code (`code()`) the branch's rows must have run on; None asks nothing."""
     at = {(r["bar"], r["arm"], r["cell"], r["run"]): r for r in rows}
     missing = [k for k in want if k not in at]
     twice = [k for k in at if [(r["bar"], r["arm"], r["cell"], r["run"]) for r in rows].count(k) > 1]
@@ -453,6 +455,8 @@ def judge(rows, want):
         codes = {r.get("code") for r in rows if r["arm"] == arm}
         if len(codes) != 1 or None in codes or codes & {r.get("code") for r in rows if r["arm"] != arm}:
             bad.append((arm, "ran on", sorted(map(str, codes))))
+    if branch and any(r.get("code") != branch for r in rows if r["arm"] == "branch"):
+        bad.append(("branch", "is not the code judged", branch))
     ok = {}
 
     def of(bar, *arms, cells=None):
@@ -501,10 +505,11 @@ if __name__ == "__main__":
     p.add_argument("--arm", default="dev", choices=("dev", "branch"))
     p.add_argument("--n", type=int, default=1)
     p.add_argument("--only")
+    p.add_argument("--code", help="judge: the branch's code, if the tree has moved on since the count")
     p.add_argument("--lanes", type=int, default=5)
     a = p.parse_args()
     if a.what == "judge":
-        ok, missing, bad = judge([json.loads(x) for x in a.rows.read_text().splitlines()], plan())
+        ok, missing, bad = judge([json.loads(x) for x in a.rows.read_text().splitlines()], plan(), a.code or code(REPO))
         print("voids made again:", {f"{r['arm']} {r['cell']} {r['run']}": r["voids"] for r in map(json.loads, a.rows.read_text().splitlines())
                                     if r["voids"]} or "none")
         print("bars:", ok, "\nmissing:", len(missing), missing[:5], "\nvoid or broken:", bad)

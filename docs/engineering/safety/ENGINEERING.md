@@ -1112,9 +1112,8 @@ ends (`hold_nav2(verbs_too=False)`). The post can still land, so while
 `unclear` is set (until a loop has read on so, or a goal is taken) every
 ending loop, a Stop's too, reads on for `GOAL_LANDS_S`
 (1.5 s) after its last clear read of a live goal, and cancels what turns up. A
-shutdown that finds a loop with a goal to spare starts a goal end that spares
-nothing; it waits for any other loop, also for one that found a goal after it
-had read none, but not for a goal that lands after the server is down. Known
+shutdown clears `known`, so nothing is spared any more, and waits for the loop
+at work, also for one that found a goal after it had read none, but not for a goal that lands after the server is down. Known
 limit: a mission's next goal after its first one ended still counts as
 covered by the lease, so an orphan of that post drives until the next goal,
 the release or a lapse. While the bridge hangs, or answers every goal route with an error,
