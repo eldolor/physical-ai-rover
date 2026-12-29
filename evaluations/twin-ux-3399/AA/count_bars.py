@@ -17,7 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 NEW, STATUS = "tests/test_ui_second_tap_3399.py", "tests/test_ui_twin_status_3399.py"
 RUNS, AGAIN = 20, 2
-BARS, CASES = {*map(str, range(1, 15)), "6b", "11b", "11c"}, 62
+BARS, CASES = {*map(str, range(1, 15)), "6b", "11b", "11c"}, 67
 
 
 def cases():

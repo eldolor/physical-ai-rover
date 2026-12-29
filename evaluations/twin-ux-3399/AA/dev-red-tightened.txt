@@ -1,0 +1,9 @@
+E   playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+E   playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+E   playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+E   AssertionError: Locator expected to have text 'Stop'
+FAILED tests/test_ui_second_tap_3399.py::test_go_check_after_a_wait_gave_up_starts_nothing[chromium]
+FAILED tests/test_ui_second_tap_3399.py::test_a_second_stop_reaches_the_autopilot[chromium-stop-bar]
+FAILED tests/test_ui_second_tap_3399.py::test_a_second_stop_reaches_the_autopilot[chromium-home]
+FAILED tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-drive-failed]
+4 failed, 31 passed in 105.06s (0:01:45)
