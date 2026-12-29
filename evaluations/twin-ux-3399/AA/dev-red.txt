@@ -1,0 +1,148 @@
+tests/test_ui_second_tap_3399.py on dev's page (0025d66b, web-twin/ unchanged), before the code of 3.399.AA, each test once.
+Cloud container, simulator, Chromium, December 29, 2026; four groups at a time. As the bars' table says, but for bar 9 after a failed
+Stop: only Record's case fails there (its button does not go back to Stop); Home's two pass, because the page has said Start for 2.1 s.
+The tests of web-twin/js/press.js alone fail because that file does not exist there. Under each FAILED: the first lines of its error.
+
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-elsewhere-0]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-elsewhere-500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-elsewhere-1500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-0]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-1500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-elsewhere-0]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-elsewhere-500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-elsewhere-1500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-0]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-1500]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_down_on_stop_up_on_start[chromium-mouse]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_down_on_stop_up_on_start[chromium-touch]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_down_on_stopping_up_on_start[chromium]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_enter_held_on_stop_is_one_stop[chromium]
+    AssertionError: ['/stop', '/mission/stop', '/stop', '/mission/stop', '/mission/start', '/mission/start', ...]
+    assert (24, 14, 14) == (0, 1, 1)
+FAILED test_space_down_on_stop_up_on_start[chromium]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 1, 1)
+FAILED test_a_tap_where_the_stop_bar_was_is_no_goal[chromium]
+    AssertionError: ['/world/goal']
+    assert (1, 0) == (0, 1)
+FAILED test_go_check_after_a_wait_gave_up_starts_nothing[chromium]
+    AssertionError: ['/mission/start']
+    assert (1, 0, 0) == (0, 0, 0)
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-360x640-joystick]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-360x640-buttons]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-390x844-joystick]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-390x844-buttons]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-430x932-joystick]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-430x932-buttons]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-844x390-joystick]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-844x390-buttons]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-640x360-joystick]
+PASSED test_no_drive_control_lies_in_the_bars_place[chromium-640x360-buttons]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-find-elsewhere]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-find-own]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-find-failed]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-survey-elsewhere]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-survey-own]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-survey-failed]
+PASSED test_a_wanted_start_goes_after_two_seconds[chromium-drive-own]
+FAILED test_a_wanted_start_goes_after_two_seconds[chromium-drive-failed]
+    AssertionError: Locator expected to have text 'Stop'
+    Actual value: Start
+PASSED test_a_wanted_go_check_goes_after_two_seconds[chromium]
+PASSED test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds[chromium]
+FAILED test_records_button_twice_by_keyboard[chromium-answers]
+    AssertionError: ['/stop', '/mission/stop', '/mission/start']
+    assert (1, 1, 1) == (0, 2, 2)
+FAILED test_records_button_twice_by_keyboard[chromium-fails once]
+    AssertionError: ['/stop', '/mission/stop', '/mission/start']
+    assert (1, 1, 1) == (0, 2, 2)
+FAILED test_a_second_stop_reaches_the_autopilot[chromium-home]
+    playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5300ms exceeded.
+FAILED test_a_second_stop_reaches_the_autopilot[chromium-stop-bar]
+    playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5300ms exceeded.
+FAILED test_a_cancel_after_the_wait_gave_up_starts_nothing[chromium]
+    playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+FAILED test_a_start_too_early_is_told_and_the_next_one_goes[chromium-find]
+    playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+FAILED test_a_start_too_early_is_told_and_the_next_one_goes[chromium-survey]
+    playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 5000ms exceeded.
+PASSED test_the_first_tap_on_a_fresh_page_starts[chromium-find]
+PASSED test_the_first_tap_on_a_fresh_page_starts[chromium-survey]
+PASSED test_the_first_tap_on_a_fresh_page_starts[chromium-drive]
+PASSED test_a_tap_after_a_refused_start_starts[chromium]
+PASSED test_a_click_with_no_press_starts[chromium]
+PASSED test_a_start_after_driving_goes[chromium]
+PASSED test_a_goal_after_driving_goes[chromium]
+PASSED test_an_old_press_does_not_judge_a_later_click[chromium-scroll]
+PASSED test_an_old_press_does_not_judge_a_later_click[chromium-typed]
+PASSED test_a_resting_finger_is_not_another_ones_press[chromium-joystick]
+PASSED test_a_resting_finger_is_not_another_ones_press[chromium-home]
+XFAIL test_a_second_finger_on_a_stop_stops[chromium-drive]
+XFAIL test_a_second_finger_on_a_stop_stops[chromium-joystick]
+XFAIL test_a_second_finger_on_a_stop_stops[chromium-stop-bar]
+XFAIL test_a_second_finger_on_a_stop_stops[chromium-home]
+XFAIL test_a_second_finger_on_a_stop_stops[chromium-close]
+FAILED test_two_quick_taps_on_a_stop[chromium-home]
+    AssertionError: ['/stop', '/mission/stop', '/mission/start']
+    assert (1 == 0)
+PASSED test_two_quick_taps_on_a_stop[chromium-stop-bar]
+PASSED test_two_quick_taps_on_a_stop[chromium-drive]
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium-undefined]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium-NaN]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium-0]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium--1]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium-5001]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_an_event_time_that_cannot_be_is_the_handlers[chromium-1798515269289]
+FAILED test_the_two_seconds_are_one_constant[chromium]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_change_on_a_hidden_page_counts_from_when_it_shows[chromium]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_press_is_used_up[chromium-canceled]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_press_is_used_up[chromium-hidden]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_press_is_used_up[chromium-lifted 1 s ago]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_press_is_used_up[chromium-clicked]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+FAILED test_a_click_without_an_id_takes_the_finger_that_lifted[chromium]
+    playwright._impl._errors.Error: Page.evaluate: TypeError: Failed to fetch dynamically imported module:
+78 tests
