@@ -181,14 +181,19 @@ import { createPresses, createClock } from "./js/press.js";
     return err;
   }
 
+  // 3.399.AB: the requests that a Stop's handler means to send, and those that
+  // fetch() has taken. landOn() compares them.
+  let stopsMeant = 0, stopsHanded = 0;
   async function apiPost(path, body, extraHeaders, signal) {
-    const res = await fetch(state.serverUrl + path, {
+    const out = fetch(state.serverUrl + path, {
       method: "POST",
       headers: authHeaders(Object.assign({ "Content-Type": "application/json" },
                                          extraHeaders || {})),
       body: JSON.stringify(body || {}),
       signal: signal,
     });
+    if (path === "/stop") stopsHanded++;
+    const res = await out;
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
     return res.json();
   }
@@ -269,6 +274,7 @@ import { createPresses, createClock } from "./js/press.js";
   // how it went. Null with no robot address.
   function stopRobotToo(search) {
     if (!state.serverUrl) return null;
+    stopsMeant++;
     const tap = stopTap();
     sendStop(tap, search).catch(function () {});
     return tap;
@@ -378,12 +384,48 @@ import { createPresses, createClock } from "./js/press.js";
   // `was`: { stop: what the Stop did, or null for nothing to send, waited: it was
   // the "Waiting..." of a start that has ended }.
   const pageNow = function () { return performance.now(); };
-  const presses = createPresses(window, document, pageNow);
+  const presses = createPresses(window, document, pageNow, function (press) {
+    if (press.acted === "stop") showToast(t("stop.slid"), "info");
+  });
+  // 3.399.AB: a Stop goes as the finger lands. `act` does what the control's click
+  // would do if it is a Stop now ("stop"), or a wait to cancel ("cancel"); else null,
+  // and the click does the rest. The press is marked only once fetch() has every
+  // request of its Stop. A fault before that leaves the Stop to the click, `retry`,
+  // wherever that lands: a "Stopping..." button takes none.
+  function landOn(id, act) {
+    const btn = document.getElementById(id);
+    const land = function (press) {
+      if (!press || press.acted || btn.disabled) return;
+      stopsMeant = stopsHanded = 0;
+      // The other half of a Stop may have ended the search by then: the robot hears one all the same.
+      press.retry = function () { if (!act()) driverWas.stop(); return true; };
+      const did = act();
+      if (!did || stopsHanded >= stopsMeant) press.retry = null;
+      if (did && !press.retry) press.acted = did;
+    };
+    btn.addEventListener("pointerdown", function (e) { if (e.button === 0) land(presses.landed(e)); });
+    // The only word of a finger that lands while another one scrolls the page.
+    btn.addEventListener("touchstart", function (e) {
+      Array.from(e.changedTouches).forEach(function (t) { if (btn.contains(t.target)) land(presses.touched(t)); });
+    }, { passive: true });
+  }
+  // Its click: a keyboard's, a screen reader's, or one whose press has not acted.
+  function clickOn(id, act) {
+    document.getElementById(id).onclick = function (e) {
+      const press = presses.of(e);
+      if (!press.again) act(press);          // 3.399.AA: a held key is one tap
+    };
+  }
+  // As any STOP: a start that waits is canceled, at once.
+  function personStopped() {
+    state.personStops++;
+    if (endStartWait) endStartWait();
+  }
   // The search's, for all that starts a search or a walk; the STOP bar's, for its place alone.
   const searchClock = createClock(document, pageNow), barClock = createClock(document, pageNow);
   const homeWas = { stop: function () { sayStop(stopRobotToo(true), stopBrainMission()); } };
   const driverWas = { stop: function () {
-    state.personStops++;             // as any STOP: a start that waits is canceled
+    personStopped();
     sayStop(stopRobotToo(false), null);
   } };
   function stopGone(was) {
@@ -501,11 +543,15 @@ import { createPresses, createClock } from "./js/press.js";
     if (meantForBar(e, presses.began(e), e.clientX, e.clientY)) e.stopPropagation();
   }, true);
   window.addEventListener("click", function (e) {
-    const press = presses.of(e), was = meantForBar(e, press.at, press.x, press.y);
-    if (!was) return;
+    const press = presses.of(e);
+    // 3.399.AB: before all else: its press has acted, or does now, whatever lies
+    // under the finger by then.
+    const done = press.acted || press.retry && press.retry();
+    const was = done ? null : meantForBar(e, press.at, press.x, press.y);
+    if (!was && !done) return;
     e.preventDefault();
     e.stopPropagation();
-    takeAsStop(was);
+    if (was) takeAsStop(was);
   }, true);
 
   // Nothing answered. A 502, 503 or 504 is a tunnel's: nothing is behind it (review).
@@ -2442,6 +2488,11 @@ import { createPresses, createClock } from "./js/press.js";
     return resp.detail ? label + " \u2014 " + resp.detail : label;
   }
 
+  function driveStop() {
+    if (!state.connected) return null;
+    manualAction("STOP");
+    return "stop";
+  }
   // `tap`: a STOP that is part of a larger one, which says how it went.
   async function manualAction(action, tap) {
     if (!state.connected) return;
@@ -2457,12 +2508,13 @@ import { createPresses, createClock } from "./js/press.js";
     // A STOP claims nothing (it ends autonomy), so it is no hold to wait out.
     const holds = action !== "STOP";
     if (!holds) {                                      // 3.399.R: one tap, whatever it sends
+      stopsMeant++;
       extra = { stopTap: tap || stopTap() };
       if (!tap) sayStop(extra.stopTap, null);
     }
     // 3.219: STOP ends a held press first, so no drive post follows it.
     if (!holds) holdEnd("stop", extra.stopTap);
-    if (!holds) state.personStops++;
+    if (!holds) personStopped();
     if (holds) state.dpadInFlight++;
     try {
       await commitAction(action, DRIVER_DPAD, extra);
@@ -2703,6 +2755,8 @@ import { createPresses, createClock } from "./js/press.js";
   function holdEnd(why, tap) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
+    // 3.399.AB: another finger's STOP: the click this one makes as it lifts drives nothing.
+    if (why === "stop" && hold.pointerId !== null) hold.swallowBtn = hold.btn;
     if (!hold.driving) {
       // Never drove: a release is a tap (its click follows), anything else
       // is nothing.
@@ -3196,7 +3250,8 @@ import { createPresses, createClock } from "./js/press.js";
     joy.el.addEventListener("pointercancel", holdPointerEnd("cancel"));
     joy.el.addEventListener("lostpointercapture", holdPointerEnd("cancel"));
     joy.el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    document.getElementById("btn-joystick-stop").onclick = function () { manualAction("STOP"); };
+    landOn("btn-joystick-stop", driveStop);
+    clickOn("btn-joystick-stop", driveStop);
   }
 
   // ---------- R0: the D-pad's turn step ----------
@@ -4974,7 +5029,8 @@ import { createPresses, createClock } from "./js/press.js";
   });
   window.addEventListener("blur", function () { holdEnd("blur"); });
   window.addEventListener("pagehide", function () { holdEnd("pagehide"); });
-  document.getElementById("btn-stop").onclick = function () { manualAction("STOP"); };
+  landOn("btn-stop", driveStop);
+  clickOn("btn-stop", driveStop);
   bindHoldButton("btn-look-left", "LOOK_LEFT");     // 3.220.B: hold to keep panning
   bindHoldButton("btn-look-right", "LOOK_RIGHT");
   bindHoldButton("btn-tilt-up", "TILT_UP");         // 3.220.C: tap a step, hold to keep tilting
@@ -5061,12 +5117,14 @@ import { createPresses, createClock } from "./js/press.js";
   // that took the start (`to`), wherever the page has turned since.
   function brainNow() { return { url: state.brainUrl, secret: state.brainSecret }; }
   async function brainApi(method, path, body, signal, to) {
-    const res = await fetch((to || brainNow()).url + path, {
+    const out = fetch((to || brainNow()).url + path, {
       method: method,
       signal: signal,
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
     });
+    if (path === "/mission/stop") stopsHanded++;
+    const res = await out;
     // 3.399.V: a read whose answer broke off (the brain died sending it) got no
     // answer. As {} it said that no search runs. 3.399.X: a proxy can end that
     // answer cleanly, so an empty body, or JSON cut off, is none either. A body
@@ -7425,14 +7483,18 @@ import { createPresses, createClock } from "./js/press.js";
     // button on the next. Its own end leaves the button be (freeHomeButton()).
     // connectBrain() redraws it.
     brainStartStopBusy = startWaiting = findStarting = false;
+    homeStopOut = false;
     const btn = document.getElementById("btn-brain-mission");
     btn.classList.remove("is-waiting");
     setButtonBusy(btn, false);
   }
   // A Start or Stop is over: its button is free again, unless the page has
   // turned to another autopilot since, whose button it then is.
+  // 3.399.AC: nor while a Stop is out, whose "Stopping..." it is: that Stop frees it.
+  // One answered Stop is enough: another may hang.
+  let homeStopOut = false;
   function freeHomeButton(turn) {
-    if (turn !== brainTurn) return;
+    if (turn !== brainTurn || homeStopOut) return;
     brainStartStopBusy = false;
     setButtonBusy(document.getElementById("btn-brain-mission"), false);
     updateBrainControls();
@@ -7664,6 +7726,7 @@ import { createPresses, createClock } from "./js/press.js";
     const btn = document.getElementById("btn-brain-mission");
     btn.disabled = !state.brainConnected && !stopStandsAt("home");   // and a find's reading: renderFindBox()
     const isStop = state.brainMissionRunning || stopStandsAt("home");      // 3.399.AA
+    if (startWaiting && startWaitSays && !homeStopOut) drawStartWait(isStop);
     if (!brainStartStopBusy) homeShows(isStop ? "stop" : "start");
     if (btn.classList.contains("is-busy")) btn.dataset.idleHtml = isStop ? "Stop" : "Start";      // 3.399.AA: it keeps its words
     else btn.textContent = isStop ? "Stop" : "Start";
@@ -7722,9 +7785,7 @@ import { createPresses, createClock } from "./js/press.js";
   // The button is given back after STOP_BAR_HOLD_MS whatever is still out,
   // so a hung request never leaves the person without it.
   const STOP_BAR_HOLD_MS = 4000;
-  async function stopEverything() {
-    const btn = document.getElementById("btn-stop-bar");
-    btn.disabled = true;
+  function stopEverything() {
     const stops = [], autopilot = [];
     // 3.399.AA: "Tap STOP again" was said, so it is asked also once contact is lost.
     const mission = state.brainConnected && state.brainMissionRunning || stopStandsAt("home");
@@ -7735,7 +7796,7 @@ import { createPresses, createClock } from "./js/press.js";
       tap = stopTap();
       stops.push(manualAction("STOP", tap));
     } else {
-      state.personStops++;      // F2: still cancels a Start that waits
+      personStopped();          // F2: still cancels a Start that waits
       // 3.399.R (M97): the link marked down, which one failed connect does: the
       // Stop may still get through, and then it counts.
       tap = stopRobotToo(search);
@@ -7760,6 +7821,13 @@ import { createPresses, createClock } from "./js/press.js";
                why: failed.length ? failed[0].why : "", stands: failed.length ? failed[0].stands : null,
                worked: parts.some(function (p) { return p.worked; }) };
     }));
+    holdStopBar(stops);
+    return "stop";
+  }
+  // Off only once the Stops have gone (3.399.AB): a fault before that leaves it on.
+  async function holdStopBar(stops) {
+    const btn = document.getElementById("btn-stop-bar");
+    btn.disabled = true;
     try {
       await Promise.race([
         Promise.allSettled(stops),
@@ -7770,7 +7838,8 @@ import { createPresses, createClock } from "./js/press.js";
       updateStopBar();
     }
   }
-  document.getElementById("btn-stop-bar").onclick = stopEverything;
+  landOn("btn-stop-bar", stopEverything);
+  clickOn("btn-stop-bar", stopEverything);
   document.getElementById("btn-tilt-clear").onclick = clearTilt;      // 3.247
 
   // The two policies that reach the cloud vision service. They differ in
@@ -8002,7 +8071,7 @@ import { createPresses, createClock } from "./js/press.js";
       // starts nothing.
       waited = await waitForPersonHold(btn, tap);
     } finally {
-      if (turn === brainTurn) brainStartStopBusy = false;
+      if (turn === brainTurn && !homeStopOut) brainStartStopBusy = false;
     }
     if (waited !== "free") {
       freeHomeButton(turn);
@@ -8146,7 +8215,17 @@ import { createPresses, createClock } from "./js/press.js";
   const HOLD_POLL_MS = 300;
   // A tap on the button while it waits cancels, as STOP does.
   // `var`: renderFindBox() reads startWaiting and may run before this line.
-  var startWaiting = false, startWaitCancelled = false;
+  // `startWaitSays`: the key of its words, once it has any. `endStartWait`: ends it.
+  var startWaiting = false, startWaitCancelled = false, startWaitSays = null, endStartWait = null;
+  // 3.399.AC: a status can bring another phone's search under "Waiting...". The
+  // button is a Stop then, and says so; "Waiting..." again if that search ends first.
+  function drawStartWait(isStop, anew) {
+    const btn = document.getElementById("btn-brain-mission");
+    if (!anew && btn.classList.contains("is-waiting") === !isStop) return;
+    homeShows(isStop ? "stop" : "waiting");
+    setButtonBusy(btn, !isStop, t(startWaitSays));
+    btn.classList.toggle("is-waiting", !isStop);       // 3.399.B: busy, but its tap cancels
+  }
   // "free" once no person holds the robot (at once if none does),
   // "cancelled" on a STOP, a second tap or another autopilot's address
   // (3.399.M), "held" if the claim outlasts the wait. 3.399.R: "unheard" if a
@@ -8155,21 +8234,24 @@ import { createPresses, createClock } from "./js/press.js";
   async function waitForPersonHold(btn, tap) {
     // A tap on the button cancels, so it says what it waits for (review).
     const waits = function (key) {
-      homeShows("waiting");                  // 3.399.AA
-      setButtonBusy(btn, true, t(key));
-      btn.classList.add("is-waiting");       // 3.399.B: busy, but its tap cancels
+      startWaitSays = key;
+      drawStartWait(state.brainMissionRunning || stopStandsAt("home"), true);
     };
     const stops = state.personStops, turn = brainTurn, until = performance.now() + HOLD_WAIT_MAX_MS;
     const off = function () { return state.personStops !== stops || startWaitCancelled || turn !== brainTurn; };
     startWaiting = true;
     startWaitCancelled = false;
+    startWaitSays = null;
+    // 3.399.AC: a cancel ends it at once, not when the robot answers.
+    let mine;
+    const ended = new Promise(function (resolve) { endStartWait = mine = resolve; });
     let said = false;
     try {
       const heard = await ownStopsAnswered(tap, off, function () { waits("mission.waitStop"); });
       if (off()) return "cancelled";
       if (!heard) return "unheard";
       for (;;) {
-        const held = dpadLapseLeftMs() > 0 || (await personHolder()) !== null;
+        const held = dpadLapseLeftMs() > 0 || (await Promise.race([personHolder(), ended])) !== null;
         if (off()) return "cancelled";
         if (!held) return "free";
         if (performance.now() >= until) return "held";
@@ -8177,10 +8259,11 @@ import { createPresses, createClock } from "./js/press.js";
           waits("mission.waitDpad");
           said = true;
         }
-        await new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); });
+        await Promise.race([new Promise(function (r) { setTimeout(r, HOLD_POLL_MS); }), ended]);
         if (off()) return "cancelled";
       }
     } finally {
+      if (endStartWait === mine) endStartWait = null;
       if (turn === brainTurn) {        // 3.399.P: else letGoOfBrain() has
         startWaiting = false;
         btn.classList.remove("is-waiting");
@@ -8203,7 +8286,8 @@ import { createPresses, createClock } from "./js/press.js";
   // Resolves as sayStop()'s `autopilot`.
   async function stopBrainMission() {
     const btn = document.getElementById("btn-brain-mission");
-    state.personStops++;             // 3.399.Q: a start still out is stopped too
+    stopsMeant++;
+    personStopped();                 // 3.399.Q: a start still out is stopped too
     const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent, turn: brainTurn };      // 3.399.AA
     if (!state.brainConnected) return stopLostSearch(it);
     homeShows("stop");
@@ -8217,6 +8301,7 @@ import { createPresses, createClock } from "./js/press.js";
     // 3.399.L: its answer is said, and changes nothing once the page has turned
     // to another autopilot, also when it has turned back (3.399.P, review).
     const turn = brainTurn;
+    homeStopOut = true;
     try {
       const res = await brainApi("POST", "/mission/stop");
       if (turn === brainTurn) {
@@ -8236,18 +8321,28 @@ import { createPresses, createClock } from "./js/press.js";
       }
       return { spoke: [own], why: whyOf(e), stands: turn === brainTurn ? stopNotTaken(it) : null };
     } finally {
+      if (turn === brainTurn) homeStopOut = false;
       freeHomeButton(turn);
     }
   }
 
-  document.getElementById("btn-brain-mission").onclick = function (e) {
-    const press = presses.of(e);
-    if (press.again) return;                   // 3.399.AA: a held key is one tap
-    if (startWaiting) { startWaitCancelled = true; return; }
+  // Home's button as a Stop, or as the cancel of a start that waits. A search that
+  // runs comes first (3.399.AC): its Stop cancels that start too.
+  function homeStop() {
     // homeIs: also "Stopping...", for a key: no finger reaches a busy button.
-    if (state.brainMissionRunning || stopStandsAt("home") || homeIs === "stop") homeWas.stop();      // 3.399.R
-    else if (!takenAsStop(press)) startBrainMission();
-  };
+    if (state.brainMissionRunning || stopStandsAt("home") || homeIs === "stop") {
+      homeWas.stop();                          // 3.399.R
+      return "stop";
+    }
+    if (!startWaiting) return null;
+    startWaitCancelled = true;
+    if (endStartWait) endStartWait();
+    return "cancel";
+  }
+  landOn("btn-brain-mission", homeStop);
+  clickOn("btn-brain-mission", function (press) {
+    if (!homeStop() && !takenAsStop(press)) startBrainMission();
+  });
 
   document.getElementById("brain-policy").addEventListener("change", function () {
     state.brainPolicy = this.value;
@@ -11072,6 +11167,7 @@ import { createPresses, createClock } from "./js/press.js";
   // failure (undefined: no such part).
   // 3.399.AA: the stop of a walk's search, at the autopilot that drives it.
   function stopWalksSearch(to) {
+    stopsMeant++;
     const it = { where: "record", was: walkWas(to), url: to.url, n: ++stopsSent, turn: brainTurn }, turn = brainTurn;
     return stopStartsSearch(to).then(function () {
       if (turn === brainTurn) stopWasTaken(it.n, it.url);
@@ -11087,7 +11183,7 @@ import { createPresses, createClock } from "./js/press.js";
       return stopWalksSearch(to).then(function (p) { return p.spoke ? p : { worked: true }; });
     };
     return { ask: ask, stop: function () {
-      state.personStops++;               // as any STOP: a start that waits is canceled
+      personStopped();
       sayStop(stopRobotToo(true), ask());
     } };
   }
@@ -11303,17 +11399,26 @@ import { createPresses, createClock } from "./js/press.js";
     if (close) stopGone(recordWas);          // 3.399.AA: Close goes, also over a start still out
     if (tap) sayStop(tap, autopilot || null);
   }
-  document.getElementById("btn-guidance").onclick = function (e) {
-    const press = presses.of(e);
-    if (press.again) return;                 // 3.399.AA
-    if (state.guidanceRunning) { stopWalkTapped(false); return; }
-    if (stopStandsAt("record")) { standing.was.stop(); return; }
-    if (takenAsStop(press)) return;
+  function recordStop() {
+    if (state.guidanceRunning) stopWalkTapped(false);
+    else if (stopStandsAt("record")) standing.was.stop();
+    else return null;
+    return "stop";
+  }
+  landOn("btn-guidance", recordStop);
+  clickOn("btn-guidance", function (press) {
+    if (recordStop() || takenAsStop(press)) return;
     if (guidanceOnboardingShown) startGuidance();
     else showGuidanceOnboarding();
-  };
+  });
   document.getElementById("btn-onboarding-start").onclick = dismissGuidanceOnboarding;
-  document.getElementById("btn-guidance-close").onclick = function () { stopWalkTapped(true); };
+  // 3.399.AB: over a camera walk it sends no Stop, so it only closes, at the click.
+  landOn("btn-guidance-close", function () {
+    if (!state.guidanceViaBrain && !walkStartsVia) return null;
+    stopWalkTapped(true);
+    return "stop";
+  });
+  clickOn("btn-guidance-close", function () { stopWalkTapped(true); });
   document.getElementById("btn-guidance-mute").onclick = function () {
     state.guidanceMuted = !state.guidanceMuted;
     prefSet(PREF.muted, state.guidanceMuted ? "1" : "0");

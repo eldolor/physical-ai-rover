@@ -33,7 +33,8 @@ from tests.conftest import TAP_MIN_PX  # noqa: E402
 from tests.test_ui import PHONE, REPO_ROOT, _live_twin_server, browser, private_twin_server  # noqa: F401,E402
 from tests.test_ui_dpad_hold import (  # noqa: E402
     STOP_BOUND_S, WATCHDOG_BOUND_S, _bound, _moving, _odometry, _open, _posts, _record,
-    _touch, _until_moving, _until_zero)
+    _second_finger_on, _still_down_drives_nothing, _touch, _until_moving, _until_zero)
+from tests.test_ui_second_tap_3399 import Fingers  # noqa: E402
 
 HOLD_S = 2.0
 STRAIGHT_M_S, TURN_RAD_S = 0.30, 1.2          # the verbs' speeds (3.219)
@@ -557,24 +558,28 @@ def test_switching_tabs_stops_the_wheels(browser, private_twin_server):
 
 @pytest.mark.parametrize("stop", ["#btn-joystick-stop", "#btn-stop-bar"])
 def test_stop_wins_at_once_and_nothing_drives_after(browser, private_twin_server, stop):
-    page, errors, cx, cy, radius = _held(browser, private_twin_server)
+    page, errors, cx, cy, radius = _joy_open(browser, private_twin_server, touch=True)
+    _record(page)
+    fingers, up = Fingers(page), (cx, cy - radius)
+
+    def push():
+        fingers.down(0, cx, cy)
+        fingers.move(0, *up)
+    push()
+    assert _until_moving(private_twin_server), "the joystick never drove the wheels"
     time.sleep(0.6)
     t0 = time.monotonic()
-    # A second finger on STOP: the joystick's own pointer never lifts.
-    t_stop = page.evaluate(
-        "(sel) => { const t = performance.now(); document.querySelector(sel).click(); return t; }",
-        stop)
+    # A second finger on STOP: the joystick's own finger never lifts.
+    t_stop = _second_finger_on(page, fingers, stop)
     elapsed = _until_zero(private_twin_server, t0)
     time.sleep(0.6)
     _bound(f"STOP ({stop})", elapsed, STOP_BOUND_S)
     seen = _posts(page)
     assert _drive_posts(seen), seen
     assert not _drive_posts(seen, after=t_stop), _drive_posts(seen, after=t_stop)
-    page.mouse.move(cx + 0.5 * radius, cy - 0.9 * radius)   # the finger still dragging
-    page.wait_for_timeout(500)
-    assert not _drive_posts(_posts(page), after=t_stop), "a drag after STOP drove"
-    assert not _moving(private_twin_server)
-    page.mouse.up()
+    # The finger still dragging, for 2,500 ms.
+    _still_down_drives_nothing(page, private_twin_server, fingers, t_stop,
+                               [(cx + 0.5 * radius, cy - 0.9 * radius), up], push)
     assert not errors, errors
     page.close()
 

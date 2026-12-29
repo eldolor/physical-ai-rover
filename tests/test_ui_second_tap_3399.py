@@ -801,10 +801,6 @@ def test_a_resting_finger_is_not_another_ones_press(home, servers, rests):  # no
 
 # ---------- 3.399.AB: by touch, with another finger down ----------
 
-class StopNotSent(Exception):
-    """Row 3.399.AB's fault, and nothing else, so no other failure hides under its xfail."""
-
-
 def two_fingers(home, servers, stop):  # noqa: F811
     """One finger down, a second taps the Stop control: (the page, its events, the POSTs)."""
     p = searching(home, servers, "drive" if stop == "#btn-guidance-close" else "find")
@@ -838,16 +834,14 @@ def two_fingers(home, servers, stop):  # noqa: F811
     return p, seen, sent
 
 
-@pytest.mark.xfail(strict=True, raises=StopNotSent,
-                   reason="3.399.AB: by touch, a tap on a Stop control sends nothing while another finger is down")
 @pytest.mark.parametrize("stop", ["#btn-stop", DRIVE_STOP, BAR, START, "#btn-guidance-close"],
                          ids=["drive", "joystick", "stop-bar", "home", "close"])
 def test_a_second_finger_on_a_stop_stops(home, servers, stop):  # noqa: F811
     """Record's own Stop lies under the camera view while a walk runs: no finger reaches it, so Close stands for both."""
     _, seen, sent = two_fingers(home, servers, stop)
     assert "pointerdown on it" in seen, seen
-    if S not in sent:
-        raise StopNotSent(f"{seen} sent {sent}")
+    drive = stop in ("#btn-stop", DRIVE_STOP)          # Drive's two ask the robot alone
+    assert (sent.count(S), sent.count(MS)) == (1, 0 if drive else 1), (seen, sent)
 
 
 # ---------- bar 14: two quick taps ----------

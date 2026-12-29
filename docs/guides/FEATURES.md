@@ -972,6 +972,20 @@ finished map at mission start; N1's discovered map replaced it.)
   `/mission/status`, so a mission started from another phone or the API
   shows here within one period (3.132 F1); a Drive via brain walk from
   this page is left to its own loop.
+- **A Stop goes as your finger lands (3.399.AB).** Every STOP, Home's and Record's Stop,
+  and Close over a walk that Drive via brain drives act on the press, not the lift,
+  also while other fingers are on the screen, resting, driving or scrolling. After a
+  STOP nothing drives until the finger on the joystick or the D-pad has lifted and
+  pressed again. One press sends one Stop. A finger that lands on a Stop by mistake
+  can't slide off it: if it goes on to scroll, the page says "Your finger was on STOP, so
+  that was taken as a Stop." The browser gives a button a finger that lands just beside it
+  (up to 8 px in Chromium), so that is a Stop too. Start still waits for the lift. A
+  keyboard and a screen reader stop as before. On an iPhone whose browser doesn't
+  say which finger a click came from, a screen reader's click within 1 s of a finger's
+  Stop is dropped; that finger's Stop has just gone.
+- **"Waiting..." and another phone's search (3.399.AC).** While your Start waits for the
+  robot, another phone may start a search. The button then says Stop, and a tap stops that search and
+  cancels your Start. With no search running, a tap on "Waiting..." only cancels, at once.
 - **A tap just after a Stop has gone (3.399.AA).** A search can end while your
   finger is on its way to Stop. For 2 s after the button changes, a tap there is
   taken as a Stop, never as a new start, and the page says so: "STOP was here a

@@ -24,6 +24,7 @@ pytest.importorskip("playwright")
 from playwright import sync_api  # noqa: E402,F401
 
 from tests.test_ui import PHONE, browser, open_twin, private_twin_server  # noqa: F401,E402
+from tests.test_ui_second_tap_3399 import Fingers  # noqa: E402
 
 STOP_BOUND_S = 0.30          # bar 2: release, cancel, slide off, hidden, closed; bar 4
 WATCHDOG_BOUND_S = 1.5       # bar 2: the network dropped
@@ -351,21 +352,58 @@ def test_the_click_after_a_hold_sends_no_verb(browser, private_twin_server):
 
 # ---- bar 4: STOP wins at once ----
 
+def _second_finger_on(page, fingers, sel):
+    """A real touch on `sel` while finger 0 is down (3.399.AB); the page's ms as it landed."""
+    page.evaluate("""() => { window.__landed = null; window.addEventListener('pointerdown',
+        () => { window.__landed = performance.now(); }, {capture: true, once: true}); }""")
+    fingers.tap(1, *_centre(page, sel))
+    landed = page.evaluate("window.__landed")
+    assert landed, "the second finger gave no press"
+    return landed
+
+
+def _still_down_drives_nothing(page, url, fingers, t_stop, ends, again):
+    """3.399.AB, bar B7: finger 0 stays down for 2,500 ms after the STOP, between
+    the two `ends`, and lifts: no drive. A new press at `again` drives."""
+    for i in range(25):
+        fingers.move(0, *ends[i % 2])
+        page.wait_for_timeout(100)
+    assert not _drives(page, t_stop), "the finger still down drove after STOP"
+    assert not _moving(url)
+    fingers.up(0)
+    page.wait_for_timeout(600)
+    assert not _drives(page, t_stop), "lifting the finger drove after STOP"
+    assert not _moving(url)
+    again()
+    assert _until_moving(url), "a new press after STOP did not drive"
+    fingers.up(0)
+
+
+def _drives(page, after):
+    """Wheel commands but zeros, and verbs."""
+    seen = _posts(page)
+    return _drive_posts(seen, after) + [s for s in seen if s["route"] == "/action" and s["t"] > after]
+
+
 def test_stop_during_a_hold_stops_at_once_and_nothing_drives_after(browser, private_twin_server):
-    page, errors = _held(browser, private_twin_server)
+    url = private_twin_server
+    page, errors = _open(browser, url, touch=True)
+    _record(page)
+    fingers, (x, y) = Fingers(page), _centre(page, "#btn-forward")
+    fingers.down(0, x, y)
+    assert _until_moving(url), "a touch hold did not drive"
     time.sleep(0.6)
     t0 = time.monotonic()
-    # A second finger on STOP: the hold's own pointer never lifts.
-    t_stop = page.evaluate(
-        "() => { const t = performance.now(); document.getElementById('btn-stop').click(); return t; }")
-    elapsed = _until_zero(private_twin_server, t0)
+    # A second finger on STOP: the hold's own finger never lifts.
+    t_stop = _second_finger_on(page, fingers, "#btn-stop")
+    elapsed = _until_zero(url, t0)
     time.sleep(0.6)                # two refresh periods: none may follow
     _bound("STOP", elapsed, STOP_BOUND_S)
     seen = _posts(page)
     assert _drive_posts(seen), seen
     assert not _drive_posts(seen, after=t_stop), _drive_posts(seen, after=t_stop)
-    assert not _moving(private_twin_server)
-    page.mouse.up()
+    assert not _moving(url)
+    _still_down_drives_nothing(page, url, fingers, t_stop, [(x - 3, y), (x + 3, y)], lambda: fingers.down(0, x, y))
     assert not errors, errors
     page.close()
 
