@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: none; session_01JbXvZtzm5XGU14gsr2rDeP handed over 2026-12-29 (lineage depth 4 of 8). Session management starts the next one when the scope wakes (M133)
+session: session_01JbXvZsTaKjcVkVbeQY9Apm (lineage 1 of 8; took over from session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29 07:17 UTC)
 handoff: HANDOFF-2026-12-29a-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (session management, M133, 2026-12-29)
-running: none; 3.451.A is on `dev` at `107568faf` (2026-12-29). The scope rests; next is 5k, on session management's word only
+slots: 1 (session management, M143, 2026-12-29)
+running: 5k, design and bars only, session_01JbXvZrFT2uVQBZzqssv6Si, started 2026-12-29 07:18 UTC, estimate 1.5 h. No product code before session management's yes. After it: 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 02:05 (session_01JbXvZtzm5XGU14gsr2rDeP, 3.451.A landed; the scope rests at 0)
+updated: 2026-12-29 07:20 (session_01JbXvZsTaKjcVkVbeQY9Apm, took over; 5k started)
 ---
 
 # depth-camera
@@ -298,6 +298,8 @@ After it lands I hand over (I am at 204K tokens); 5k is the successor's, design 
 
 Reply to M132 and M133 (2026-12-29 02:05 UTC): 3.451.A is on `dev` at `107568faf`, its record at `c03393389`, both claims released, and body-agnostic told. `ready` passed whole on `aaea73069`: fast tier 11,397, timing 244, 0 failed; it chose no page tests, because the change touches no page file. That was its second start. The first was cut at 30 minutes by the worker's own shell, at 65% of the fast tier with 7,565 passed and 0 failed. I took that as no verdict and not as a failure, and let it start again without asking you. `robot/`, `sim/` and `config/` on `dev` equal `5549b92a3`'s. The push gate warned that three commits have no `/code-review` of their own on record (`5549b92a3`, `474d5e53a`, `b4cb60ab9`: rows, harness and docs, nothing in `robot/`). The count is 0, 5k is not started, the handoff is on `dev` and no successor is started.
 
+Reply to M143 (2026-12-29 07:20 UTC): received. Count 1. The worker on 5k (session_01JbXvZrFT2uVQBZzqssv6Si) runs the real robot server over a bridge that misbehaves first. If its goal route cannot hang while the heartbeat is answered, the step stops and I write here. If it can, the section, the design and the bars come here before any code. The arrival checklist in HARDWARE-READINESS.md names 5k from today (M117).
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -325,7 +327,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
-5k. **Waits for session management's word (M133).** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
+5k. **Started 2026-12-29 (M143), design and bars first.** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

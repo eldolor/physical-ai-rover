@@ -729,6 +729,11 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   replacement hears serial, that key comes out before the first drive. If it
   does not, the lost `T:136` on the web route goes to session management as a
   step of its own, before the Rover drives.
+* Before nav2 drives it (`drive: ros`) (session management, M117, 2026-12-28):
+  the depth-camera queue's 5k is settled and on `dev`. When only the goal routes
+  hang, a mission's heartbeats can hold its nav2 goal after the mission ended:
+  20 s in one run over a stub server, 30 s by the code (3.448, "Open"). The
+  page's own Stop ends the goal.
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and
