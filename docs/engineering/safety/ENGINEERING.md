@@ -838,7 +838,8 @@ battery ladder's refusal and before arbitration, as `do_action` calls
 `begin_goal_end()`: in the request, so a command the safety layer then
 refuses still counts and the count lands before the person's next command
 reads `stops`. A post that a STOP overtook during its read counts nothing and
-leaves the read due (3.454, below). Not on every post, because the goal read is a bridge request
+leaves the read due (3.454, below), unless a post after the STOP and after the
+goal skipped its own read meanwhile (`unread`): that press ends the goal. Not on every post, because the goal read is a bridge request
 and a held press re-posts every 250 ms (the joystick up to 10 a second).
 `person_wheels[driver]` keeps a count of the driver's posts (`seq`), the
 last non-zero one (`post_at`), whether a zero ended the stream (`ended`;
@@ -1004,7 +1005,8 @@ whichever way it is carried out. One that arrives after the STOP is not touched.
 * `overtaken(driver)` is true for a command whose number is below `halted`, from
   any driver but `ros` and autonomy: the latch binds the brain and the hold binds
   nav2. A person's motion with no number is never overtaken, and is logged once.
-* It is refused `stopped` through `refuse()`, HTTP 200.
+* It is refused `stopped` through `refuse()`, HTTP 200. A goal is answered so
+  without being recorded or counted, as one that a STOP overtook at the bridge is (3.82).
 
 | Path | Where it is asked |
 |---|---|
@@ -1018,7 +1020,9 @@ whichever way it is carried out. One that arrives after the STOP is not touched.
 A STOP writes `halted` and then stops the robot, so either the test sees it or the
 stop count passes the baseline and the verb ends unmoved. A command dropped at one
 of the first two checks leaves the driver as it was. One dropped at execution had
-claimed the robot already, and the claim lapses on silence.
+claimed the robot already, and the claim lapses on silence. It also reads as motion
+to the battery ladder (`stopped` can be a verb cut mid-motion), which only puts off a
+reading at rest.
 
 Not covered:
 

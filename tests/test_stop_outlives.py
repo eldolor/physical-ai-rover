@@ -426,6 +426,35 @@ def test_a_press_after_an_overtaken_wheel_post_still_ends_the_goal(rig):
     r.wait_for(lambda: r.bridge.goal is None, "the new press did not end the goal")
 
 
+@pytest.mark.parametrize("goal_first", [True, False])
+def test_a_press_that_ends_while_an_older_read_is_out_decides_for_the_goal(rig, goal_first):
+    """`/code-review`: one read per driver at a time, so a new press makes none while the older post's
+    is out. That read, back at last, ends the goal the press took over, never one sent after it."""
+    r = rig(goals=True)
+    assert r.goal()["accepted"]
+    asked, let_go = r.held("read", "/wheels", SPIN)
+    r.stop()
+    r.wait_for(lambda: r.bridge.goal is None, "the STOP never ended the first goal")
+
+    def press():
+        for body in (SPIN, ZERO):
+            assert r.client.post("/wheels", json=body, headers=ME).json()["executed"]
+    if goal_first:
+        assert r.goal()["accepted"]
+        press()
+    else:
+        press()
+        assert r.goal()["accepted"]
+    gen = r.cell("goal_stop")["gen"]
+    let_go()
+    assert dropped(asked.answer())
+    assert (r.cell("goal_stop")["gen"] != gen) == goal_first
+    if goal_first:
+        r.wait_for(lambda: r.bridge.goal is None, "the goal outlived the press")
+    else:
+        assert r.bridge.goal is not None
+
+
 @pytest.mark.parametrize("path,body", [("/action", LEFT), ("/wheels", SPIN)])
 @pytest.mark.parametrize("place", ["door", "read"])
 def test_one_dropped_early_takes_the_robot_from_nobody_and_reads_no_bridge(rig, place, path, body):

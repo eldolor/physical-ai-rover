@@ -3193,14 +3193,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 refused = battery_refusal(driver) or overtaken_refusal(driver, "wheel command")
                 if refused:
                     return refused
-                if (driver_priority(driver) == DRIVER_MANUAL
-                        and person_wheels_take_over(driver, now)):   # 3.335.C: 3.97 for /wheels
-                    return {"executed": True, "driver": driver, "ignored": True,
-                            "detail": "a newer command from this driver arrived while "
-                                      "this one waited on the bridge"}
+                newer = (driver_priority(driver) == DRIVER_MANUAL
+                         and person_wheels_take_over(driver, now))   # 3.335.C: 3.97 for /wheels
                 refused = overtaken_refusal(driver, "wheel command")    # 3.454: a STOP in that wait
                 if refused:
                     return refused
+                if newer:
+                    return {"executed": True, "driver": driver, "ignored": True,
+                            "detail": "a newer command from this driver arrived while "
+                                      "this one waited on the bridge"}
                 if driver_priority(driver) == DRIVER_MANUAL and ladder.level == RESERVE:
                     # A person drives on at Reserve, slowly (the user's call).
                     k = battery_cfg["reserve_speed"] / 100.0
@@ -3675,13 +3676,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                           if now - e["post_at"] > PERSON_WHEELS_FORGET_S and not e["reading"]]:
                     del person_wheels[d]
                 entry = {"seq": 0, "post_at": now, "ended": False, "mark": None,
-                         "reading": False, "retry_at": None, "retry_s": watchdog_timeout}
+                         "reading": False, "unread": None, "retry_at": None, "retry_s": watchdog_timeout}
                 person_wheels[driver] = entry
             entry["seq"] += 1
             seq = entry["seq"]
             entry["post_at"] = now
             entry["ended"] = False
             if entry["reading"]:
+                # 3.454: the read that is out may be a post's that a STOP
+                # overtakes. It then speaks for this one, unless overtaken too.
+                if not overtaken(driver):
+                    entry["unread"] = (goal_stop["halted"], goal_stop["gen"])
                 return False
             due = (fresh or entry["mark"] != mark
                    or (entry["retry_at"] is not None and now >= entry["retry_at"]))
@@ -3702,8 +3707,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                          and goal_stop["counted"] == goal_stop["gen"]
                          and goal_stop["over"] != goal_stop["gen"])
                 # 3.454: a post that a STOP overtook during the read ends no
-                # goal, which may be one sent since, and leaves the read due.
-                late = overtaken(driver)
+                # goal, which may be one sent since, and leaves the read due;
+                # but a press after that STOP and after the goal, which made
+                # no read of its own meanwhile, still ends it.
+                late = (overtaken(driver)
+                        and entry["unread"] != (goal_stop["halted"], goal_stop["gen"]))
+                entry["unread"] = None
                 if goal is not None and not owned and not late:
                     gen = _count_goal_end("move")
                 if late:
