@@ -198,6 +198,9 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             # lapse is a brain killed or frozen, which the brain's own check
             # reports; the robot server did its job by ending the goal.
             "goal_lease": body.get("goal_lease"),
+            # 3.452.B: nav2 held at zero, why, and for how long. Description:
+            # a bridge that hangs or refuses is its own fault, seen here.
+            "nav2_hold": body.get("nav2_hold"),
         },
     }
 

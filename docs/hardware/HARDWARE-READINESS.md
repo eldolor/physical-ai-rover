@@ -737,6 +737,11 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   the goal in both cases. The brain and the robot server on the board are
   updated together, or neither (M144): a new brain with an old robot server is
   worse than before for a goal in flight.
+* With 3.452.B (session management, M152, 2026-12-29): when a brain's goal post
+  gets no clear answer and the ROS bridge then hangs, nav2 stands still until
+  the bridge answers or a goal is taken, a person's goal too. The D-pad and
+  Stop work. `/health` says so in `nav2_hold`, with `why` at `unclear`
+  (simulator, not the Rover).
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and

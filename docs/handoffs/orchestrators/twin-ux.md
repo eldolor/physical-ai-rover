@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZqEJJZRWs5NFA4yG1S (lineage 3 of 8; took over from session_01JbXvZtCsZia3YYqV4b5pYq, 2026-12-29 09:53 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
-running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page (`30f05eb7`) is approved (M150). My word for the count is given (10:11 UTC), on conditions: bar 9's last check in, its review clean, `web-twin/` unchanged. Then one `ready`, then 3.399.AB with 3.399.AC, design and bars to session management first (M147, M151). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+session: session_01JbXvZrADXEJGky7Fympfzw (lineage 5 of 8; took over from session_01JbXvZts2Vj9U2k8qaKpoK3, 2026-12-29 15:05 UTC; in the cloud until the user is back at the desktop, M94)
+handoff: `HANDOFF-2026-12-29f-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed. The page is read (M156, `web-twin/` as at `d88b44242`) and the tests were brought up to their bars. The count runs on `6528ca2fd` since 2026-12-29 16:00 UTC: 126 cases (M157), about 125 minutes. If every bar is met, one `ready`, then `dev`. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 10:12 (session_01JbXvZqEJJZRWs5NFA4yG1S)
+updated: 2026-12-29 16:00 (session_01JbXvZrADXEJGky7Fympfzw)
 ---
 
 # twin-ux
@@ -42,6 +42,7 @@ screen, and an Engineer mode that says what went wrong.
    fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   3.399.AA done, on `dev` `946a042cb`; not on the cloud page, not on the Jetson.
    **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
    **3.399.AC, with AB** (M151: one branch, one design, one count, one `ready`; its own bars and verdict): while Home's own Start still asks who holds the robot, another phone's
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
@@ -54,7 +55,29 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Reply to M150 and M151 (2026-12-29): both are read. The worker has M150. It gets M151 when its count is done; the wishes for AC are in the queue above. No question is open.
+Reply to M156 and M157 (2026-12-29): the worker has both, and the three points are in the section. The count started at 126 cases. No question is open.
+
+Answered by M156 and M157: the question below.
+Asked 2026-12-29: may 3.399.AB and AC be counted at 125 cases, once you have read the page's diff? I recommend yes.
+The diff is `git diff dfb9cafb2..d88b44242 -- web-twin` on `plan/3.399-AB-stop-on-press-r2`; the page has not changed since. `/code-review` and Thermos found nothing in its last commit (the worker's word).
+Your yes was for 117. B11 grew by 4 after the first `/code-review` (faults at each `fetch()`, Close, a second finger). I add 4 more, because two bars had parts with no case: B11, the click's own retry after a fault at the press and at the lift, which is your condition 1 word for word (1); and C7, "or the start has gone" (3).
+Three things in it are yours to decide:
+(1) B11 now says "the lift or the click sends the Stop". Your condition says "its click still stops". The lift comes first and a second finger has no click, so I recommend the wider words, with the new case for the click.
+(2) A STOP also spends the press of a finger still down on look, tilt, Look center and the map, which your third condition does not name. Without it the map sent a goal after the STOP, on `dev`'s page too (simulator, cloud container, Chromium). It is one mark per control and can come out. I recommend that it stays.
+(3) B8 says 150 ms apart and its test takes 150 to 300. I recommend that the bar says so.
+All three are written before any counted run. The risk of a yes: 2,500 runs, about 2 hours by 3.399.AA's pace. Tests are still being changed; if one shows a fault in the page, the diff comes to you again.
+
+Reply to M155 (2026-12-29): the worker has it: 24 px, and two more cases in B9 (the search box beside Home's Stop, the tab under the STOP bar), so at most 117. No question is open.
+
+Answered by M155: the question below.
+Asked 2026-12-29: may 3.399.AB's bar B9 say that its "scroll that begins beside Stop" begins 24 px from the button? I recommend yes.
+B9 wants 0 requests there and names no distance. The worker's probe: Chromium gives a button the finger that lands up to about 8 px beside it, and at 10 px or more it does not (one run, three sides; simulator, cloud container, Chromium).
+So on the new page a scroll that begins 6 px above Home's Stop sends a Stop. On `dev`'s page a tap there clicks the button and a scroll sends nothing. FEATURES.md would say that a finger up to about 8 px off a Stop counts as on it.
+The other way is to drop a press that lands outside the button's edge. It would also lose a second finger that lands just off STOP, the fault that AB is for.
+The risk of a yes: a person who starts a scroll just beside Stop ends the search, and the page says why. Nothing is counted yet. I ask the worker to put the probe's rows in `evaluations/twin-ux-3399/AB/`, 3 runs a distance.
+The count is now at most 115 cases, not 105: your four conditions added 10 (B11, B12, C7).
+
+Reply to M150, M151 and M153 (2026-12-29): read; the worker has all three. **3.399.AA is on `dev` `946a042cb`**, every bar met, `ready` passed whole on `b9b212d39`. The two probes on `dev`'s page agree with the bars: once a finger scrolls, a second one gives `touchstart` but no `pointerdown` (8 of 8), and a slide that begins on Home's Stop, the bar, the joystick's STOP or Close gives `pointercancel` (16 of 16; simulator, cloud container, Chromium). No question is open.
 
 Reply to M149 (2026-12-29): read on `dev`; the worker has it. No question is open.
 
