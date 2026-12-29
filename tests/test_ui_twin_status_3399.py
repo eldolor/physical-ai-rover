@@ -8,6 +8,8 @@ says how each is measured).
 Against a live simulator robot server and autopilot that need a dummy code.
 The page is the robot's own. Each test was seen to fail on the page before
 3.399.B, and `evaluations/twin-ux-3399/B/mutants.py` puts each fix back.
+The two tests of a second Stop tap came later: what they fail on is in
+`evaluations/twin-ux-3399/AA/`.
 """
 
 import contextlib
@@ -273,9 +275,10 @@ def test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search(home, own_
     expect(page.locator(START)).to_be_enabled(timeout=10000)
     assert sorted(sent) == ["/mission/stop", "/stop"]
     page.click(START)
-    page.wait_for_timeout(3000)
-    if "/mission/start" in sent:
-        raise SecondTapStarted(sent)
+    for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+        if "/mission/start" in sent:
+            raise SecondTapStarted(sent)
+        page.wait_for_timeout(100)
 
 
 def test_survey_on_a_robot_that_cannot_is_off_before_a_tap(home, stack):

@@ -7,8 +7,8 @@ F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7f58ddaaf9c0>
-own_stack = ('http://127.0.0.1:51761', 'http://127.0.0.1:42135')
+home = <function home.<locals>.open_ at 0x7fb6c9fbb9c0>
+own_stack = ('http://127.0.0.1:42643', 'http://127.0.0.1:37673')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -24,46 +24,46 @@ own_stack = ('http://127.0.0.1:51761', 'http://127.0.0.1:42135')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516408.230 INFO brain_server mission=20261229T035328.230271Z-red_backpack mission '20261229T035328.230271Z-red backpack' starting as 20261229T035328.230271Z-red_backpack: policy=frontier
-1798516408.237 INFO server mission=20261229T035328.230271Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035328.230271Z-red_backpack
-1798516408.294 INFO mission_runner mission=20261229T035328.230271Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516408.337 INFO mission_runner mission=20261229T035328.230271Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516408.653 WARNING server mission=20261229T035328.230271Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516408.654 INFO mission_runner mission=20261229T035328.230271Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
-1798516408.655 INFO mission_runner mission=20261229T035328.230271Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516408.656 INFO server mission=20261229T035328.230271Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035328.230271Z-red_backpack)
-1798516409.310 INFO brain_server mission=20261229T035329.309891Z-red_backpack mission '20261229T035329.309891Z-red backpack' starting as 20261229T035329.309891Z-red_backpack: policy=frontier
-1798516409.314 INFO server mission=20261229T035329.309891Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035329.309891Z-red_backpack
-1798516409.314 INFO server mission=20261229T035329.309891Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516409.353 INFO mission_runner mission=20261229T035329.309891Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516409.402 INFO mission_runner mission=20261229T035329.309891Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516881.151 INFO brain_server mission=20261229T040121.150463Z-red_backpack mission '20261229T040121.150463Z-red backpack' starting as 20261229T040121.150463Z-red_backpack: policy=frontier
+1798516881.156 INFO server mission=20261229T040121.150463Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040121.150463Z-red_backpack
+1798516881.204 INFO mission_runner mission=20261229T040121.150463Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516881.239 INFO mission_runner mission=20261229T040121.150463Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516881.552 WARNING server mission=20261229T040121.150463Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516881.553 INFO mission_runner mission=20261229T040121.150463Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516881.553 INFO mission_runner mission=20261229T040121.150463Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516881.555 INFO server mission=20261229T040121.150463Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040121.150463Z-red_backpack)
+1798516882.139 INFO brain_server mission=20261229T040122.139368Z-red_backpack mission '20261229T040122.139368Z-red backpack' starting as 20261229T040122.139368Z-red_backpack: policy=frontier
+1798516882.143 INFO server mission=20261229T040122.139368Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040122.139368Z-red_backpack
+1798516882.143 INFO server mission=20261229T040122.139368Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516882.171 INFO mission_runner mission=20261229T040122.139368Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516882.205 INFO mission_runner mission=20261229T040122.139368Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516412.319 INFO shutdown_stop mission=20261229T035329.309891Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516412.320 INFO mission_runner mission=20261229T035329.309891Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516412.320 INFO mission_runner mission=20261229T035329.309891Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516412.327 INFO server mission=20261229T035329.309891Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035329.309891Z-red_backpack)
-1798516412.583 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516412.739 INFO server mission=- shutdown: the wheels commanded to stop
-1798516412.739 INFO server mission=- shutdown: the lights commanded off
+1798516882.242 INFO shutdown_stop mission=20261229T040122.139368Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516882.242 INFO mission_runner mission=20261229T040122.139368Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516882.243 INFO mission_runner mission=20261229T040122.139368Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516882.244 INFO server mission=20261229T040122.139368Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040122.139368Z-red_backpack)
+1798516882.506 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516882.667 INFO server mission=- shutdown: the wheels commanded to stop
+1798516882.667 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.77s
+1 failed, 21 deselected in 3.99s
 exit 1
 ##### br2 7525de0d5 second tap, run 1
 F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7f45f26a79c0>
-own_stack = ('http://127.0.0.1:60277', 'http://127.0.0.1:35569')
+home = <function home.<locals>.open_ at 0x7f55d82b39c0>
+own_stack = ('http://127.0.0.1:48941', 'http://127.0.0.1:34323')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -79,46 +79,46 @@ own_stack = ('http://127.0.0.1:60277', 'http://127.0.0.1:35569')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516415.227 INFO brain_server mission=20261229T035335.227059Z-red_backpack mission '20261229T035335.227059Z-red backpack' starting as 20261229T035335.227059Z-red_backpack: policy=frontier
-1798516415.232 INFO server mission=20261229T035335.227059Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035335.227059Z-red_backpack
-1798516415.285 INFO mission_runner mission=20261229T035335.227059Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516415.326 INFO mission_runner mission=20261229T035335.227059Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516415.360 WARNING server mission=20261229T035335.227059Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516415.363 INFO mission_runner mission=20261229T035335.227059Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
-1798516415.363 INFO mission_runner mission=20261229T035335.227059Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516415.364 INFO server mission=20261229T035335.227059Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035335.227059Z-red_backpack)
-1798516416.228 INFO brain_server mission=20261229T035336.228222Z-red_backpack mission '20261229T035336.228222Z-red backpack' starting as 20261229T035336.228222Z-red_backpack: policy=frontier
-1798516416.235 INFO server mission=20261229T035336.228222Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035336.228222Z-red_backpack
-1798516416.235 INFO server mission=20261229T035336.228222Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516416.276 INFO mission_runner mission=20261229T035336.228222Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516416.321 INFO mission_runner mission=20261229T035336.228222Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516885.508 INFO brain_server mission=20261229T040125.508161Z-red_backpack mission '20261229T040125.508161Z-red backpack' starting as 20261229T040125.508161Z-red_backpack: policy=frontier
+1798516885.513 INFO server mission=20261229T040125.508161Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040125.508161Z-red_backpack
+1798516885.577 INFO mission_runner mission=20261229T040125.508161Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516885.619 INFO mission_runner mission=20261229T040125.508161Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516885.925 WARNING server mission=20261229T040125.508161Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516885.926 INFO mission_runner mission=20261229T040125.508161Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516885.926 INFO mission_runner mission=20261229T040125.508161Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516885.928 INFO server mission=20261229T040125.508161Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040125.508161Z-red_backpack)
+1798516886.606 INFO brain_server mission=20261229T040126.605904Z-red_backpack mission '20261229T040126.605904Z-red backpack' starting as 20261229T040126.605904Z-red_backpack: policy=frontier
+1798516886.610 INFO server mission=20261229T040126.605904Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040126.605904Z-red_backpack
+1798516886.610 INFO server mission=20261229T040126.605904Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516886.639 INFO mission_runner mission=20261229T040126.605904Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516886.669 INFO mission_runner mission=20261229T040126.605904Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516419.231 INFO shutdown_stop mission=20261229T035336.228222Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516419.232 INFO mission_runner mission=20261229T035336.228222Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516419.232 INFO mission_runner mission=20261229T035336.228222Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516419.234 INFO server mission=20261229T035336.228222Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035336.228222Z-red_backpack)
-1798516419.445 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516419.549 INFO server mission=- shutdown: the wheels commanded to stop
-1798516419.549 INFO server mission=- shutdown: the lights commanded off
+1798516886.708 INFO shutdown_stop mission=20261229T040126.605904Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516886.709 INFO mission_runner mission=20261229T040126.605904Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516886.709 INFO mission_runner mission=20261229T040126.605904Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516886.710 INFO server mission=20261229T040126.605904Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040126.605904Z-red_backpack)
+1798516886.972 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516887.106 INFO server mission=- shutdown: the wheels commanded to stop
+1798516887.106 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.53s
+1 failed, 21 deselected in 3.77s
 exit 1
 ##### dev2 f9e052342 second tap, run 2
 F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7f792e5bb740>
-own_stack = ('http://127.0.0.1:36097', 'http://127.0.0.1:52057')
+home = <function home.<locals>.open_ at 0x7fc61c6c37e0>
+own_stack = ('http://127.0.0.1:57799', 'http://127.0.0.1:54783')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -134,46 +134,46 @@ own_stack = ('http://127.0.0.1:36097', 'http://127.0.0.1:52057')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516422.076 INFO brain_server mission=20261229T035342.075473Z-red_backpack mission '20261229T035342.075473Z-red backpack' starting as 20261229T035342.075473Z-red_backpack: policy=frontier
-1798516422.080 INFO server mission=20261229T035342.075473Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035342.075473Z-red_backpack
-1798516422.130 INFO mission_runner mission=20261229T035342.075473Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516422.164 INFO mission_runner mission=20261229T035342.075473Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516422.474 WARNING server mission=20261229T035342.075473Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516422.475 INFO mission_runner mission=20261229T035342.075473Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
-1798516422.475 INFO mission_runner mission=20261229T035342.075473Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516422.477 INFO server mission=20261229T035342.075473Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035342.075473Z-red_backpack)
-1798516423.075 INFO brain_server mission=20261229T035343.074505Z-red_backpack mission '20261229T035343.074505Z-red backpack' starting as 20261229T035343.074505Z-red_backpack: policy=frontier
-1798516423.079 INFO server mission=20261229T035343.074505Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035343.074505Z-red_backpack
-1798516423.079 INFO server mission=20261229T035343.074505Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516423.109 INFO mission_runner mission=20261229T035343.074505Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516423.145 INFO mission_runner mission=20261229T035343.074505Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516889.657 INFO brain_server mission=20261229T040129.656650Z-red_backpack mission '20261229T040129.656650Z-red backpack' starting as 20261229T040129.656650Z-red_backpack: policy=frontier
+1798516889.662 INFO server mission=20261229T040129.656650Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040129.656650Z-red_backpack
+1798516889.714 INFO mission_runner mission=20261229T040129.656650Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516889.749 INFO mission_runner mission=20261229T040129.656650Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516890.074 WARNING server mission=20261229T040129.656650Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516890.075 INFO mission_runner mission=20261229T040129.656650Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516890.076 INFO mission_runner mission=20261229T040129.656650Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516890.077 INFO server mission=20261229T040129.656650Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040129.656650Z-red_backpack)
+1798516890.639 INFO brain_server mission=20261229T040130.639072Z-red_backpack mission '20261229T040130.639072Z-red backpack' starting as 20261229T040130.639072Z-red_backpack: policy=frontier
+1798516890.643 INFO server mission=20261229T040130.639072Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040130.639072Z-red_backpack
+1798516890.643 INFO server mission=20261229T040130.639072Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516890.674 INFO mission_runner mission=20261229T040130.639072Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516890.709 INFO mission_runner mission=20261229T040130.639072Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516426.077 INFO shutdown_stop mission=20261229T035343.074505Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516426.078 INFO mission_runner mission=20261229T035343.074505Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516426.079 INFO mission_runner mission=20261229T035343.074505Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516426.080 INFO server mission=20261229T035343.074505Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035343.074505Z-red_backpack)
-1798516426.241 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516426.429 INFO server mission=- shutdown: the wheels commanded to stop
-1798516426.429 INFO server mission=- shutdown: the lights commanded off
+1798516890.743 INFO shutdown_stop mission=20261229T040130.639072Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516890.744 INFO mission_runner mission=20261229T040130.639072Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516890.744 INFO mission_runner mission=20261229T040130.639072Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516890.747 INFO server mission=20261229T040130.639072Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040130.639072Z-red_backpack)
+1798516890.958 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516891.065 INFO server mission=- shutdown: the wheels commanded to stop
+1798516891.065 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.46s
+1 failed, 21 deselected in 3.44s
 exit 1
 ##### br2 7525de0d5 second tap, run 2
 F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7f1ae30cb740>
-own_stack = ('http://127.0.0.1:40607', 'http://127.0.0.1:56961')
+home = <function home.<locals>.open_ at 0x7f928cab3740>
+own_stack = ('http://127.0.0.1:51321', 'http://127.0.0.1:39869')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -189,46 +189,46 @@ own_stack = ('http://127.0.0.1:40607', 'http://127.0.0.1:56961')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516428.942 INFO brain_server mission=20261229T035348.942319Z-red_backpack mission '20261229T035348.942319Z-red backpack' starting as 20261229T035348.942319Z-red_backpack: policy=frontier
-1798516428.948 INFO server mission=20261229T035348.942319Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035348.942319Z-red_backpack
-1798516428.992 INFO mission_runner mission=20261229T035348.942319Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516429.027 INFO mission_runner mission=20261229T035348.942319Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516429.338 WARNING server mission=20261229T035348.942319Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516429.339 INFO mission_runner mission=20261229T035348.942319Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
-1798516429.339 INFO mission_runner mission=20261229T035348.942319Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516429.341 INFO server mission=20261229T035348.942319Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035348.942319Z-red_backpack)
-1798516429.940 INFO brain_server mission=20261229T035349.939727Z-red_backpack mission '20261229T035349.939727Z-red backpack' starting as 20261229T035349.939727Z-red_backpack: policy=frontier
-1798516429.944 INFO server mission=20261229T035349.939727Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035349.939727Z-red_backpack
-1798516429.944 INFO server mission=20261229T035349.939727Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516429.975 INFO mission_runner mission=20261229T035349.939727Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516430.011 INFO mission_runner mission=20261229T035349.939727Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516893.562 INFO brain_server mission=20261229T040133.561428Z-red_backpack mission '20261229T040133.561428Z-red backpack' starting as 20261229T040133.561428Z-red_backpack: policy=frontier
+1798516893.566 INFO server mission=20261229T040133.561428Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040133.561428Z-red_backpack
+1798516893.614 INFO mission_runner mission=20261229T040133.561428Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516893.653 INFO mission_runner mission=20261229T040133.561428Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516893.965 WARNING server mission=20261229T040133.561428Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516893.966 INFO mission_runner mission=20261229T040133.561428Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516893.966 INFO mission_runner mission=20261229T040133.561428Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516893.968 INFO server mission=20261229T040133.561428Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040133.561428Z-red_backpack)
+1798516894.539 INFO brain_server mission=20261229T040134.538680Z-red_backpack mission '20261229T040134.538680Z-red backpack' starting as 20261229T040134.538680Z-red_backpack: policy=frontier
+1798516894.542 INFO server mission=20261229T040134.538680Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040134.538680Z-red_backpack
+1798516894.542 INFO server mission=20261229T040134.538680Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516894.573 INFO mission_runner mission=20261229T040134.538680Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516894.609 INFO mission_runner mission=20261229T040134.538680Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516432.942 INFO shutdown_stop mission=20261229T035349.939727Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516432.943 INFO mission_runner mission=20261229T035349.939727Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516432.943 INFO mission_runner mission=20261229T035349.939727Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516432.945 INFO server mission=20261229T035349.939727Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035349.939727Z-red_backpack)
-1798516433.106 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516433.276 INFO server mission=- shutdown: the wheels commanded to stop
-1798516433.276 INFO server mission=- shutdown: the lights commanded off
+1798516894.648 INFO shutdown_stop mission=20261229T040134.538680Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516894.649 INFO mission_runner mission=20261229T040134.538680Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516894.649 INFO mission_runner mission=20261229T040134.538680Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516894.650 INFO server mission=20261229T040134.538680Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040134.538680Z-red_backpack)
+1798516894.911 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516895.066 INFO server mission=- shutdown: the wheels commanded to stop
+1798516895.066 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.48s
+1 failed, 21 deselected in 3.47s
 exit 1
 ##### dev2 f9e052342 second tap, run 3
 F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7f0ebcea7740>
-own_stack = ('http://127.0.0.1:39303', 'http://127.0.0.1:40977')
+home = <function home.<locals>.open_ at 0x7f3da52c7740>
+own_stack = ('http://127.0.0.1:52415', 'http://127.0.0.1:60447')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -244,46 +244,46 @@ own_stack = ('http://127.0.0.1:39303', 'http://127.0.0.1:40977')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516435.845 INFO brain_server mission=20261229T035355.844815Z-red_backpack mission '20261229T035355.844815Z-red backpack' starting as 20261229T035355.844815Z-red_backpack: policy=frontier
-1798516435.851 INFO server mission=20261229T035355.844815Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035355.844815Z-red_backpack
-1798516435.902 INFO mission_runner mission=20261229T035355.844815Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516435.938 INFO mission_runner mission=20261229T035355.844815Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516436.259 WARNING server mission=20261229T035355.844815Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516436.260 INFO mission_runner mission=20261229T035355.844815Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
-1798516436.260 INFO mission_runner mission=20261229T035355.844815Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516436.262 INFO server mission=20261229T035355.844815Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035355.844815Z-red_backpack)
-1798516436.841 INFO brain_server mission=20261229T035356.840641Z-red_backpack mission '20261229T035356.840641Z-red backpack' starting as 20261229T035356.840641Z-red_backpack: policy=frontier
-1798516436.845 INFO server mission=20261229T035356.840641Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035356.840641Z-red_backpack
-1798516436.845 INFO server mission=20261229T035356.840641Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516436.879 INFO mission_runner mission=20261229T035356.840641Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516436.916 INFO mission_runner mission=20261229T035356.840641Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516897.428 INFO brain_server mission=20261229T040137.427481Z-red_backpack mission '20261229T040137.427481Z-red backpack' starting as 20261229T040137.427481Z-red_backpack: policy=frontier
+1798516897.433 INFO server mission=20261229T040137.427481Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040137.427481Z-red_backpack
+1798516897.490 INFO mission_runner mission=20261229T040137.427481Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516897.529 INFO mission_runner mission=20261229T040137.427481Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516897.850 WARNING server mission=20261229T040137.427481Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516897.851 INFO mission_runner mission=20261229T040137.427481Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516897.851 INFO mission_runner mission=20261229T040137.427481Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516897.853 INFO server mission=20261229T040137.427481Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040137.427481Z-red_backpack)
+1798516898.422 INFO brain_server mission=20261229T040138.421965Z-red_backpack mission '20261229T040138.421965Z-red backpack' starting as 20261229T040138.421965Z-red_backpack: policy=frontier
+1798516898.426 INFO server mission=20261229T040138.421965Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040138.421965Z-red_backpack
+1798516898.427 INFO server mission=20261229T040138.421965Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516898.458 INFO mission_runner mission=20261229T040138.421965Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516898.500 INFO mission_runner mission=20261229T040138.421965Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516439.842 INFO shutdown_stop mission=20261229T035356.840641Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516439.844 INFO mission_runner mission=20261229T035356.840641Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516439.844 INFO mission_runner mission=20261229T035356.840641Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516439.845 INFO server mission=20261229T035356.840641Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035356.840641Z-red_backpack)
-1798516440.057 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516440.248 INFO server mission=- shutdown: the wheels commanded to stop
-1798516440.248 INFO server mission=- shutdown: the lights commanded off
+1798516898.523 INFO shutdown_stop mission=20261229T040138.421965Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516898.524 INFO mission_runner mission=20261229T040138.421965Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516898.524 INFO mission_runner mission=20261229T040138.421965Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516898.525 INFO server mission=20261229T040138.421965Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040138.421965Z-red_backpack)
+1798516898.788 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516898.919 INFO server mission=- shutdown: the wheels commanded to stop
+1798516898.919 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.52s
+1 failed, 21 deselected in 3.48s
 exit 1
 ##### br2 7525de0d5 second tap, run 3
 F                                                                        [100%]
 =================================== FAILURES ===================================
 _ test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium] __
 
-home = <function home.<locals>.open_ at 0x7fab352b3740>
-own_stack = ('http://127.0.0.1:45711', 'http://127.0.0.1:37971')
+home = <function home.<locals>.open_ at 0x7ffa9d1af7e0>
+own_stack = ('http://127.0.0.1:35127', 'http://127.0.0.1:36317')
 
     @pytest.mark.xfail(strict=True, raises=SecondTapStarted,
                        reason="3.399.AA: the robot took the Stop and the search ended, the page says "
@@ -299,36 +299,36 @@ own_stack = ('http://127.0.0.1:45711', 'http://127.0.0.1:37971')
         expect(page.locator(START)).to_be_enabled(timeout=10000)
         assert sorted(sent) == ["/mission/stop", "/stop"]
         page.click(START)
-        page.wait_for_timeout(3000)
-        if "/mission/start" in sent:
->           raise SecondTapStarted(sent)
-E           tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
+        for _ in range(150):       # 15 s: a Start may wait out a claim on the robot (HOLD_WAIT_MAX_MS) first
+            if "/mission/start" in sent:
+>               raise SecondTapStarted(sent)
+E               tests.test_ui_twin_status_3399.SecondTapStarted: ['/stop', '/mission/stop', '/mission/start']
 
-tests/test_ui_twin_status_3399.py:279: SecondTapStarted
+tests/test_ui_twin_status_3399.py:280: SecondTapStarted
 ---------------------------- Captured stderr setup -----------------------------
 ----------------------------- Captured stderr call -----------------------------
-1798516442.729 INFO brain_server mission=20261229T035402.729225Z-red_backpack mission '20261229T035402.729225Z-red backpack' starting as 20261229T035402.729225Z-red_backpack: policy=frontier
-1798516442.736 INFO server mission=20261229T035402.729225Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T035402.729225Z-red_backpack
-1798516442.782 INFO mission_runner mission=20261229T035402.729225Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516442.825 INFO mission_runner mission=20261229T035402.729225Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
-1798516442.847 WARNING server mission=20261229T035402.729225Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
-1798516442.848 INFO mission_runner mission=20261229T035402.729225Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
-1798516442.849 INFO mission_runner mission=20261229T035402.729225Z-red_backpack mission ended (cancelled): mission loop cancelled
-1798516442.851 INFO server mission=20261229T035402.729225Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T035402.729225Z-red_backpack)
-1798516442.925 INFO brain_server mission=20261229T035402.924496Z-red_backpack mission '20261229T035402.924496Z-red backpack' starting as 20261229T035402.924496Z-red_backpack: policy=frontier
-1798516442.928 INFO server mission=20261229T035402.924496Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T035402.924496Z-red_backpack
-1798516442.928 INFO server mission=20261229T035402.924496Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
-1798516442.960 INFO mission_runner mission=20261229T035402.924496Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
-1798516442.995 INFO mission_runner mission=20261229T035402.924496Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516901.495 INFO brain_server mission=20261229T040141.494510Z-red_backpack mission '20261229T040141.494510Z-red backpack' starting as 20261229T040141.494510Z-red_backpack: policy=frontier
+1798516901.500 INFO server mission=20261229T040141.494510Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T040141.494510Z-red_backpack
+1798516901.557 INFO mission_runner mission=20261229T040141.494510Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516901.595 INFO mission_runner mission=20261229T040141.494510Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798516901.920 WARNING server mission=20261229T040141.494510Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798516901.921 INFO mission_runner mission=20261229T040141.494510Z-red_backpack inventory: 0 reported, 1 candidates from 2 frames
+1798516901.922 INFO mission_runner mission=20261229T040141.494510Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798516901.923 INFO server mission=20261229T040141.494510Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T040141.494510Z-red_backpack)
+1798516902.489 INFO brain_server mission=20261229T040142.489209Z-red_backpack mission '20261229T040142.489209Z-red backpack' starting as 20261229T040142.489209Z-red_backpack: policy=frontier
+1798516902.495 INFO server mission=20261229T040142.489209Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T040142.489209Z-red_backpack
+1798516902.496 INFO server mission=20261229T040142.489209Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798516902.527 INFO mission_runner mission=20261229T040142.489209Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798516902.564 INFO mission_runner mission=20261229T040142.489209Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
 --------------------------- Captured stderr teardown ---------------------------
-1798516445.932 INFO shutdown_stop mission=20261229T035402.924496Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
-1798516445.933 INFO mission_runner mission=20261229T035402.924496Z-red_backpack inventory: 0 reported, 1 candidates from 10 frames
-1798516445.933 INFO mission_runner mission=20261229T035402.924496Z-red_backpack mission ended (cancelled): the brain is shutting down
-1798516445.935 INFO server mission=20261229T035402.924496Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T035402.924496Z-red_backpack)
-1798516446.196 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
-1798516446.330 INFO server mission=- shutdown: the wheels commanded to stop
-1798516446.330 INFO server mission=- shutdown: the lights commanded off
+1798516902.591 INFO shutdown_stop mission=20261229T040142.489209Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798516902.592 INFO mission_runner mission=20261229T040142.489209Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798516902.592 INFO mission_runner mission=20261229T040142.489209Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798516902.597 INFO server mission=20261229T040142.489209Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T040142.489209Z-red_backpack)
+1798516902.906 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798516903.066 INFO server mission=- shutdown: the wheels commanded to stop
+1798516903.066 INFO server mission=- shutdown: the lights commanded off
 =========================== short test summary info ============================
 FAILED tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
-1 failed, 21 deselected in 6.03s
+1 failed, 21 deselected in 4.18s
 exit 1
