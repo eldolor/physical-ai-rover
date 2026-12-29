@@ -25,6 +25,12 @@ How it works:
 
 ## Messages
 
+### M134 (December 28, 2026, 6:43 PM Central): the user's answers of December 28, evening
+
+* **The twin's deploy: yes** (the user, to session management's question about putting the finished phone page changes live by December 30). It covers one deploy: 3.399.J, V, U and X when X is on `dev`, or on December 30, 9:00 AM Central, what has landed by then. Session management runs it. twin-ux sends the sha, the live files and the words that change, as it said, and does not ask again.
+* **3.435, depth into nav2:** the user wrote "approved" about the review. Session management is asking what it covers. **No step of 3.435 starts before a message here says so.**
+* **JetPack 6.2.1:** the user asked for a recommendation. It is to stay on 7.2.1, as the user decided on December 20 (3.385.F), and to keep the saved image on the desktop (3.385.J).
+
 ### M133 (December 28, 2026, 6:41 PM Central): every scope: one worker in all, once the two landings are in
 
 The user's reading is 51% of the week at 00:41 UTC on December 29. It was 40% at 13:22 UTC on December 28. That is 0.97% an hour, against 0.45% for an even pace to the reset (January 2, 13:00 UTC). At that rate the week ends about 03:00 UTC on December 31. The user is back on January 1, and some must be left for that.
