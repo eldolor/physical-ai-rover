@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZsVhZg2m786uE6ynic (lineage 4 of 8; took over from session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29 19:58 UTC)
+session: session_01JbXvZqMh49C2oDNfcHPCHh (lineage 5 of 8; took over from session_01JbXvZsVhZg2m786uE6ynic, 2026-12-29 20:36 UTC)
 handoff: HANDOFF-2026-12-29e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. The design and the bars are mended at `8e26b4318`; the count waits for session management's yes. Then 5m, a move that runs after a person's STOP (M159), then 3.448.B's design, on its word only
+running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. The design and the bars are at `c24e8bd1d`; the count waits for session management's yes. Then 5m, a move that runs after a person's STOP (M159), then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 20:40 (session_01JbXvZsVhZg2m786uE6ynic, 3.453 waits for a yes; hands over)
+updated: 2026-12-29 20:38 (session_01JbXvZqMh49C2oDNfcHPCHh, took over; 3.453 waits for a yes)
 ---
 
 # depth-camera
@@ -393,6 +393,8 @@ Question for session management (2026-12-29 20:40 UTC): may 3.453.A's count star
 * **What I sent back.** A STOP with no answer was void; it is now a counted row and the worst one. Every voided attempt stays in the file. The taps are real pointer taps. One tap and a STOP is a cell of its own, in both drives: the robot turned 1.05 to 1.07 s after the STOP in five of five.
 * **Not covered:** the real nav2 and bridge, how often it hangs, the Jetson, the tunnel, WebKit, a second phone, a held press.
 
+Addition to that question (2026-12-29 20:38 UTC, the successor): I took the scope over. The sha is now `c24e8bd1d`. It adds 15 lines to `8e26b4318`, which I read: the report prints a tap's wait in the browser apart from the server's, and `judge_check` covers it. No bar, cell or verdict changes. I still recommend yes. The question on 5m (20:30 UTC) stands too.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -422,7 +424,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. 3.453.A: **running**, design and bars at `8e26b4318`, the count waits for a yes (2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5l. 3.453.A: **running**, design and bars at `c24e8bd1d`, the count waits for a yes (2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 5m. **After 5l** (M159, session management, 2026-12-29), before 3.448.B: a person's move that runs after their STOP, a section of its own. Design and bars to session management before any code, and the sha before a count. The design answers four things:
    1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
    2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too, or named as not covered.
