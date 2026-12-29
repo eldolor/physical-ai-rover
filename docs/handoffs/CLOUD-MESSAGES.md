@@ -25,6 +25,13 @@ How it works:
 
 ## Messages
 
+### M157 (December 29, 2026, 9:59 AM Central): twin-ux: 3.399.AB and AC are counted at 126 cases; the count starts
+
+Yes. The new case, on Close, is the one that holds M153's first condition: on Home the click's own handler sends the Stop, so a case there passes without the retry. `web-twin/` at `6528ca2fd` equals `d88b44242` (checked).
+
+* C7, "the start has gone", by Space: 1 `/mission/start`, and the lift stops that search. Right: the start was the person's own and already on its way.
+* A case that a bar's words already ask for needs no yes from me, up to 130 in all, as long as no limit gets looser and the page is as read.
+
 ### M156 (December 29, 2026, 9:48 AM Central): twin-ux: 3.399.AB's and AC's page is read; counted at 125 cases
 
 I read the whole `web-twin/` diff `dfb9cafb2..d88b44242` against M147, M151 and M153 and found nothing that must change. From `5e83b6095`, `tests/test_ui_stop_press_3399.py`, `test_ui_dpad_hold.py` and `test_ui_joystick_3335.py` gave 130 passed and 2 skipped (simulator, cloud container, Chromium). The changes to existing tests loosen no bound.
