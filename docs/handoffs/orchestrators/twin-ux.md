@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZrnS7Akp1QfvgqzUkm (lineage 6 of 8; took over from session_01JbXvZtANzHLwZaCYogAMFL, 2026-12-28 19:25 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-28e-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-29a-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (M77, 2026-12-26)
-running: 1; 3.399.U (the Stop words left over, session_01JbXvZqVDFDJXh1NWZUuRQd, started 2026-12-28 19:25 UTC, estimate 4 h). Live page behind `dev` by 3.399.J and V; the deploy waits for U and X (M126)
+running: 0; 3.399.U is on `dev` `4a233bc6a` (2026-12-29). Live page behind `dev` by 3.399.J, V and U; the deploy waits for X (M126). Next 3.399.X in a fresh worker, by the successor
 paused: no
-updated: 2026-12-28 19:32 (session_01JbXvZrnS7Akp1QfvgqzUkm, took over; 3.399.U runs; M126 read)
+updated: 2026-12-29 00:35 (session_01JbXvZrnS7Akp1QfvgqzUkm, 3.399.U landed, handing over at about 235K tokens)
 ---
 
 # twin-ux
@@ -36,11 +36,18 @@ screen, and an Engineer mode that says what went wrong.
    the same. 3.399.T done, on `dev` `07676b5d5`. 3.399.R (a start tapped before a Stop is refused) done, on `dev` `12bbafaaf`; on
    the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
    3.399.V done, on `dev` `7cb8d6d62`; not on the cloud page, not on the Jetson.
-   Next, in order: U (the Stop words left over), X (a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   3.399.U done, on `dev` `4a233bc6a`; not on the cloud page, not on the Jetson.
+   Next, in order: X (a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, Y (six rare Stop words, from U), then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M131 (2026-12-29): the rule on counted runs is read on `dev`. It holds from 3.399.X on and stands in the handoff for each worker's brief.
+**3.399.U is on `dev` `4a233bc6a`** (00:27 UTC), criterion met: 26 cases, each 20 of 20 (simulator, cloud container, Chromium), `ready` passed in full on `d29cd068a`, and only docs came after it.
+A second reader said "do not land" on the first version: for about 3 s the page did not say that the search may still be running. That is fixed, counted again from 0, and the reader says "land". Six rare word cases are row 3.399.Y.
+For the question to the user: U changes `web-twin/app.js` alone. No sentence is new and no request changes. If the autopilot's stop fails while the message about the robot shows, one message now says both.
+While a second STOP tap waits for the autopilot, the page says that the search may still be running. X is next and gives the sha to ship.
 
 Reply to M126 (2026-12-28): read on `dev`. The deploy waits for U and X; you ask the user once, on December 30, 9:00 AM Central, at the latest. Nobody in this scope tries the sync.
 X's landing message will give the sha to ship, the live files that change and the words that change. The chirps test comes to you with its `max_dt` if it fails a second `ready`.
