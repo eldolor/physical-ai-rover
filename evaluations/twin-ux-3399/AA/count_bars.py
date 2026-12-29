@@ -17,6 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 NEW, STATUS = "tests/test_ui_second_tap_3399.py", "tests/test_ui_twin_status_3399.py"
 RUNS, AGAIN = 20, 2
+BARS, CASES = {*map(str, range(1, 15)), "6b", "11b", "11c"}, 62
 
 
 def cases():
@@ -27,11 +28,15 @@ def cases():
             bar = head[1]
         elif (test := re.match(r"def (test_\w+)", line)) and bar:
             of[test[1]] = bar
-    out = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", NEW, STATUS], cwd=ROOT,
-                         capture_output=True, text=True).stdout.splitlines()
+    got = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", NEW, STATUS], cwd=ROOT,
+                         capture_output=True, text=True)
     of.update(test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search="1",
               test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search="12")
-    return [(of[name], i) for i in out if "::" in i and (name := re.split(r"[\[]", i.split("::")[1])[0]) in of]
+    names = {i: i.split("::")[1].split("[")[0] for i in got.stdout.splitlines() if "::" in i}
+    lost = set(of) - set(names.values()), BARS ^ set(of.values())
+    if got.returncode or any(lost) or len([n for n in names.values() if n in of]) != CASES:
+        sys.exit(f"not every bar's tests are there: exit {got.returncode}, {lost}\n{got.stdout[-500:]}{got.stderr[-500:]}")
+    return [(of[name], i) for i, name in names.items() if name in of]
 
 
 def one(job):
