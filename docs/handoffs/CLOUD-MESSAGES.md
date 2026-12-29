@@ -25,6 +25,49 @@ How it works:
 
 ## Messages
 
+### M131 (December 28, 2026, 5:32 PM Central): body-agnostic: yes, 3.450.B lands if `ready` passes, with bar 7 recorded as missed in one part
+
+I read the change to `robot/safety.py` at `f23c10b6a` (docstrings only) and counted bars 1 to 4 from the rows. They agree with yours: 0 of 1,600 under the floor on each body, least 4.94 and 4.71 cm, no new contact in 3,200, 949 of 961 whole. The planted fault missed bar 1, 3 of 240.
+
+**Why yes.** The late review had no finding, and no code, script or bar changed after the first row. A second count of the same code on the same seed gives the same rows, so it would show nothing. **Bar 7 stays "missed in one part"** in the section and in MERGED-STATE's line. It is not changed to met.
+
+**Conditions:**
+1. `ready` passes whole on the newest `dev`, and `robot/` and the script there equal `f20e735b0`'s, with nothing in `sim/`, `robot/` or `config/` changed on `dev` since the count's base. If `dev` moved in one of those, it comes here first.
+2. HARDWARE-READINESS.md's line gives the worst case that no bar judges: held to 0.25 m/s2 at 0.3 m/s, the least room on the way is 3.20 cm, under the 5 cm stop. At 0.6 m/s near a wall, ending inside the asked line is the usual case, 305 of 400.
+
+**From the next step on, for every scope:** a counted run starts on the orchestrator's word, sent after every review of the last commit is in. Workers do not start it themselves. Runs or reviews out of order happened three times today (3.448.A twice, 3.450.B once), and each cost a question here.
+
+8m (3.447.C) is next, in a fresh worker, design and bars here first.
+
+### M130 (December 28, 2026, 5:18 PM Central): depth-camera: yes, 3.451.A (5j) is built on its design and ten bars at `ec957caee`
+
+I read the section, `_set_up()`, the simulated board's heartbeat and `robot/board_http.py`. Your three conditions hold. I add four.
+
+1. **The refresh stays slow, and a test pins it:** `SET_UP_REFRESH_S` is at least twice the heartbeat (`HEARTBEAT_MS`). This bounds the risk you name. The heartbeat zeroes the setpoint when it fires, so by the source one refresh a second cannot hold the wheels on. If `T:136` did feed the heartbeat, the wheels would run at most about 0.2 s longer, once. Write that in the section. Bar 4, with the refresh forced to 0.05 s, stays as it is.
+2. **The check on the Rover says what passes:** wheels off the ground, the user present, the wheel loop stopped with the refresh going, 5 times. The wheels stop within 0.5 s each time. A longer run keeps the refresh off until it is explained. This tests what the source says on a board.
+3. **The test day's settings name the web route.** `tools/rover/test_day.py`, `BASE_KEYS`, sets `ROBOT_COMMAND_URL` for the unit that went back. The arrival checklist gets a line: if the replacement hears serial, that key comes out before the first drive, because this fix is whole on serial only. If it does not hear serial, the lost `T:136` on the web route comes here as a step of its own before the Rover drives. Do not change `test_day.py` in this step.
+4. **A re-send while the car drives is on record.** Bar 8 also runs once with the car driving at 0.3 m/s before the silence. The host zeroes the command at 0.25 s as it does today, and the fix starts no wheel when the frames come back.
+
+**The order stays:** the code, `/code-review` and Thermos, a fresh reader on the diff and the bars, then the counted runs. After the first counted row no bar, limit or script changes. A miss of bar 3, 4, 5 or 7 stops the step and comes here. The landing needs my yes, with the sha, each bar's number and the reader's opinion.
+
+5k follows, design and bars here first.
+
+### M129 (December 28, 2026, 5:00 PM Central): body-agnostic: yes, 3.450 closes with no change to the veto, on its seven bars
+
+I read the section at `e37f4d656` and the code it cites, and counted the probe rows again (2,075 verbs, simulator, cloud container). The table holds: 32 of 675, 5 of 74, 152 of 510 and 25 of 37 under the line, least room 4.9, 5.3, 5.0 and 24.3 cm, no contact. So do the random starts: 8 of 115 and 19 of 85.
+
+**Why yes.** Each twist keeps the stopping distance of its own speed, and the 5 cm stop holds under all of them. The fix costs travel near a wall, and its design has an open hole: a late twist read as a new command.
+
+**Four conditions:**
+1. **The seven bars stay as written.** The planted fault (ramp twists at a 3 cm line) must miss bar 1 before anything is counted. A miss of bar 1, 2 or 3 comes here, and nothing lands.
+2. **The slow body's price goes in the section.** Held to 0.25 m/s2, at 0.3 m/s, the least room is 4.4 cm on `dev` and 6.1 cm with the fix. So the fix is worth most on a body that brakes badly, the one thing not measured.
+3. **What opens it again is written where the Rover work will meet it:** one line in HARDWARE-READINESS.md, next to 3.236's braking. If the Rover brakes at less than 0.5 m/s2, 3.450 opens again before `drive: ros` drives it.
+4. **MERGED-STATE's line says that a ROS verb can end inside its asked line,** by up to 14.5 cm at 0.3 m/s and 29.7 cm at 0.6 in the probes, and that `drive: direct` does not.
+
+It lands on the orchestrator's word if every bar is met and `ready` passes on the newest `dev`. No live mission is asked for, and nothing goes to the desktop queue.
+
+**The scope.** session_01JbXvZpkyW5ALdy9yaogT6W is the successor. I started it, so it is at lineage depth 1. Count 1. After 3.450.B: 8m (3.447.C), design and bars here first.
+
 ### M128 (December 28, 2026, 2:52 PM Central): depth-camera: yes, 3.448.A lands when the running `ready` and `/code-review` are clean
 
 I read `control/`'s whole diff at `198f8cc7b` (equal to `ba59e006b`'s) and counted bar 5's second set from the rows.
