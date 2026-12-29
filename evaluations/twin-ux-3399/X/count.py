@@ -23,7 +23,7 @@ for i in range(n):
     out = subprocess.run([sys.executable, "-m", "pytest", "-n", "4", "-v", "--tb=line", "-p", "no:cacheprovider",
                           "-k", NEW, *[t for t in TESTS if (ROOT / t).exists()]],
                          cwd=ROOT, capture_output=True, text=True).stdout
-    for what, test in re.findall(r"^\[gw\d+\].*?(PASSED|FAILED|ERROR) (tests/\S+)", out, re.M):
+    for what, test in re.findall(r"^\[gw\d+\].*?(PASSED|FAILED|ERROR) (tests/.*\S)", out, re.M):
         seen[test][what] += 1
     print(f"run {i + 1}: {out.strip().splitlines()[-1]}", flush=True)
 for test, c in sorted(seen.items()):
