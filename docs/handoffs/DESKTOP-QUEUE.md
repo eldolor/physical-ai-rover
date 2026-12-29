@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud twin-ux worker for session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29, by M153): the two-finger try on the user's phone, against the simulator.** January 1 or later, with the user, and only when `dev` holds 3.399.AB and 3.399.AC (their rows say done). No robot needed. One finger holds the joystick, then a D-pad arrow, then rests on Home, then scrolls it; each time a second finger lands on STOP. It stops as the finger lands, and nothing drives until the first finger has lifted and pressed again. Also: a tap on Home's "Waiting…". Write the phone, the browser and each result into 3.399's Log. A Stop that does not go is told to session management the same day.
+
 **(cloud twin-ux orchestrator session_01JbXvZsk9imBxWhgUsAUpu6, 2026-12-29, by M145): 3.399.AA's tests in WebKit, owed.** January 1 or later, and only when `dev` holds 3.399.AA (its row says done). Run `tests/test_ui_second_tap_3399.py` once in WebKit instead of Chromium. The tests that send touch through CDP can't run there: name them. Write the result into 3.399's Log: passed, failed with the text, not run. A failure goes to session management the same day. No Rover, no Jetson. The cloud container has no WebKit.
 
 **(cloud twin-ux orchestrator session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-X-shutdown-words` and the released claim `claim/3.399.X`. All is on `dev` at `3ccd606e9`.
