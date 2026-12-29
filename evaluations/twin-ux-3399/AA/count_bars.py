@@ -4,11 +4,13 @@ python evaluations/twin-ux-3399/AA/count_bars.py <folder for each run's whole te
 python evaluations/twin-ux-3399/AA/count_bars.py --list
 
 A run whose press missed its window (PressMissed, raised from the press's own time, before any
-request is read) is made again, at most 2 for the 20 of a case. A third fails the case. Every run
+request is read) is made again, at most 2 for the 20 of a case. A third fails the case. The test file's own
+second tries are off here (PICAR_PRESS_ONCE), so each run is one try. Every run
 stays in the folder and in runs.txt. The five strict xfails of 3.399.AB are not in it.
 """
 import collections
 import concurrent.futures
+import os
 import pathlib
 import re
 import subprocess
@@ -42,7 +44,7 @@ def cases():
 def one(job):
     bar, test, n, folder = job
     r = subprocess.run([sys.executable, "-m", "pytest", test, "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
-                       cwd=ROOT, capture_output=True, text=True)
+                       cwd=ROOT, env={**os.environ, "PICAR_PRESS_ONCE": "1"}, capture_output=True, text=True)
     text = r.stdout + r.stderr
     (folder / (re.sub(r"\W+", "_", test.split("::")[1]) + f"-{n:02}.txt")).write_text(text)
     missed = r.returncode != 0 and re.search(r"^E +.*PressMissed", text, re.M) is not None
