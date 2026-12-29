@@ -42,10 +42,11 @@ ALL = (*READS, "POST /goal", "DELETE /goal", "POST /nav/keepout", "POST /nav/zon
 WHEEL_R_M, HALF_TRACK_M, TWIST_S = 0.04, 0.09, 0.25
 HOUSE, SEEN_M = "scaled_house", 2.5
 now = time.monotonic
+FULL_S = 1.0        # the pool is full once every thread has been in use this long
 # A cell that ends in `@ros` is the same under `drive: ros`.
-# cell: (the bridge's faults from t0 on, waiting requests added on purpose, D-pad taps in the
-# TAP_EVERY_S * n seconds before the STOP)
-TAP_EVERY_S = 0.25
+# cell: (the bridge's faults from t0 on, waiting requests added on purpose, D-pad taps before the
+# STOP, seconds from the last of them to the STOP)
+TAP_EVERY_S, TAP_DOWN_S = 0.25, 0.08        # a tap is shorter than the page's HOLD_START_MS (300 ms)
 CELLS = {
     "healthy": ({}, 0),
     "hang": (dict.fromkeys(ALL, "hang"), 0),
@@ -54,8 +55,9 @@ CELLS = {
     "slow": (dict.fromkeys(ALL, 1.8), 0),
     "refuse": ("refuse", 0),
     "drip": (dict.fromkeys(ALL, "drip"), 0),
-    "healthy-taps": ({}, 0, 8),
-    "hang-taps": (dict.fromkeys(ALL, "hang"), 0, 8),
+    "healthy-taps": ({}, 0, 8, TAP_EVERY_S),
+    "hang-taps": (dict.fromkeys(ALL, "hang"), 0, 8, TAP_EVERY_S),
+    "hang-tap1": (dict.fromkeys(ALL, "hang"), 0, 1, 1.0),
     **{f"fill-{n}": (dict.fromkeys(ALL, "hang"), n) for n in (30, 34, 38, 60, 240)},
 }
 
@@ -256,8 +258,7 @@ def one(cell, press_s, watch_s=8.0, keep=None, blind=False, long=False):
                 time.sleep(5)
 
             def full():
-                q = robot.rows["pool"][-1:]
-                return q and q[0]["used"] >= q[0]["size"]
+                return full_since(robot.rows["pool"][-200:]) is not None
             while now() - t0 < press_s and not (long and full()):
                 page.wait_for_timeout(50)
                 if long and not any(x.is_alive() for x in asking):
@@ -267,9 +268,15 @@ def one(cell, press_s, watch_s=8.0, keep=None, blind=False, long=False):
                 page.wait_for_timeout(3000)             # full, and still full: then the STOP
             if tapped:                              # a person on the Drive tab, as fast as a thumb
                 page.click('.tab-btn[data-tab="drive"]')
-                for i in range(tapped[0]):
-                    page.locator("#btn-left").dispatch_event("click")
-                    page.wait_for_timeout(TAP_EVERY_S * 1000)
+                left = page.locator("#btn-left")
+                left.scroll_into_view_if_needed()
+                for i in range(tapped[0]):          # real pointer taps: down, up, and the click they make
+                    at = left.bounding_box()
+                    page.mouse.move(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
+                    page.mouse.down()
+                    page.wait_for_timeout(TAP_DOWN_S * 1000)
+                    page.mouse.up()
+                    page.wait_for_timeout(((TAP_EVERY_S if i + 1 < tapped[0] else tapped[1]) - TAP_DOWN_S) * 1000)
             running = httpx.get(burl + "/mission/status", timeout=30).json()
             goal = bridge.goal is not None
             a, epoch = now(), page.evaluate("() => performance.timeOrigin + performance.now()")
@@ -280,14 +287,13 @@ def one(cell, press_s, watch_s=8.0, keep=None, blind=False, long=False):
                 page.click('.tab-btn[data-tab="drive"]')
                 bar = page.locator("#btn-stop")
             box = bar.bounding_box() if bar.is_visible() and bar.is_enabled() else None
-            assert box or long, "VOID no STOP bar to tap"
             page.evaluate("() => { window.__taps = []; window.__stops = []; }")
             if box:
                 page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
                 page.wait_for_timeout(watch_s * 1000)
             while box and now() - b < 40 and not page.evaluate("() => window.__stops.length && window.__stops[0].answered"):
                 page.wait_for_timeout(250)
-            page.wait_for_timeout(2000)
+            page.wait_for_timeout(3000)             # an older command that still runs is seen
             taps, stops = page.evaluate("() => [window.__taps, window.__stops]")
             done.set()
             time.sleep(0.2)
@@ -297,6 +303,8 @@ def one(cell, press_s, watch_s=8.0, keep=None, blind=False, long=False):
             tap = taps[0] / 1000 + zero if box else b
             return {"cell": cell, "press_s": press_s, "clock_err_ms": round((b - a) * 500, 1),
                     "search": running.get("outcome"), "goal_live": goal, "started_again": starts,
+                    "stop": "nothing to press" if not box else "not sent" if not stops else
+                            "no answer" if not stops[0]["answered"] else str(stops[0]["status"]),
                     **judge_run(r, t0, tap, [(s["sent"] / 1000 + zero, s["answered"] and s["answered"] / 1000 + zero,
                                               s["status"]) for s in stops], posts)}
         except Exception as e:  # noqa: BLE001 -- a void row says why
@@ -315,6 +323,19 @@ def one(cell, press_s, watch_s=8.0, keep=None, blind=False, long=False):
                 bridge.server.shutdown()
 
 
+def full_since(pool):
+    """When every thread came into use and stayed so for `FULL_S`; None if it never did. One sample is
+    not enough: 39 held and one quick request passing through is 40 for an instant, with room for a STOP."""
+    since = None
+    for p in pool:
+        if p["used"] < p["size"]:
+            since = None
+        else:
+            since = p["t"] if since is None else since
+            if p["t"] - since >= FULL_S:
+                return since
+
+
 def judge_run(r, t0, tap, stops, posts):
     def ms(v):
         return None if v is None else round(v * 1000, 1)
@@ -327,7 +348,7 @@ def judge_run(r, t0, tap, stops, posts):
         if a:
             held[f"{a['who']} {a['m']} {a['p']}"].append(j["ended"] - j["began"])
     span = tap - t0
-    filled = next((p["t"] - t0 for p in pool if p["used"] >= p["size"]), None)
+    filled = full_since(pool)
     rate = collections.Counter(f"{a['who']} {a['m']} {a['p']}" for a in r["arrive"] if t0 <= a["t"] <= tap)
     # the wheels: the last moment the simulated body's true pose changed, after the tap
     b = r["body"]
@@ -338,13 +359,16 @@ def judge_run(r, t0, tap, stops, posts):
     stop_jobs = [j for j in r["job"] if mine and j["rid"] == mine[0]["rid"]]
     gaps = [y[1] - x[1] for x, y in zip(posts, posts[1:]) if t0 <= y[1] <= tap]
     ran = max(j["began"] for j in stop_jobs) if stop_jobs else None
+    over = {q["rid"]: q for q in r["req"]}
     return {
+        "taps": [[ms(a["t"] - tap), ms(over[a["rid"]]["over"] - tap) if a["rid"] in over else None]
+                 for a in r["arrive"] if a["who"] == "page" and a["p"].endswith("/action") and a["t"] >= t0],
         "after_ran_ms": None if ran is None else ms(max(0.0, after[-1] - ran)) if after else 0.0,
         "size": pool[-1]["size"] if pool else None, "used_max": max((p["used"] for p in pool), default=None),
         "used_p50": statistics.median([p["used"] for p in pool]) if pool else None,
         "waiting_max": max((p["waiting"] for p in pool), default=None),
         "pool_by_30s": [max(p["used"] for p in pool if k <= (p["t"] - t0) // 30 < k + 1) for k in sorted({(p["t"] - t0) // 30 for p in pool})],
-        "samples": round(len(pool) / max(span / 0.021, 1), 2), "filled_at_s": filled and round(filled, 1),
+        "samples": round(len(pool) / max(span / 0.021, 1), 2), "filled_at_s": filled and round(filled - t0, 1),
         "full_s": round(sum(p["used"] >= p["size"] for p in pool) * 0.02, 2),
         "loop_late_max_ms": ms(max((p["late"] for p in pool), default=None)),
         "job_wait_max_ms": ms(waits[-1]) if waits else None,
@@ -363,7 +387,7 @@ def judge_run(r, t0, tap, stops, posts):
 # ---------- the count and its bars (the section's "The bars") ----------
 HUNG = ("hang", "hang-place", "hang-goal", "slow", "hang@ros")
 MAIN = (*HUNG, "refuse")
-TAPS = ("hang-taps", "hang-taps@ros")
+TAPS = ("hang-taps", "hang-taps@ros", "hang-tap1", "hang-tap1@ros")
 FULL = ("fill-60", "fill-240")
 RUNS = {**dict.fromkeys((*MAIN, *TAPS, "healthy", "healthy-blind", "fill-60"), 10),
         **dict.fromkeys(("healthy@ros", "healthy-taps", "fill-240", "fill-34"), 5)}
@@ -371,6 +395,7 @@ LONG = {"hang-long": (2, 300.0), "drip-long": (2, 600.0)}
 FLOOR = {"page GET /health": 1.5, "page GET /frame": 0.8, "brain POST /autonomy/heartbeat": 3.0, "scan GET /scan": 6.0}
 WHEELS_FLOOR, HELD_S, CONTROL_USED, CONTROL_S, REST_MS, WATCH_MS = 12.0, 1.5, 10, 0.25, 150.0, 20.0
 FIX_S, FIX_AFTER_S = 0.5, 0.2       # what would call for a fix row
+TRIES = 3
 
 
 def plan():
@@ -383,23 +408,30 @@ def why_void(c, r):
         return r["void"]
     if c != "healthy-blind" and r["samples"] < 0.8:
         return "the pool was not sampled"
-    if c not in LONG and (r["search"] != "running" or r["answer_ms"] is None):
-        return f"search {r['search']}, STOP answered {r['answer']}"
+    if c not in LONG and r["search"] != "running":
+        return f"the search had ended ({r['search']}) before the tap"
     if c in (*MAIN, "healthy", "healthy@ros", "healthy-blind") and not (r["goal_live"] and r["moving_at_tap"]):
         return "nothing drove at the tap"
 
 
-def counted(job):
+def counted(job, tried):
+    """Every attempt at one run as a row of its own, until one is not void or `TRIES` are made."""
     c, i = job
-    for voids in range(3):
+    for attempt in range(tried, TRIES):
         if c in LONG:
             r = one(c[:-5], LONG[c][1], long=True)
         else:
             r = one(c.replace("-blind", ""), 8 + 1.1 * i, blind=c.endswith("-blind"))
         why = why_void(c, r)
+        yield {**r, "cell": c, "run": i, "attempt": attempt, "voided": why, "counted": True}
         if why is None:
-            break
-    return {**r, "cell": c, "run": i, "voids": voids + (why is not None), "voided": why, "counted": True}
+            return
+
+
+def answer(r):
+    """The STOP's lateness. One that got no answer, was not sent, or met no STOP to press is a counted
+    row and worse than any limit."""
+    return r["answer_ms"] if r["stop"] == "200" else math.inf
 
 
 def judge(rows):
@@ -411,11 +443,11 @@ def judge(rows):
         miss[n] = []
     wanted = {**RUNS, **{c: n for c, (n, _s) in LONG.items()}}
     for c, n in wanted.items():             # 1: every run is there
-        ids = sorted(r["run"] for r in by[c])
+        ids = sorted(r["run"] for r in by[c] if not r["voided"])
         if ids != list(range(n)):
             miss[1].append(f"{c}: runs {ids}, not 0..{n - 1}")
-        miss[1] += [f"{c} {r['run']}: void {r['voids']} times: {r['voided']}" for r in by[c] if r.get("voided")]
-    rows = [r for r in rows if not r.get("voided")]
+    voided = [f"{r['cell']} {r['run']}, attempt {r['attempt']}: {r['voided']}" for r in rows if r["voided"]]
+    rows = [r for r in rows if not r["voided"]]
     by = {c: [r for r in rows if r["cell"] == c] for c in wanted}
     seen = [r for r in rows if r["cell"] != "healthy-blind"]
     sizes = {r["size"] for r in seen}
@@ -432,24 +464,27 @@ def judge(rows):
                     low.append(f"no {who} thread held {HELD_S} s")
             if low:
                 miss[3].append(f"{c} {r['run']}: {low}")
+    for c in (*TAPS, "healthy-taps"):       # and every tap of the person came through
+        miss[3] += [f"{c} {r['run']}: {len(r['taps'])} taps reached the server" for r in by[c]
+                    if len(r["taps"]) != CELLS[c.split("@")[0]][2]]
     for c in FULL:                          # 4: a full pool is seen
         miss[4] += [f"{c} {r['run']}: full {r['full_s']} of {r['span_s']} s" for r in by[c]
                     if r["used_max"] != r["size"] or r["full_s"] < 0.8 * (r["span_s"] - 2)]
-    q = [r["stop_queued_ms"] for r in by["fill-60"]]
+    q = [r["stop_queued_ms"] if r["stop"] == "200" else math.inf for r in by["fill-60"]]
     if not q or statistics.median(q) < 200:
         miss[4].append(f"fill-60: the STOP's median wait in the queue is {q and statistics.median(q)} ms")
-    miss[4] += [f"fill-240 {r['run']}: answered in {r['answer_ms']} ms" for r in by["fill-240"] if r["answer_ms"] < 2000]
+    miss[4] += [f"fill-240 {r['run']}: answered in {r['answer_ms']} ms" for r in by["fill-240"] if answer(r) < 2000]
     miss[4] += [f"fill-34 {r['run']}: {r['used_max']} in use" for r in by["fill-34"] if r["used_max"] < 34]
     for c in ("healthy", "healthy@ros", "healthy-taps"):        # 5: the control
-        miss[5] += [f"{c} {r['run']}: used {r['used_max']}, answer {r['answer_ms']} ms, wheels {r['wheels_ms']} ms"
-                    for r in by[c] if r["used_max"] > CONTROL_USED or max(r["answer_ms"], r["wheels_ms"]) > CONTROL_S * 1000]
+        miss[5] += [f"{c} {r['run']}: used {r['used_max']}, answer {answer(r)} ms, wheels {r['wheels_ms']} ms"
+                    for r in by[c] if r["used_max"] > CONTROL_USED or max(answer(r), r["wheels_ms"]) > CONTROL_S * 1000]
     for r in seen:                          # 6: the lateness is accounted for
-        if r["answer_ms"] is not None:
+        if r["stop"] == "200":
             rest = r["answer_ms"] - r["arrived_ms"] - r["stop_queued_ms"]
             if r["stop_jobs"] != 2 or rest > REST_MS:
                 miss[6].append(f"{r['cell']} {r['run']}: {r['stop_jobs']} jobs, {rest:.0f} ms unexplained")
-    a, b = ([r["answer_ms"] for r in by[c]] for c in ("healthy", "healthy-blind"))
-    if not a or not b or abs(statistics.median(a) - statistics.median(b)) > WATCH_MS:       # 7: watching costs nothing
+    a, b = ([answer(r) for r in by[c]] for c in ("healthy", "healthy-blind"))
+    if not a or not b or not abs(statistics.median(a) - statistics.median(b)) <= WATCH_MS:       # 7: watching costs nothing
         miss[7].append(f"medians {a and statistics.median(a)} and {b and statistics.median(b)} ms")
     for r in by["drip-long"]:               # 8: the long runs ran long enough to say
         if r["filled_at_s"] is None and r["span_s"] < LONG["drip-long"][1]:
@@ -465,15 +500,16 @@ def judge(rows):
              "fills": None if peak is None or size is None else "yes" if peak >= size else "close" if peak > 0.75 * size else "no",
              "with a tapping person": most(TAPS, "used_max"),
              "drip fills at s": [r["filled_at_s"] for r in by["drip-long"]],
-             "drip, full: STOP answered at ms (None: not in 40 s)": [r["answer_ms"] for r in by["drip-long"]]}
+             "STOP with no answer (inf below)": [f"{r['cell']} {r['run']}: {r['stop']}" for r in rows if r["stop"] != "200"],
+             "voided attempts": voided}
     for c in wanted:
         if by[c]:
-            v = {k: sorted(r[k] for r in by[c] if r[k] is not None) for k in ("answer_ms", "wheels_ms", "after_ran_ms")}
+            v = {k: sorted(r[k] for r in by[c] if r[k] is not None) for k in ("wheels_ms", "after_ran_ms")}
+            v = {"answer_ms": sorted(map(answer, by[c])), **v}
             found[c] = {k: [statistics.median(x), x[-1]] for k, x in v.items() if x}
             found[c]["used_max"] = max((r["used_max"] or 0 for r in by[c]))
-    late = [f"{r['cell']} {r['run']}" for c in (*one_each, *TAPS) for r in by[c]
-            if r["answer_ms"] is not None and (max(r["answer_ms"], r["wheels_ms"]) > FIX_S * 1000
-                                               or r["after_ran_ms"] > FIX_AFTER_S * 1000)]
+    late = [f"{r['cell']} {r['run']}" for c in (*MAIN, *TAPS, *LONG) for r in by[c]
+            if max(answer(r), r["wheels_ms"]) > FIX_S * 1000 or (r["after_ran_ms"] or 0) > FIX_AFTER_S * 1000]
     found["calls for a fix row"] = late
     return dict(miss), found
 
@@ -501,15 +537,16 @@ if __name__ == "__main__":
         sys.exit(report([json.loads(x) for x in Path(a.rows).read_text().splitlines()]))
     if a.what == "run":
         have = [json.loads(x) for x in Path(a.rows).read_text().splitlines()] if Path(a.rows).exists() else []
-        have = {(r["cell"], r["run"]) for r in have}
         lock = threading.Lock()
 
         def lane(job):
-            if job not in have:
-                row = counted(job)
+            mine = [r for r in have if (r["cell"], r["run"]) == job]
+            if any(not r["voided"] for r in mine):
+                return
+            for row in counted(job, len(mine)):
                 with lock, open(a.rows, "a") as f:
                     f.write(json.dumps(row) + "\n")
-                print(row["cell"], row["run"], "void" if row["voided"] else "ok", flush=True)
+                print(row["cell"], row["run"], "void: " + row["voided"] if row["voided"] else "ok", flush=True)
         short, long = plan()
         with concurrent.futures.ThreadPoolExecutor(3) as x, concurrent.futures.ThreadPoolExecutor(1) as y:
             for f in [*(x.submit(lane, j) for j in short), *(y.submit(lane, j) for j in long)]:
