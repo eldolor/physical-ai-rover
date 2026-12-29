@@ -1,0 +1,27 @@
+card-vanishes: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 15000ms exceeded.
+lost-never-said: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 15000ms exceeded.
+lost-seconds-frozen: 3 of 3 failed
+    failure: AssertionError: (1, 1, 'Lost contact with the autopilot 1 s ago. It was searching for the red backpack, and the robot may still be moving. Tap STOP to stop the robot.')
+    assert (1 is not None and 1 is not None and 2 <= (1 - 1))
+shutdown-said-your-stop: 3 of 3 failed
+    failure: AssertionError: ['Stopped — you pressed Stop.', 'Stopped — you pressed Stop', "Didn't go back to the dock — you stopped the search.", ...pilot. This page keeps trying, and Start comes back on its own.Open Settings", 'Autopilot unreachable — retrying', ...]
+    assert False
+     +  where False = any(<generator object test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop.<locals>.<genexpr> at 0x7f4f9b8b6400>)
+    failure: AssertionError: ['Stopped — you pressed Stop.', 'Stopped — you pressed Stop', "Didn't go back to the dock — you stopped the search.", ...pilot. This page keeps trying, and Start comes back on its own.Open Settings", 'Autopilot unreachable — retrying', ...]
+    assert False
+     +  where False = any(<generator object test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop.<locals>.<genexpr> at 0x7f7bae99a330>)
+    failure: AssertionError: ['Stopped — you pressed Stop.', 'Stopped — you pressed Stop', "Didn't go back to the dock — you stopped the search.", ...pilot. This page keeps trying, and Start comes back on its own.Open Settings", 'Autopilot unreachable — retrying', ...]
+    assert False
+     +  where False = any(<generator object test_a_search_the_autopilot_ended_as_it_shut_down_is_not_said_to_be_your_stop.<locals>.<genexpr> at 0x7f7ea07b6330>)
+cut-answer-read-as-nothing: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 15000ms exceeded.
+shutdown-on-the-way-back-said-your-stop: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+robot-servers-stop-said-yours: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+an-older-autopilots-stop-said-yours: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+a-clean-cut-read-as-nothing: 3 of 3 failed
+    failure: playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 15000ms exceeded.
