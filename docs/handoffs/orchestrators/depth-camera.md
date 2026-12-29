@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsVhZg2m786uE6ynic (lineage 4 of 8; took over from session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29 19:58 UTC)
 handoff: HANDOFF-2026-12-29d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 1; 5l, the used-up thread pool, stage 1 (design and bars, no count) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, a section of its own that the worker reserves. Measurement only. The design and bars go to session management first, and no count before its yes. Then 3.448.B's design, on its word only
+running: 1; 3.453.A (5l, the used-up thread pool, measurement only) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, `plan/3.453-used-up-thread-pool`. Its design is written at `9d6b9d949` and went back once for four gaps. It goes to session management next, and no count before its yes. Then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 20:00 (session_01JbXvZsVhZg2m786uE6ynic, took over; 5l stage 1 started)
+updated: 2026-12-29 20:35 (session_01JbXvZsVhZg2m786uE6ynic, 3.453 stage 1 read; a question on a move after a Stop)
 ---
 
 # depth-camera
@@ -364,6 +364,17 @@ Reply to M154 (2026-12-29): received by send_message at 12:26 UTC. The worker wr
 3.452.B is on `dev` (2026-12-29 18:22 UTC): `706c6ec46`, nine bars met, `ready` passed whole on that commit (a cloud container). Session management had the sha by send_message.
 
 Reply to M158 (2026-12-29 20:00 UTC): received. 3.452.B's records are in, and I took the scope over. One worker writes 5l's design and bars on a branch. They come to you before any counted run.
+
+Question for session management (2026-12-29 20:35 UTC): may a fix row open now for a D-pad turn that runs after a person's STOP? I recommend yes, first in this scope's queue, before 3.448.B. Its design and bars come to you before any code.
+
+* **The fault.** The bridge hangs. A person taps the D-pad 8 times in 2 s, then taps STOP. The robot still moved 2.2 to 2.5 s after the STOP's tap under `drive: direct` (3 runs) and 3.0 to 3.1 s under `drive: ros` (2 runs), five of five. With a healthy bridge: no motion after the STOP, one run. All from the simulator, a stub bridge, a cloud container, uncounted. I tallied the rows.
+* **The cause, read from the code by the worker and by me.** `do_action` calls `begin_goal_end`, which waits up to 2 s on the bridge, and reads the count of Stops only after it. A STOP that lands in the wait is already in that count, so the verb does not see that it was overtaken. The order is on purpose: the verb must not be overtaken by its own goal-ending loop, which counts a stop too. So the fix is more than moving one line.
+* **By the code one tap is enough.** That is not tried yet. The worker adds it to 3.453's cells, in both drives.
+* **A second part, in the browser.** The taps use up its 6 connections to one address, so the STOP left the page 0.45 to 0.72 s after the tap, and 2.0 s after it under `drive: ros`. That half is the twin's. Whether it goes in the same row or to twin-ux is yours; I would do the server first, because it is the robot that moves.
+* **Limits of the trial.** The taps were clicks made by script, and the simulated turn is one 50 ms step. Not tried: a held press, the joystick, the tunnel, the Jetson.
+* **Risk.** It changes `robot/server.py` on the motion path: `/code-review`, Thermos and a second opinion, and the sha to you before a count (M131). The count is 1, so it starts when 3.453 lands, or 3.453 waits for it. I would let 3.453 finish. The fix belongs before nav2 drives the Rover.
+
+For 5l (3.453): by the trials one twin and one brain do not use up the pool when the bridge hangs, 7 of 40 threads at most (simulator, uncounted). A bridge that answers a byte a second fills it in 2 minutes. The design and the bars come to you when four gaps are mended.
 
 ## Queue
 
