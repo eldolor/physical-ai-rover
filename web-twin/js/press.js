@@ -40,11 +40,17 @@ export function createPresses(win, doc, now) {
     if (e.key !== "Enter" && e.key !== " ") return;
     const key = held.get("key");
     if (!e.repeat) held.set("key", { at: when(e), x: null, y: null, up: null, used: false, repeat: false, button: button(e) });
-    else if (key) key.repeat = true;
+    else {
+      // Whatever has the focus by now. With no press on record it is a repeat all the same.
+      if (!key) held.set("key", { at: when(e), x: null, y: null, up: null, used: true });
+      held.get("key").button = button(e);
+      held.get("key").repeat = true;
+    }
   }, true);
   win.addEventListener("keyup", function (e) {
     if (e.key === "Enter" || e.key === " ") lift("key");
   }, true);
+  win.addEventListener("blur", function () { held.delete("key"); });      // its keyup goes elsewhere
   doc.addEventListener("visibilitychange", function () { if (doc.hidden) held.clear(); });
 
   // The press a click came from, or null. A click that names no pointer (an older

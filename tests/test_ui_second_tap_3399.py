@@ -776,6 +776,64 @@ def test_stop_again_asks_the_autopilot_after_contact_is_lost(home, servers):  # 
         other_phone_stops(p.s.brain)
 
 
+def test_a_reconnect_waits_for_a_stop_that_is_out(home, servers):  # noqa: F811
+    """The page tries to reconnect every 5 s. It must not watch the search under the Stop's own answer."""
+    p = searching(home, servers)
+    kept, asked = [], []
+    p.page.route(p.s.brain + "/**", quiet(lambda r: r.abort()))
+    p.tap(START)
+    p.page.wait_for_function("() => window.said.some(([, w]) => /Lost contact|Can't reach|Tap STOP again/.test(w))", timeout=5000)
+    p.page.wait_for_timeout(1500)
+    p.page.unroute(p.s.brain + "/**")
+    p.page.route(p.s.brain + MS, quiet(kept.append))
+    p.tap(BAR)
+    p.page.on("request", lambda r: r.method == "GET" and r.url.startswith(p.s.brain) and asked.append(urlsplit(r.url).path))
+    p.page.wait_for_timeout(5500)
+    assert len(kept) == 1 and asked == [], asked
+    kept[0].continue_()
+    p.page.wait_for_timeout(6000)
+    del asked[:]
+    p.page.wait_for_timeout(4000)
+    assert asked.count("/mission/status") <= 1, asked
+
+
+def test_where_the_bar_stood_for_a_failed_stop_the_autopilot_is_asked(home, servers):  # noqa: F811
+    p = searching(home, servers)
+    slam(p)
+    at = p.center(BAR)
+    fail_once(p)
+    p.page.click("#tab-btn-home")
+    p.tap(START)
+    p.page.wait_for_function("() => window.said.some(([, w]) => /the search has ended/.test(w))", timeout=5000)
+    p.page.click("#tab-btn-drive")
+    p.forget()
+    since = p.left("bar")
+    map_under(p, at)
+    p.press_at(since, 500, lambda: p.page.mouse.click(*at))
+    p.page.wait_for_timeout(1500)
+    assert p.count(GOAL, S, MS) == (0, 1, 1), p.sent
+
+
+def test_a_failed_stop_said_again_stands_again(home, servers):  # noqa: F811
+    """The autopilot failed at once, the robot answers after 10 s: "Couldn't stop" comes back, and so does Stop."""
+    p = searching(home, servers)
+    kept = []
+    p.page.route(p.s.robot + S, quiet(lambda r: r.fallback() if kept else kept.append(r)))
+    fail_once(p)
+    p.tap(START)
+    p.page.wait_for_timeout(1000)
+    other_phone_stops(p.s.brain)
+    p.page.wait_for_timeout(9000)
+    expect(p.page.locator(START)).to_have_text("Start")
+    p.sent.clear()
+    kept[0].continue_()
+    expect(p.page.locator(".toast", has_text="Couldn't stop")).to_be_visible(timeout=3000)
+    expect(p.page.locator(START)).to_have_text("Stop", timeout=500)
+    p.tap(START)
+    p.page.wait_for_timeout(1500)
+    assert p.count(MST, MS) == (0, 1), p.sent
+
+
 def test_the_bars_place_is_where_it_was_over_the_camera(home, servers):  # noqa: F811
     """Over the camera view it is at the screen's foot. Closing the view must not move the place."""
     p = searching(home, servers, "drive")
@@ -914,6 +972,16 @@ def test_a_held_keys_press_ends_at_its_keyup(rule, lost):
                 " if (LOST) t += 0; else key('keyup'); t += 30;".replace("LOST", "true" if lost else "false") +
                 " const other = tap(); return [first.at, first.again, second.again, other.at, other.again];"
                 ) == [4900, False, True, 5060, False]
+
+
+def test_a_key_whose_keyup_was_lost_judges_nothing_later(rule):
+    """The window lost the focus. A repeat with no press on record is still no new press."""
+    key = ("const b = document.getElementById('btn-brain-mission'); const key = (repeat) =>"
+           " win.dispatchEvent(ev('keydown', {target: b, key: ' ', timeStamp: t, repeat}));"
+           " const tap = () => presses.of(ev('click', {target: b, detail: 0, timeStamp: t}));"
+           " key(false); win.dispatchEvent(new Event('blur')); t += 5000; ")
+    assert rule(key + "const c = tap(); return [c.at === t, c.again];") == [True, False]
+    assert rule(key + "key(true); return tap().again;") is True
 
 
 def test_a_key_pressed_elsewhere_is_not_a_buttons_press(rule):
