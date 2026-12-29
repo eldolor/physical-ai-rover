@@ -209,7 +209,7 @@ def _as_held(route):
 
 
 UNDER = """([x, y]) => { const e = document.elementFromPoint(x, y);
-  const b = e && e.closest('button, canvas, input, select, a'); return b ? (b.id || b.className) : null; }"""
+  const b = e && e.closest('button, canvas, input, select, a, #joystick'); return b ? (b.id || b.className) : null; }"""
 
 
 @pytest.mark.parametrize("tab", ["home", "drive", "record"])
@@ -332,3 +332,77 @@ def test_how_late_the_strict_xfails_tap_is(home, own_stack, n):  # noqa: F811
     page.click(START)
     r = after(page, sent, 1500)
     say("the strict xfail's tap comes this many ms after Start", late=page.evaluate("window.__late")[-1], **r)
+
+
+RECTS = """() => { const o = {scroll: scrollY, bar: Math.round(document.getElementById('btn-stop-bar').getBoundingClientRect().top)};
+  for (const i of ['joystick', 'btn-joystick-stop', 'btn-forward', 'btn-reverse', 'world-map']) {
+    const e = document.getElementById(i), r = e.getBoundingClientRect();
+    if (e.checkVisibility()) o[i] = [Math.round(r.top + scrollY), Math.round(r.bottom + scrollY)]; }
+  return o; }"""
+
+
+@pytest.mark.parametrize("controls", ["joystick", "buttons", "engineer buttons"])
+@pytest.mark.parametrize("size", [(360, 640), (390, 844), (430, 932)], ids=lambda s: "%dx%d" % s)
+def test_under_the_bar_on_drive_at_size(home, own_stack, size, controls):  # noqa: F811
+    """Drive only: every 5 px of scroll, and five places across the bar. "buttons": what a
+    person in standard mode gets where the joystick cannot drive (no /wheels)."""
+    eng = controls.startswith("engineer")
+
+    def plant(page):
+        if controls == "buttons":
+            page.route(own_stack[0] + "/wheels", lambda r: r.fulfill(status=404, json={"detail": "Not Found"}))
+    page = home(own_stack, engineer=eng, seed={"vp_drive_controls": "buttons"} if eng else None, plant=plant)
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start_a_search(page)
+    page.click("#tab-btn-drive")
+    expect(page.locator("#btn-stop-bar")).to_be_visible(timeout=10000)
+    page.wait_for_timeout(1000)
+    b = page.locator("#btn-stop-bar").bounding_box()
+    rects = page.evaluate(RECTS)
+    page.evaluate("""() => { window.__bar = []; const b = document.getElementById('stop-bar');
+        let was = b.hidden; new MutationObserver(() => { if (b.hidden !== was) { was = b.hidden;
+          window.__bar.push([was ? 'gone' : 'back', Math.round(performance.now())]); } })
+        .observe(b, {attributes: true}); }""")
+    other_phone_stops(own_stack[1])
+    page.wait_for_timeout(7000)
+    top = page.evaluate("document.documentElement.scrollHeight - innerHeight")
+    bar = page.evaluate("window.__bar")
+    met, steps = {}, range(0, max(top, 0) + 1, 5)
+    for px in steps:
+        page.evaluate("s => window.scrollTo(0, s)", px)
+        for name in {page.evaluate(UNDER, [b["x"] + b["width"] * f, b["y"] + b["height"] / 2])
+                     for f in (0.1, 0.3, 0.5, 0.7, 0.9)} - {None}:
+            met[name] = met.get(name, 0) + 1
+    say("under the STOP bar on Drive, %dx%d, %s" % (*size, controls), page_y=rects, bar=[
+        [w, at - bar[0][1]] for w, at in bar], positions=len(steps), met=met)
+
+
+@pytest.mark.parametrize("controls", ["joystick", "buttons"])
+@pytest.mark.parametrize("size", [(360, 640), (390, 844), (430, 932), (844, 390), (640, 360)], ids=lambda s: "%dx%d" % s)
+def test_under_the_bar_with_the_low_battery_banner(home, own_stack, size, controls):  # noqa: F811
+    """The banner pushes Drive's controls down. Read while the bar is up: what lies in its place."""
+    from tests.test_ui import _battery_reply, _route_battery
+
+    def plant(page):
+        if controls == "buttons":
+            page.route(own_stack[0] + "/wheels", lambda r: r.fulfill(status=404, json={"detail": "Not Found"}))
+    page = home(own_stack, plant=plant)
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    _start_a_search(page)
+    page.click("#tab-btn-drive")
+    _route_battery(page, _battery_reply("low", 10.4))
+    expect(page.locator("#battery-banner")).to_be_visible(timeout=15000)
+    expect(page.locator("#btn-stop-bar")).to_be_visible(timeout=10000)
+    page.wait_for_timeout(1000)
+    rects = page.evaluate(RECTS)
+    met = page.evaluate("""() => { const bar = document.getElementById('stop-bar'), out = {};
+        const b = document.getElementById('btn-stop-bar').getBoundingClientRect(); bar.style.visibility = 'hidden';
+        for (let s = 0; s <= document.documentElement.scrollHeight - innerHeight; s += 5) { window.scrollTo(0, s);
+          const here = new Set();
+          for (const fx of [.1, .3, .5, .7, .9]) for (const fy of [.1, .5, .9]) {
+            const e = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy);
+            const c = e && e.closest('button, canvas, input, select, a, #joystick'); if (c) here.add(c.id || c.className); }
+          for (const n of here) out[n] = (out[n] || 0) + 1; }
+        bar.style.visibility = ''; return out; }""")
+    say("in the STOP bar's place on Drive with the low-battery banner, %dx%d, %s" % (*size, controls),
+        page_y=rects, met=met)
