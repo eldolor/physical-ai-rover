@@ -1,16 +1,19 @@
-3.399.AB and AC's tests on dev's page (web-twin/ of 946a042cb), once each: 48 failed, 31 passed.
-Simulator, cloud container, Chromium, December 29, 2026, four at a time.
+The 84 new cases of 3.399.AB and AC (all but bar B10's) on dev's page (web-twin/ of 946a042cb), once each: 51 failed, 33 passed.
+Tests of c5aaad981. Simulator, cloud container, Chromium, December 29, 2026, four at a time.
 
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[close]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[drive]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[home]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[joystick]
 FAILED test_a_press_that_scrolls_is_a_stop_and_says_so[stop-bar]
-FAILED test_a_press_whose_handler_throws_leaves_the_stop_to_its_click[home-mission-stop]
-FAILED test_a_press_whose_handler_throws_leaves_the_stop_to_its_click[home-stop]
-FAILED test_a_press_whose_handler_throws_leaves_the_stop_to_its_click[home]
-FAILED test_a_press_whose_handler_throws_leaves_the_stop_to_its_click[joystick]
-FAILED test_a_press_whose_handler_throws_leaves_the_stop_to_its_click[stop-bar]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[close-mission-stop]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[home-mission-stop]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[home-stop]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[home]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[joystick]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[stop-bar-mission-stop]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[stop-bar-stop]
+FAILED test_a_press_whose_handler_throws_stops_as_it_lifts[stop-bar]
 FAILED test_a_second_finger_on_a_stop_stops[close]
 FAILED test_a_second_finger_on_a_stop_stops[drive]
 FAILED test_a_second_finger_on_a_stop_stops[home]
@@ -18,6 +21,7 @@ FAILED test_a_second_finger_on_a_stop_stops[joystick]
 FAILED test_a_second_finger_on_a_stop_stops[stop-bar]
 FAILED test_a_second_finger_while_the_first_scrolls[home]
 FAILED test_a_second_finger_while_the_first_scrolls[stop-bar]
+FAILED test_a_second_finger_whose_press_throws_stops_as_it_lifts
 FAILED test_a_stop_goes_as_the_finger_lands[close-mouse]
 FAILED test_a_stop_goes_as_the_finger_lands[close-touch]
 FAILED test_a_stop_goes_as_the_finger_lands[drive-mouse]
@@ -37,7 +41,6 @@ FAILED test_enter_held_is_one_stop[joystick]
 FAILED test_stop_during_a_hold_stops_at_once_and_nothing_drives_after
 FAILED test_stop_wins_at_once_and_nothing_drives_after[#btn-joystick-stop]
 FAILED test_stop_wins_at_once_and_nothing_drives_after[#btn-stop-bar]
-FAILED test_the_button_says_waiting_again_once_that_search_ends
 FAILED test_the_canceled_start_leaves_stopping_alone
 FAILED test_the_lift_on_record_after_closes_stop
 FAILED test_the_lift_on_start_after_the_presss_stop[mouse]
@@ -71,6 +74,8 @@ PASSED test_a_stop_with_no_press[record-click()]
 PASSED test_a_stop_with_no_press[stop-bar-Enter]
 PASSED test_a_stop_with_no_press[stop-bar-Space]
 PASSED test_a_stop_with_no_press[stop-bar-click()]
+PASSED test_a_tap_on_a_stops_neighbor[search-box]
+PASSED test_a_tap_on_a_stops_neighbor[tab]
 PASSED test_a_tap_on_start_starts_at_the_lift
 PASSED test_enter_held_is_one_stop[stop-bar]
 PASSED test_the_mouses_right_button_on_stop

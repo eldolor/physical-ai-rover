@@ -1,0 +1,21 @@
+take_out.py at d88b44242: each part of the page's change taken out in turn. Simulator, cloud container, Chromium, December 29, 2026.
+
+the press: 5 failed in 12.70s; test_a_stop_goes_as_the_finger_lands[chromium-close-mouse], test_a_stop_goes_as_the_finger_lands[chromium-drive-mouse], test_a_stop_goes_as_the_finger_lands[chromium-home-mouse], test_a_stop_goes_as_the_finger_lands[chromium-joystick-mouse], test_a_stop_goes_as_the_finger_lands[chromium-stop-bar-mouse]
+the main button only: 1 failed in 7.07s; test_the_mouses_right_button_on_stop[chromium]
+the touch: 2 failed in 8.96s; test_a_second_finger_while_the_first_scrolls[chromium-home], test_a_second_finger_while_the_first_scrolls[chromium-stop-bar]
+touch and pointer are one press: 4 failed, 7 passed in 25.20s; test_a_second_finger_whose_press_throws_stops_as_it_lifts[chromium], test_a_stop_goes_as_the_finger_lands[chromium-drive-touch], test_a_stop_goes_as_the_finger_lands[chromium-home-touch], test_a_stop_goes_as_the_finger_lands[chromium-joystick-touch]
+the mark of a used press: 10 failed, 4 passed in 34.93s; test_a_stop_goes_as_the_finger_lands[chromium-drive-mouse], test_a_stop_goes_as_the_finger_lands[chromium-drive-touch], test_a_stop_goes_as_the_finger_lands[chromium-home-touch], test_a_stop_goes_as_the_finger_lands[chromium-joystick-mouse], test_a_stop_goes_as_the_finger_lands[chromium-joystick-touch], test_a_stop_goes_as_the_finger_lands[chromium-stop-bar-mouse], test_a_stop_goes_as_the_finger_lands[chromium-stop-bar-touch], test_the_lift_on_start_after_the_presss_stop[chromium-mouse], test_the_lift_on_start_after_the_presss_stop[chromium-touch], test_the_lift_on_the_map_after_the_bars_stop[chromium]
+the words of a scroll: 4 failed, 1 passed in 19.54s; test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-close], test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-home], test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-joystick], test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-stop-bar]
+marked only once sent: 6 failed, 3 passed in 23.86s; test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-close-mission-stop], test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-home-mission-stop], test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-home-stop], test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-joystick], test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-stop-bar-mission-stop], test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-stop-bar-stop]
+a retry at the lift: 1 failed in 8.72s; test_a_second_finger_whose_press_throws_stops_as_it_lifts[chromium]
+what the Stop was, done again: 1 failed, 8 passed in 23.75s; test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-close-mission-stop]
+the bar off only once sent: 1 failed in 6.26s; test_the_bar_stays_on_while_a_stop_has_not_gone[chromium]
+a finger still on a hold button: 4 failed, 1 passed in 20.29s; test_a_press_on_the_map_that_lifts_after_a_stop_sends_no_goal[chromium], test_a_short_press_that_lifts_after_a_stop_moves_nothing[chromium-center], test_a_short_press_that_lifts_after_a_stop_moves_nothing[chromium-forward], test_a_short_press_that_lifts_after_a_stop_moves_nothing[chromium-look]
+a held key is one tap: 2 failed, 1 passed in 9.20s; test_enter_held_is_one_stop[chromium-drive], test_enter_held_is_one_stop[chromium-joystick]
+Close's press: 2 failed in 7.22s; test_a_stop_goes_as_the_finger_lands[chromium-close-mouse], test_a_stop_goes_as_the_finger_lands[chromium-close-touch]
+AC 1, a search first: 3 failed in 10.99s; test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-Enter], test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-mouse], test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-second
+AC 2, the words agree: 2 failed in 9.86s; test_the_button_says_waiting_again_once_that_search_ends[chromium], test_waiting_becomes_stop_when_a_search_runs[chromium]
+AC 3, it ends at once: 2 failed in 14.88s; test_waiting_with_no_search_only_cancels[chromium-long, test_waiting_with_no_search_only_cancels[chromium-tap]
+AC 4, Stopping stays: 1 failed in 9.29s; test_the_canceled_start_leaves_stopping_alone[chromium]
+
+17 of 17 parts are held by a test; not held: none
