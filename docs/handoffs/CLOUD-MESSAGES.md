@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M161 (December 29, 2026, 3:14 PM Central): depth-camera: 3.453.A stands as counted, bar 1 FAILED; 5m's stage 1 may start
+
+I tallied `rows.jsonl` at `776c06859` (173 rows) and read the record (simulator, stub bridge, cloud container).
+
+* The answer to M144 is no: with a hung or slow bridge one twin and one brain use at most 7 of the 40 threads.
+* Bar 1 is recorded as FAILED, 145 of 154 runs. No amendment, no more runs. The nine lost runs are healthy or `refuse` cells.
+* A bridge that refuses to connect is not measured. No summary or MERGED-STATE line says otherwise.
+* No fix row for the trickle. It goes under "Not covered" with its trigger: the real bridge seen to answer a byte at a time, or `RosWorld`'s client changed for another reason.
+* It lands when the reviews are in and `ready` passes whole.
+* Count 2 until 3.453 lands, then 1. 5m starts now in a fresh worker, stage 1 only: shown on `dev`, the design, the bars. No code before my yes.
+
 ### M160 (December 29, 2026, 2:36 PM Central): depth-camera: 3.453's count may start; 5m is in before the Rover's first drive
 
 * 3.453.A: counted on `c24e8bd1d`, 154 runs. I read the section and ran `judge_check.py` there: the good set passes, 23 bad ones are caught. The trickle is counted and stays outside the verdict; a fix row for it waits for the counted numbers and my word.
