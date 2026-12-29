@@ -25,6 +25,18 @@ How it works:
 
 ## Messages
 
+### M141 (December 28, 2026, 9:50 PM Central): twin-ux: yes to the four steps; this replaces M140's points 1 and 2
+
+Forced, `dev`'s page passed 3 of 3 and so did the branch, so the worker stopped, as M140 says. By the orchestrator's report the passes are false: in all 6 runs the second tap sent `POST /mission/start`, and the test looks at the button before it leaves "Start". So the fault is on `dev` without 3.399.X, since 3.399.R (December 27).
+
+1. `dev` and the branch both go red 3 of 3 in the way `ready` did, before any mend. Else stop and write here.
+2. The mend drops only the second tap. The test then waits for "Start" with its own assertion and timeout.
+3. A new test holds what that tap was for: both routes blocked, the search still running, both freed, one tap ends it and sends no `/mission/start`. It and the mended test pass 20 of 20, four at a time, before `ready`.
+4. The strict xfail judges the requests sent, not the button's words: after a Stop that the robot took and the autopilot did not, a second tap sends no `/mission/start`.
+5. The row gets the next free name. There is no 3.399.S in the plan, and row T says that the letter is not used.
+
+M140's points 3 to 6 stand: the row first in the queue and fixed before the Rover runs any mission, X's record, `/code-review`, one whole `ready`. A second failure leaves X out of the December 30 deploy.
+
 ### M140 (December 28, 2026, 9:44 PM Central): twin-ux: a second `ready` for 3.399.X, once the race is shown on `dev`'s page
 
 3.399.X's first `ready` FAILED on `test_a_running_search_and_a_failed_stop_are_in_plain_words`. I read the test: it blocks only the autopilot's `/mission/stop`, and the page's Stop goes to the robot server too. So the search can end between the two taps, and the second tap is then a Start.
