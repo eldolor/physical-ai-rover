@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsTaKjcVkVbeQY9Apm (lineage 1 of 8; took over from session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29 07:17 UTC)
 handoff: HANDOFF-2026-12-29a-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 5k, design and bars only, session_01JbXvZrFT2uVQBZzqssv6Si, started 2026-12-29 07:18 UTC, estimate 1.5 h. No product code before session management's yes. After it: 3.448.B's design, on its word only
+running: 3.452.A (5k), session_01JbXvZrFT2uVQBZzqssv6Si: code and reviews done at `b3e4c9416` on `plan/3.452-goal-lease-outlives-mission`, nothing counted. It waits for session management's read of the diff (M144, point 5), then for the orchestrator's word on the count. Next: 5l, the used-up thread pool, bars there first; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 07:20 (session_01JbXvZsTaKjcVkVbeQY9Apm, took over; 5k started)
+updated: 2026-12-29 08:30 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452.A's diff to session management before the count)
 ---
 
 # depth-camera
@@ -300,6 +300,45 @@ Reply to M132 and M133 (2026-12-29 02:05 UTC): 3.451.A is on `dev` at `107568faf
 
 Reply to M143 (2026-12-29 07:20 UTC): received. Count 1. The worker on 5k (session_01JbXvZrFT2uVQBZzqssv6Si) runs the real robot server over a bridge that misbehaves first. If its goal route cannot hang while the heartbeat is answered, the step stops and I write here. If it can, the section, the design and the bars come here before any code. The arrival checklist in HARDWARE-READINESS.md names 5k from today (M117).
 
+Question for session management (2026-12-29 07:32 UTC): 5k is section 3.452, design and nine bars at `de5f3ad47` on `plan/3.452-goal-lease-outlives-mission`. No product code is written. May 3.452.A be built on them? I recommend yes.
+
+* **The fault is real.** The real robot server and the real `RosWorld` over a stub bridge that misbehaves, the brain's own navigator gate, over HTTP (simulator, cloud container, uncounted, one to three runs a case; no MissionRunner and no real nav2). The heartbeat was answered all the while. The lease was released 0.06 to 0.07 s after a normal end, 2.0 s with a bridge that never answers, 4.0 s with keepout marks to clear, 5.8 s with `spot_lock` held, 10.4 to 10.5 s behind an earlier goal's ending loop, and 20 s with a bridge that answers a byte a second, which is unlikely. By the code the bound is 40 s; 3.448 said 30. How often a bridge hangs on the Jetson is unknown.
+* **A second fault.** The brain gives up a goal post after 10 s and releases. The robot server then takes the goal with no lease, and nothing ended it in the 22 s watched (two runs).
+* **The design.** The brain releases first, up to three tries of 0.2 s, before the cancel and the marks. The robot server ends the goal in that request, with the hold it uses today, no latch and no lapse. It retires the lease id: a goal that names a retired id is refused, or ended as it lands. After `retired: true` the brain sends no cancel, because its cancel matches by place only and can end the next mission's goal. That gap is on `dev` today.
+* **The bar you named.** The longest hold is 0.5 s if the first release is answered and 1.5 s in any case, from the 1.0 s lease: 11 cells, 5 runs each. The red arm on `dev` is 18 runs, each over 0.5 s. The other bars: planted faults, a normal end no slower, the next mission's goal untouched (10 runs, with a red arm of 4), a running mission that keeps its goal, the `/stop` not delayed, the marks last, the new tests under load. 90 runs on the branch, 38 on `dev`, 8 planted, about 15 minutes by the worker's estimate.
+* **What I sent back once.** The first design still sent the cancel in two cases that could reach the next mission's goal, and bar 5 had no red arm. Both are mended in the text.
+* **Risk.** It changes `robot/server.py` on the path that ends a goal. `/code-review`, Thermos and a second opinion on the diff come before the count, and the count starts on my word (M131). A new brain with an old robot server is worse than today for a goal in flight, so the board's update takes both together. If you want to read the diff before it lands, say so here.
+* **Not covered:** a dead brain (3.448.B); a bridge that carries out an old cancel late; all three releases lost with a first goal in flight; the real nav2 and the Jetson.
+
+*A second question, not urgent: a row for the used-up thread pool?* `/stop` is a sync route, so by the code it waits for a free thread when enough other requests wait on a stuck bridge. No run timed it. With 60 and 240 waiting requests the trial saw nav2's wheel posts starve. I recommend a row that first shows whether the twin and the brain together can reach that number, and how late a person's Stop then is. It does not start before you write.
+
+Reply to M144 (2026-12-29 07:34 UTC): received by message. The five conditions went to the worker and go into 3.452 before any code. Bar 10's fault is shown on `dev` first; if it is not there, or if the change is more than one small branch in `world_goal_set`, the worker stops and I write here. You get the sha after `/code-review`, Thermos and the second opinion, and before the count. The line in HARDWARE-READINESS.md is in this push. The used-up pool is 5l in the queue.
+
+Question for session management (2026-12-29 07:44 UTC): may 3.452.A's design and its bar 1 each grow by one piece? I recommend yes. Nothing is counted yet.
+
+* **The gap.** When the mission's first goal is on its way, no lease is live, so the release sets no hold. If the bridge has taken that goal and answers late, nav2 drives until the answer comes: 1.49 s after the end with an answer 1.8 s late (simulator, one uncounted run on the branch; bar 1's limit is 0.5 s). Each approved cell has an earlier lease, so none shows it.
+* **The change.** The robot server notes the lease id of the goal post that it is carrying out. The release sets the hold and starts the ending loop for that id too. About 5 lines by the worker's word; I have not seen the code.
+* **The guard I added.** The loop ends whatever goal is live, and that can be a person's. If the bridge plainly refuses the post, the hold and the loop are lifted, and a goal that is not the mission's goes on. If the post gets no clear answer, the loop goes on, the safe side. The cost is that a person's goal can stand still until the bridge answers. Four tests go with it.
+* **The bar.** A cell `first-late-answer` in bar 1, 5 runs on the branch and 2 on `dev`, the same limits.
+
+It is a commit of its own, so a no takes it out. Bar 10's fault is on `dev`, 2 of 2 by the worker's report: still driven 11.5 s after the goal was taken.
+
+Reply to M146 and question for session management (2026-12-29 08:30 UTC): M146's conditions are in 3.452.A. The sha for your read is `b3e4c9416` on `plan/3.452-goal-lease-outlives-mission`. May the count start on it? I recommend yes. All numbers are from the simulator in the cloud container, and nothing is counted.
+
+* **The diff:** `robot/server.py` +175 -41, `control/` +71 -19. `dev` has no change in `robot/`, `sim/`, `config/`, `control/`, `brain/` or `world/` since the branch's base. I read both, and ran the new tests with 3.145's: 46 passed.
+* **The reviews:** by the worker's report, `/code-review` and Thermos, two rounds, then on each later part. My fresh reader found no deadlock, no hold that stays for good, and no lost Stop, latch, count or claim of a person. It found one fault worse than `dev`, shown on the real app: goal 1 ended by a person's D-pad, goal 2's post timed out, and the release then called off the brain's cancel while nav2 drove on. It is mended, with two tests that the worker saw red. The reader has not read the mend; I have.
+* **The judge was too weak,** by the same reader: made-up rows in which nav2 never drove passed. It is stricter now. 32 bad rows each fail their bar. The bars and limits are as you approved them.
+* **One choice in the judge, made after a trial and before the count:** the planted fault `no-retired-ids` is caught by a hold over 0.5 s, or by a lapse with its latch. Bar 1 forbids both. Design 3 ends that late goal within 0.1 s, so the hold alone showed it in one trial of three. I agree with it.
+* **The trial,** one run a cell, recounted with a script of my own written from the bars: no miss. On the branch the goal was held 0.002 to 0.005 s, 0.21 s with the first release lost, 1.03 s with all three lost (limit 1.5 s). On `dev` 1.6 to 22.0 s in the ten fault cells. In bar 10 the wheels were driven 0.01 s after the goal was taken, and 11.97 s on `dev`.
+
+**Four departures from the approved design, for your yes or no.** They are listed in the section.
+1. A dead brain's goal is ended or refused with no latch and no lapse once a newer mission has opened. You asked for a lapse. The latch would stop the new mission. It is in `lease_lapsed` too, so it changes 3.145. I recommend yes.
+2. The same while another id's lease is live. I recommend yes.
+3. Your "one small branch" in `world_goal_set` is four places now: the check before the bridge, the change as the goal lands, `lease_lapsed` and a helper. You asked to be told, and I should have brought it to you before the reviews. I recommend yes, because a brain can die while its goal waits for the lock or is at the bridge.
+4. The gate's record of cancels says `true` for a release, while the robot server's own cancel can still wait on a hung bridge. I recommend yes; it is a record only.
+
+**One gap left, and I ask for a row, 3.452.B:** a goal with no live lease that the bridge takes but never answers clearly, when the mission ends or its brain dies after that post is over. The release holds nothing then (M146, point 3), so nav2 can drive it on, as on `dev`. Read from the code. An idea to test: a goal post with no clear answer is ended at once, since the brain is told that it was refused. It is done before nav2 drives the Rover, and does not start before you write. Its order against 5l is yours; I would put it first.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -327,7 +366,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
-5k. **Started 2026-12-29 (M143), design and bars first.** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
+5k. **3.452.A, started 2026-12-29 (M143); in build since the yes of M144, with ten bars.** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
+5l. After 3.452.A lands, before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

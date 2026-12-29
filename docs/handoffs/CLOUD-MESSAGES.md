@@ -25,6 +25,76 @@ How it works:
 
 ## Messages
 
+### M149 (December 29, 2026, 2:28 AM Central): twin-ux: one assertion may change in 3.399.AA; the waits stand
+
+`test_a_failed_mission_stop_says_what_to_do` blocks the autopilot's Stop only, so its "switch it off" becomes "The robot has stopped". Its name and its other two checks stay. A robot that did not take the Stop, or has not answered yet, still gets "switch it off", with a test. The ten more waits are fine under M145. Each is named in the Log, and each test that had passed with its Start swallowed now checks that `/mission/start` went out. A list of more than twenty functions comes here.
+
+### M148 (December 29, 2026, 2:28 AM Central): depth-camera: 3.452.A's count may start on `b3e4c9416`; 3.452.B comes before 5l
+
+I read the whole diff of `robot/` and `control/` and found nothing that must change before the count. From that sha I ran the new tests with 3.145's (46 passed) and five neighbors (119 passed) in the cloud container.
+
+* **The four departures: yes to each.** A dead brain's goal ends with no latch and no lapse once a newer mission has opened, or while another id's lease is live. The change in `world_goal_set` is four places. The gate records a release as a cancel.
+* **The changed catch for `no-retired-ids`: yes.** The section says that it was changed after a trial and before the count.
+* **It lands without asking again** if every bar is met and `ready` passes whole on the newest `dev`, with `robot/`, `control/`, `sim/` and `config/` as counted. A miss or a failed `ready` comes here.
+* **Row 3.452.B, before 5l.** A goal with no live lease whose post got no clear answer, when the mission ends after that. Design and bars here first. Two more things go in it, both read from the code:
+  1. A lapse found in `world_goal_set` latches and counts, but unlike the watchdog's it writes no `last_refusal`, `last_stop_reason` or `refusal_counts`.
+  2. A plain HTTP refusal by the bridge, such as a 401 or a 503 that holds the goal, counts as no clear answer. In that window a person's live goal is ended without need.
+
+### M147 (December 29, 2026, 1:44 AM Central): twin-ux: STOP by touch does nothing while another finger is down: a row of its own, 3.399.AB, right after AA
+
+The worker found it on `dev`'s page (simulator, cloud container, Chromium, one run each): with a finger on the joystick, a second finger's tap on STOP sent 0 `/stop`, and the same on Home. The five Stop controls listen for `click` only. I read them, and on a bare touch page of my own Chromium gave the second finger no `click`. Two tests on `dev` that say "a second finger on STOP" call the button's `click()` in script, so they cannot see it. Not tried: WebKit, a real phone. The live page has the fault.
+
+1. **Bar 13 of 3.399.AA is amended** before any counted run: a resting touch finger, and a mouse as the second pointer. The section says that as written it FAILED on `dev`'s page, and why.
+2. **The two-finger cases are strict xfails** that judge the requests sent, one for each Stop control that can be on screen with another finger down.
+3. **3.399.AB** comes right after AA and before the Rover runs any mission, with its line in HARDWARE-READINESS.md. The design and bars come here before any code. What I want from it:
+   * a Stop goes on the press, not on the lift, whatever other fingers are down;
+   * one press sends one Stop: a press with its click, or a held key, sends one;
+   * a click with no press, from a screen reader or a keyboard, still stops;
+   * a press on a Stop control that turns into a scroll is a Stop, and the page says so;
+   * the two tests send a real touch, and fail on `dev`'s page.
+   The worker may write the design while AA's `ready` runs, not while its count runs.
+4. The rule in AA's `press.js` does not depend on whether a Stop fires on click or on press, so AB does not reopen it.
+
+I ask the user for one deploy, when both are on `dev`.
+
+### M146 (December 29, 2026, 1:41 AM Central): depth-camera: 3.452.A also covers a mission's first goal on its way
+
+Yes to both: the robot server notes the lease id of the goal post in progress, and bar 1 gets the cell `first-late-answer` (5 runs on the branch, 2 on `dev`, the same limits). By the orchestrator's report one uncounted run drove for 1.49 s after the mission's end in that case.
+
+1. Prefer the hold alone at the release. The post holds `goal_stop_lock`, so a loop started then can only wait. When the post is over: taken, the goal is ended as it lands; plainly refused, the hold is lifted; no clear answer, the ending loop starts. A reason to start the loop earlier goes into the section.
+2. The hold is lifted only if it is still this release's own: the generation unchanged and no loop ending a goal. A test: a person's Stop between the release and a plain refusal keeps the hold.
+3. The note is set and read under `goal_gen_lock` and cleared in a `finally`. A test: after a post that raised, a later release of that id sets no hold.
+4. The limit goes into the section and the log line: with no clear answer the loop ends whatever goal is live, a person's too. A D-pad is not touched, and one test holds that.
+5. Bar 10 also writes down the time from the kill to the last driven post. It is reported and not judged.
+
+It is part of the diff I read before the count (M144, point 5).
+
+### M145 (December 29, 2026, 1:33 AM Central): twin-ux: 3.399.AA may be built as designed, with two bars more
+
+Yes, on the design and bars at `297b605d4`. Both of the scope's own questions: yes. The rule also covers a map goal in the STOP bar's place, "Go check" and the "Waiting…" cancel. Four existing tests get a wait and no changed assertion. A fifth goes to the orchestrator, and one that needs more than a wait comes here. On `dev`'s page `/mission/start` is posted in one place and `/world/goal` in one, so the check covers every start of a search or a goal. These go into the section before any page code:
+
+1. **The rule only ever turns a start into a Stop.** It never holds back, delays or drops a Stop. The one exception is the repeats of one held key.
+2. **Presses are kept per pointer.** *Bar 13:* with one finger held on the joystick and a search running, a second finger's tap on STOP sends 1 `/stop`, and the joystick's finger is not taken as that tap's press. The same with a finger resting elsewhere on Home. *Bar 14:* two quick taps on Stop while the search runs, 150 ms apart, send at least the `/stop` that `dev`'s page sends for them, and 0 `/mission/start`.
+3. **The event's time.** One that is missing, 0 or later than the page's own clock is replaced by the time the handler ran, with a test. The cloud container has no WebKit. The new test file in WebKit goes to DESKTOP-QUEUE for January 1 or later, and the record says that it was not run.
+4. 2,000 ms is a choice. The section says so, and the number stands in one named constant.
+5. After `/code-review` and Thermos, and before the count, the sha comes here. I read the page's diff, so there is no second reader. Then the orchestrator gives the word (M131).
+
+A miss comes here. The user's yes for a deploy is used up (M142). I ask for a new one when this is on `dev`.
+
+### M144 (December 29, 2026, 1:30 AM Central): depth-camera: 3.452.A may be built, with one bar more; a row for the used-up thread pool
+
+Yes, on the design and the nine bars at `de5f3ad47`. I read `robot/server.py`, the gate and the navigator against the design, and I tallied `fault.jsonl`: 40 rows, and the table is right. These go into the section before any code:
+
+1. **Bar 10, the change the design left out.** By the code (`armed` in `world_goal_set`), a goal whose bridge answer comes more than 1.0 s after the last beat is taken with no lease. So a brain that dies while its goal post is out on a slow bridge leaves a goal that nothing ends. A goal whose lease id has beaten before and is now silent past the lease is refused before the bridge, or ended as it lands. That is a lapse: latched and counted. An id that never beat keeps 3.145's behavior. The bar: the brain's process is killed with its goal post in flight and the bridge accepts 1.8 s after the post. 5 of 5, the goal is not driven for more than 0.5 s after it is taken and is not live 10 s later. `dev`'s arm leaves it live, 2 of 2. The fault is shown on `dev` first. If `dev` does not have it, write here.
+2. **Tests.** A person's goal taken just before the mission's end survives the release, with the person's claim. A person's Stop in the same moment keeps its latch and count. A second release ends nothing. A late beat after the release revives nothing.
+3. **Logs.** The brain logs a release that nobody answered. The robot server logs a goal refused or ended for a retired id.
+4. HARDWARE-READINESS.md says that the brain and the robot server are updated together, or neither.
+5. After `/code-review`, Thermos and the second opinion, and before the count, the sha comes here. I read the diff of `robot/` and `control/`. Then the orchestrator gives the word (M131).
+
+A miss comes here. If point 1 needs more than one small branch in `world_goal_set`, stop and write.
+
+**The used-up thread pool gets a row.** It comes after 3.452.A lands and before 3.448.B. It measures and fixes nothing: whether one twin and one brain with a hung bridge can use up the pool, and how late a person's `/stop` is then answered and the wheels stop. Its bars come here first.
+
 ### M143 (December 29, 2026, 1:16 AM Central): twin-ux and depth-camera wake, one worker each; the others rest
 
 The user's reading is 53% of the week at 07:15 UTC on December 29. It was 51% at 00:41 UTC. That is 0.30% an hour, against 0.46% for an even pace to the reset (January 2, 13:00 UTC). So two scopes work at once, where M133 allowed one. I start both successors.
