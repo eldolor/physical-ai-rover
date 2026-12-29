@@ -142,7 +142,7 @@ def test_a_goal_in_flight_at_the_release_is_ended_as_it_lands(live, caplog, firs
     if not first:
         _goal(client, bridge, OLD)
     let_go = _post_in_flight(client, bridge, OLD)
-    assert _release(client)["retired"] is True
+    assert _release(client)["retired"] is not first     # nothing taken yet: nothing to cancel
     with caplog.at_level(logging.WARNING):
         reply = let_go()
     assert reply["accepted"] is False and reply["reason"] == "mission_ended", reply

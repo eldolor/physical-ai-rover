@@ -3747,8 +3747,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             mission_heard(driver, time.monotonic())     # 3.164
             released = lease["owner"] is not None and (lease["owner"], lease["id"]) == key
             retired = bool(lid) and is_autonomy(driver)
-            if retired and lease["posting"] == key:
-                lease["taken"].add(key)
             if retired and key not in lease["retired"]:
                 lease["retired"].append(key)
             if released or (retired and lease["owner"] is None and lease["id"] == lid):
@@ -4074,8 +4072,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                            "answer, so whatever goal is live is ended, a person's too")
 
     def lease_over(driver: str, what: str) -> dict:
-        """3.452: the answer to a goal whose navigator has released its lease."""
-        logger.warning(f"nav2 goal from {driver} {what}: its lease was released, its mission is over")
+        """3.452: the answer to a goal whose navigator has released its lease,
+        or fell silent before a newer mission began."""
+        logger.warning(f"nav2 goal from {driver} {what}: its lease was released or replaced, its mission is over")
         return {"accepted": False, "reason": "mission_ended",
                 "detail": "this navigator's mission has ended, so its goal was not kept"}
 
@@ -4202,6 +4201,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         if over:
                             return lease_over(person, "refused")
                         if latch is not None:
+                            if latch.get("lapsed") and latch["at"] == at:
+                                logger.warning(f"goal lease lapsed: {lapse_detail(person, at - beat)}")
                             return {"accepted": False, **person_stop_refusal(person, latch)}
                     reply = None
                     try:

@@ -3,7 +3,7 @@
 """3.452: each new test seen red. The test file is run in throwaway copies of the tree:
 on `dev`'s robot/ and control/, and with one fault planted at a time.
 
-    python evaluations/goal-lease-3452/red_first.py SCRATCH_DIR
+    python evaluations/goal-lease-3452/red_first.py SCRATCH_DIR [PLANT ..]
 """
 import concurrent.futures
 import io
@@ -49,6 +49,7 @@ PLANTS = {   # name: (file, the code, the fault)
     "the note not cleared": (S, '            lease["posting"] = None\n            ours', "            ours"),
     "the hold binds a person": (S, "if driver == DRIVER_ROS and (goal_stop[\"hold\"]", "if (goal_stop[\"hold\"]"),
     "a goal taken late is kept": (S, 'over = (autonomy and goal_stop["stops"] == stops', "over = (False"),
+    "a taken goal leaves the hold": (S, 'goal_stop["gen"] += 1\n                                goal_stop["hold"] = False', 'goal_stop["gen"] += 1'),
     "one try": (N, "RELEASE_TRIES = 3 ", "RELEASE_TRIES = 1 "),
     "the beats' flag refuses goals": (N, "if self._over.is_set():", "if self._beats_stop.is_set():"),
     "a goal after the release": (N, "if self._over.is_set():", "if False:"),
@@ -84,7 +85,7 @@ def run(name, scratch):
 if __name__ == "__main__":
     red = set()
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for name, failed, last in pool.map(lambda n: run(n, sys.argv[1]), ["the branch", "dev", *PLANTS]):
+        for name, failed, last in pool.map(lambda n: run(n, sys.argv[1]), sys.argv[2:] or ["the branch", "dev", *PLANTS]):
             red |= set(failed)
             print(f"{name}: {last}\n    " + "\n    ".join(failed or ["-"]), flush=True)
     every = set(re.findall(r"^def (test_\w+)", (REPO / TESTS).read_text(), re.M))
