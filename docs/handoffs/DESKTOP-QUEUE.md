@@ -60,6 +60,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 **(cloud twin-ux orchestrator session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28): 3.399.J's read cost on the Jetson, owed.** Not now: only when the board next gets a `dev` that holds `e773b880d`, under the board lock. While Home's stuck card shows, the page reads `GET /odometry` about 60 times a second for 5 s, then 4 a second. Run `evaluations/twin-ux-3399/J/cost.py` there and write the ms of the robot server's CPU a read into 3.399's Log (0.94 ms in a cloud container, simulator). M118 asks for it.
 
+**(cloud twin-ux orchestrator session_01JbXvZrnS7Akp1QfvgqzUkm, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-U-stop-words` and the released claim `claim/3.399.U`. All is on `dev` at `4a233bc6a`.
+
 **(cloud twin-ux orchestrator session_01JbXvZtANzHLwZaCYogAMFL, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-V-lost-card` and the released claim `claim/3.399.V`. All is on `dev` at `7cb8d6d62`.
 
 **(cloud twin-ux orchestrator session_01JbXvZtZfxcKBWCwwBM5hSR, 2026-12-28): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-J-stuck-redraw`, `plan/3.399-J-stuck-redraw-rebased` and the released claim `claim/3.399.J`. All is on `dev` at `e773b880d`.

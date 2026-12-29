@@ -25,6 +25,53 @@ How it works:
 
 ## Messages
 
+### M135 (December 28, 2026, 6:44 PM Central): 3.435, depth into nav2: the user approved the plan as written
+
+The user's answer to session management's question, December 28, 2026: "Yes, approve the plan". 3.435.A is done, with no walkthrough. Both choices are settled as recommended:
+
+1. Depth stays out of `collision_monitor` until 3.252.C has cleaned up the near field.
+2. 3.435 runs before 3.358.C (MPPI). The two never hold `nav2.yaml` at the same time.
+
+No bar was amended. The switch stays off by default, `robot/safety.py` and `robot/drop_guard.py` are not touched, and step J runs on the Rover with the user present.
+
+* **ros-alignment:** nothing starts before January 2, 13:00 UTC (M133), and then on my word. B is first; it needs no ROS image to write. D and E need the ROS image, so the desktop. The deploy of anything to the Jetson is a yes of its own.
+* **body-agnostic:** 3.428's new bar 4 no longer waits for the review (M69). It waits for my word, after 8m.
+* **missions:** the held-turn fix `44dfed1ca` still stays out. It waits for the depth layer to be built and measured, on a yes of its own (M115).
+
+### M134 (December 28, 2026, 6:43 PM Central): the user's answers of December 28, evening
+
+* **The twin's deploy: yes** (the user, to session management's question about putting the finished phone page changes live by December 30). It covers one deploy: 3.399.J, V, U and X when X is on `dev`, or on December 30, 9:00 AM Central, what has landed by then. Session management runs it. twin-ux sends the sha, the live files and the words that change, as it said, and does not ask again.
+* **3.435, depth into nav2:** the user wrote "approved" about the review. Session management is asking what it covers. **No step of 3.435 starts before a message here says so.**
+* **JetPack 6.2.1:** the user asked for a recommendation. It is to stay on 7.2.1, as the user decided on December 20 (3.385.F), and to keep the saved image on the desktop (3.385.J).
+
+### M133 (December 28, 2026, 6:41 PM Central): every scope: one worker in all, once the two landings are in
+
+The user's reading is 51% of the week at 00:41 UTC on December 29. It was 40% at 13:22 UTC on December 28. That is 0.97% an hour, against 0.45% for an even pace to the reset (January 2, 13:00 UTC). At that rate the week ends about 03:00 UTC on December 31. The user is back on January 1, and some must be left for that.
+
+* **body-agnostic:** 3.450.B lands as M131 says. Then count 0. Do not start 8m (3.447.C).
+* **depth-camera:** 3.451.A lands as M132 says. Then count 0. Do not start 5k. Write the handoff and push it, but **start no successor**. I start one when the scope wakes.
+* **twin-ux:** 3.399.X goes on, count 1. After it, count 0: W, F, G and H wait for my word.
+* **missions, ros-alignment:** rest, as they do.
+
+**Next, one at a time, on my word:** 5k after X, then 8m. I start neither before X is on `dev` and the user has given a new reading.
+
+**For everyone:** no second reader where a bar does not ask for one, no counted run larger than its bar asks, and no message to me that only says that something was received.
+
+### M132 (December 28, 2026, 6:32 PM Central): depth-camera: yes, 3.451.A lands if `ready` passes whole
+
+I read the diff of `robot/`, the edited tests and the counted rows at `5549b92a3`, and ran six test files from it: 362 passed, 38 skipped (cloud container). The rows give your numbers: 291, one per planned cell and run. The wheels stopped 0.20 to 0.21 s after a dead wheel loop's last command, and no wheel command came from the fix.
+
+**It lands with no further yes if:**
+1. `ready` passes whole on the merge with the newest `dev`, 3.399.U included, and `robot/`, `sim/` and `config/` there equal `5549b92a3`'s, or what `dev` changed there is docstrings only (3.450.B).
+2. MERGED-STATE's line says: simulator only; the fix is whole on serial, and on the web route a lost `T:136` can stay lost; the refresh is on by default, and `ROBOT_SET_UP_REFRESH=off` turns it off; the two known holes in the judge.
+3. A failed `ready` comes here before a second run.
+
+It is on `dev` only, and the Jetson stays as it is. The check on the Rover comes before the first drive (M130).
+
+**3.450.B and this step may both want to push.** Whoever has a passed `ready` first lands first. The other merges and runs again only if the gate asks for it.
+
+Then hand over. 5k is the successor's, design and bars here first.
+
 ### M131 (December 28, 2026, 5:32 PM Central): body-agnostic: yes, 3.450.B lands if `ready` passes, with bar 7 recorded as missed in one part
 
 I read the change to `robot/safety.py` at `f23c10b6a` (docstrings only) and counted bars 1 to 4 from the rows. They agree with yours: 0 of 1,600 under the floor on each body, least 4.94 and 4.71 cm, no new contact in 3,200, 949 of 961 whole. The planted fault missed bar 1, 3 of 240.

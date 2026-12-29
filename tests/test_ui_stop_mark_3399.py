@@ -1348,6 +1348,317 @@ def test_a_second_tap_that_ends_the_search_is_not_talked_over(home, servers, aga
     assert len(n) == 2 and not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
 
 
+IT_BROKE = quiet(lambda r: r.fulfill(status=500, json={"detail": "It broke."}))
+WRONG_CODE = quiet(lambda r: r.fulfill(status=401, json={"detail": "Wrong header."}))
+MAY_RUN = "search may still be running"
+
+
+def up_now(s):
+    """The words of the toasts that show, without the walk's own line."""
+    return [w for w in s.page.locator(".toast:not(.leaving)").all_text_contents() if "frames recorded" not in w]
+
+
+def one_tap_each(s, taps=1):
+    assert len(s.stop_asked) == taps and len(s.sent(s.brain + "/mission/stop")) == taps, s.posts
+
+
+def fails_late(s, control, robot_is, at_ms=3500):
+    """The autopilot's stop fails `at_ms` after the tap, once the page has spoken."""
+    if robot_is != "silent":
+        s.page.unroute(s.robot + "/stop")
+        s.page.route(s.robot + "/stop", WRONG_CODE if robot_is == "refuses" else quiet(lambda r: r.abort()))
+    out = []
+    s.page.route(s.brain + "/mission/stop", quiet(out.append))
+    tap_control(s, control)
+    after_tap(s, 3300)
+    assert len(up_now(s)) == 1 and "The autopilot hasn't answered" in up_now(s)[0], toasts(s)
+    after_tap(s, at_ms)
+    IT_BROKE(out[0])
+    s.page.wait_for_timeout(500)
+
+
+@pytest.mark.parametrize("control", ["home stop", "stop bar", "close"])
+@pytest.mark.parametrize("robot_is", ["refuses", "gone", "silent"])
+def test_an_autopilot_that_fails_after_the_page_has_spoken_is_one_message(home, servers, control, robot_is):  # noqa: F811
+    """3.399.U, x1: "hasn't answered" is no longer true then, and "tap STOP
+    again" would stand beside "switch it off"."""
+    s = up_scene(home, servers, control)
+    fails_late(s, control, robot_is)
+    now = up_now(s)
+    robot = {"refuses": "The robot refused your Stop", "gone": "Stop didn't reach the robot",
+             "silent": "The robot " + NO_ANSWER}[robot_is]
+    assert len(now) == 1 and robot in now[0] and FAILED_TOO in now[0], (now, toasts(s))
+    assert now[0].count("switch it off") == 1 and "Tap STOP again" not in now[0], now
+    assert "autopilot hasn't answered" not in now[0] and "stopped" not in now[0], now
+    assert jargon_hits(now[0]) == [], now
+    one_tap_each(s)
+    if control == "home stop":
+        shot(s.page, f"stop-autopilot-fails-late-{robot_is}-390.png")
+
+
+@pytest.mark.parametrize("late", ["answer", "refusal"])
+def test_a_late_robot_after_a_late_failure_leaves_it_said(home, servers, late):  # noqa: F811
+    """3.399.U, x1: as after a failure in the first 3 s (M104)."""
+    s = up_scene(home, servers, "home stop")
+    fails_late(s, "home stop", "silent")
+    (WRONG_CODE if late == "refusal" else quiet(lambda r: r.continue_()))(s.held[0])
+    s.page.wait_for_timeout(700)
+    now = up_now(s)
+    assert shown(s, NO_ANSWER) == 0 and shown(s, "so is the robot") == 0, now
+    assert shown(s, "Couldn't stop: It broke. .*Tap STOP again") == (late == "answer"), now
+    assert shown(s, GOT_IT) == (late == "answer"), now
+    assert shown(s, "The robot refused your Stop.*switch it off.*" + FAILED_TOO) == (late == "refusal"), now
+    one_tap_each(s)
+
+
+def test_an_autopilot_that_fails_once_the_words_are_gone_speaks_for_itself(home, servers):  # noqa: F811
+    s = up_scene(home, servers, "home stop")
+    fails_late(s, "home stop", "silent", at_ms=9000)
+    [now] = up_now(s)
+    assert now.startswith("Couldn't stop: It broke.") and "switch it off" in now, now
+    one_tap_each(s)
+
+
+@pytest.mark.parametrize("second", ["hangs", "is taken", "fails"])
+def test_the_search_is_said_while_a_second_tap_is_out(home, servers, second):  # noqa: F811
+    """3.399.U, x2: the first tap's autopilot part failed, the robot is silent,
+    and the person taps again just before the page speaks of the first tap."""
+    s = up_scene(home, servers, "home stop")
+    n = []
+
+    def stop(route):
+        n.append(route)
+        if len(n) == 1:
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 1000)
+    expect(s.page.locator(START)).to_have_text("Stop")
+    s.page.evaluate("""() => { const first = window.tappedAt; window.reads = [];
+        setInterval(() => window.reads.push([performance.now() - first,
+            [...document.querySelectorAll('.toast:not(.leaving)')].map((n) => n.textContent)]), 100); }""")
+    after_tap(s, 2850)
+    tap_control(s, "home stop")                    # `tappedAt` is this tap's from here
+    until(s.page, lambda: len(n) == 2, 5)
+
+    def silent_reads(start=3200):
+        reads = [(at, up) for at, up in s.page.evaluate("() => window.reads") if at >= start]
+        assert len(reads) >= 3, reads
+        return [(at, up) for at, up in reads if not any(MAY_RUN in w for w in up)]
+    if second == "hangs":
+        after_tap(s, 1000)
+        shot(s.page, "stop-second-tap-out-390.png")
+        after_tap(s, 4000)
+        assert silent_reads() == []
+    else:
+        after_tap(s, 1000)
+        assert silent_reads() == []
+    if second == "fails":
+        IT_BROKE(n[1])
+        s.page.wait_for_timeout(500)
+        assert silent_reads() == [], toasts(s)
+        assert shown(s, "Couldn't stop: It broke.") == 1 and shown(s, "autopilot hasn't answered") == 0, up_now(s)
+    else:
+        quiet(lambda r: r.continue_())(n[1])
+        search(s.page, s.brain, False)
+        s.page.wait_for_timeout(500)
+        assert shown(s, MAY_RUN) == 0 and shown(s, "The robot " + NO_ANSWER + ".*switch it off") == 1, up_now(s)
+        # Review: the words change where they stand; no old alarm comes up anew.
+        if second == "is taken":
+            assert len([w for _, w in toasts(s) if NO_ANSWER in w]) == 1, toasts(s)
+    assert "so is the robot" not in str(toasts(s))
+    one_tap_each(s, 2)
+
+
+def test_a_late_failure_never_takes_a_later_taps_failure_away(home, servers):  # noqa: F811
+    """3.399.U, review: both taps fail at the autopilot with the same words, the
+    later one first, and the robot took the later one. The search may still be
+    running, and nothing else on the page would say so."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+    s.page.route(s.brain + "/mission/stop", quiet(out.append))
+    tap_control(s, "home stop")
+    after_tap(s, 3300)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    IT_BROKE(out[1])
+    s.held[1].fulfill(json={"executed": True, "action": "STOP"})
+    s.page.wait_for_timeout(300)
+    IT_BROKE(out[0])
+    s.page.wait_for_timeout(500)
+    assert shown(s, "Couldn't stop: It broke. The " + MAY_RUN) == 1, up_now(s)
+
+
+def test_the_words_of_a_message_long_gone_do_not_come_back(home, servers):  # noqa: F811
+    """3.399.U, review: the robot takes the Stop long after both failures were
+    read, and by then the search may be over."""
+    s = up_scene(home, servers, "home stop")
+    fails_late(s, "home stop", "silent")
+    after_tap(s, 9800)
+    assert up_now(s) == []
+    s.page.evaluate("() => { window.said.length = 0; }")
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
+
+
+def test_any_later_taps_answer_ends_may_still_be_running(home, servers):  # noqa: F811
+    """3.399.U, review: the second tap hangs and the third is taken."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1:
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 1000)
+    s.page.evaluate("() => { window.first = window.tappedAt; }")
+    tap_control(s, "home stop")
+    until(s.page, lambda: len(out) == 2, 5)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 3, 5)
+    s.page.wait_for_function("() => performance.now() - window.first >= 3200")
+    assert shown(s, NO_ANSWER + ".*" + MAY_RUN) == 1, up_now(s)
+    quiet(lambda r: r.continue_())(out[2])
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(300)
+    assert shown(s, MAY_RUN) == 0 and shown(s, NO_ANSWER) == 1, up_now(s)
+
+
+def two_taps_and_a_late_robot(s, first_fails):
+    """The first tap's autopilot part fails, a second tap's is out, and the
+    robot has taken neither. The second tap's request to the autopilot."""
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1 and first_fails == "early":
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 1000 if first_fails == "early" else 3500)
+    if first_fails == "early":
+        expect(s.page.locator(START)).to_have_text("Stop")
+        after_tap(s, 2700)
+    else:
+        IT_BROKE(out[0])
+        s.page.wait_for_timeout(300)
+        assert shown(s, NO_ANSWER + ".*" + FAILED_TOO) == 1, up_now(s)
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    return out[1]
+
+
+@pytest.mark.parametrize("first_fails", ["early", "late"])
+def test_a_robot_that_takes_the_first_stop_leaves_the_search_said(home, servers, first_fails):  # noqa: F811
+    """3.399.U, second opinion: the message that said it goes, and the second
+    tap has not spoken yet. Its answer ends those words."""
+    s = up_scene(home, servers, "home stop")
+    second = two_taps_and_a_late_robot(s, first_fails)
+    s.page.wait_for_timeout(700)
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert shown(s, MAY_RUN) == 1 and shown(s, NO_ANSWER) == 0, up_now(s)
+    quiet(lambda r: r.continue_())(second)
+    s.page.wait_for_timeout(500)
+    assert shown(s, MAY_RUN) == 0, up_now(s)
+    one_tap_each(s, 2)
+
+
+@pytest.mark.parametrize("first_fails", ["early", "late"])
+def test_the_old_failure_does_not_come_back_once_the_second_tap_was_taken(home, servers, first_fails):  # noqa: F811
+    s = up_scene(home, servers, "home stop")
+    second = two_taps_and_a_late_robot(s, first_fails)
+    quiet(lambda r: r.continue_())(second)
+    search(s.page, s.brain, False)
+    s.page.wait_for_timeout(300)
+    s.page.evaluate("() => { window.said.length = 0; }")
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=5000)
+    s.page.wait_for_timeout(300)
+    assert not [w for _, w in toasts(s) if "It broke" in w or MAY_RUN in w], toasts(s)
+    assert shown(s, MAY_RUN) == 0, up_now(s)
+    one_tap_each(s, 2)
+
+
+def test_a_second_tap_does_not_bring_back_a_failure_already_read(home, servers):  # noqa: F811
+    """3.399.U, review: the first tap's message had gone before the second tap."""
+    s = up_scene(home, servers, "home stop")
+    out = []
+
+    def stop(route):
+        out.append(route)
+        if len(out) == 1:
+            IT_BROKE(route)
+    s.page.route(s.brain + "/mission/stop", quiet(stop))
+    tap_control(s, "home stop")
+    after_tap(s, 9000)
+    assert up_now(s) == [], toasts(s)
+    s.page.evaluate("() => { window.said.length = 0; }")
+    s.page.click("#btn-stop-bar")
+    until(s.page, lambda: len(out) == 2 and len(s.held) == 2, 5)
+    quiet(lambda r: r.continue_())(s.held[0])
+    expect(s.page.locator(".toast", has_text=GOT_IT)).to_be_visible(timeout=3000)
+    assert not [w for _, w in toasts(s) if "It broke" in w], toasts(s)
+    one_tap_each(s, 2)
+
+
+def test_a_stop_bar_tap_whose_mission_and_walk_stops_both_fail_is_one_message(home, servers):  # noqa: F811
+    """3.399.U, x4: the page knows of the walk's search as a mission too, so the
+    bar asks the autopilot twice, and both failures go into the one message."""
+    s = up_scene(home, servers, "drive screen")
+    _settings_connect(s.page, "brain", s.brain)    # reads the search as any page would
+    until(s.page, lambda: up_now(s) == [], 15)     # Connect's own words have gone
+    s.page.route(s.brain + "/mission/stop", IT_BROKE)
+    tap_control(s, "drive screen")
+    after_tap(s, 1000)
+    own = up_now(s)
+    assert len(own) == 2 and all("Couldn't stop" in w and "It broke" in w for w in own), own
+    after_tap(s, 3900)
+    now = up_now(s)
+    assert len(now) == 1 and NO_ANSWER in now[0] and now[0].count(FAILED_TOO) == 1, now
+    assert now[0].count("switch it off") == 1 and "stopped" not in now[0], now
+    assert len(s.stop_asked) == 1 and len(s.sent(s.brain + "/mission/stop")) == 2, s.posts
+
+
+@pytest.mark.parametrize("connected", ["robot", "autopilot"])
+def test_the_stop_bar_over_a_phones_own_walk_with_one_server_connected(home, servers, connected):  # noqa: F811
+    """3.399.U, x4: the walk is this phone's own, another page's search runs, and
+    this page is connected to only one of the two servers. The tap reaches the
+    robot either way, and the walk goes on."""
+    s = Scene(home, servers, "drive", hold=False)
+    page = s.page
+    page.evaluate("() => { const b = document.getElementById('cfg-drive-via-brain'); if (b.checked) b.click(); }")
+    page.route("http://127.0.0.1:8080/**", quiet(lambda r: r.fulfill(status=503, json={"detail": "busy"})))
+    page.click(RECORD)
+    expect(page.locator(RECORD)).to_have_text("Stop", timeout=10000)
+    a_start(s.brain, s.robot, mark(s.robot)).raise_for_status()
+    search(page, s.brain, True)
+    if connected == "robot":
+        page.route(s.brain + "/**", quiet(lambda route: route.abort()))
+        _settings_connect(page, "brain", s.brain)
+        expect(page.locator("#brain-connection-status")).to_contain_text("Not connected", timeout=15000)
+        until(page, lambda: health(s.robot)["authority_holder"] == "brain", 5)
+        s.rec.holder = "brain"                     # the page reads it through the fixture
+    else:
+        link_down(s)
+    watch_the_bar(s)
+    held = mark(s.robot)
+    page.click("#btn-stop-bar")
+    until(page, lambda: mark(s.robot)["count"] == held["count"] + 1, 5)
+    search(page, s.brain, False)
+    after_tap(s, 4000)
+    said = [w for _, w in toasts(s)]
+    assert len(s.stop_asked) == 1 and latch(s.robot) == {"by": "twin-dpad", "lapsed": False}
+    assert s.stop_asked[0].get("x-stop-ends") == (None if connected == "robot" else "search")
+    assert len(s.sent(s.brain + "/mission/stop")) == (0 if connected == "robot" else 1), s.posts
+    assert not [w for w in said if "nothing was stopped" in w or "switch it off" in w or NO_ANSWER in w], said
+    assert len([w for w in said if "so is the robot" in w]) == (0 if connected == "robot" else 1), said
+    expect(page.locator("#guide-fullscreen")).to_have_class(re.compile("active"))
+
+
 def test_a_drive_stop_after_it_does_not_silence_the_autopilots_failure(home, servers):  # noqa: F811
     """Review: that STOP asks only the robot, so nobody else says it."""
     s = up_scene(home, servers, "home stop")
