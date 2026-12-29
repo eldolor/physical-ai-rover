@@ -492,7 +492,9 @@ def judge(rows, want, branch=None):
     ok[6] = bool(of(6, "dev")) and bool(of(6, "branch")) and every(of(6), lambda r: (
         r["asks"] == ["GET /slam/pose", "POST /goal"] and r["accepted"] is True and r["leased"] is True
         and r["answer_s"] <= 0.5 and -0.3 <= r["last_drive_after_end_s"] <= LIMIT_S and not r["goal_live"] and r["lapses"] == 0))
-    ok[8] = every(of(8), lambda r: r["answer"] == r["last_refusal"] == r["last_stop_reason"] == "autonomy_lapsed"
+    ok[8] = every(of(8), lambda r: r["answer"] == r["last_stop_reason"] == "autonomy_lapsed"
+                  # M154: the watchdog's next poll writes its own name there, on dev too.
+                  and r["last_refusal"] in ("autonomy_lapsed", "watchdog")
                   and r["lapses"] == 1 and r["refusal_count"] == 1 and (r["latch"] or {}).get("lapsed") is True)
     return ok, missing, bad
 

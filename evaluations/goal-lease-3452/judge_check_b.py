@@ -142,7 +142,8 @@ BAD = [     # (the bar, the arm, the cell, what is wrong)
     (5, "branch", "resend", {"longest_gap_s": 5.9}),
     (6, "branch", "clean", {"last_drive_after_end_s": -5.0}),
     (6, "branch", "clean", {"answer_s": 1.9}),
-    (8, "branch", "lapse-health", {"last_refusal": "watchdog"}),
+    (8, "branch", "lapse-health", {"last_refusal": "person_stop"}),         # M154: the lapse or the watchdog, no other
+    (8, "branch", "lapse-health", {"last_refusal": None}),
     (8, "branch", "lapse-health", {"last_stop_reason": None}),
     (8, "branch", "lapse-health", {"refusal_count": 0}),
 ]
@@ -170,6 +171,9 @@ def check():
     for other in ("another", None, "code of dev"):
         if not b.judge([{**rows[0], "code": other}] + rows[1:], WANT)[2]:
             wrong.append(("a row of another code", other))
+    watched = [{**r, "last_refusal": "watchdog"} if r["cell"] == "lapse-health" else r for r in rows]
+    if not b.judge(watched, WANT)[0][8]:
+        wrong.append("the watchdog's name in last_refusal is allowed (M154)")
     if b.judge(rows, WANT, "code of branch")[2] or not b.judge(rows, WANT, "newer code")[2]:
         wrong.append("a count of older code")
     if not b.judge(rows + [good(1, "dev", O, 0)], WANT)[2]:
