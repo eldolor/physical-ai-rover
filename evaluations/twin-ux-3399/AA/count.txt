@@ -1,0 +1,44 @@
+The counted run, simulator, cloud container, Chromium, December 29, 2026: count.sh, once, nothing beside it.
+commit 17c97c1779c3965cd189127add395dfb0f5e7d79
+run 02 exit 0 1 passed in 5.18s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 01 exit 0 1 passed in 5.22s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 02 exit 0 1 passed in 5.91s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 01 exit 0 1 passed in 5.95s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 03 exit 0 1 passed in 4.47s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 04 exit 0 1 passed in 4.76s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 03 exit 0 1 passed in 5.94s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 04 exit 0 1 passed in 6.16s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 05 exit 0 1 passed in 3.69s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 06 exit 0 1 passed in 4.35s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 05 exit 0 1 passed in 5.56s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 06 exit 0 1 passed in 5.65s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 07 exit 0 1 passed in 4.19s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 08 exit 0 1 passed in 4.37s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 07 exit 0 1 passed in 5.78s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 09 exit 0 1 passed in 4.41s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 08 exit 0 1 passed in 5.92s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 10 exit 0 1 passed in 4.04s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 09 exit 0 1 passed in 5.56s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 11 exit 0 1 passed in 3.99s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 10 exit 0 1 passed in 5.74s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 12 exit 0 1 passed in 4.51s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 11 exit 0 1 passed in 5.52s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 13 exit 0 1 passed in 4.29s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 12 exit 0 1 passed in 5.60s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 14 exit 0 1 passed in 4.02s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 13 exit 0 1 passed in 5.45s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 15 exit 0 1 passed in 4.17s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 14 exit 0 1 passed in 5.62s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 16 exit 0 1 passed in 4.02s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 15 exit 0 1 passed in 5.43s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 17 exit 0 1 passed in 3.95s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 16 exit 0 1 passed in 5.26s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 18 exit 0 1 passed in 4.29s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 17 exit 0 1 passed in 5.59s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 19 exit 0 1 passed in 4.35s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 18 exit 0 1 passed in 5.55s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 20 exit 0 1 passed in 4.19s test_a_running_search_and_a_failed_stop_are_in_plain_words
+run 19 exit 0 1 passed in 5.60s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+run 20 exit 0 1 passed in 5.04s test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
+20 of 20 test_a_running_search_and_a_failed_stop_are_in_plain_words
+20 of 20 test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search
