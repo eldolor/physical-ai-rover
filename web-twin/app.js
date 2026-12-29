@@ -437,8 +437,10 @@ import { createPresses, createClock } from "./js/press.js";
     stand(it);
     return it;
   }
-  // Its words are up anew.
-  function standAgain(it) { if (it && it.turn === brainTurn) stopNotTaken(it); }
+  // Its words are up anew. Not over a later one that stands.
+  function standAgain(it) {
+    if (it && it.turn === brainTurn && !(standing && standing.n > it.n)) stopNotTaken(it);
+  }
   function forgetStops() {               // the page turns to another autopilot
     clearTimeout(standTimer);
     standing = robotOnly = null;
@@ -7128,8 +7130,10 @@ import { createPresses, createClock } from "./js/press.js";
     state.brainLivenessTimerId = setInterval(async function () {
       if (document.hidden || !state.brainUrl || state.brainConnecting) return;
       if (!state.brainConnected) {
-        // 3.399.AA: nor while a Stop is out there: its answer says how the search is.
-        if (!state.brainRefused && !(brainStartStopBusy && homeIs === "stop")) await connectBrain({ silent: true, retry: true });
+        // 3.399.AA: a Stop that is out there says how the search is, for as long as
+        // an answer may take. One that never comes must not keep the page away.
+        const stopOut = brainStartStopBusy && homeIs === "stop" && pageNow() - stopOutAt < LATE_STOP_WAIT_MS;
+        if (!state.brainRefused && !stopOut) await connectBrain({ silent: true, retry: true });
         return;
       }
       // Connected and idle: a mission's own status poll covers the running
@@ -8189,7 +8193,9 @@ import { createPresses, createClock } from "./js/press.js";
   }
 
   // Resolves as sayStop()'s `autopilot`.
+  let stopOutAt = 0;                 // 3.399.AA
   async function stopBrainMission() {
+    stopOutAt = pageNow();
     const btn = document.getElementById("btn-brain-mission");
     state.personStops++;             // 3.399.Q: a start still out is stopped too
     const it = { where: "home", was: homeWas, url: state.brainUrl, n: ++stopsSent, turn: brainTurn };      // 3.399.AA
@@ -8207,6 +8213,7 @@ import { createPresses, createClock } from "./js/press.js";
     try {
       const res = await brainApi("POST", "/mission/stop");
       if (turn === brainTurn) {
+        stopBrainPolling();            // 3.399.AA: a reconnect's, begun meanwhile
         state.brainMissionRunning = false;
         stopWasTaken(it.n, it.url);
       }

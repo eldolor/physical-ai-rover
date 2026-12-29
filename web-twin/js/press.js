@@ -26,6 +26,7 @@ export function createPresses(win, doc, now) {
     const press = held.get(id);
     if (!press) return;
     press.up = now();
+    press.lost = false;
     if (press.used) held.delete(id);
   }
   function fresh(press) { return press.up === null || now() - press.up <= PRESS_KEPT_MS; }
@@ -39,18 +40,19 @@ export function createPresses(win, doc, now) {
   win.addEventListener("keydown", function (e) {
     if (e.key !== "Enter" && e.key !== " ") return;
     const key = held.get("key");
-    if (!e.repeat) held.set("key", { at: when(e), x: null, y: null, up: null, used: false, repeat: false, button: button(e) });
+    if (!e.repeat) held.set("key", { at: when(e), x: null, y: null, up: null, used: false, repeat: false, lost: false, button: button(e) });
     else {
-      // Whatever has the focus by now. With no press on record it is a repeat all the same.
-      if (!key) held.set("key", { at: when(e), x: null, y: null, up: null, used: true });
-      held.get("key").button = button(e);
-      held.get("key").repeat = true;
+      // Whatever has the focus by now. With no press on record, Enter's is a repeat
+      // all the same, and Space's one click is still to come.
+      if (!key) held.set("key", { at: when(e), x: null, y: null, up: null, used: e.key === "Enter" });
+      Object.assign(held.get("key"), { button: button(e), repeat: true, lost: false });
     }
   }, true);
   win.addEventListener("keyup", function (e) {
     if (e.key === "Enter" || e.key === " ") lift("key");
   }, true);
-  win.addEventListener("blur", function () { held.delete("key"); });      // its keyup goes elsewhere
+  // Its keyup may go elsewhere. It judges no click until the key is heard again.
+  win.addEventListener("blur", function () { if (held.has("key")) held.get("key").lost = true; });
   doc.addEventListener("visibilitychange", function () { if (doc.hidden) held.clear(); });
 
   // The press a click came from, or null. A click that names no pointer (an older
@@ -61,7 +63,7 @@ export function createPresses(win, doc, now) {
     if (!e) return null;
     if (e.detail === 0) {
       const key = held.get("key");
-      return key && fresh(key) && key.button === button(e) && (!key.used || key.repeat) ? ["key", key] : null;
+      return key && !key.lost && fresh(key) && key.button === button(e) && (!key.used || key.repeat) ? ["key", key] : null;
     }
     const own = held.get(e.pointerId);
     if (own) return fresh(own) ? [e.pointerId, own] : null;
