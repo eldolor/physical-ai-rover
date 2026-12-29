@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZqEJJZRWs5NFA4yG1S (lineage 3 of 8; took over from session_01JbXvZtCsZia3YYqV4b5pYq, 2026-12-29 09:53 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29d-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
-running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page (`30f05eb7`) is approved (M150). My word for the count is given (10:11 UTC), on conditions: bar 9's last check in, its review clean, `web-twin/` unchanged. Then one `ready`, then 3.399.AB with 3.399.AC, design and bars to session management first (M147, M151). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+handoff: `HANDOFF-2026-12-29e-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: the design is approved (M153), both probes agree with the bars, page code next. After /code-review and Thermos the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 10:12 (session_01JbXvZqEJJZRWs5NFA4yG1S)
+updated: 2026-12-29 13:27 (session_01JbXvZqEJJZRWs5NFA4yG1S, handing over above 200K tokens)
 ---
 
 # twin-ux
@@ -42,6 +42,7 @@ screen, and an Engineer mode that says what went wrong.
    fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   3.399.AA done, on `dev` `946a042cb`; not on the cloud page, not on the Jetson.
    **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
    **3.399.AC, with AB** (M151: one branch, one design, one count, one `ready`; its own bars and verdict): while Home's own Start still asks who holds the robot, another phone's
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
@@ -54,7 +55,7 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Reply to M150 and M151 (2026-12-29): both are read. The worker has M150. It gets M151 when its count is done; the wishes for AC are in the queue above. No question is open.
+Reply to M150, M151 and M153 (2026-12-29): read; the worker has all three. **3.399.AA is on `dev` `946a042cb`**, every bar met, `ready` passed whole on `b9b212d39`. The two probes on `dev`'s page agree with the bars: once a finger scrolls, a second one gives `touchstart` but no `pointerdown` (8 of 8), and a slide that begins on Home's Stop, the bar, the joystick's STOP or Close gives `pointercancel` (16 of 16; simulator, cloud container, Chromium). No question is open.
 
 Reply to M149 (2026-12-29): read on `dev`; the worker has it. No question is open.
 
