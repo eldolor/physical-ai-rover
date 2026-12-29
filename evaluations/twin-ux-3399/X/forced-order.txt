@@ -1,0 +1,15 @@
+== forced order, stand-in as at 1a08ab2bf, run 1
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+FORCED: goal_ended came before the first goal
+TRIP AT FAILURE {"running": true, "outcome": "running", "return": {"state": "returning", "after": "exhausted", "decided_at_s": 0.12076111599981232, "phase": "driving", "actions": 0, "reversals": 0, "metres": 0.0, "elapsed_s": 10.7, "goal_id": "still", "direct": true, "fine_goals": 0, "escapes": 0, "holds": 0}} ["map: not on a saved map's frame (none kept, or not anchored on one)", 'step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note', 'exhausted: nowhere reachable left to look -- returning to the dock']
+1 failed, 32 deselected in 14.76s
+== forced order, stand-in as at 1a08ab2bf, run 2
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+FORCED: goal_ended came before the first goal
+TRIP AT FAILURE {"running": true, "outcome": "running", "return": {"state": "returning", "after": "exhausted", "decided_at_s": 0.11168289799979902, "phase": "driving", "actions": 0, "reversals": 0, "metres": 0.0, "elapsed_s": 10.7, "goal_id": "still", "direct": true, "fine_goals": 0, "escapes": 0, "holds": 0}} ["map: not on a saved map's frame (none kept, or not anchored on one)", 'step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note', 'exhausted: nowhere reachable left to look -- returning to the dock']
+1 failed, 32 deselected in 14.83s
+== forced order, stand-in as at 1a08ab2bf, run 3
+E           playwright._impl._errors.TimeoutError: Page.wait_for_function: Timeout 10000ms exceeded.
+FORCED: goal_ended came before the first goal
+TRIP AT FAILURE {"running": true, "outcome": "running", "return": {"state": "returning", "after": "exhausted", "decided_at_s": 0.11996945099963341, "phase": "driving", "actions": 0, "reversals": 0, "metres": 0.0, "elapsed_s": 10.7, "goal_id": "still", "direct": true, "fine_goals": 0, "escapes": 0, "holds": 0}} ["map: not on a saved map's frame (none kept, or not anchored on one)", 'step 0: LOOK_LEFT (ok) -- living room, facing ?, free space clear, sees nothing of note', 'exhausted: nowhere reachable left to look -- returning to the dock']
+1 failed, 32 deselected in 14.75s
