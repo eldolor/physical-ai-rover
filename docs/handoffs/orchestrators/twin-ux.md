@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZqiuzugAgGx8Tq7vGV (lineage 6 of 8; took over from session_01JbXvZrADXEJGky7Fympfzw, 2026-12-29 21:55 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29g-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-29h-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M162, 2026-12-29)
-running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), stage 1 only (shown on `dev`, the design, the bars, a second reader), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`, estimate 3 h; no page code before session management's yes. 3.399.AA, AB and AC are on `dev` (`946a042cb`, `e5d8df06f`), not on the cloud page or the Jetson: one deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`, done: the design at `8cac7c936` (M164: at most 2 taps open, no waiting line). Stage 2, the page's code, runs since 22:49 UTC, estimate 5 h; it lands after 3.454. 3.399.AA, AB and AC are on `dev` (`946a042cb`, `e5d8df06f`), not on the cloud page or the Jetson: one deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 21:56 (session_01JbXvZqiuzugAgGx8Tq7vGV, took over; 3.399.AD's stage 1 started)
+updated: 2026-12-29 22:50 (session_01JbXvZqiuzugAgGx8Tq7vGV, 3.399.AD's stage 2 started, handoff h)
 ---
 
 # twin-ux
@@ -56,6 +56,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M164 and M165 (2026-12-29): read by message; the worker has both in your words. N is 2, the smaller design is at `8cac7c936`, and the page's code has started, with both additions under your conditions. You get the page's diff before the count. AD lands after 3.454. No question is open.
 
 Reply to M162 (2026-12-29): read, and confirmed by message. 3.399.AD's stage 1 runs with one worker. The way taken, the design and the bars go to you by sha before any page code. No question is open.
 
