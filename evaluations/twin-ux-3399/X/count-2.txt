@@ -1,0 +1,72 @@
+47 tests listed at 8b7deaf9c
+run 1: exit 0: ======================= 47 passed, 56 warnings in 48.77s =======================
+run 2: exit 0: ======================= 47 passed, 56 warnings in 50.67s =======================
+run 3: exit 0: ======================= 47 passed, 56 warnings in 50.58s =======================
+run 4: exit 0: ======================= 47 passed, 56 warnings in 48.85s =======================
+run 5: exit 0: ======================= 47 passed, 56 warnings in 50.80s =======================
+run 6: exit 0: ======================= 47 passed, 56 warnings in 49.58s =======================
+run 7: exit 0: ======================= 47 passed, 56 warnings in 49.07s =======================
+run 8: exit 0: ======================= 47 passed, 56 warnings in 50.17s =======================
+run 9: exit 0: ======================= 47 passed, 56 warnings in 51.37s =======================
+run 10: exit 0: ======================= 47 passed, 56 warnings in 51.03s =======================
+run 11: exit 0: ======================= 47 passed, 56 warnings in 51.59s =======================
+run 12: exit 0: ======================= 47 passed, 56 warnings in 54.91s =======================
+run 13: exit 0: ======================= 47 passed, 56 warnings in 54.36s =======================
+run 14: exit 0: ======================= 47 passed, 56 warnings in 49.29s =======================
+run 15: exit 0: ======================= 47 passed, 56 warnings in 50.54s =======================
+run 16: exit 0: ======================= 47 passed, 56 warnings in 51.53s =======================
+run 17: exit 0: ======================= 47 passed, 56 warnings in 49.41s =======================
+run 18: exit 0: ======================= 47 passed, 56 warnings in 48.94s =======================
+run 19: exit 0: ======================= 47 passed, 56 warnings in 51.67s =======================
+run 20: exit 0: ======================= 47 passed, 56 warnings in 51.16s =======================
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a long reason]
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a pass]
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a warning beside it]
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[no server]
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[slow server]
+20 passed of 20  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[the set-up]
+20 passed of 20  tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[False-brain_stop]
+20 passed of 20  tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[True-loop_cancelled]
+20 passed of 20  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[server-shutdown--stop: server-shutdown pressed Stop --]
+20 passed of 20  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad--stop: twin-dpad pressed Stop --]
+19 passed of 20  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search]
+1 passed of 20  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search] 1798509749.061 INFO server mission=- robot mission 1 already closed, now ended by brain (brain mission (none sent))
+19 passed of 20  tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop]
+1 passed of 20  tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop] 1798509900.777 INFO server mission=- robot mission 1 closed by brain (brain mission (none sent))
+20 passed of 20  tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[True-loop_cancelled]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-charging-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-charging-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-search-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-search-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-charging-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-charging-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-engineer]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-standard]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-alive]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-gone]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-alive]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-gone]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_via_the_page_does_not_know_names_nobody[chromium]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_a_whole_answer_that_is_not_json_stays_an_answer[chromium]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-brain]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-home]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-search]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-charging]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-returning]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-search]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-charging-home]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-charging-stop-bar]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-returning-home]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-returning-stop-bar]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-search-home]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-search-stop-bar]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_stop_stays_yours_when_the_robot_server_then_shuts_down[chromium-returning]
+20 passed of 20  tests/test_ui_shutdown_words_3399.py::test_your_stop_stays_yours_when_the_robot_server_then_shuts_down[chromium-search]
+47 tests listed, 43 passed 20 of 20; runs that failed: 0; not 20 of 20: ['tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search]', 'tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search] 1798509749.061 INFO server mission=- robot mission 1 already closed, now ended by brain (brain mission (none sent))', 'tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop] 1798509900.777 INFO server mission=- robot mission 1 closed by brain (brain mission (none sent))', 'tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop]']
+exit 1
