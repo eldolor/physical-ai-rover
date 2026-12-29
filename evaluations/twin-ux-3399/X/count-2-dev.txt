@@ -1,0 +1,55 @@
+The 3 runs on dev's page and runner (be09923bc, this branch's test files copied in, hence -dirty). The tracebacks are left out.
+
+47 tests listed at be09923bc-dirty
+run 1: exit 1: ============ 20 failed, 27 passed, 56 warnings in 83.24s (0:01:23) =============
+run 2: exit 1: ============ 20 failed, 27 passed, 56 warnings in 83.00s (0:01:22) =============
+run 3: exit 1: ============ 20 failed, 27 passed, 56 warnings in 84.37s (0:01:24) =============
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a long reason]
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a pass]
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[a warning beside it]
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[no server]
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[slow server]
+3 passed of 3  tests/test_broken_pages_3399.py::test_a_run_is_caught_only_when_the_test_itself_failed[the set-up]
+0 passed of 3  tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[False-brain_stop]  {'FAILED': 3}
+0 passed of 3  tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[True-loop_cancelled]  {'FAILED': 3}
+3 passed of 3  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[server-shutdown--stop: server-shutdown pressed Stop --]
+3 passed of 3  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad--stop: twin-dpad pressed Stop --]
+3 passed of 3  tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search]
+0 passed of 3  tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop]  {'FAILED': 3}
+0 passed of 3  tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[True-loop_cancelled]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium]  {'FAILED': 3}
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-charging-engineer]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-charging-standard]
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-engineer]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-standard]  {'FAILED': 3}
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-search-engineer]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-search-standard]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-charging-engineer]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-charging-standard]
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-engineer]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-standard]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-engineer]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-standard]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-alive]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-gone]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-alive]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-gone]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_via_the_page_does_not_know_names_nobody[chromium]  {'FAILED': 3}
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_a_whole_answer_that_is_not_json_stays_an_answer[chromium]
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-brain]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-home]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning]  {'FAILED': 3}
+0 passed of 3  tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-search]  {'FAILED': 3}
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-charging]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-returning]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_the_d_pad_pauses_and_is_no_stop[chromium-search]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-charging-home]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-charging-stop-bar]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-returning-home]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-returning-stop-bar]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-search-home]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_own_stop_stays_yours[chromium-search-stop-bar]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_stop_stays_yours_when_the_robot_server_then_shuts_down[chromium-returning]
+3 passed of 3  tests/test_ui_shutdown_words_3399.py::test_your_stop_stays_yours_when_the_robot_server_then_shuts_down[chromium-search]
+47 tests listed, 27 passed 3 of 3; runs that failed: 3; not 3 of 3: ['tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[False-brain_stop]', 'tests/test_dock_return.py::test_the_return_says_whether_a_person_or_a_shutdown_ended_it[True-loop_cancelled]', 'tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop]', 'tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[True-loop_cancelled]', 'tests/test_ui_shutdown_words_3399.py::test_a_goal_ended_before_the_trip_sent_it_is_ended_all_the_same[chromium]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-engineer]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-brain-returning-standard]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-engineer]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-returning-standard]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-engineer]', 'tests/test_ui_shutdown_words_3399.py::test_a_shutdown_is_not_said_to_be_your_stop[chromium-robot-search-standard]', 'tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-alive]', 'tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-0-gone]', 'tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-alive]', 'tests/test_ui_shutdown_words_3399.py::test_a_status_a_proxy_cuts_off_cleanly_is_no_answer[chromium-20-gone]', 'tests/test_ui_shutdown_words_3399.py::test_a_via_the_page_does_not_know_names_nobody[chromium]', 'tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-brain]', 'tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_stop_on_the_way_back_names_nobody[chromium-home]', 'tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-returning]', 'tests/test_ui_shutdown_words_3399.py::test_an_older_autopilots_words_for_the_robot_server_are_read_too[chromium-search]']; not listed: []
+exit 1

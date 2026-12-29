@@ -34,6 +34,7 @@ FAILED tests/test_broken_pages_3399.py::test_made_to_fail - AssertionError: asse
 exit 1
 
 == count-2.txt's two lines with a log line behind the name, read by the mended count.py
+(the start of each, up to PASSED, is put back by hand: count-2.txt keeps the name and what came after it)
 49 names in count-2.txt, 47 listed
 line:   [gw1] [ 50%] PASSED tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search] 1798509749.061 INFO server mission=- robot mission 1 already closed, now ended by brain (brain mission (none sent))
 read as: [('tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search]', 'PASSED')]
