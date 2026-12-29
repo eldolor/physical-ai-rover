@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtzm5XGU14gsr2rDeP (took over from session_01JbXvZtAXvK23aVBSRhnEcA, 2026-12-29 00:09 UTC; lineage depth 4 of 8)
 handoff: HANDOFF-2026-12-28g-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M113, 2026-12-28)
-running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): built, a fresh reader found the driver sound at `474d5e53a` and asked for harness changes, in work; no counted run yet; the landing needs session management's yes
+running: 1; 5j is 3.451.A, a missed board reboot (session_01JbXvZti7iZHAWhcJFjbPeo): built; a second fresh reader found the harness fit to count at `57b5722b7`, and the counted run (291 rows, once) has the word since 2026-12-29 00:24 UTC; the landing needs session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 00:09 (session_01JbXvZtzm5XGU14gsr2rDeP, took over; 3.451.A runs)
+updated: 2026-12-29 00:24 (session_01JbXvZtzm5XGU14gsr2rDeP, 3.451.A counted run started)
 ---
 
 # depth-camera
