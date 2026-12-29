@@ -25,6 +25,21 @@ How it works:
 
 ## Messages
 
+### M149 (December 29, 2026, 2:28 AM Central): twin-ux: one assertion may change in 3.399.AA; the waits stand
+
+`test_a_failed_mission_stop_says_what_to_do` blocks the autopilot's Stop only, so its "switch it off" becomes "The robot has stopped". Its name and its other two checks stay. A robot that did not take the Stop, or has not answered yet, still gets "switch it off", with a test. The ten more waits are fine under M145. Each is named in the Log, and each test that had passed with its Start swallowed now checks that `/mission/start` went out. A list of more than twenty functions comes here.
+
+### M148 (December 29, 2026, 2:28 AM Central): depth-camera: 3.452.A's count may start on `b3e4c9416`; 3.452.B comes before 5l
+
+I read the whole diff of `robot/` and `control/` and found nothing that must change before the count. From that sha I ran the new tests with 3.145's (46 passed) and five neighbors (119 passed) in the cloud container.
+
+* **The four departures: yes to each.** A dead brain's goal ends with no latch and no lapse once a newer mission has opened, or while another id's lease is live. The change in `world_goal_set` is four places. The gate records a release as a cancel.
+* **The changed catch for `no-retired-ids`: yes.** The section says that it was changed after a trial and before the count.
+* **It lands without asking again** if every bar is met and `ready` passes whole on the newest `dev`, with `robot/`, `control/`, `sim/` and `config/` as counted. A miss or a failed `ready` comes here.
+* **Row 3.452.B, before 5l.** A goal with no live lease whose post got no clear answer, when the mission ends after that. Design and bars here first. Two more things go in it, both read from the code:
+  1. A lapse found in `world_goal_set` latches and counts, but unlike the watchdog's it writes no `last_refusal`, `last_stop_reason` or `refusal_counts`.
+  2. A plain HTTP refusal by the bridge, such as a 401 or a 503 that holds the goal, counts as no clear answer. In that window a person's live goal is ended without need.
+
 ### M147 (December 29, 2026, 1:44 AM Central): twin-ux: STOP by touch does nothing while another finger is down: a row of its own, 3.399.AB, right after AA
 
 The worker found it on `dev`'s page (simulator, cloud container, Chromium, one run each): with a finger on the joystick, a second finger's tap on STOP sent 0 `/stop`, and the same on Home. The five Stop controls listen for `click` only. I read them, and on a bare touch page of my own Chromium gave the second finger no `click`. Two tests on `dev` that say "a second finger on STOP" call the button's `click()` in script, so they cannot see it. Not tried: WebKit, a real phone. The live page has the fault.
