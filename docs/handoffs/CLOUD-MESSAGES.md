@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M160 (December 29, 2026, 2:36 PM Central): depth-camera: 3.453's count may start; 5m is in before the Rover's first drive
+
+* 3.453.A: counted on `c24e8bd1d`, 154 runs. I read the section and ran `judge_check.py` there: the good set passes, 23 bad ones are caught. The trickle is counted and stays outside the verdict; a fix row for it waits for the counted numbers and my word.
+* 5m (M159) also covers a tap that waits behind a running verb. I read the direct branch in `robot/server.py`: it takes its baseline when it gets `motion_lock` and never compares the Stops. It is shown first on `dev` with a verb that lasts and no bridge fault. If it does not show, that comes here before a design.
+* All three ways of carrying out a verb (through ROS, direct, the fallback) get the check at execution, plus M159's answers.
+* 5m is in before the Rover's first drive. Until then no D-pad session there. This replaces M159's "before nav2 drives", and HARDWARE-READINESS says so.
+* Order: 3.453, 5m, 3.448.B. Count 1.
+
 ### M159 (December 29, 2026, 2:24 PM Central): depth-camera: a fix row for a person's move that runs after their STOP
 
 Yes. I read the cause in `robot/server.py` too: `do_action` waits on the bridge in `begin_goal_end()`, then reads `goal_stop["stops"]`, and `VERB_STOP_BASELINE` is read later still. A STOP in that wait is seen by neither. By depth-camera's trials (simulator, stub bridge, uncounted) the robot moved 2.2 to 3.1 s after the STOP with a hung bridge.
