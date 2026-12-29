@@ -980,8 +980,9 @@ finished map at mission start; N1's discovered map replaced it.)
   took your Stop and the autopilot did not, the page says both, and Stop stays
   for as long as that message shows. A tap meant to cancel a Start that has just
   given up starts nothing either: "That start had already ended. Tap Start again."
-  A Stop is never dropped: one you tap with contact lost can arrive late, and
-  then it ends whatever search runs by that time, a newer one too.
+  The page doesn't take back a Stop it has sent. One sent with contact lost can
+  arrive late, and then it ends whatever search runs by that time, a newer one
+  too. If the page says that a Stop failed, tap STOP again or go to the robot.
 - **Start after driving (3.132 F2).** A person's claim on the robot (a
   D-pad press here, for the watchdog's lapse after it ends, or a map goal
   while it drives) outranks the brain, so a Start right after driving into
