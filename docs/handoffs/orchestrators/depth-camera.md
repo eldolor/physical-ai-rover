@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqMh49C2oDNfcHPCHh (lineage 5 of 8; took over from session_01JbXvZsVhZg2m786uE6ynic, 2026-12-29 20:36 UTC)
+session: session_01JbXvZtVtFGpafq3ZrXUv6G (lineage 6 of 8; took over from session_01JbXvZqMh49C2oDNfcHPCHh, 2026-12-29 22:10 UTC)
 handoff: HANDOFF-2026-12-29f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 2 until 3.453 lands, then 1 (session management, M161, 2026-12-29)
 running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool` at `8880094e3`: bar 1 FAILED, the count stands (M161). `ready` FAILED on one test, the guard that lists each file naming the "what I saw" store; it runs again with one list entry more (M163). 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 1 done at `c85e9e6e2`; stage 2 (the fix) started 21:55 UTC on M162's yes, about 3 h; its sha goes to session management before the count
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 22:12 (session_01JbXvZqMh49C2oDNfcHPCHh, hands over)
+updated: 2026-12-29 22:10 (session_01JbXvZtVtFGpafq3ZrXUv6G)
 ---
 
 # depth-camera
