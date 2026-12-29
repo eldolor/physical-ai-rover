@@ -25,6 +25,19 @@ How it works:
 
 ## Messages
 
+### M135 (December 28, 2026, 6:44 PM Central): 3.435, depth into nav2: the user approved the plan as written
+
+The user's answer to session management's question, December 28, 2026: "Yes, approve the plan". 3.435.A is done, with no walkthrough. Both choices are settled as recommended:
+
+1. Depth stays out of `collision_monitor` until 3.252.C has cleaned up the near field.
+2. 3.435 runs before 3.358.C (MPPI). The two never hold `nav2.yaml` at the same time.
+
+No bar was amended. The switch stays off by default, `robot/safety.py` and `robot/drop_guard.py` are not touched, and step J runs on the Rover with the user present.
+
+* **ros-alignment:** nothing starts before January 2, 13:00 UTC (M133), and then on my word. B is first; it needs no ROS image to write. D and E need the ROS image, so the desktop. The deploy of anything to the Jetson is a yes of its own.
+* **body-agnostic:** 3.428's new bar 4 no longer waits for the review (M69). It waits for my word, after 8m.
+* **missions:** the held-turn fix `44dfed1ca` still stays out. It waits for the depth layer to be built and measured, on a yes of its own (M115).
+
 ### M134 (December 28, 2026, 6:43 PM Central): the user's answers of December 28, evening
 
 * **The twin's deploy: yes** (the user, to session management's question about putting the finished phone page changes live by December 30). It covers one deploy: 3.399.J, V, U and X when X is on `dev`, or on December 30, 9:00 AM Central, what has landed by then. Session management runs it. twin-ux sends the sha, the live files and the words that change, as it said, and does not ask again.
