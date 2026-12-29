@@ -334,7 +334,7 @@ import { createPresses, createClock } from "./js/press.js";
       if (asked) heard.then(function () {
         const shows = told.isConnected;
         // Its own words stand if they may be the only ones about the search (review).
-        if (took || part.spoke && (!shows || askedAgain().length)) return;
+        if (took || part.gone || part.spoke && (!shows || askedAgain().length)) return;
         if (part.spoke) { takeOwnWords(); joined = true; asked = false; }      // as if it had failed in time
         if (shows) sayFailed();
         else showToast(t("mission.searchStopped"), "ok");
@@ -355,6 +355,7 @@ import { createPresses, createClock } from "./js/press.js";
     const waits = part ? null : showToast(t(tap ? "stop.autopilotSilent" : "stop.autopilotSilentAlone"), "warn");
     await heard;
     if (waits) waits.remove();
+    if (part.gone) return;
     // Words that were taken away are always followed by others.
     if (part.spoke && part.stands && tap && !told) robotOnlyWords(part);      // 3.399.AA
     else if (part.spoke) {
@@ -404,7 +405,7 @@ import { createPresses, createClock } from "./js/press.js";
   // button stays a Stop, and the STOP bar stays. { where: "home" or "record", was,
   // url: that autopilot, n: which Stop, turn: brainTurn then }.
   let standing = null, standTimer = null, robotOnly = null;
-  let stopsSent = 0;
+  let stopsSent = 0, lostStop = null;    // lostStop: stopLostSearch()'s request, while it is out
   const stopTaken = {};                  // autopilot's address -> the newest Stop it took
   function stand(it) {
     clearTimeout(standTimer);
@@ -434,7 +435,8 @@ import { createPresses, createClock } from "./js/press.js";
   // What failed, for sayStop()'s `stands`; null if that autopilot took a later one.
   function stopNotTaken(it) {
     if (it.n < (stopTaken[it.url] || 0)) return null;
-    if (!standing || standing.n <= it.n) stand(it);      // a later one stands on
+    // A later one stands on, for as long as these words show.
+    stand(standing && standing.n > it.n ? standing : it);
     return it;
   }
   // Its words are up anew.
@@ -468,6 +470,7 @@ import { createPresses, createClock } from "./js/press.js";
   function takenAsStop(press) {
     const was = standing ? standing.was : searchClock.at(press.at);
     if (was) takeAsStop(was);
+    else if (lostStop) lostStop.abort();      // it must not end the search that starts now
     return !!was;
   }
   function takeAsStop(was) {
@@ -7491,10 +7494,10 @@ import { createPresses, createClock } from "./js/press.js";
   }
   // 3.399.T: the stop for a start, to the autopilot that took it. Refused for its
   // code, it goes there once more with the tap's: the present one may be mistyped.
-  function stopStartsSearch(to) {
-    return brainApi("POST", "/mission/stop", undefined, undefined, to).catch(function (e) {
+  function stopStartsSearch(to, signal) {
+    return brainApi("POST", "/mission/stop", undefined, signal, to).catch(function (e) {
       if (e.status !== 401) throw e;
-      return brainApi("POST", "/mission/stop", undefined, undefined, Object.assign({ tapCode: true }, to));
+      return brainApi("POST", "/mission/stop", undefined, signal, Object.assign({ tapCode: true }, to));
     });
   }
   // 3.399.T: did this start end with no word from the autopilot? It may have
@@ -7664,7 +7667,8 @@ import { createPresses, createClock } from "./js/press.js";
     btn.disabled = !state.brainConnected && !stopStandsAt("home");   // and a find's reading: renderFindBox()
     const isStop = state.brainMissionRunning || stopStandsAt("home");      // 3.399.AA
     if (!brainStartStopBusy) homeShows(isStop ? "stop" : "start");
-    btn.textContent = isStop ? "Stop" : "Start";
+    if (btn.classList.contains("is-busy")) btn.dataset.idleHtml = isStop ? "Stop" : "Start";      // 3.399.AA: it keeps its words
+    else btn.textContent = isStop ? "Stop" : "Start";
     // Start is the panel's primary action; Stop is a stop. The default grey
     // style made Start read as a label -- see index.html.
     btn.classList.toggle("primary", !isStop);
@@ -7756,7 +7760,8 @@ import { createPresses, createClock } from "./js/press.js";
       const failed = parts.filter(function (p) { return p.spoke; });
       return { spoke: failed.length ? failed.flatMap(function (p) { return p.spoke; }) : null,
                why: failed.length ? failed[0].why : "", stands: failed.length ? failed[0].stands : null,
-               worked: parts.some(function (p) { return p.worked; }) };
+               worked: parts.some(function (p) { return p.worked; }),
+               gone: parts.every(function (p) { return p.gone; }) };
     }));
     try {
       await Promise.race([
@@ -8189,10 +8194,14 @@ import { createPresses, createClock } from "./js/press.js";
   // 3.399.AA: a Stop that stands, tapped again with contact lost. Only asked: the
   // page goes on trying to reconnect, and the next status says how the search is.
   function stopLostSearch(it) {
-    return stopStartsSearch(brainNow()).then(function () {
+    const ctl = lostStop = new AbortController();
+    return stopStartsSearch(brainNow(), ctl.signal).finally(function () {
+      if (lostStop === ctl) lostStop = null;
+    }).then(function () {
       if (it.turn === brainTurn) stopWasTaken(it.n, it.url);
       return { worked: true };
     }, function (e) {
+      if (ctl.signal.aborted) return { gone: true };      // the person has gone on to another search
       return { spoke: [showToast(t("mission.stopFailed", {why: whyOf(e)}), "err")], why: whyOf(e),
                stands: it.turn === brainTurn ? stopNotTaken(it) : null };
     });
@@ -8241,7 +8250,8 @@ import { createPresses, createClock } from "./js/press.js";
     const press = presses.of(e);
     if (press.again) return;                   // 3.399.AA: a held key is one tap
     if (startWaiting) { startWaitCancelled = true; return; }
-    if (state.brainMissionRunning || stopStandsAt("home")) homeWas.stop();      // 3.399.R
+    // homeIs: also "Stopping...", for a key: no finger reaches a busy button.
+    if (state.brainMissionRunning || stopStandsAt("home") || homeIs === "stop") homeWas.stop();      // 3.399.R
     else if (!takenAsStop(press)) startBrainMission();
   };
 
