@@ -734,6 +734,9 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   hang, a mission's heartbeats can hold its nav2 goal after the mission ended:
   20 s in one run over a stub server, 30 s by the code (3.448, "Open"). The
   page's own Stop ends the goal.
+  It is 3.452.A since 2026-12-29. It changes both sides, so the brain and the
+  robot server on the board are updated together, or neither (M144): a new
+  brain with an old robot server is worse than today for a goal in flight.
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and

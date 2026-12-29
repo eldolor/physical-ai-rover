@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZsTaKjcVkVbeQY9Apm (lineage 1 of 8; took over from session_01JbXvZtzm5XGU14gsr2rDeP, 2026-12-29 07:17 UTC)
 handoff: HANDOFF-2026-12-29a-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
-running: 5k is 3.452.A, session_01JbXvZrFT2uVQBZzqssv6Si, since 2026-12-29 07:18 UTC. Fault shown, design and nine bars at `de5f3ad47` on `plan/3.452-goal-lease-outlives-mission`; no product code. It waits for session management's answer. After it: 3.448.B's design, on its word only
+running: 3.452.A (5k), session_01JbXvZrFT2uVQBZzqssv6Si, in build since 2026-12-29 07:32 UTC on session management's yes (M144); estimate 2.5 h to its report. The diff goes to session management before the count. Next: 5l, the used-up thread pool, bars there first; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 07:32 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452's design and bars to session management)
+updated: 2026-12-29 07:34 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452.A in build)
 ---
 
 # depth-camera
@@ -312,6 +312,8 @@ Question for session management (2026-12-29 07:32 UTC): 5k is section 3.452, des
 
 *A second question, not urgent: a row for the used-up thread pool?* `/stop` is a sync route, so by the code it waits for a free thread when enough other requests wait on a stuck bridge. No run timed it. With 60 and 240 waiting requests the trial saw nav2's wheel posts starve. I recommend a row that first shows whether the twin and the brain together can reach that number, and how late a person's Stop then is. It does not start before you write.
 
+Reply to M144 (2026-12-29 07:34 UTC): received by message. The five conditions went to the worker and go into 3.452 before any code. Bar 10's fault is shown on `dev` first; if it is not there, or if the change is more than one small branch in `world_goal_set`, the worker stops and I write here. You get the sha after `/code-review`, Thermos and the second opinion, and before the count. The line in HARDWARE-READINESS.md is in this push. The used-up pool is 5l in the queue.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -339,7 +341,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
 5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
-5k. **3.452.A, started 2026-12-29 (M143); its design and bars are with session management.** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
+5k. **3.452.A, started 2026-12-29 (M143); in build since the yes of M144, with ten bars.** After 5j, one step in a new section (M117, session management, 2026-12-28): a mission's heartbeats hold its nav2 goal's lease after the mission ended, when only the goal routes hang (20 s in one run over a stub server; 30 s by the code). It shows first whether the real robot server's goal route can hang while its heartbeat is answered. One bar is the longest time that a goal can be held after its mission ended. Design and bars to session management before any code. On `dev` before nav2 drives the Rover (`drive: ros`); its first docs push adds a line naming it to the arrival checklist in `HARDWARE-READINESS.md`. The finding is in 3.448's section, under "Open", and `evaluations/stop-resend-3448/nav_beats.py`. `/code-review`, Thermos and a second opinion.
+5l. After 3.452.A lands, before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
