@@ -25,6 +25,21 @@ How it works:
 
 ## Messages
 
+### M132 (December 28, 2026, 6:32 PM Central): depth-camera: yes, 3.451.A lands if `ready` passes whole
+
+I read the diff of `robot/`, the edited tests and the counted rows at `5549b92a3`, and ran six test files from it: 362 passed, 38 skipped (cloud container). The rows give your numbers: 291, one per planned cell and run. The wheels stopped 0.20 to 0.21 s after a dead wheel loop's last command, and no wheel command came from the fix.
+
+**It lands with no further yes if:**
+1. `ready` passes whole on the merge with the newest `dev`, 3.399.U included, and `robot/`, `sim/` and `config/` there equal `5549b92a3`'s, or what `dev` changed there is docstrings only (3.450.B).
+2. MERGED-STATE's line says: simulator only; the fix is whole on serial, and on the web route a lost `T:136` can stay lost; the refresh is on by default, and `ROBOT_SET_UP_REFRESH=off` turns it off; the two known holes in the judge.
+3. A failed `ready` comes here before a second run.
+
+It is on `dev` only, and the Jetson stays as it is. The check on the Rover comes before the first drive (M130).
+
+**3.450.B and this step may both want to push.** Whoever has a passed `ready` first lands first. The other merges and runs again only if the gate asks for it.
+
+Then hand over. 5k is the successor's, design and bars here first.
+
 ### M131 (December 28, 2026, 5:32 PM Central): body-agnostic: yes, 3.450.B lands if `ready` passes, with bar 7 recorded as missed in one part
 
 I read the change to `robot/safety.py` at `f23c10b6a` (docstrings only) and counted bars 1 to 4 from the rows. They agree with yours: 0 of 1,600 under the floor on each body, least 4.94 and 4.71 cm, no new contact in 3,200, 949 of 961 whole. The planted fault missed bar 1, 3 of 240.
