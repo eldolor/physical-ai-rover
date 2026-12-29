@@ -1,5 +1,5 @@
 5 tests listed at ffdce31ed
-run 1: exit 1: ==================== 1 failed, 3 passed, 1 skipped in 0.65s ====================
+run 1: exit 1: ==================== 1 failed, 3 passed, 1 skipped in 0.52s ====================
 =================================== FAILURES ===================================
 ______________________________ test_made_to_fail _______________________________
 [gw1] linux -- Python 3.13.18 /home/user/physical-ai-rover/.venv/bin/python
@@ -10,12 +10,12 @@ E   AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to t
 what the server said
 =========================== short test summary info ============================
 FAILED tests/test_broken_pages_3399.py::test_made_to_fail - AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Charging on the dock']
-==================== 1 failed, 3 passed, 1 skipped in 0.65s ====================
+==================== 1 failed, 3 passed, 1 skipped in 0.52s ====================
 
-run 2: exit 1: ==================== 1 failed, 3 passed, 1 skipped in 0.55s ====================
+run 2: exit 1: ==================== 1 failed, 3 passed, 1 skipped in 0.54s ====================
 =================================== FAILURES ===================================
 ______________________________ test_made_to_fail _______________________________
-[gw0] linux -- Python 3.13.18 /home/user/physical-ai-rover/.venv/bin/python
+[gw1] linux -- Python 3.13.18 /home/user/physical-ai-rover/.venv/bin/python
 tests/test_broken_pages_3399.py:7: in test_made_to_fail
     assert "Stopped - the robot shut down." in said
 E   AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Charging on the dock']
@@ -23,12 +23,20 @@ E   AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to t
 what the server said
 =========================== short test summary info ============================
 FAILED tests/test_broken_pages_3399.py::test_made_to_fail - AssertionError: assert 'Stopped - the robot shut down.' in ['Going back to the dock', 'Charging on the dock']
-==================== 1 failed, 3 passed, 1 skipped in 0.55s ====================
+==================== 1 failed, 3 passed, 1 skipped in 0.54s ====================
 
 0 passed of 2  tests/test_broken_pages_3399.py::test_made_to_fail  {'FAILED': 2}
 0 passed of 2  tests/test_broken_pages_3399.py::test_made_to_skip  {'SKIPPED': 2}
 2 passed of 2  tests/test_dock_return.py::test_shutdown_words_ok
 2 passed of 2  tests/test_restart_mid_mission_3434.py::test_shutdown_words_ok
 2 passed of 2  tests/test_ui_shutdown_words_3399.py::test_shutdown_words_ok
-5 tests listed, 3 passed 2 of 2; runs that failed: 2; not 2 of 2: ['tests/test_broken_pages_3399.py::test_made_to_skip', 'tests/test_broken_pages_3399.py::test_made_to_fail']
+5 tests listed, 3 passed 2 of 2; runs that failed: 2; not 2 of 2: ['tests/test_broken_pages_3399.py::test_made_to_fail', 'tests/test_broken_pages_3399.py::test_made_to_skip']; not listed: []
 exit 1
+
+== count-2.txt's two lines with a log line behind the name, read by the mended count.py
+49 names in count-2.txt, 47 listed
+line:   [gw1] [ 50%] PASSED tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search] 1798509749.061 INFO server mission=- robot mission 1 already closed, now ended by brain (brain mission (none sent))
+read as: [('tests/test_restart_mid_mission_3434.py::test_a_refusal_that_ends_the_trip_home_names_who_stopped_it[twin-dpad-search-stop: twin-dpad pressed Stop on the search]', 'PASSED')]
+line:   [gw1] [ 50%] PASSED tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop] 1798509900.777 INFO server mission=- robot mission 1 closed by brain (brain mission (none sent))
+read as: [('tests/test_restart_mid_mission_3434.py::test_the_brains_own_stop_refuses_no_step_of_the_trip_home[False-brain_stop]', 'PASSED')]
+no listed name: [('tests/x.py::test_other', 'PASSED')]
