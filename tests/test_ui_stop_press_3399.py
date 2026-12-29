@@ -391,6 +391,22 @@ def test_a_press_whose_handler_throws_stops_as_it_lifts(home, servers, stop, at)
         assert _status(p.s.brain)["running"] is False
 
 
+def test_the_bar_stays_on_while_a_stop_has_not_gone(home, servers):  # noqa: F811
+    """A key has no lift that tries again. The robot's request meets the fault, and the
+    autopilot is slow: a second Enter, inside the 4 s that the bar can be off, stops."""
+    p = on(home, servers, BAR)
+    p.page.evaluate(THROW, [S, 1])
+    held = []
+    p.page.route(p.s.brain + MS, quiet(lambda r: held.append(r) if r.request.method == "POST" else r.fallback()))
+    p.page.locator(BAR).focus()
+    p.page.keyboard.press("Enter")
+    p.page.wait_for_timeout(500)
+    assert p.page.evaluate("window.thrown") == 1 and S not in p.sent and held, p.sent
+    p.page.locator(BAR).press("Enter", timeout=1000)
+    p.page.wait_for_timeout(500)
+    assert p.sent.count(S) == 1, p.sent
+
+
 def test_a_second_finger_whose_press_throws_stops_as_it_lifts(home, servers):  # noqa: F811
     """It has no click. Its `pointerdown` and its `touchstart` both meet the fault."""
     p = on(home, servers, BAR)

@@ -25,7 +25,7 @@ PARTS = {
     "a retry at the lift": (PRESS, 'const press = held.get(id);\n    if (press && press.retry) press.retry();',
                             "", [NEW], "second_finger_whose"),
     "what the Stop was, done again": (APP, "const last = was && was();", "const last = null;", [NEW], "throws"),
-    "the bar off only once sent": (APP, "if (stopsMeant - stopsHanded <= unsent) holdStopBar", "holdStopBar", [NEW], "throws"),
+    "the bar off only once sent": (APP, "if (stopsMeant - stopsHanded <= unsent) holdStopBar", "holdStopBar", [NEW], "bar_stays_on"),
     "a finger still on a hold button": (APP, 'p.el.closest("[data-hold]")', "false", [NEW], "short_press or on_the_map"),
     "a held key is one tap": (APP, "if (!press.again) act(press);", "act(press);", [NEW], "enter_held"),
     "Close's press": (APP, "if (!state.guidanceViaBrain && !walkStartsVia) return null;", "return null;", [NEW], "lands and close"),
