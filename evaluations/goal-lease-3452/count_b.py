@@ -18,6 +18,7 @@ bad rows.
 """
 import argparse
 import concurrent.futures
+import hashlib
 import importlib.util
 import json
 import queue
@@ -248,7 +249,8 @@ def one(tree, cell):
             gid = again[6]["goal_id"]
             d = [t for t, g in drives if g == gid] or [over]
             h = side.get("/health").json()
-            return {"again_s": again[1] - over, "answer_next_s": again[1] - again[0], "leased": again[6].get("leased"),
+            return {"first_taken": any(r == "POST /goal" and mark < t < again[0] for t, r, _ in list(bridge.log)),
+                    "again_s": again[1] - over, "answer_next_s": again[1] - again[0], "leased": again[6].get("leased"),
                     "driven_s": max(d) - min(d), "reason": first[6].get("reason"),
                     "longest_gap_s": max([b - a for a, b in zip(d, d[1:])], default=None), "first_drive_s": min(d) - again[1],
                     "cancels_after": len([1 for t, r, _ in bridge.log if r == "DELETE /goal" and took < t < took + 5]),
@@ -289,7 +291,7 @@ def one(tree, cell):
         h = side.get("/health").json()
         # Up to the watch's end only: what the thaw did is told apart above.
         d = [(t, g) for t, g in drives if t <= ref + WATCH_S]
-        times = [t for t, _ in d if t >= mark] + [ref + WATCH_S]
+        times = [mark] + [t for t, _ in d if t >= mark] + [ref + WATCH_S]
         asks = [(t, x) for t, x in list(bridge.asked) if t >= mark]
         return {"posted": any(x == "POST /goal" for _, x in asks),
                 "reads_in_hang": len([1 for t, x in asks if x == "GET /goal" and over - 0.1 <= t <= over + HANG_S]),
@@ -299,7 +301,7 @@ def one(tree, cell):
                 "last_drive_s": max([t - ref for t, g in d if g != persons], default=None),
                 "persons_goal_live": None if persons is None else live == persons,
                 "persons_last_drive_s": max([t - ref for t, g in d if g == persons], default=None) if persons else None,
-                "longest_stand_s": max(b - a for a, b in zip(times, times[1:])) if persons and len(times) > 1 else None,
+                "longest_stand_s": max(b - a for a, b in zip(times, times[1:])) if persons else None,
                 "goal_live": live is not None, "cancels": len(cancels), "reason": first[6].get("reason"),
                 "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"], **row}
     except Exception:
@@ -318,9 +320,17 @@ def one(tree, cell):
         bridge.server.shutdown()
 
 
+def code(tree):
+    """Which code a row ran on: the count is one code an arm, also when it was started twice."""
+    h = hashlib.sha256()
+    for f in sorted(p for d in ("robot", "control", "world") for p in (Path(tree) / d).rglob("*.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()[:12]
+
+
 def made(trees, key):
     bar, arm, cell, i = key
-    voids = 0
+    voids, ran = 0, code(trees[arm])
     while True:
         try:
             got = one(trees[arm], cell)
@@ -333,7 +343,7 @@ def made(trees, key):
             got = {"void" if void else "broken": f"{type(e).__name__}: {e}"}
             break
     got = {k: round(v, 3) if isinstance(v, float) else v for k, v in got.items()}
-    return {"bar": bar, "arm": arm, "cell": cell, "run": i, "voids": voids, **got}
+    return {"bar": bar, "arm": arm, "cell": cell, "run": i, "code": ran, "voids": voids, **got}
 
 
 # One fault each in the branch's code, by what it does.
@@ -344,7 +354,7 @@ PLANT_CELLS = {
     "ends-any-goal": "person-lost-then-end",    # the goal's id is not looked at
     "refusal-unclear": "person-401",    # a plain refusal is read as no clear answer
 }
-SPARED = 'spared = live and spare is not None and goal.get("goal_id") == spare'
+SPARED = 'spared = live and goal_stop["known"] is not None and goal.get("goal_id") == goal_stop["known"]'
 SEEN_OVER = '                        if not spared:\n                            goal_stop["over"] = gen '
 PLANTS = {
     "no-end": ("robot/server.py", "unclear = reply is None and is_autonomy(driver)", "unclear = False and is_autonomy(driver)"),
@@ -439,6 +449,10 @@ def judge(rows, want):
     twice = [k for k in at if [(r["bar"], r["arm"], r["cell"], r["run"]) for r in rows].count(k) > 1]
     bad = twice + [k for k in at if k not in want] + [
         (r["bar"], r["arm"], r["cell"], r["run"]) for r in rows if "void" in r or "broken" in r]
+    for arm in {r["arm"] for r in rows}:        # one code an arm, and no two arms the same
+        codes = {r.get("code") for r in rows if r["arm"] == arm}
+        if len(codes) != 1 or None in codes or codes & {r.get("code") for r in rows if r["arm"] != arm}:
+            bad.append((arm, "ran on", sorted(map(str, codes))))
     ok = {}
 
     def of(bar, *arms, cells=None):
@@ -461,8 +475,9 @@ def judge(rows, want):
     def goes_on(cell, more=0.25, limit=1.5):
         dev, mine = of(5, "dev", cells=(cell,)), of(5, "branch", cells=(cell,))
         why = "nav2_starting" if cell == "resend-503" else "ros_unavailable"
-        return (every(dev, lambda r: r["reason"] == why) and every(mine, lambda r: (
-            r["reason"] == why and r["leased"] is True and r["driven_s"] >= 5.5 and r["longest_gap_s"] <= 0.25
+        taken = cell != "resend-503"        # the unclear post's goal was at the bridge
+        return (every(dev, lambda r: r["reason"] == why and r["first_taken"] is taken) and every(mine, lambda r: (
+            r["reason"] == why and r["first_taken"] is taken and r["leased"] is True and r["driven_s"] >= 5.5 and r["longest_gap_s"] <= 0.25
             and -0.1 <= r["first_drive_s"] <= 0.25 and r["cancels_after"] == 0 and quiet(r) and 0 < r["again_s"] <= limit))
             and statistics.median(r["again_s"] for r in mine) <= statistics.median(r["again_s"] for r in dev) + more)
     # Slow: the brain gives its own request up at 10 s, so each answer to the next post is timed.
@@ -490,6 +505,8 @@ if __name__ == "__main__":
     a = p.parse_args()
     if a.what == "judge":
         ok, missing, bad = judge([json.loads(x) for x in a.rows.read_text().splitlines()], plan())
+        print("voids made again:", {f"{r['arm']} {r['cell']} {r['run']}": r["voids"] for r in map(json.loads, a.rows.read_text().splitlines())
+                                    if r["voids"]} or "none")
         print("bars:", ok, "\nmissing:", len(missing), missing[:5], "\nvoid or broken:", bad)
         sys.exit(0 if all(ok.values()) and not missing and not bad else 1)
     if a.what == "run":

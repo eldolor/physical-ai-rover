@@ -3391,13 +3391,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             threading.Thread(target=power_off, daemon=True, name="battery-poweroff").start()
         return {"started": first, "request": shutdown_request()}
 
-    def hold_nav2(why: Optional[str] = None) -> None:
+    def hold_nav2(why: Optional[str] = None, verbs_too: bool = True) -> None:
         """Under goal_gen_lock: nav2's wheel posts held at zero. `why` is one
-        word for /health; None keeps the last."""
+        word for /health; None keeps the last. Not `verbs_too`: a verb that
+        lifted the hold for its own twists (3.84) runs on, and its end sets it."""
+        goal_stop["why"] = why or goal_stop["why"]
+        lifted = goal_stop["lifted"]
+        if not verbs_too and lifted["count"] and lifted["stops"] == goal_stop["stops"]:
+            return
         if not goal_stop["hold"]:
             goal_stop["held_at"] = time.monotonic()
         goal_stop["hold"] = True
-        goal_stop["why"] = why or goal_stop["why"]
 
     def nav2_hold_status() -> dict:
         """3.452.B (M152): is nav2 held for a goal that is being ended, why and
@@ -3415,15 +3419,15 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal_stop["counted"] = goal_stop["gen"]     # 3.335.C: this loop counted a stop
         return goal_stop["gen"]
 
-    def _start_goal_end(gen: int, spare: Optional[str] = None) -> None:
-        threading.Thread(target=_end_goal_after_stop, args=(gen, spare), daemon=True,
+    def _start_goal_end(gen: int) -> None:
+        threading.Thread(target=_end_goal_after_stop, args=(gen,), daemon=True,
                          name="stop-end-goal").start()
 
-    def _end_goal_unstopped(why: str) -> int:
+    def _end_goal_unstopped(why: str, verbs_too: bool = True) -> int:
         """Under goal_gen_lock: the goal ended as a Stop ends it (the hold set,
         a new generation for the goal-ending loop), with no stop counted."""
         goal_stop["gen"] += 1
-        hold_nav2(why)
+        hold_nav2(why, verbs_too)
         goal_stop["ending"] = goal_stop["gen"]
         goal_stop["known"] = None       # 3.452.B: that goal is over, never spared
         return goal_stop["gen"]
@@ -3847,7 +3851,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         f"the mission that lifted it never started")
         return {"latched": latched, "driver": driver}
 
-    def _end_goal_after_stop(gen: int, spare: Optional[str] = None):
+    def _end_goal_after_stop(gen: int):
         """Make the stop's "the goal is ended" true, not merely attempted
         (spec review 3, V2). The goal lives in nav2, not in the bridge, so a
         cancel that fails, or that reaches a goal nav2 has not yet accepted,
@@ -3858,9 +3862,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal supersedes this loop (the generation), so there is one at a
         time and a person's next goal is never cancelled by it.
 
-        3.452.B: with `spare`, the loop of a goal post that got no clear answer:
-        the goal of that id is known to be another, so the hold is lifted at the
-        first read that shows it, and it is never cancelled. And while a post
+        3.452.B: `known` is set for the loop of a goal post that got no clear
+        answer alone: the goal of that id is known to be another, so the hold is
+        lifted at the first read that shows it, and it is never cancelled. And while a post
         with no clear answer may still land (`unclear`), any loop reads on for
         GOAL_LANDS_S, and cancels what turns up."""
         settled_at = None
@@ -3874,7 +3878,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     goal = ((world_model.get_goal() or {}).get("goal")
                             if settled_at is None or unclear else None)
                     live = bool(goal) and goal.get("state") in ("pending", "active")
-                    spared = live and spare is not None and goal.get("goal_id") == spare
+                    spared = live and goal_stop["known"] is not None and goal.get("goal_id") == goal_stop["known"]
                     with goal_gen_lock:
                         if goal_stop["gen"] != gen:
                             return           # a Stop or a goal's end while it was read
@@ -3882,14 +3886,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             # Landed after the hold was lifted for the spared
                             # goal. A verb's end gives the hold back (3.84).
                             goal_stop["ending"] = gen
-                            lifted = goal_stop["lifted"]
-                            if not (lifted["count"] and lifted["stops"] == goal_stop["stops"]):
-                                hold_nav2("unclear")
+                            hold_nav2("unclear", verbs_too=False)
                         elif spared and goal_stop["ending"] == gen:
                             goal_stop["hold"] = False
                             goal_stop["ending"] = None
                     if live and not spared:
                         settled_at = None
+                        if goal_stop["over"] == gen:
+                            goal_stop["over"] = None     # one landed: a shutdown waits again
                         world_model.cancel_goal()
                     elif settled_at is None:
                         settled_at = time.monotonic()
@@ -4145,7 +4149,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         to be another (`known`). Not started while a lease or this navigator's
         own earlier goal is live, whose release or lapse ends whatever is; nor
         while a loop has not yet seen its goal over. A loop that has only reads
-        on for `unclear`'s sake. The id is out of `taken`: the brain may cancel."""
+        on for `unclear`'s sake. A post whose release holds nav2 (`ours`) is
+        never left to another's lease. The id is out of `taken`: the brain may cancel."""
         gen = spare = None
         unclear = reply is None and is_autonomy(driver) and not goal_never_taken(error)
         with goal_gen_lock:
@@ -4160,14 +4165,17 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     lease["taken"].discard(key)
             covered = lease["gen"] == now_gen and (
                 lease["owner"] is not None or (key is not None and lease["id"] == key[1]))
-            if unclear and not covered and (free or goal_stop["over"] == now_gen):
-                spare = goal_stop["known"]
-                gen = goal_stop["sparing"] = _end_goal_unstopped("unclear")
+            if unclear and (ours or not covered) and (free or goal_stop["over"] == now_gen):
+                # Its mission over and another's lease live: that lease cannot
+                # outlast this loop, so its goal is not spared either (M146).
+                spare = None if covered else goal_stop["known"]
+                gen = _end_goal_unstopped("unclear", verbs_too=False)   # a person may be turning by now
                 goal_stop["known"] = spare              # this loop alone keeps it
+                goal_stop["sparing"] = gen if spare else None
             elif ours and free and not (isinstance(reply, dict) and reply.get("accepted") is True):
                 goal_stop["hold"] = False
         if gen is not None:
-            _start_goal_end(gen, spare)
+            _start_goal_end(gen)
             logger.warning(f"nav2 goal from {driver}: the bridge gave no clear answer, so a live goal "
                            + ("other than the last one taken is ended" if spare else
                               "is ended, whoever sent it (none is known to be another's)"))

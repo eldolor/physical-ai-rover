@@ -746,9 +746,9 @@ def test_an_unclear_post_under_a_settling_loop_needs_no_release(live):  # noqa: 
     _goal(client, bridge, {"x-driver": "ros"})
     client.post("/stop", headers={"x-driver": "ros"})
     assert _until(lambda: not _active(bridge))
-    time.sleep(0.3)                             # the loop's next read: over, and settling
+    time.sleep(0.5)                             # the loop's next read: over, and settling
     _lost(client, bridge)
-    time.sleep(0.9)
+    time.sleep(1.3)                             # past 1.5 s of that loop, not of a new one
     bridge.lands()
     assert _until(lambda: not _active(bridge), 1.0), "the settling loop looked no more"
 
@@ -760,14 +760,31 @@ def test_a_verb_during_the_loop_leaves_nothing_held(ros_goals, known):  # noqa: 
     if known:
         _goal(stack.client, bridge, {"x-driver": "ros"})
     _lost(stack.client, bridge)
-    time.sleep(0.4)                             # past the first read
-    if known:                                   # a verb of the brain's: it ends no goal
-        stack.client.post("/action", json={"action": "LEFT", "angle_deg": 20}, headers=OLD)
+    if known:                                   # the spared goal arrives, and the brain turns
+        assert _until(lambda: not _held(stack.client))
+        bridge.goal = None
+        r = stack.client.post("/action", json={"action": "LEFT", "angle": 5}, headers=OLD).json()
+        assert r["executed"] is True, r
+        assert not _held(stack.client), "the verb's end set the hold again"
     else:
+        time.sleep(0.4)                         # past the first read
         assert stack.act("LEFT", angle=20)["executed"] is True
     assert _until(lambda: not _held(stack.client), 2.5), "the verb's end left the hold behind"
     time.sleep(0.5)
     assert not _held(stack.client)
+
+
+def test_a_verb_already_turning_as_the_post_fails_turns_on(ros_goals):  # noqa: F811
+    """Review: a person began to turn with the brain's post still out at the bridge."""
+    stack, bridge = ros_goals
+    let_go = _post_in_flight(stack.client, bridge, OLD)
+    bridge.cancel_fails, bridge.refuse_post, bridge.also_takes = True, "lost", True
+    threading.Timer(0.3, let_go).start()
+    r = stack.act("LEFT", angle=45)
+    assert r["executed"] is True and abs(r["result"]["turned_deg"]) > 30, r
+    assert not bridge.post_gate.is_set() or _held(stack.client), "nav2 may drive the orphan after the turn"
+    bridge.cancel_fails = False
+    assert _until(lambda: not _active(bridge) and not _held(stack.client), 4.0)
 
 
 def test_a_shutdown_during_the_loop_ends_the_spared_goal(monkeypatch):
@@ -782,6 +799,53 @@ def test_a_shutdown_during_the_loop_ends_the_spared_goal(monkeypatch):
         assert bridge.get_entered.wait(2)
         threading.Timer(0.3, bridge.get_gate.set).start()
     assert not _active(bridge), "the shutdown took a spared goal for an ended one"
+
+
+@pytest.mark.parametrize("late", [False, True], ids=["reads fail", "landed late"])
+def test_a_shutdown_waits_for_a_loop_that_still_ends_a_goal(monkeypatch, late):
+    """Review: the loop with nobody's goal to spare was not waited for; nor one that had
+    seen "no goal" before the goal landed."""
+    monkeypatch.delenv("APP_SHARED_SECRET", raising=False)
+    client, bridge = refused_goals._server_over(monkeypatch, None)
+    with client:
+        if late:
+            _lost(client, bridge)
+            time.sleep(0.5)
+            bridge.cancel_delay_s = 0.7
+            bridge.lands()
+            time.sleep(0.35)                    # its cancel is on the way
+        else:
+            bridge.get_status = (502, {})
+            _lost(client, bridge, takes=True)
+            threading.Timer(0.4, lambda: setattr(bridge, "get_status", None)).start()
+    assert not _active(bridge), "the server went down before the goal was ended"
+
+
+def test_a_post_out_at_its_release_is_not_left_to_anothers_lease(live, beating):  # noqa: F811
+    """Review: another navigator's goal is leased; this one's mission ends with its first post
+    out, the bridge takes it and does not answer. Its sender sends no cancel: ended, as M146."""
+    client, bridge = live
+    bridge.names = True
+    beating(NEW)
+    _goal(client, bridge, NEW)
+    _beat(client, OLD)
+    let_go = _post_in_flight(client, bridge, OLD)
+    _release(client)
+    bridge.refuse_post, bridge.also_takes = "lost", True
+    let_go()
+    assert not _driven(client, bridge)
+    assert _until(lambda: not _active(bridge)), "the ended mission's goal drives on"
+
+
+def test_after_an_unclear_post_the_brain_is_told_to_cancel(live):  # noqa: F811
+    """This server took a goal of that id, and then one whose fate it does not know."""
+    client, bridge = live
+    _goal(client, bridge, OLD)
+    client.post("/action", json={"action": "LEFT"}, headers=PERSON)
+    assert _until(lambda: not _active(bridge))
+    time.sleep(LEASE_S + 0.4)
+    _lost(client, bridge)
+    assert _release(client)["retired"] is False
 
 
 def test_a_goal_taken_without_an_id_forgets_the_last_one(live):  # noqa: F811
@@ -811,7 +875,8 @@ def test_a_goal_that_was_ended_is_never_spared(live, end):  # noqa: F811
     """Condition 1. The bridge is slow to say so: it reads "no goal" once, then the goal again."""
     client, bridge = live
     bridge.names = True
-    _beat(client, OLD)
+    if end != "a cancel":                       # its goal has no lease, whose lapse would clear the id too
+        _beat(client, OLD)
     _goal(client, bridge, OLD)
     goal = dict(bridge.goal)
     ENDS[end](client)
@@ -823,6 +888,17 @@ def test_a_goal_that_was_ended_is_never_spared(live, end):  # noqa: F811
     bridge.goal = goal
     _lost(client, bridge, NEW)
     assert _until(lambda: not _active(bridge)), "an ended goal was spared"
+
+
+def test_a_known_goal_canceled_during_the_loop_is_not_spared(persons):
+    """Review. The cancel does not reach the bridge: the loop goes on where it failed."""
+    client, bridge = persons
+    _lost(client, bridge)
+    assert _until(lambda: not _held(client))
+    bridge.cancel_fails = True
+    client.delete("/world/goal", headers=PERSON)
+    bridge.cancel_fails = False
+    assert _until(lambda: not _active(bridge), 1.2), "a canceled goal was spared"
 
 
 def test_nothing_is_spared_while_a_releases_loop_is_at_work(live):  # noqa: F811
@@ -878,7 +954,8 @@ def test_a_lapse_found_in_the_goal_route_is_named_on_health(live):  # noqa: F811
     time.sleep(LEASE_S + 0.2)
     assert _post(client)["reason"] == AUTONOMY_LAPSED
     h = client.get("/health").json()
-    assert h["last_refusal"]["reason"] == AUTONOMY_LAPSED and h["refusal_counts"][AUTONOMY_LAPSED] == 1, h
+    # Not `last_refusal`: the watchdog's next poll, 0.1 s on, may write its own there.
+    assert h["refusal_counts"][AUTONOMY_LAPSED] == 1, h
     assert h["last_stop_reason"]["reason"] == AUTONOMY_LAPSED and _lease(client)["lapses"] == 1, h
 
 

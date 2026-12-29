@@ -18,13 +18,13 @@ LAPSED = {"lapses": 1, "latch": {"by": "brain", "lapsed": True}}
 
 
 def good(bar, arm, cell, run):
-    r = {"bar": bar, "arm": arm, "cell": cell, "run": run, "voids": 0, "lapses": 0, "latch": None}
+    r = {"bar": bar, "arm": arm, "cell": cell, "run": run, "code": f"code of {arm}", "voids": 0, "lapses": 0, "latch": None}
     red = arm != "branch"
     if cell == "clean":
         return {**r, "asks": ["GET /slam/pose", "POST /goal"], "accepted": True, "leased": True, "answer_s": 0.01,
                 "last_drive_after_end_s": -0.02, "goal_live": False}
     if cell.startswith("resend"):
-        return {**r, "again_s": 0.45, "leased": True, "driven_s": 6.0, "longest_gap_s": 0.06,
+        return {**r, "first_taken": cell != "resend-503", "again_s": 0.45, "leased": True, "driven_s": 6.0, "longest_gap_s": 0.06,
                 "reason": "nav2_starting" if cell == "resend-503" else "ros_unavailable", "first_drive_s": 0.01, "cancels_after": 0,
                 "answer_next_s": 0.02, **({} if cell != "resend-slow" else
                                           {"again_s": 4.1 if red else 7.8, "answer_next_s": 3.65 if red else 7.35})}
@@ -114,6 +114,8 @@ BAD = [     # (the bar, the arm, the cell, what is wrong)
     (5, "branch", "resend-slow", {"cancels_after": 1}),
     (5, "branch", "resend-slow", {"reason": "nav2_starting"}),
     (5, "branch", "resend-slow", LAPSED),
+    (5, "branch", "resend", {"first_taken": False}),            # its pose timed out: a plain refusal
+    (5, "dev", "resend-slow", {"first_taken": False}),
     (6, "branch", "clean", {"asks": ["GET /slam/pose", "POST /goal", "GET /goal"]}),
     (6, "branch", "clean", {"goal_live": True}),
     (6, "branch", "clean", {"accepted": False}),
@@ -165,6 +167,9 @@ def check():
     _ok, missing, bad = b.judge([{**rows[0], "broken": "x"}] + rows, WANT)
     if not bad:
         wrong.append("a broken row, then a good one of the same run")
+    for other in ("another", None, "code of dev"):
+        if not b.judge([{**rows[0], "code": other}] + rows[1:], WANT)[2]:
+            wrong.append(("a row of another code", other))
     if not b.judge(rows + [good(1, "dev", O, 0)], WANT)[2]:
         wrong.append("a row nobody planned")
     for r, name in ((None, "missing"), ({"void": "x"}, "void"), ({"broken": "x"}, "broken")):
@@ -177,5 +182,5 @@ def check():
 
 if __name__ == "__main__":
     wrong = check()
-    print(f"{len(BAD) + 7} bad sets; not caught:", wrong or "none")
+    print(f"{len(BAD) + 10} bad sets; not caught:", wrong or "none")
     sys.exit(bool(wrong))

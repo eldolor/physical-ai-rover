@@ -1105,11 +1105,19 @@ release, a lapse, `DELETE /world/goal`) and by a goal taken without an id; with
 none known, whatever is live is ended, a person's goal too. No loop starts
 while a lease, or this navigator's own earlier goal, is at the current
 generation (its release or lapse ends what is live), nor while a loop has not
-yet seen its goal over. The post can still land, so until a goal is taken
-(`unclear`) every ending loop, a Stop's too, reads on for `GOAL_LANDS_S`
+yet seen its goal over. A post whose own mission was released while it was out
+is not left to another navigator's lease: whatever is live is ended. A verb
+that is already turning under `drive: ros` turns on, and the hold is set as it
+ends (`hold_nav2(verbs_too=False)`). The post can still land, so while
+`unclear` is set (until a loop has read on so, or a goal is taken) every
+ending loop, a Stop's too, reads on for `GOAL_LANDS_S`
 (1.5 s) after its last clear read of a live goal, and cancels what turns up. A
-shutdown that finds the sparing loop at work starts a goal end that spares
-nothing. While the bridge hangs, or answers every goal route with an error,
+shutdown that finds a loop with a goal to spare starts a goal end that spares
+nothing; it waits for any other loop, also for one that found a goal after it
+had read none, but not for a goal that lands after the server is down. Known
+limit: a mission's next goal after its first one ended still counts as
+covered by the lease, so an orphan of that post drives until the next goal,
+the release or a lapse. While the bridge hangs, or answers every goal route with an error,
 nobody can tell which goal nav2 has, so the hold stays: a person's goal stands
 still too. A Stop and the D-pad work, and the next goal taken ends the hold.
 `/health` `nav2_hold` (`held`, `why`: `stop`, `move`, `battery`, `release`,
