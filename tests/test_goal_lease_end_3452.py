@@ -27,6 +27,7 @@ from robot import server
 from robot.interface import AUTONOMY_LAPSED
 from tests import test_person_stop as person_stop
 from tests import test_refused_goal_hold as refused_goals
+from tests.test_battery_ladder import RESERVE, Pack
 from tests.test_goal_lease import (LEASE_S, _active, _beat, _goal, _lease, _watch,  # noqa: F401
                                    live)
 from tests.test_person_stop import _nav2, _nav2_for, ros_goals  # noqa: F401
@@ -892,6 +893,28 @@ def test_a_goal_that_was_ended_is_never_spared(live, end):  # noqa: F811
     bridge.goal = goal
     _lost(client, bridge, NEW)
     assert _until(lambda: not _active(bridge)), "an ended goal was spared"
+
+
+def test_a_goal_that_the_reserve_ended_is_never_spared(live):  # noqa: F811
+    """Condition 1, the battery's Reserve. It takes no goal afterwards, so the post with no
+    clear answer is the one that was out as the Reserve began."""
+    client, bridge = live
+    bridge.names = True
+    bat = client.app.state.battery
+    body = bat["robot"]
+    body.battery = Pack(12.0)
+    _goal(client, bridge, PERSON)
+    time.sleep(LEASE_S + 0.2)
+    let_go = _post_in_flight(client, bridge, OLD)
+    for v in (10.15, 10.14):
+        body.battery.v = v
+        body.pass_time(0.6)
+        bat["poll"](force=True)
+    assert bat["ladder"].level == RESERVE
+    assert client.get("/health").json()["nav2_hold"]["why"] == "battery"
+    bridge.refuse_post = "lost"
+    assert let_go()["accepted"] is False
+    assert _until(lambda: not _active(bridge)), "the Reserve's loop spared a goal"
 
 
 def test_a_known_goal_canceled_during_the_loop_is_not_spared(persons):
