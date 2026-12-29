@@ -314,7 +314,10 @@ never starts).
    `StoppedByPerson`, `preempted` with the holder as `by`; `stop()` passes
    `brain_stop`, or `loop_cancelled` when the brain server set
    `runner.loop_cancelled` because its loop was cancelled without a
-   person's Stop -- no intervention), for 3.99's intervention line.
+   person's Stop -- no intervention), for 3.99's intervention line. A
+   `stop()` on the way back to the dock keeps the decided outcome, so `end_via`
+   stays null and `return.via` carries it (3.399.X); `return.reason` is
+   "stop" for both.
 4. Under the lock: bump `ticks`, reset `vision_failures` and `camera_failures`, `_link_tick_done()` (3.208: notes answers; `link_failures` resets only if no request went unanswered this tick, else the tick is counted as a link failure), record the action,
    the turn counters, and copy `_tier`, `_perception` and `_arrival` off the
    scene (held, not overwritten with None); `last_frame_seq` is read from

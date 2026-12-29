@@ -4251,6 +4251,9 @@ class MissionRunner:
                                 **(self._return_trip.summary() if self._return_trip else {}),
                                 "state": docking.CANCELLED if cancelled else docking.FAILED,
                                 "reason": reason}
+                if cancelled:
+                    # 3.399.X: a shutdown's "stop" and a person's read the same.
+                    self._return["via"] = kw.get("via")
                 self._log_line(f"return {self._return['state']}: {reason}")
                 if cancelled:
                     interrupt = {"note": note, **{k: kw.get(k) for k in ("cancelled_by", "via", "by")}}

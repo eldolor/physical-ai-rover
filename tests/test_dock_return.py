@@ -420,3 +420,19 @@ def test_an_approach_that_cannot_close_ends_and_never_spins():
         if got is not None:
             break
     assert got is not None and got[0] == "failed" and "not_aligned" in got[1], got
+
+
+@pytest.mark.parametrize("shutdown, via", [(True, "loop_cancelled"), (False, "brain_stop")])
+def test_the_return_says_whether_a_person_or_a_shutdown_ended_it(shutdown, via):
+    """3.399.X: `reason` is "stop" for both, as before; `via` tells them apart."""
+    runner, nav, grid, robot = mission()
+    runner.start()
+    for _ in range(8):
+        runner.tick()
+    runner._finish(EXHAUSTED, "decided")
+    assert runner.is_running() and "via" not in runner.status()["return"]
+    runner.loop_cancelled = shutdown
+    runner.stop("mission loop cancelled")
+    s = runner.status()
+    assert s["outcome"] == EXHAUSTED and (s["cancelled_by"], s["end_via"]) == (None, None)
+    assert [s["return"][k] for k in ("state", "reason", "via")] == ["cancelled", "stop", via]

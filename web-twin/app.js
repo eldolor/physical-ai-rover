@@ -4923,12 +4923,16 @@ import { createReading, readingView } from "./js/reading.js";
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
     });
-    const data = await res.json().catch(function (e) {
-      // 3.399.V: a read whose answer broke off (the brain died sending it) got
-      // no answer. As {} it said that no search runs. Not JSON is an answer.
-      if (method === "GET" && res.ok && !(e instanceof SyntaxError)) throw e;
-      return {};
-    });
+    // 3.399.V: a read whose answer broke off (the brain died sending it) got no
+    // answer. As {} it said that no search runs. 3.399.X: a proxy can end that
+    // answer cleanly, so an empty body, or JSON cut off, is none either. A body
+    // that is not JSON at all is an answer.
+    const read = method === "GET" && res.ok;
+    const text = await res.text().catch(function (e) { if (read) throw e; return ""; });
+    let data = {};
+    try { data = JSON.parse(text); } catch (e) {
+      if (read && /^\s*([{[]|$)/.test(text)) throw e;
+    }
     if (!res.ok) {
       const detail = errorDetail(data);
       const err = new Error(detail || ("HTTP " + res.status));
@@ -5151,8 +5155,15 @@ import { createReading, readingView } from "./js/reading.js";
 
   // 3.399.V: an autopilot shutting down ends its search as a Stop would
   // (`cancelled_by: "stop"`, no return to the dock); `end_via` says that no
-  // person asked for it.
-  function endedByShutdown(status) { return status.end_via === "loop_cancelled"; }
+  // person asked for it. 3.399.X: so does a robot server shutting down, whose
+  // name is in the refusal the autopilot quotes, an older autopilot too.
+  // Which one shut down ("shutdown", "robotShutdown": `return.why.*`), or null.
+  function shutdownOf(via, words) {
+    if (via === "loop_cancelled") return "shutdown";
+    return /\bserver-shutdown pressed Stop\b/.test(words || "") ? "robotShutdown" : null;
+  }
+  function endedByShutdown(status) { return shutdownOf(status.end_via, status.end_reason); }
+  const SHUTDOWN_KEYS = { shutdown: "state.cancelledShutdown", robotShutdown: "state.cancelledRobotShutdown" };
 
   const CANCELLED_BY_KEYS = { stop: "state.cancelledStop", dpad: "state.cancelledDpad" };
   // 3.70 E6: the end states in words (3.132: strings.js, in either voice).
@@ -5165,7 +5176,8 @@ import { createReading, readingView } from "./js/reading.js";
       return status.end_reason ? t("state.outOfBudgetWhy", {why: status.end_reason}) : t("state.outOfBudget");
     }
     if (r.outcome === "cancelled") {
-      if (endedByShutdown(status)) return t("state.cancelledShutdown");
+      const shut = endedByShutdown(status);
+      if (shut) return t(SHUTDOWN_KEYS[shut]);
       if (CANCELLED_BY_KEYS[r.cancelledBy]) return t(CANCELLED_BY_KEYS[r.cancelledBy]);
       return t("state.cancelled") + (r.cancelledBy && engineerMode() ? " \u2014 " + r.cancelledBy : "");
     }
@@ -5332,6 +5344,15 @@ import { createReading, readingView } from "./js/reading.js";
     // The words are the table's: a reason with no `return.why.*` is "other" (review).
     return head && strings.has("return.why." + head) ? head : "other";
   }
+  // 3.399.X: a trip home that a Stop ended. The autopilot's own shutdown gives
+  // the same "stop" as a person's, told apart by `via`; an autopilot before it
+  // sends none, and then nobody is named.
+  function returnWhy(ret, status) {
+    if (ret.reason === "person") return endedByShutdown(status) || "person";
+    if (ret.state !== "cancelled") return returnWhyKey(ret.reason);
+    return shutdownOf(ret.via, ret.reason)
+      || (ret.reason === "stop" && !ret.via ? "stopped" : returnWhyKey(ret.reason));
+  }
   function returnView(status) {
     if (!status) return null;
     var charge = status.charge;
@@ -5348,10 +5369,9 @@ import { createReading, readingView } from "./js/reading.js";
         cls: null};
     }
     if (!ret || RETURN_STATES.indexOf(ret.state) < 0) return null;
-    var whyKey = ret.reason === "person" && endedByShutdown(status) ? "shutdown" : returnWhyKey(ret.reason);
     var op = ret.state === "returning" || ret.state === "docked"
       ? t("return." + ret.state)
-      : t("return." + ret.state, {why: t("return.why." + whyKey)});
+      : t("return." + ret.state, {why: t("return.why." + returnWhy(ret, status))});
     var why = ret.reason && ret.state !== "returning" ? ": " + ret.reason : "";
     return {
       kind: ret.state, op: op,

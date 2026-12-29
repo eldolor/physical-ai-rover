@@ -3,7 +3,7 @@
 """The autopilot, on its way back to the dock or charging on it when a test
 says so: a test's helper only.
 
-`tests/test_ui_twin_stuck_3399.py` serves this app. Without ROS the simulator
+`tests/test_ui_shutdown_words_3399.py` serves this app. Without ROS the simulator
 has no nav2, so no search here goes home by itself. `POST /test/phase?to=` ends
 the running search as a search with nothing left does (`returning`), or as a low
 battery does and the trip as docked (`charging`), over a nav2 goal that never
@@ -25,6 +25,7 @@ class _StillNav:
         self.state, self.done = "active", threading.Event()
 
     def set_goal(self, x_m, y_m):
+        self.state = "active"
         return {"accepted": True, "goal_id": "still"}
 
     def get_goal(self):
