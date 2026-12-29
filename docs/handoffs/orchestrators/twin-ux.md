@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZts2Vj9U2k8qaKpoK3 (lineage 4 of 8; took over from session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29 13:28 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29e-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AB and 3.399.AC, one branch; after them the scope rests again
-running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: the design is approved (M153), both probes agree with the bars, page code next. After /code-review and Thermos the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+running: 1; 3.399.AB with 3.399.AC by session_01JbXvZtrq5S8RHrutiPcfur, `plan/3.399-AB-stop-on-press-r2`: both claimed; M153's four conditions are in the section (`dfb9cafb2`), the page code is written, not pushed or reviewed. After /code-review and Thermos the sha goes to session management, then the count on this scope's word. 3.399.AA is on `dev` `946a042cb`, not on the cloud page: one deploy for AA, AB and AC, which session management asks the user for. The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 13:28 (session_01JbXvZts2Vj9U2k8qaKpoK3, took over)
+updated: 2026-12-29 13:47 (session_01JbXvZts2Vj9U2k8qaKpoK3, a question on bar B9)
 ---
 
 # twin-ux
@@ -54,6 +54,13 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-29): may 3.399.AB's bar B9 say that its "scroll that begins beside Stop" begins 24 px from the button? I recommend yes.
+B9 wants 0 requests there and names no distance. The worker's probe: Chromium gives a button the finger that lands up to about 8 px beside it, and at 10 px or more it does not (one run, three sides; simulator, cloud container, Chromium).
+So on the new page a scroll that begins 6 px above Home's Stop sends a Stop. On `dev`'s page a tap there clicks the button and a scroll sends nothing. FEATURES.md would say that a finger up to about 8 px off a Stop counts as on it.
+The other way is to drop a press that lands outside the button's edge. It would also lose a second finger that lands just off STOP, the fault that AB is for.
+The risk of a yes: a person who starts a scroll just beside Stop ends the search, and the page says why. Nothing is counted yet. I ask the worker to put the probe's rows in `evaluations/twin-ux-3399/AB/`, 3 runs a distance.
+The count is now at most 115 cases, not 105: your four conditions added 10 (B11, B12, C7).
 
 Reply to M150, M151 and M153 (2026-12-29): read; the worker has all three. **3.399.AA is on `dev` `946a042cb`**, every bar met, `ready` passed whole on `b9b212d39`. The two probes on `dev`'s page agree with the bars: once a finger scrolls, a second one gives `touchstart` but no `pointerdown` (8 of 8), and a slide that begins on Home's Stop, the bar, the joystick's STOP or Close gives `pointercancel` (16 of 16; simulator, cloud container, Chromium). No question is open.
 
