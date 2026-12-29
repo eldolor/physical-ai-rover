@@ -506,6 +506,11 @@ def judge(rows):
         if by[c]:
             v = {k: sorted(r[k] for r in by[c] if r[k] is not None) for k in ("wheels_ms", "after_ran_ms")}
             v = {"answer_ms": sorted(map(answer, by[c])), **v}
+            if c in (*TAPS, "healthy-taps"):    # the two halves apart: the browser's, then the server's
+                came = [math.inf if r["arrived_ms"] is None else r["arrived_ms"] for r in by[c]]
+                v["in the browser, tap to server, ms"] = sorted(came)
+                v["at the server, arrival to answer, ms"] = sorted(
+                    math.inf if r["stop"] != "200" else round(answer(r) - r["arrived_ms"], 1) for r in by[c])
             found[c] = {k: [statistics.median(x), x[-1]] for k, x in v.items() if x}
             found[c]["used_max"] = max((r["used_max"] or 0 for r in by[c]))
     late = [f"{r['cell']} {r['run']}" for c in (*MAIN, *TAPS, *LONG) for r in by[c]

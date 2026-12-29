@@ -106,6 +106,15 @@ def main():
     rows = [*copy.deepcopy(GOOD), gone]
     if missed(rows) or len(pool.judge(rows)[1]["voided attempts"]) != 1:
         wrong.append("a voided attempt beside its good run is not only reported")
+    # a tap cell's STOP is told in two halves, and one that never arrived is the longest wait
+    for change, want in (({"arrived_ms": 700.0, "answer_ms": 709.0}, ([3.0, 700.0], [6.0, 9.0])),
+                         ({**NEVER, "arrived_ms": None}, ([3.0, float("inf")], [6.0, float("inf")]))):
+        rows = copy.deepcopy(GOOD)
+        next(r for r in rows if r["cell"] == "hang-taps").update(change)
+        got = pool.judge(rows)[1]["hang-taps"]
+        got = got["in the browser, tap to server, ms"], got["at the server, arrival to answer, ms"]
+        if got != want:
+            wrong.append(f"the halves of {change} are {got}, not {want}")
     # full is every thread in use for a second, not for one sample
     for used, want in (([39, 40] * 100, None), ([39] * 10 + [40] * 40, None), ([39] * 10 + [40] * 60, 0.2)):
         got = pool.full_since([{"t": i * 0.02, "used": u, "size": 40} for i, u in enumerate(used)])
