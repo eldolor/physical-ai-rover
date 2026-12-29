@@ -343,7 +343,9 @@ def test_a_late_stop_carries_the_code_for_its_address(home, servers):  # noqa: F
         late.start.on = True                       # a release lets later ones through
         late.tap_start()
         change()
-        late.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
+        with late.page.expect_response(late.robot + "/stop") as robot:      # "so is the robot" needs its answer
+            late.page.evaluate("() => document.getElementById('btn-guidance-close').click()")
+        robot.value.finished()
         late.wait_for(late.brain + "/mission/stop")
         late.take()
         said(late.page, "^Stopped")
