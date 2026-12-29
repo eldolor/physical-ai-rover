@@ -2766,10 +2766,10 @@ import { createPresses, createClock } from "./js/press.js";
   function holdEnd(why, tap) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
-    // 3.399.AB: another finger's STOP: the click that each one still on the D-pad makes
-    // as it lifts drives nothing.
+    // 3.399.AB: another finger's STOP: the click that each one still on a hold button
+    // makes as it lifts moves nothing.
     if (why === "stop") presses.down().forEach(function (p) {
-      if (p.el.closest && p.el.closest(".dpad button") && !p.el.closest("#btn-stop")) p.acted = "held";
+      if (p.el.closest && p.el.closest("[data-hold]")) p.acted = "held";
     });
     if (!hold.driving) {
       // Never drove: a release is a tap (its click follows), anything else
@@ -2932,6 +2932,7 @@ import { createPresses, createClock } from "./js/press.js";
 
   function bindHoldButton(id, action) {
     const btn = document.getElementById(id);
+    btn.dataset.hold = "";
     btn.onclick = dpadClick(action);
     btn.addEventListener("pointerdown", function (e) { holdPress(e, action, btn); });
     btn.addEventListener("pointerup", holdPointerEnd("release"));

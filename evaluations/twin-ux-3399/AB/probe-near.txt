@@ -1,0 +1,87 @@
+probe_near.py on the page of b11d657c4 with [data-hold] added (no change to how a press reaches a Stop control).
+Simulator, cloud container, Chromium, a desktop's context with touch, December 29, 2026: 3 presses at each distance, five Stop controls, all four sides.
+
+NEAR drive, above, 6 px (over dpad): the Stop took 0 of 3
+NEAR drive, above, 8 px (over btn-forward): the Stop took 0 of 3
+NEAR drive, above, 10 px (over btn-forward): the Stop took 0 of 3
+NEAR drive, above, 24 px (over {}): the Stop took 0 of 3
+NEAR drive, below, 6 px (over btn-reverse): the Stop took 0 of 3
+NEAR drive, below, 8 px (over btn-reverse): the Stop took 0 of 3
+NEAR drive, below, 10 px (over btn-reverse): the Stop took 0 of 3
+NEAR drive, below, 24 px (over {}): the Stop took 0 of 3
+NEAR drive, left, 6 px (over dpad): the Stop took 0 of 3
+NEAR drive, left, 8 px (over btn-left): the Stop took 0 of 3
+NEAR drive, left, 10 px (over btn-left): the Stop took 0 of 3
+NEAR drive, left, 24 px (over btn-left): the Stop took 0 of 3
+NEAR drive, right, 6 px (over btn-right): the Stop took 0 of 3
+NEAR drive, right, 8 px (over btn-right): the Stop took 0 of 3
+NEAR drive, right, 10 px (over btn-right): the Stop took 0 of 3
+NEAR drive, right, 24 px (over btn-right): the Stop took 0 of 3
+NEAR joystick, above, 6 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, above, 8 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, above, 10 px (over joystick-wrap): the Stop took 0 of 3
+NEAR joystick, above, 24 px (over None): the Stop took off the screen
+NEAR joystick, below, 6 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, below, 8 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, below, 10 px (over joystick-wrap): the Stop took 0 of 3
+NEAR joystick, below, 24 px (over joystick-wrap): the Stop took 0 of 3
+NEAR joystick, left, 6 px (over panel): the Stop took 3 of 3
+NEAR joystick, left, 8 px (over panel): the Stop took 3 of 3
+NEAR joystick, left, 10 px (over panel): the Stop took 0 of 3
+NEAR joystick, left, 24 px (over wrap): the Stop took 0 of 3
+NEAR joystick, right, 6 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, right, 8 px (over joystick-wrap): the Stop took 3 of 3
+NEAR joystick, right, 10 px (over joystick-wrap): the Stop took 0 of 3
+NEAR joystick, right, 24 px (over joystick): the Stop took 0 of 3
+NEAR stop-bar, above, 6 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, above, 8 px (over stop-bar): the Stop took 1 of 3
+NEAR stop-bar, above, 10 px (over wrap): the Stop took 0 of 3
+NEAR stop-bar, above, 24 px (over wrap): the Stop took 0 of 3
+NEAR stop-bar, below, 6 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, below, 8 px (over tab-bar): the Stop took 0 of 3
+NEAR stop-bar, below, 10 px (over tab-bar): the Stop took 0 of 3
+NEAR stop-bar, below, 24 px (over tab-btn-record): the Stop took 0 of 3
+NEAR stop-bar, left, 6 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, left, 8 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, left, 10 px (over stop-bar): the Stop took 0 of 3
+NEAR stop-bar, left, 24 px (over None): the Stop took off the screen
+NEAR stop-bar, right, 6 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, right, 8 px (over stop-bar): the Stop took 3 of 3
+NEAR stop-bar, right, 10 px (over stop-bar): the Stop took 0 of 3
+NEAR stop-bar, right, 24 px (over None): the Stop took off the screen
+NEAR home, above, 6 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, above, 8 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, above, 10 px (over brain-job): the Stop took 0 of 3
+NEAR home, above, 24 px (over brain-job): the Stop took 0 of 3
+NEAR home, below, 6 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, below, 8 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, below, 10 px (over home-mission-panel): the Stop took 0 of 3
+NEAR home, below, 24 px (over wrap): the Stop took 0 of 3
+NEAR home, left, 6 px (over brain-target-row): the Stop took 0 of 3
+NEAR home, left, 8 px (over brain-target-row): the Stop took 0 of 3
+NEAR home, left, 10 px (over brain-target): the Stop took 0 of 3
+NEAR home, left, 24 px (over brain-target): the Stop took 0 of 3
+NEAR home, right, 6 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, right, 8 px (over home-mission-panel): the Stop took 3 of 3
+NEAR home, right, 10 px (over home-mission-panel): the Stop took 0 of 3
+NEAR home, right, 24 px (over wrap): the Stop took 0 of 3
+NEAR close, above, 6 px (over guidance-video): the Stop took 3 of 3
+NEAR close, above, 8 px (over guidance-video): the Stop took 3 of 3
+NEAR close, above, 10 px (over guidance-video): the Stop took 0 of 3
+NEAR close, above, 24 px (over None): the Stop took off the screen
+NEAR close, below, 6 px (over guidance-video): the Stop took 3 of 3
+NEAR close, below, 8 px (over guidance-video): the Stop took 3 of 3
+NEAR close, below, 10 px (over guidance-video): the Stop took 0 of 3
+NEAR close, below, 24 px (over guidance-video): the Stop took 0 of 3
+NEAR close, left, 6 px (over guidance-video): the Stop took 3 of 3
+NEAR close, left, 8 px (over guidance-video): the Stop took 3 of 3
+NEAR close, left, 10 px (over guidance-video): the Stop took 0 of 3
+NEAR close, left, 24 px (over None): the Stop took off the screen
+NEAR close, right, 6 px (over guidance-video): the Stop took 3 of 3
+NEAR close, right, 8 px (over guidance-video): the Stop took 3 of 3
+NEAR close, right, 10 px (over guidance-video): the Stop took 0 of 3
+NEAR close, right, 24 px (over guidance-video): the Stop took 0 of 3
+NEIGHBOR #brain-target (off), 8 px from home, pressed 1 px inside its edge: ['brain-target', 'brain-target', 'brain-target']
+NEIGHBOR #tab-btn-drive (on), 15 px from stop-bar, pressed 1 px inside its edge: ['tab-btn-drive', 'tab-btn-drive', 'tab-btn-drive']
+NEIGHBOR #tab-btn-record (on), 15 px from stop-bar, pressed 1 px inside its edge: ['tab-btn-record', 'tab-btn-record', 'tab-btn-record']
+8 passed in 76.84s (0:01:16)

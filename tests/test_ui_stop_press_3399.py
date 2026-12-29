@@ -223,6 +223,27 @@ def test_a_second_finger_while_the_first_scrolls(home, servers, stop):  # noqa: 
     f.up(0)
 
 
+# ---------- found in review: a short press, then a STOP, then the lift ----------
+
+@pytest.mark.parametrize("button", ["#btn-forward", "#btn-look-left"], ids=["forward", "look"])
+def test_a_short_press_that_lifts_after_a_stop_moves_nothing(home, servers, button):  # noqa: F811
+    """The press is no hold yet (300 ms). The STOP is the mouse's: after a second finger
+    Chromium gives the first one no click."""
+    p = on(home, servers, PAD_STOP)
+    p.page.locator(button).scroll_into_view_if_needed()
+    moved = []
+    p.page.on("request", lambda r: moved.append(r.post_data) if r.method == "POST" and r.url.endswith("/action") else None)
+    at, stop, f = p.center(button), p.center(PAD_STOP), Fingers(p.page)
+    p.page.evaluate("() => { window.clicks = 0; window.addEventListener('click', () => { window.clicks++; }, true); }")
+    f.down(0, *at)
+    p.page.mouse.click(*stop)
+    p.page.wait_for_timeout(100)
+    f.up(0)
+    p.page.wait_for_timeout(1500)
+    assert p.sent.count(S) == 1 and moved == [], (p.sent, moved)
+    assert p.page.evaluate("window.clicks") == 2, "the finger's lift made no click"
+
+
 # ---------- B8: two quick taps by touch ----------
 
 @pytest.mark.parametrize("stop,least", [(START, 1), (BAR, 1), (DRIVE_STOP, 2)], ids=["home", "stop-bar", "drive"])
@@ -284,6 +305,24 @@ def test_the_mouses_right_button_on_stop(home, servers):  # noqa: F811
     p.page.mouse.click(*p.center(DRIVE_STOP), button="right")
     p.page.wait_for_timeout(2000)
     assert p.sent == [], p.sent
+
+
+@pytest.mark.parametrize("stop,neighbor", [(START, "#brain-target"), (BAR, "#tab-btn-record")], ids=["search-box", "tab"])
+def test_a_tap_on_a_stops_neighbor(home, servers, stop, neighbor):  # noqa: F811
+    """At its edge nearest the Stop (M155)."""
+    p = on(home, servers, stop)
+    a, b = p.page.locator(stop).bounding_box(), p.page.locator(neighbor).bounding_box()
+    if stop == START:
+        assert b["x"] + b["width"] <= a["x"]
+        x, y = b["x"] + b["width"] - 1, b["y"] + b["height"] / 2
+    else:
+        assert a["y"] + a["height"] <= b["y"]
+        x, y = b["x"] + b["width"] / 2, b["y"] + 1
+    Fingers(p.page).tap(0, x, y)
+    p.page.wait_for_timeout(2000)
+    assert p.sent == [], p.sent
+    if stop == BAR:
+        expect(p.page.locator(neighbor)).to_have_attribute("aria-selected", "true")
 
 
 def test_a_tap_on_start_starts_at_the_lift(home, servers):  # noqa: F811

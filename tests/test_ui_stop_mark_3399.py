@@ -1039,8 +1039,10 @@ def watch(s, button):
         new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach(
             (n) => window.said.push([performance.now(), n.textContent]))))
             .observe(document.getElementById('toast-stack'), {childList: true});
-        document.querySelectorAll(button).forEach((b) => b.addEventListener('click',
-            () => { window.tappedAt = performance.now(); }, true)); }""", button)
+        // 3.399.AB: a Stop goes on the press. A click is a tap only if no pointer made it.
+        const tapped = (e) => { if (e.type === 'pointerdown' || e.detail === 0) window.tappedAt = e.timeStamp; };
+        document.querySelectorAll(button).forEach((b) => { b.addEventListener('pointerdown', tapped, true);
+            b.addEventListener('click', tapped, true); }); }""", button)
 
 
 def toasts(s):
