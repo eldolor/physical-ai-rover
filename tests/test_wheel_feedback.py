@@ -86,10 +86,11 @@ def test_a_standing_command_is_zeroed_by_the_body_when_feedback_stops(car):
     robot, board, _ = car
     # Since 3.216 the board's own heartbeat (200 ms) fires before this
     # window (0.25 s) whenever nothing re-sends the command, as here: it is
-    # slowed so the stop measured is the HOST's.
-    board.heartbeat_ms = 1500
+    # slowed so the stop measured is the HOST's. Only once the command is in:
+    # the board reads in order, so the host's own `T:136` is then behind it.
     robot.set_wheel_velocity(3.0, 3.0)
     assert _wait(lambda: board.setpoint != [0.0, 0.0], timeout=0.5)
+    board.heartbeat_ms = 1500
     last = _silence(board)
     assert _wait(lambda: board.setpoint == [0.0, 0.0], timeout=1.0), board.setpoint
     # The board's heartbeat (slowed above) did not act; the host did.
