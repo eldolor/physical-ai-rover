@@ -8,12 +8,15 @@ The page is the real one against a live simulator robot server and autopilot.
 Each test is judged by the requests the page sends. When a press began is read
 from its own event, against the page's own clock. A press outside its window is
 `PressMissed`, raised before any request is looked at: that run says nothing
-about the page, and only the counted run may make it again (at most 2 of 20).
+about the page. A missed test runs again here, at most twice (`RunMissedAgain`);
+the counted run turns that off and keeps its own rule (at most 2 of 20).
 What fails on the page before 3.399.AA: `evaluations/twin-ux-3399/AA/dev-red.txt`.
 """
 import json
 import os
 import re
+import subprocess
+import sys
 import time
 import urllib.request
 from urllib.parse import urlsplit
@@ -21,6 +24,8 @@ from urllib.parse import urlsplit
 import pytest
 
 pytest.importorskip("playwright")
+
+from _pytest.runner import runtestprotocol  # noqa: E402
 
 from tests.test_ui import _battery_reply, _route_battery, browser, free_port, twin_server  # noqa: F401,E402
 from tests.test_ui_drive_via_brain_3399 import RECORD  # noqa: E402
@@ -39,6 +44,46 @@ WAIT_OVER = "That start had already ended"
 
 class PressMissed(Exception):
     """The press did not begin in its window. Not a word about the page."""
+
+
+AGAIN, ONCE = 2, "PICAR_PRESS_ONCE"     # ONCE set: no test runs again (count_bars.py)
+
+
+class RunMissedAgain:
+    """A test that ends in PressMissed, and in nothing else, runs again from new
+    fixtures. Each miss is a warning, which pytest-xdist prints too. Another
+    failure, or the miss after the last try, stands."""
+
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        report = yield
+        report.press_missed = call.excinfo is not None and call.excinfo.type is PressMissed
+        return report
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_runtest_protocol(self, item, nextitem):
+        if getattr(item.module, "pytest_generate_tests", None) is not pytest_generate_tests or os.environ.get(ONCE):
+            return None
+        item.ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
+        for miss in range(1, AGAIN + 2):
+            reports = runtestprotocol(item, log=False, nextitem=nextitem)
+            bad = [r for r in reports if r.failed]
+            if miss > AGAIN or not bad or not all(r.press_missed for r in bad):
+                break
+            item.warn(pytest.PytestWarning(f"PressMissed, run again {miss} of {AGAIN}: {item.nodeid}"))
+            item._initrequest()             # new fixtures: a new page, new servers
+        for report in reports:
+            item.ihook.pytest_runtest_logreport(report=report)
+        item.ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
+        return True
+
+
+def pytest_generate_tests(metafunc):
+    """Called for each test of a module that has it, before any runs: the one place a
+    test file can hand pytest a hook."""
+    plugins = metafunc.config.pluginmanager
+    if not plugins.has_plugin("second-tap-again"):
+        plugins.register(RunMissedAgain(), "second-tap-again")
 
 
 # When a control became Start, or went, by the page's own clock; each press; and
@@ -1191,3 +1236,44 @@ def test_a_click_without_an_id_takes_the_finger_that_lifted(rule, who):
     assert rule("press({pointerId: 7, timeStamp: 1000}); press({pointerId: 8, timeStamp: 4900});"
                 " win.dispatchEvent(ev('pointerup', {pointerId: 8}));"
                 f" return click({{pointerId: {who}, timeStamp: 5000}}).at;") == 4900
+
+
+# ---------- a missed press runs again, and nothing else does ----------
+
+FORCED = """
+import pathlib, pytest
+from tests.test_ui_second_tap_3399 import PressMissed, pytest_generate_tests
+LOG = pathlib.Path(__file__).with_name("log")
+
+@pytest.fixture
+def fresh(request):
+    note = lambda w: LOG.open("a").write(request.node.name + " " + w + "\\n")
+    note("up"); yield note; note("down")
+
+def tries(): return LOG.read_text().count(" ran")
+
+def test_miss(fresh): fresh("ran"); raise PressMissed("late")
+def test_good_after_a_miss(fresh):
+    fresh("ran")
+    if tries() == 1: raise PressMissed("late")
+def test_assertion(fresh): fresh("ran"); assert False
+def test_timeout(fresh): fresh("ran"); raise TimeoutError("slow")
+def test_a_fault_after_a_miss(fresh):
+    fresh("ran")
+    if tries() == 1: raise PressMissed("late")
+    assert False
+"""
+
+
+@pytest.mark.parametrize("name,once,runs,word", [
+    ("test_miss", "", 3, "failed"), ("test_good_after_a_miss", "", 2, "passed"), ("test_assertion", "", 1, "failed"),
+    ("test_timeout", "", 1, "failed"), ("test_a_fault_after_a_miss", "", 2, "failed"), ("test_miss", "1", 1, "failed")])
+def test_only_a_missed_press_runs_again(tmp_path, name, once, runs, word):
+    (tmp_path / "test_forced.py").write_text(FORCED)
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    r = subprocess.run([sys.executable, "-m", "pytest", f"{tmp_path}/test_forced.py::{name}", "-q", "-p", "no:cacheprovider"],
+                       cwd=root, env={**os.environ, ONCE: once}, capture_output=True, text=True, timeout=60)
+    assert (tmp_path / "log").read_text().split("\n")[:-1] == [f"{name} {w}" for w in ("up", "ran", "down")] * runs, r.stdout
+    assert re.search(rf"^1 {word}", r.stdout, re.M) and r.returncode == (word == "failed"), r.stdout
+    said = len(re.findall("PressMissed, run again", r.stdout))
+    assert said == (0 if once else min(runs - 1, AGAIN)), r.stdout
