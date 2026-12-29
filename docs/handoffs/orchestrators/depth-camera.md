@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZtVtFGpafq3ZrXUv6G (lineage 6 of 8; took over from session_01JbXvZqMh49C2oDNfcHPCHh, 2026-12-29 22:10 UTC)
 handoff: HANDOFF-2026-12-29f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 2 until 3.453 lands, then 1 (session management, M161, 2026-12-29)
-running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool` at `8880094e3`: bar 1 FAILED, the count stands (M161). `ready` FAILED on one test, the guard that lists each file naming the "what I saw" store; it runs again with one list entry more (M163). 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 1 done at `c85e9e6e2`; stage 2 (the fix) started 21:55 UTC on M162's yes, about 3 h; its sha goes to session management before the count
+slots: 1 (session management, M161 and M162; 3.453 landed 2026-12-29)
+running: 1; 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 2's code and reviews done at `aa3cf337`, robot/server.py final since `e08733ff7`. Left: the timing pass, a one-line fix of a flaky test on `dev` (`tests/test_wheel_feedback.py`, a commit of its own), the merge of `dev`, the full suite; then its sha goes to session management before the count
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 22:10 (session_01JbXvZtVtFGpafq3ZrXUv6G)
+updated: 2026-12-29 23:10 (session_01JbXvZtVtFGpafq3ZrXUv6G)
 ---
 
 # depth-camera
@@ -422,6 +422,13 @@ Question for session management (2026-12-29 22:02 UTC, sent by message): may 3.4
 
 Reply to M163 (2026-12-29 22:12 UTC): received. 3.453 has the one entry and runs the guards and the timing pass before `ready`; 3.454 has the same early check. I hand over at 250K tokens: `HANDOFF-2026-12-29f-depth-camera-orchestrator.md`.
 
+Note (2026-12-29 23:10 UTC), for the report that goes with 3.454's sha:
+
+* `tests/test_person_wheels_ends_goal.py`: two numbers change (1 loop, was 2; 2 reads, was 1), and `test_a_stop_during_the_read_leaves_no_reread` is renamed `..._leaves_one_reread` (my yes).
+* `newest` and `goal_no` replace `unread`: more than the design's table says. An older `/wheels` read that comes back after a STOP ends a goal only if the driver's newest press is after both.
+* Two gaps found beside it, not fixed: on the `drive: ros` fallback a tap that waits behind a running turn is not checked against the battery ladder again; and a goal on its way to the bridge can stay live after a held press ends (seen once, in process, still live 1.5 s after the bridge's answer).
+* `tests/test_wheel_feedback.py::test_a_standing_command_is_zeroed_by_the_body_when_feedback_stops` is flaky on `dev`: 4 of 8 failed alone at `10138710` (cloud container, fake motor board). One line of the test moves, on 3.454's branch.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -451,7 +458,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. 3.453.A: **running**, counted on `c24e8bd1d` (2026-12-29), bar 1 FAILED, the count stands (M161); the record and `ready` are left (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5l. 3.453.A: **done**, on `dev` at `9a13fbabb` (2026-12-29), bar 1 FAILED, 145 of 154 runs (M161). A bridge that refuses to connect was not measured. The trickle is under "Not covered" in the section, with its trigger.
 5m. 3.454.A: **stage 2 running** since 2026-12-29 21:55 UTC, on the design and the bars at `c85e9e6e2` (M162) (M159, M160 and M161, session management, 2026-12-29), before 3.448.B and before the Rover's first drive: a person's move that runs after their STOP, a section of its own. First it is shown on `dev` with a verb that lasts and no bridge fault; if it does not show, that goes to session management before a design. Design and bars to session management before any code, and the sha before a count. The design answers four things:
    1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
    2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too (M160: the one behind a running verb must be).
