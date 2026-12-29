@@ -427,10 +427,13 @@ def test_a_press_after_an_overtaken_wheel_post_still_ends_the_goal(rig):
 
 
 class SlowTakingBridge(CountingBridge):
-    """Its answer to a goal post can be held once nav2 has the goal."""
-    hold_take = None
+    """Its answer to a goal post can be held once nav2 has the goal, or be a no (`refuse`: the answer)."""
+    hold_take = refuse = None
 
     def handler(self, request):
+        if request.method == "POST" and request.url.path == "/goal" and self.refuse:
+            answer, self.refuse = self.refuse, None
+            return answer
         answer = super().handler(request)
         if request.method == "POST" and request.url.path == "/goal" and self.hold_take:
             self.hold_take.here()
@@ -439,11 +442,13 @@ class SlowTakingBridge(CountingBridge):
 
 @pytest.mark.parametrize("order,ends", [
     ("goal press read", True), ("press goal read", False),
-    ("sent press taken read", True), ("sent press read taken", True), ("press sent read taken", False)])
+    ("sent press taken read", True), ("sent press read taken", True), ("press sent read taken", False),
+    ("goal press refused read", True), ("goal press failed read", True)])
 def test_a_press_while_an_older_read_is_out_ends_the_goals_sent_before_it_alone(rig, order, ends):
     """The reviews: one read per driver at a time, so a press after the STOP makes none while the older
     post's is out. That read, back at last, speaks for the press: it ends a goal sent before the press,
-    also one whose answer is late (`sent`, then `taken`), and never one sent after it."""
+    also one whose answer is late (`sent`, then `taken`), and never one sent after it. A goal
+    that the bridge refused or never answered is no goal, and does not shield the one before it."""
     r = rig(goals=True, bridge=SlowTakingBridge)
     assert r.goal()["accepted"]
     old, let_go = r.held("read", "/wheels", SPIN)
@@ -457,6 +462,10 @@ def test_a_press_while_an_older_read_is_out_ends_the_goals_sent_before_it_alone(
                 assert r.client.post("/wheels", json=body, headers=ME).json()["executed"]
         elif step == "goal":
             assert r.goal()["accepted"]
+        elif step in ("refused", "failed"):
+            r.bridge.refuse = (httpx.Response(200, json={"accepted": False, "reason": "refused"})
+                               if step == "refused" else httpx.Response(500, json={"detail": "test"}))
+            assert not r.goal()["accepted"]
         elif step == "sent":
             r.bridge.hold_take = Hold()
             late_goal = r.send("/world/goal", {"x_m": 2.0, "y_m": 1.0})

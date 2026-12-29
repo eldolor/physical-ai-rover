@@ -839,8 +839,10 @@ battery ladder's refusal and before arbitration, as `do_action` calls
 refuses still counts and the count lands before the person's next command
 reads `stops`. A post that a STOP overtook during its read counts nothing and
 leaves the read due (3.454, below), unless the driver's newest post arrived after
-both the STOP and the newest goal request (`newest`, `goal_stop["goal_no"]`): that
-post made no read of its own, so this read ends the goal for it. Not on every post, because the goal read is a bridge request
+both the STOP and the newest goal that the bridge took or has now (`newest`,
+`goal_stop["goal_no"]`; one refused or failed gives the number back): that post made
+no read of its own, so this read, if it found a goal, ends it for that post.
+Not on every post, because the goal read is a bridge request
 and a held press re-posts every 250 ms (the joystick up to 10 a second).
 `person_wheels[driver]` keeps a count of the driver's posts (`seq`), the
 last non-zero one (`post_at`), whether a zero ended the stream (`ended`;

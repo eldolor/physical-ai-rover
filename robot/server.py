@@ -1738,7 +1738,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     # `halted` is the arrival number of the newest person's Stop that ran
     # (3.454): it only rises, and a mission's start leaves it.
     goal_stop = {"gen": 0, "hold": False, "stops": 0, "autonomy_stopped": None, "halted": 0,
-                 # The number of the newest goal request that went to the bridge.
+                 # The number of the newest goal request that the bridge took,
+                 # or has now. Written under goal_stop_lock too.
                  "goal_no": 0,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
                  "over": None, "counted": None,
@@ -4414,7 +4415,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 logger.warning(f"goal lease lapsed: {lapse_detail(person, at - beat)}")
                             return {"accepted": False, **person_stop_refusal(person, latch)}
                     with goal_gen_lock:     # 3.454: before nav2 can have it
-                        goal_stop["goal_no"] = max(goal_stop["goal_no"], REQUEST_NO.get() or 0)
+                        goal_no = goal_stop["goal_no"]
+                        goal_stop["goal_no"] = max(goal_no, REQUEST_NO.get() or 0)
                     reply = failed = None
                     try:
                         reply = world.set_goal(req.x_m, req.y_m)
@@ -4438,7 +4440,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 **({"ros_silent_s": silent} if silent is not None else {})}
                     finally:
                         goal_post_over(person, reply, failed)
-                    taken = isinstance(reply, dict) and reply.get("accepted") is True
+                        taken = isinstance(reply, dict) and reply.get("accepted") is True
+                        if not taken:       # 3.454: the goal before it is the newest again
+                            with goal_gen_lock:
+                                goal_stop["goal_no"] = goal_no
                     if taken:
                         with goal_gen_lock:
                             # A stop pressed while set_goal() was in flight
