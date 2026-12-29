@@ -10,7 +10,8 @@ A run: a robot server (`robot.server:app`, `mode: sim`, `WORLD_MODE=ros`) and a 
 bridge of `fault.py`, and a relay between brain and robot server that logs, drops or holds
 what a cell says. A thread plays nav2's plugin. Every process reads the same monotonic clock.
 Part `side` runs side by side, `alone` (bars 4 and 7) one at a time. A run already in ROWS is
-not made again. A run whose goal never drove is void and made again, at most twice.
+not made again. A run whose goal never drove, or that did not set up its cell's case, is void
+and made again, at most twice. `judge_check.py` feeds the judge bad rows.
 """
 import argparse
 import concurrent.futures
@@ -106,6 +107,7 @@ class Relay:
 
     def __init__(self, upstream):
         self.log, self.drops, self.hold = [], 0, None       # hold: (a test, an event)
+        self.dropped, self.let_go, self.timed_out = 0, [], 0    # let_go: when a held one went on
         outer = self
 
         class H(BaseHTTPRequestHandler):
@@ -119,12 +121,20 @@ class Relay:
                 outer.log.append(row)
                 if self.command == "DELETE" and path == "/autonomy/heartbeat" and outer.drops > 0:
                     outer.drops -= 1                        # lost on its way there
+                    outer.dropped += 1
                     time.sleep(1.0)
                     self.close_connection = True
                     return
-                held = outer.hold and outer.hold[0](self.command, path, lid)
+                hold = outer.hold
+                held = hold and hold[0](self.command, path, lid)
+
+                def wait():
+                    if hold[1].wait(9):
+                        outer.let_go.append(time.monotonic())
+                    else:
+                        outer.timed_out += 1
                 if held == "request":
-                    outer.hold[1].wait(9)
+                    wait()
                 try:
                     if self.up is None:
                         self.up = http.client.HTTPConnection("127.0.0.1", upstream, timeout=60)
@@ -135,8 +145,8 @@ class Relay:
                     row[1], row[5] = time.monotonic(), r.status
                     if path.startswith(("/autonomy", "/world/goal")):
                         row[6] = json.loads(data or b"null")
-                    if held == "answer":
-                        outer.hold[1].wait(9)
+                    if held == "answer" and (row[6] or {}).get("accepted"):     # never a refusal
+                        wait()
                     head = f"HTTP/1.1 {r.status} x\r\n" + "".join(
                         f"{k}: {v}\r\n" for k, v in r.getheaders()
                         if k.lower() not in ("transfer-encoding", "content-length", "connection"))
@@ -203,6 +213,11 @@ def until(cond, seconds, what):
         time.sleep(0.005)
 
 
+def out_at(rows, lid, end):
+    """Was a goal post of `lid` on its way at `end`?"""
+    return any(r[4] == lid and r[0] <= end and (r[1] is None or r[1] > end) for r in rows)
+
+
 def one(tree, cell):
     faults, extras, watch = CELLS[cell]
     bridge, port, done = Bridge(), fault.free_port(), threading.Event()
@@ -213,7 +228,7 @@ def one(tree, cell):
         env=clean_env(ROBOT_MODE="sim", WORLD_MODE="ros", SIM_MAP="scaled_house",
                       ROS_BRIDGE_URL=f"http://127.0.0.1:{bridge.server.server_port}"))
     relay = Relay(port)
-    url, drives, brain = f"http://127.0.0.1:{port}", [], None
+    url, drives, asked, brain = f"http://127.0.0.1:{port}", [], [], None    # nav2's posts: applied, answered
     side = httpx.Client(base_url=url, timeout=30)
     try:
         def up():
@@ -226,7 +241,7 @@ def one(tree, cell):
 
         def plugin():
             c = httpx.Client(base_url=url, timeout=5)
-            while not done.wait(0.05):
+            while not done.wait(0.05 if bridge.goal else 0.005):    # 20 Hz, at once for a new goal
                 if bridge.goal is None:
                     continue
                 try:
@@ -234,6 +249,7 @@ def one(tree, cell):
                                  headers={"x-driver": "ros"}).json().get("applied") or {}
                 except httpx.HTTPError:
                     continue
+                asked.append(time.monotonic())
                 if any(abs(v or 0) > 0 for v in got.values() if isinstance(v, (int, float))):
                     drives.append(time.monotonic())
         threading.Thread(target=plugin, daemon=True).start()
@@ -247,11 +263,12 @@ def one(tree, cell):
         brain.say("mission-on" if "running" in extras else "mission")
         old = brain.wait("started", 20)["lease"]
         if first_in_flight:
-            until(lambda: bridge.posting is not None, 40, "no goal was ever posted")
+            until(lambda: bridge.posting is not None, 40, "VOID no goal was ever posted")
             if "answer-held" in extras:
                 until(lambda: any(r[6] and r[6].get("accepted") for r in relay.rows("POST", "/world/goal")), 10,
                       "the robot server never took the goal")
             time.sleep(0.3)
+            assert drives or "killed" in extras, "VOID the goal never drove"
         else:
             brain.wait("goal", 40)
             time.sleep(0.6)
@@ -259,15 +276,19 @@ def one(tree, cell):
         if "killed" in extras:
             brain.p.kill()
             end = time.monotonic()
-            until(lambda: bridge.goal is not None, 10, "the bridge never took the goal")
+            until(lambda: bridge.goal is not None, 10, "VOID the bridge never took the goal")
             taken = time.monotonic()
             time.sleep(watch)
             h = side.get("/health").json()
-            return {"taken_after_kill_s": taken - end, "driven_after_taken_s": max([d - taken for d in drives], default=0.0),
+            after = len([d for d in asked if d >= taken])
+            assert after, "VOID nav2 never asked to drive the goal"
+            return {"asked_after_taken": after, "taken_after_kill_s": taken - end, "driven_after_taken_s": max([d - taken for d in drives], default=0.0),
                     "last_drive_after_kill_s": max(drives) - end if drives else None,
                     "goal_live": bridge.goal is not None, "lapses": h["goal_lease"]["lapses"], "latch": h["autonomy_latch"]}
         if "running" in extras:
             time.sleep(12)
+            home, live = time.monotonic(), bridge.goal is not None
+            driven = [d for d in drives if d <= home] + [home]
             brain.say("home")
             state = brain.wait("home", 10)["state"]
             n = len([r for r in relay.rows("POST", "/world/goal") if r[6] and r[6].get("accepted")])
@@ -276,7 +297,8 @@ def one(tree, cell):
             time.sleep(max(3.0, watch - 12))
             heard = [r[1] for r in relay.rows("POST", "/autonomy/heartbeat") if r[5] == 200]
             goals = [r[6].get("leased") for r in relay.rows("POST", "/world/goal") if r[6] and r[6].get("accepted")]
-            return {"return": state, "watched_s": heard[-1] - heard[0],
+            return {"live_at_home": live, "longest_drive_gap_s": max(b - a for a, b in zip(driven, driven[1:])),
+                    "return": state, "watched_s": heard[-1] - heard[0],
                     "longest_gap_s": max(b - a for a, b in zip(heard, heard[1:])),
                     "releases": len(relay.rows("DELETE", "/autonomy/heartbeat")), "goals_leased": goals,
                     "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
@@ -323,9 +345,12 @@ def one(tree, cell):
             taken = time.monotonic()
             thaw.set()                  # now the old navigator's late traffic goes on
             time.sleep(5.0)
+            assert not relay.timed_out, "VOID the relay let the held traffic go by its own limit"
             mine = [r for r in relay.rows("POST", "/world/goal") if r[4] == new and r[6] and r[6].get("accepted")]
             places = [xy for _t, r, xy in bridge.log if r == "POST /goal"]
             return {"same_place": max(abs(a - b) for a, b in zip(places[0], places[-1])) < 0.05,
+                    "let_go": len(relay.let_go),
+                    "let_go_after_taken_s": min(relay.let_go) - taken if relay.let_go else None,
                     "starts_refused": refused, "leased": mine[-1][6].get("leased"), "goal_live": bridge.goal is not None,
                     "cancels_after": len([r for r in bridge.log if r[1] == "DELETE /goal" and r[0] > taken - 0.05]),
                     "lapses": side.get("/health").json()["goal_lease"]["lapses"]}
@@ -340,8 +365,11 @@ def one(tree, cell):
             ended = [lapse["at"] - end]
         goal_posts = [t for t, r, _ in bridge.log if r == "POST /goal"]
         clears = [t for t, r, _ in bridge.log if r == "POST /nav/keepout" and t > end]
+        out = out_at(relay.rows("POST", "/world/goal"), old, end)
+        assert out or not {"inflight", "first"} & set(extras), "VOID no goal post was out at the end"
         stops = [r[0] - end for r in relay.rows("POST", "/stop") if r[0] >= end]
         return {"lease_over_s": min(ended) if ended else None, "releases": len(over),
+                "post_out_at_end": out, "dropped": relay.dropped,
                 "last_drive_s": max(d - end for d in drives), "goal_live": live,
                 "canceled": any(r == "DELETE /goal" and t > end - 0.5 for t, r, _ in bridge.log),
                 "clear_last": bool(clears) and clears[-1] > goal_posts[-1], "stop_at_s": stops[0] if stops else None,
@@ -402,6 +430,14 @@ def held(r):
     return None if r.get("lease_over_s") is None else max(r["lease_over_s"], r["last_drive_s"])
 
 
+def case(r):
+    """Did the run set up its cell's case? (`one` voids a run that did not; the judge asks again.)"""
+    extras = CELLS[r["cell"]][1]
+    if {"inflight", "first"} & set(extras) and not r["post_out_at_end"]:
+        return False
+    return r["dropped"] == {"lost-one": 1, "lost-all": 3}.get(r["cell"], 0)
+
+
 def judge(rows, want):
     at = {(r["bar"], r["arm"], r["cell"], r["run"]): r for r in rows}
     missing = [k for k in want if k not in at]
@@ -414,27 +450,32 @@ def judge(rows, want):
     quiet = lambda r: r["lapses"] == 0 and r["latch"] is None  # noqa: E731
 
     def bar1(r):
-        return (held(r) is not None and held(r) <= (HELD_ANY_S if r["cell"].startswith("lost") else HELD_S)
+        return (case(r) and held(r) is not None and held(r) <= (HELD_ANY_S if r["cell"].startswith("lost") else HELD_S)
                 and (r["cell"] == "lost-all" or quiet(r)))
     ok[1] = bool(b1) and all(map(bar1, b1))
-    ok[2] = bool(of(2, "dev")) and all(held(r) is not None and held(r) > HELD_S for r in of(2, "dev"))
+    ok[2] = bool(of(2, "dev")) and all(case(r) and r["last_drive_s"] > HELD_S for r in of(2, "dev"))
     p = of(3, "release-last", "no-retired-ids")
-    ok[3] = bool(p) and not any(map(bar1, p))
+    ok[3] = bool(p) and all(case(r) and held(r) is not None and held(r) > HELD_S for r in p)
     dev, mine = of(4, "dev"), of(4, "branch")
-    if dev and mine:
+    if dev and mine and all(held(r) is not None and r["stop_at_s"] is not None for r in dev + mine):
         ok[4] = (statistics.median(map(held, mine)) <= statistics.median(map(held, dev)) + 0.05
                  and max(map(held, mine)) <= HELD_S and all(r["canceled"] and not r["goal_live"] and quiet(r) for r in mine))
         ok[7] = (statistics.median(r["stop_at_s"] for r in mine)
                  <= statistics.median(r["stop_at_s"] for r in dev) + 0.02)
     b5, red = of(5, "branch"), of(5, "cancel-as-before")
-    ok[5] = (bool(b5) and all(r["leased"] and r["goal_live"] and not r["cancels_after"] and r["same_place"] for r in b5)
+    def late(r):    # the old navigator's traffic went on after the new goal; the branch's live half sends none
+        return (r["let_go"] > 0 and r["let_go_after_taken_s"] >= 0
+                or r["let_go"] == 0 and (r["arm"], r["cell"]) == ("branch", "next-live"))
+    ok[5] = (bool(b5) and all(map(late, b5 + red)) and all(r["leased"] and r["goal_live"] and not r["cancels_after"] and r["same_place"] for r in b5)
              and bool(red) and all(not r["goal_live"] for r in red))
     b6 = of(6, "branch")
     ok[6] = bool(b6) and all(r["longest_gap_s"] <= 1.0 and r["lapses"] == 0 and r["releases"] == 0 and r["watched_s"] >= 29
+                             and r["live_at_home"] and r["longest_drive_gap_s"] <= 1.0
                              and r["return"] == "returning" and all(r["goals_leased"]) for r in b6)
-    ok[8] = all(r["clear_last"] for r in b1 if r["cell"] == "a-slow-marks")
+    b8 = [r for r in b1 if r["cell"] == "a-slow-marks"]
+    ok[8] = bool(b8) and all(r["clear_last"] for r in b8)
     k, kd = of(10, "branch"), of(10, "dev")
-    ok[10] = (bool(k) and all(r["driven_after_taken_s"] <= 0.5 and not r["goal_live"] and r["lapses"] == 1 for r in k)
+    ok[10] = (bool(k) and all(r["asked_after_taken"] > 0 and r["driven_after_taken_s"] <= 0.5 and not r["goal_live"] and r["lapses"] == 1 for r in k)
               and bool(kd) and all(r["goal_live"] and r["driven_after_taken_s"] > 0.5 for r in kd))
     return ok, missing, bad
 

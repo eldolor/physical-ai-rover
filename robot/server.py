@@ -1673,8 +1673,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     lease = {"owner": None, "id": "", "gen": None, "since": 0.0,
              "beats": {}, "lapses": 0, "last_lapse": None,
              "retired": deque(maxlen=LEASES_RETIRED_KEPT),
-             # The ids this server took a goal of: only of those may a release
-             # say that no cancel is needed (a restarted server knows none).
+             # The ids this server took a goal of, and whose last post had a
+             # clear answer: only of those may a release say that no cancel is
+             # needed (a restarted server knows none).
              "taken": set(),
              # The id whose goal post is out at the bridge, and the goal
              # generation its release set a hold under meanwhile (M146).
@@ -3753,6 +3754,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 lease["owner"] = None
                 if lease["gen"] == goal_stop["gen"]:    # no Stop, move or goal since
                     gen = _end_goal_unstopped()
+                    if retired:
+                        lease["taken"].add(key)     # whatever its last post's answer
             if gen is None and lease["posting"] == key:
                 # The mission's first goal is out at the bridge, which may
                 # have it already. The hold alone: `goal_post_over` does the
@@ -4055,10 +4058,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         goal, so the ending loop ends what is live. A goal taken is ended by
         the caller, the hold kept. A hold that a Stop or a loop owns by now
         is not touched, but a loop that has seen its own goal over reads no
-        goal again, so with no clear answer a new one starts."""
+        goal again, so with no clear answer a new one starts. With no clear
+        answer before its release, the id is out of `taken`: a goal of it may
+        be live that no lease covers, and the brain must cancel."""
         gen = None
         with goal_gen_lock:
-            lease["posting"] = None
+            key, lease["posting"] = lease["posting"], None
+            if reply is None and key not in lease["retired"]:
+                lease["taken"].discard(key)
             ours = lease["post_hold"] == goal_stop["gen"]
             free = goal_stop["ending"] is None          # no loop owns the hold
             lease["post_hold"] = None

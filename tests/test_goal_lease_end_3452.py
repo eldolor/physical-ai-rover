@@ -388,6 +388,37 @@ def test_a_server_that_never_took_the_goal_does_not_call_off_the_cancel(live):  
     assert r["reason"] == "mission_ended", r    # the id is retired all the same
 
 
+def test_a_goal_with_no_clear_answer_and_no_lease_is_left_to_the_brains_cancel(live):  # noqa: F811
+    """Goal 1 taken, ended by a person's press; goal 2, at the same place, taken by the bridge
+    with its post timed out. No lease covers goal 2: the release must not call off the cancel."""
+    client, bridge = live
+    running = [True]
+    gate = _GatedNavigator(RemoteNavigator("http://robot.test", client=client), lambda: running[0])
+    assert gate.set_goal(**AT)["accepted"] is True
+    place = dict(bridge.goal)
+    client.post("/action", json={"action": "LEFT"}, headers=PERSON)
+    assert _until(lambda: not _active(bridge)), "the press did not end goal 1"
+    time.sleep(LEASE_S + 0.4)                   # the person's claim, and the loop's settle
+    bridge.refuse_post = "transport"
+    assert gate.set_goal(**AT)["accepted"] is False
+    bridge.goal = {**place, "state": "active"}  # the bridge has it all the same
+    assert _driven(client, bridge)
+    running[0] = False
+    gate.end()
+    assert _until(lambda: not _active(bridge)), "nav2 drives goal 2 on"
+
+
+def test_a_release_that_ended_the_goal_needs_no_cancel_after_an_unclear_post(live):  # noqa: F811
+    """Goal 1 is live with its lease; goal 2's post times out. The release ends what is live."""
+    client, bridge = live
+    _beat(client, OLD)
+    _goal(client, bridge, OLD)
+    bridge.refuse_post = "transport"
+    assert client.post("/world/goal", json=AT, headers=OLD).json()["accepted"] is False
+    assert [_release(client)["retired"] for _ in range(2)] == [True, True]
+    assert _until(lambda: not _active(bridge))
+
+
 def test_no_clear_answer_under_a_settling_loop_still_ends_the_goal(live):  # noqa: F811
     """An earlier goal's ending loop has seen it over and only waits out its hold: it reads
     no goal again, so the release's post needs a loop of its own."""

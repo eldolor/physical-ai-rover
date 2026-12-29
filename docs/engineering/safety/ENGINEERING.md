@@ -1079,8 +1079,10 @@ relatch for a start then refused puts it back as a lapse (`resumed_from`).
 and no lapse. It takes `goal_gen_lock` only, so a hung bridge never delays
 it. The lease id is retired; the last `LEASES_RETIRED_KEPT` (16) are kept.
 The answer says `retired: true`, on every repeat, only if this server took a
-goal of that id: a server restarted since knows of none, and the brain still
-sends its cancel. A goal that names a retired id is
+goal of that id (`lease["taken"]`): a server restarted since knows of none, and
+the brain still sends its cancel. A later post of that id with no clear answer
+takes it out again, since nav2 may hold a goal that no lease covers; a release
+that ends a live goal itself puts it back. A goal that names a retired id is
 refused `mission_ended` before the bridge, or ended as the bridge takes it,
 and a late beat of one is not heard. A live goal of that id taken without a
 lease is ended too. A goal post out at the bridge is noted (`lease["posting"]`):
