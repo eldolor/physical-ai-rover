@@ -526,33 +526,46 @@ def test_a_cancel_after_the_wait_gave_up_starts_nothing(home, servers):  # noqa:
 
 # ---------- bar 9: a person who means Start gets one ----------
 
+def late_for(how):
+    """After a failed Stop the bar gives 7.5 s from the message, which stands 5.2 s
+    of them. A press later than this is the test's own lateness, not the page's."""
+    return 150 if how == "failed" else 400
+
+
+def soon_after_the_message(p, how, stop, began):
+    if how == "failed":
+        message = p.when("Couldn't stop", stop)
+        print(f"FAILED STOP: pressed {began - message} after its message")
+        assert began - message <= 7500, (began, message)
+
+
 @pytest.mark.parametrize("via,how", [("find", "elsewhere"), ("find", "own"), ("find", "failed"),
                                      ("survey", "elsewhere"), ("survey", "own"), ("survey", "failed"),
                                      ("drive", "elsewhere"), ("drive", "own"), ("drive", "failed")])
 def test_a_wanted_start_goes_after_two_seconds(home, servers, via, how):  # noqa: F811
     p = searching(home, servers, via)
-    p.page.evaluate("window.said = []")
     since = end(p, how, via)
-    message = p.page.evaluate("window.said.length ? window.said[0][0] : null")
+    stop = p.page.evaluate("window.downs.at(-1)")
     button = RECORD if via == "drive" else START
     p.sent.clear()
-    began = p.press_at(since, 2100, lambda: p.tap(button))
+    began = p.press_at(since, 2100, lambda: p.tap(button), late=late_for(how))
     p.page.wait_for_timeout(5000)
     assert p.count(MST, S, MS) == (1, 0, 0), p.sent
     assert p.said(WAS_STOP) == []
-    if how == "failed":
-        assert message is not None and began - message <= 7500, (began, message)
+    soon_after_the_message(p, how, stop, began)
 
 
 @pytest.mark.parametrize("how", ["elsewhere", "own", "failed"])
 def test_a_wanted_go_check_goes_after_two_seconds(home, servers, how):  # noqa: F811
     p = searching(home, servers)
     since = end(p, how)
+    stop = p.page.evaluate("window.downs.at(-1)")
     ask_where(p)
     p.sent.clear()
-    p.press_at(since, 2100, lambda: p.tap(GO))
+    began = p.press_at(since, 2100, lambda: p.tap(GO), late=late_for(how))
     p.page.wait_for_timeout(4000)
     assert p.count(MST, S, MS) == (1, 0, 0), p.sent
+    soon_after_the_message(p, how, stop, began)
 
 
 @pytest.mark.parametrize("how", ["elsewhere", "own", "failed"])
@@ -569,13 +582,15 @@ def test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds(home, servers, h
         if how == "failed":
             fail_once(p)
         p.tap(BAR)
+    stop = p.page.evaluate("window.downs.at(-1)")
     since = p.left("bar")
     map_under(p, at)
     p.sent.clear()
-    p.press_at(since, 2100, lambda: p.page.mouse.click(*at))
+    began = p.press_at(since, 2100, lambda: p.page.mouse.click(*at), late=late_for(how))
     p.page.wait_for_timeout(1500)
     assert p.page.evaluate("window.left.bar") == since, "the bar came back"
     assert p.count(GOAL, S, MS) == (1, 0, 0), p.sent
+    soon_after_the_message(p, how, stop, began)
 
 
 # ---------- bar 10: too early, told, and then ----------
