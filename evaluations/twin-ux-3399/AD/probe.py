@@ -115,8 +115,8 @@ class Bridge(fault.Bridge):
 
 
 class Stack:
-    def __init__(self, brain=False, over=None, phone=False):
-        self.bridge, self.procs, self.rows = Bridge(), [], {"robot": [], "brain": []}
+    def __init__(self, brain=False, over=None, phone=False, drive="direct", bridge=None):
+        self.bridge, self.procs, self.rows = (bridge or Bridge)(), [], {"robot": [], "brain": []}
         self.shm, self.log, self.brain = f"p399ad_{uuid.uuid4().hex[:8]}", tempfile.TemporaryFile("w+"), None
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
@@ -130,7 +130,7 @@ class Stack:
             self.robot = self._start("held:app", {**base, "AD_APP": "robot.server:app", "ROBOT_MODE": "teleop",
                                                   "WORLD_MODE": "none"} if phone else {
                 **base, "AD_APP": "robot.server:app", "ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake",
-                "WORLD_MODE": "ros", "ROBOT_DRIVE": "direct", "SIM_BODY_URL": body, "SIM_SENSORS_URL": sensors,
+                "WORLD_MODE": "ros", "ROBOT_DRIVE": drive, "SIM_BODY_URL": body, "SIM_SENSORS_URL": sensors,
                 "ROS_BRIDGE_URL": f"http://127.0.0.1:{self.bridge.server.server_port}"}, "robot")
             if brain:
                 self.brain = self._start("held:app", {**base, "AD_APP": "control.brain_server:app",
