@@ -30,9 +30,9 @@ def run(*args):
 
 listed = run("--collect-only", "-q")
 names = set(re.findall(r"^(tests/\S+::.*\S)", listed.stdout, re.M))
-sha = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+sha = subprocess.run(["git", "describe", "--always", "--dirty", "--abbrev=9", "--exclude=*"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 print(f"{len(names)} tests listed at {sha}", flush=True)
-if listed.returncode or not names:
+if n < 1 or listed.returncode or not all(any(t.startswith(f) for t in names) for f in TESTS):   # a file skipped whole
     sys.exit(listed.stdout)
 for i in range(n):
     r = run("-n", "4", "-vv", "--tb=short")
