@@ -124,6 +124,20 @@ def test_your_own_stop_stays_yours(home, homing, phase, tap):  # noqa: F811
     plain_home(page)
 
 
+@pytest.mark.parametrize("phase", ["search", "returning"])
+def test_your_stop_stays_yours_when_the_robot_server_then_shuts_down(home, homing, phase):  # noqa: F811
+    """The shutdown writes its name over the tap's, and the refusal the autopilot
+    hears first is "server-shutdown pressed Stop on the search": the tap's words."""
+    page = homing.page_in(home, phase)
+    page.evaluate(WATCH)
+    httpx.post(homing.robot + "/stop", timeout=5, headers={
+        **HDR, "x-driver": "twin-dpad", "x-stop-ends": "search"}).raise_for_status()
+    homing.shut_down(page, "robot", phase)
+    said = _said(page, {"search": "Didn't go back to the dock — you stopped the search.",
+                        "returning": "Stopped going back to the dock — you pressed Stop."}[phase])
+    assert not [s for s in said if "shut down" in s], said
+
+
 @pytest.mark.parametrize("phase", PHASES)
 def test_the_d_pad_pauses_and_is_no_stop(home, homing, phase):  # noqa: F811
     page = homing.page_in(home, phase)

@@ -5157,10 +5157,11 @@ import { createReading, readingView } from "./js/reading.js";
   // (`cancelled_by: "stop"`, no return to the dock); `end_via` says that no
   // person asked for it. 3.399.X: so does a robot server shutting down, whose
   // name is in the refusal the autopilot quotes, an older autopilot too.
+  // "on the search" is a person's tap that the shutdown wrote its name over.
   // Which one shut down ("shutdown", "robotShutdown": `return.why.*`), or null.
   function shutdownOf(via, words) {
     if (via === "loop_cancelled") return "shutdown";
-    return /\bserver-shutdown pressed Stop\b/.test(words || "") ? "robotShutdown" : null;
+    return /\bserver-shutdown pressed Stop\b(?! on the search)/.test(words || "") ? "robotShutdown" : null;
   }
   function endedByShutdown(status) { return shutdownOf(status.end_via, status.end_reason); }
   const SHUTDOWN_KEYS = { shutdown: "state.cancelledShutdown", robotShutdown: "state.cancelledRobotShutdown" };
