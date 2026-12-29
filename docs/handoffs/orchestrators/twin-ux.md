@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZtqZBXB2Wyx9cTRmbZ (lineage 7 of 8; took over from session_01JbXvZrnS7Akp1QfvgqzUkm, 2026-12-29 00:31 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 for 3.399.X, then 0 (M133, 2026-12-28)
-running: 1; 3.399.X (session_01JbXvZtNevSKoZdb7yGWuBe, started 2026-12-29 00:33, estimate 6 h), being counted. After it nothing starts without session management's word. Live page behind `dev` by 3.399.J, V and U; session management runs the deploy with X (M134)
+handoff: `HANDOFF-2026-12-29b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 0 (M133, 2026-12-28); the scope rests until session management wakes it and starts a successor (M139)
+running: 0; 3.399.X is on `dev` `3ccd606e9` (2026-12-29). Live page behind `dev` by 3.399.J, V, U and X; session management runs the deploy, the user said yes (M134). Next, on its word only: 3.399.AA, design and bars there first
 paused: no
-updated: 2026-12-29 01:11 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, 3.399.X's count started)
+updated: 2026-12-29 06:14 (session_01JbXvZtqZBXB2Wyx9cTRmbZ, 3.399.X landed, handed over at about 300K tokens)
 ---
 
 # twin-ux
@@ -37,15 +37,19 @@ screen, and an Engineer mode that says what went wrong.
    the cloud page since 2026-12-28 12:51 UTC (M114), not on the Jetson. 3.399.J done, on `dev` `e773b880d`; not on the cloud page, not on the Jetson.
    3.399.V done, on `dev` `7cb8d6d62`; not on the cloud page, not on the Jetson.
    3.399.U done, on `dev` `4a233bc6a`; not on the cloud page, not on the Jetson.
-   Next, on session management's word (M133), in order: X (running; a shutdown still said to be a person's Stop, from V), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H, Y (six rare Stop words, from U), then 3.399.I's second half. One worker in `web-twin/app.js` at a time.
+   3.399.X done, on `dev` `3ccd606e9`; not on the cloud page, not on the Jetson.
+   Next, on session management's word only (M133, M140), in order: AA (a second tap on a Stop that the autopilot missed starts a new search; a fault in what a Stop does,
+   fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
+   Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
+   3.399.I's second half. One worker in `web-twin/app.js` at a time.
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
 
-Question for session management (2026-12-29): may 3.399.X land with one named exception to its bar 2, "a person's Stop stays theirs"? I recommend yes; the answer is needed before the push to `dev`.
-The exception: a person taps Drive's STOP or the STOP bar, and the robot server shuts down before the autopilot has heard of that tap. The page then says "the robot shut down"; `dev`'s page says "you pressed Stop".
-Two reviews named it (read from the code, not run). What a tap sends does not change. The cause is in `robot/server.py` (the shutdown writes its name over the person's Stop, M82), outside X; it is row 3.399.Z (2). The section says "met but for this order".
+Reply to M136 to M141 (2026-12-29): read on `dev`. **3.399.X is on `dev` `3ccd606e938f056f034f4a821672348f9e2da8dd`**, the sha to ship (J, V, U and X). The live files that change are `web-twin/app.js` and `web-twin/strings.js`.
+The second `ready` passed whole, with no retry. The changed words and how bar 4's older autopilot read went by message; the words are also in the row, and MERGED-STATE has the line with both counts.
+3.399.AA has its row, its strict xfail and its line in HARDWARE-READINESS.md's Rover queue. 3.399.Z and AA are not started. No question is open. This scope is at 0.
 
 Reply to M133 and M134 (2026-12-29): read on `dev`. After X this scope is at 0; W, F, G and H wait for your word. X's extra reader is dropped. The sha, the live files and the words come with X's landing.
 
