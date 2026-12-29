@@ -79,6 +79,9 @@ CELLS = {
     "home": taps(8, stop=HOME, mission=True),
     "home-key": taps(8, stop=HOME, mission=True, how="key"),
     # the autopilot's own address: its reads slow, nothing else
+    # a search is watched and nothing is pressed: each poll asks for a frame and does not wait for the last
+    "home-slow-reads": {"load": "none", "stop": HOME, "mission": True, "slow": {"GET": 3.0}, "late": 8.0},
+    "bar-slow-reads": {"load": "none", "stop": BAR, "mission": True, "slow": {"GET": 3.0}, "late": 8.0},
     "home-slow-brain": {"load": "none", "stop": HOME, "mission": True, "slow_brain": {"GET": 3.0}, "late": 6.0},
     # Drive via brain: Close, and Record's own Stop by keyboard
     "close": {"load": "walk", "stop": CLOSE, "late": 3.0},
