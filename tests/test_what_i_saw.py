@@ -148,11 +148,14 @@ def test_frames_stay_local_no_upload_path_reads_the_store():
     # reads the directory; c3.py names a temporary one.
     # 3.434.B: the restart harness (its two files) and its test, each on a
     # simulator run's temporary directory; nothing uploads.
+    # 3.453: the thread pool's harness starts its brain with the store in the run's
+    # temporary directory, so a run never writes the real one; the harness reads none of it, uploads nothing.
     assert sorted(out) == ["brain/last_seen.py", "brain/what_i_saw.py", "control/brain_server.py",
                            "control/mission_runner.py", "evaluations/last-seen-3175c/measure.py",
                            "evaluations/mission-record-3373/c3.py",
                            "evaluations/restart-after-end-3434/run.py",
                            "evaluations/restart-after-end-3434/slow_brain.py",
+                           "evaluations/thread-pool-3453/pool.py",
                            "evaluations/twin-ux-3399/E/shots.py",
                            "tests/test_debrief_3359.py", "tests/test_last_seen.py",
                            "tests/test_restart_after_end_3434.py",

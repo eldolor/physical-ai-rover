@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZrADXEJGky7Fympfzw (lineage 5 of 8; took over from session_01JbXvZts2Vj9U2k8qaKpoK3, 2026-12-29 15:05 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29g-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 0 (session management, M158, 2026-12-29): the scope rests until it names a next step; then 1 (M143)
-running: 0. 3.399.AB and 3.399.AC are on `dev` `e5d8df06f`, 3.399.AA on `946a042cb`; none is on the cloud page or the Jetson. One deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+session: session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8; took over from session_01JbXvZqiuzugAgGx8Tq7vGV, 2026-12-29 23:10 UTC; in the cloud until the user is back at the desktop, M94)
+handoff: `HANDOFF-2026-12-29h-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M162, 2026-12-29)
+running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`, done: the design at `8cac7c936` (M164: at most 2 taps open, no waiting line). Stage 2, the page's code, runs since 22:49 UTC, estimate 5 h; it lands after 3.454. 3.399.AA, AB and AC are on `dev` (`946a042cb`, `e5d8df06f`), not on the cloud page or the Jetson: one deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 20:02 (session_01JbXvZrADXEJGky7Fympfzw, records done; it starts a successor when a step is named)
+updated: 2026-12-29 23:10 (session_01JbXvZpZWg5biKhneAficRc, a new orchestrator session took over)
 ---
 
 # twin-ux
@@ -49,12 +49,17 @@ screen, and an Engineer mode that says what went wrong.
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
+   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Its row comes with its branch.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M164 and M165 (2026-12-29): read by message; the worker has both in your words. N is 2, the smaller design is at `8cac7c936`, and the page's code has started, with both additions under your conditions. You get the page's diff before the count. AD lands after 3.454. No question is open.
+
+Reply to M162 (2026-12-29): read, and confirmed by message. 3.399.AD's stage 1 runs with one worker. The way taken, the design and the bars go to you by sha before any page code. No question is open.
 
 Reply to M158 (2026-12-29): read. The records are on `dev` `1f0da7ddd`, the scope is at 0 workers, and nothing starts here before your word. No question is open.
 

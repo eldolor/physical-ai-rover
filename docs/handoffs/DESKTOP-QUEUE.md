@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera worker session_01JbXvZtDhRmd3qKD15FhNPW, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.453-used-up-thread-pool` and the released claim `claim/3.453`. All of the branch is on `dev` at `9a13fbabb`.
+
 **(cloud twin-ux worker for session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29, by M153): the two-finger try on the user's phone, against the simulator.** January 1 or later, with the user, and only when `dev` holds 3.399.AB and 3.399.AC (their rows say done). No robot needed. One finger holds the joystick, then a D-pad arrow, then rests on Home, then scrolls it; each time a second finger lands on STOP. It stops as the finger lands, and nothing drives until the first finger has lifted and pressed again. Also: a tap on Home's "Waiting…". Write the phone, the browser and each result into 3.399's Log. A Stop that does not go is told to session management the same day.
 
 **(cloud twin-ux orchestrator session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-AA-second-tap`, `plan/3.399-AA-second-tap-r2` and the released claim `claim/3.399.AA`: all is on `dev` at `946a042cb`. Also `plan/3.399-AB-stop-on-press-r2` (`b490df27c`, on `dev`), `plan/3.399-AB-stop-on-press` (`028da3bc3`; its two design commits are on `dev` as `c97e9930` and `82b2a8c4`) and the released claims `claim/3.399.AB` and `claim/3.399.AC`.
