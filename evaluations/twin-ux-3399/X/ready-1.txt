@@ -1,0 +1,75 @@
+The first ready of 3.399.X, on the merge 7525de0d5: FAILED. The failing test's text. The main tier before it: 11420 passed, 102 skipped, 6 xfailed.
+Simulator, cloud container, Chromium, December 29, 2026. dev2 is dev f9e052342, br2 the branch 7525de0d5.
+Taken out: the servers' line for each step of a search, their start-up line, the deprecation warnings, the folders before a path.
+
+=================================== FAILURES ===================================
+_____ test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium] _____
+[gw0] linux -- Python 3.13.18 .venv/bin/python
+
+home = <function home.<locals>.open_ at 0x7f7ee271a520>
+own_stack = ('http://127.0.0.1:38539', 'http://127.0.0.1:48019')
+
+    def test_a_running_search_and_a_failed_stop_are_in_plain_words(home, own_stack):
+        page = home(own_stack)
+        page.fill("#brain-target", "red backpack")
+        expect(page.locator(START)).to_be_enabled(timeout=15000)
+        page.click(START)
+        expect(page.locator(START)).to_have_text("Stop", timeout=20000)
+        expect(page.locator(START)).to_be_enabled()
+        text = card_says(page, "Searching for the red backpack")
+        assert "Ready" not in text
+        # The autopilot's Stop does not arrive: the page says so without the browser's words.
+        page.route("**/mission/stop", lambda route: route.abort())
+        page.click(START)
+        expect(page.locator(".toast").last).to_contain_text("Couldn't stop", timeout=10000)
+        plain_home(page)
+        page.unroute("**/mission/stop")
+        expect(page.locator(START)).to_be_enabled(timeout=10000)
+        page.click(START)
+>       expect(page.locator(START)).to_have_text("Start", timeout=15000)
+E       AssertionError: Locator expected to have text 'Start'
+E       Actual value: Stop
+E       Call log:
+E         - Expect "to_have_text" locator("#btn-brain-mission") with timeout 15000ms
+E         - waiting for locator("#btn-brain-mission")
+E           2 × locator resolved to <button aria-busy="true" id="btn-brain-mission" data-idle-html="Start" class="primary is-busy">…</button>
+E             - unexpected value "Starting…"
+E           32 × locator resolved to <button class="danger" id="btn-brain-mission">Stop</button>
+E              - unexpected value "Stop"
+E
+E       Aria snapshot:
+E       - button "Stop"
+
+tests/test_ui_twin_status_3399.py:205: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+----------------------------- Captured stderr call -----------------------------
+1798515269.138 INFO brain_server mission=20261229T033429.138383Z-red_backpack mission '20261229T033429.138383Z-red backpack' starting as 20261229T033429.138383Z-red_backpack: policy=frontier
+1798515269.143 INFO server mission=20261229T033429.138383Z-red_backpack robot mission 1 opened by brain is brain mission 20261229T033429.138383Z-red_backpack
+1798515269.198 INFO mission_runner mission=20261229T033429.138383Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515269.250 INFO mission_runner mission=20261229T033429.138383Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+1798515269.283 WARNING server mission=20261229T033429.138383Z-red_backpack refused (person_stop) for brain: twin-dpad pressed Stop on the search -- autonomy stays stopped until a new mission starts, so brain was refused
+1798515269.289 INFO mission_runner mission=20261229T033429.138383Z-red_backpack inventory: 0 reported, 0 candidates from 1 frames
+1798515269.289 INFO mission_runner mission=20261229T033429.138383Z-red_backpack mission ended (cancelled): mission loop cancelled
+1798515269.290 INFO server mission=20261229T033429.138383Z-red_backpack robot mission 1 already closed, now ended by brain (brain mission 20261229T033429.138383Z-red_backpack)
+1798515269.389 INFO brain_server mission=20261229T033429.388853Z-red_backpack mission '20261229T033429.388853Z-red backpack' starting as 20261229T033429.388853Z-red_backpack: policy=frontier
+1798515269.393 INFO server mission=20261229T033429.388853Z-red_backpack robot mission 2 opened by brain is brain mission 20261229T033429.388853Z-red_backpack
+1798515269.393 INFO server mission=20261229T033429.388853Z-red_backpack autonomy resumed by brain (stopped by twin-dpad)
+1798515269.426 INFO mission_runner mission=20261229T033429.388853Z-red_backpack mission started: Find the red backpack. (time limit 1200 s, step backstop 4800, battery floor 10.5 V)
+1798515269.473 INFO mission_runner mission=20261229T033429.388853Z-red_backpack map: not on a saved map's frame (none kept, or not anchored on one)
+--------------------------- Captured stderr teardown ---------------------------
+1798515284.411 INFO shutdown_stop mission=20261229T033429.388853Z-red_backpack the brain is stopping (signal 15): door shut, 0 in flight, mission alive
+1798515284.412 INFO mission_runner mission=20261229T033429.388853Z-red_backpack inventory: 2 reported, 0 candidates from 45 frames -- sofa, red backpack
+1798515284.412 INFO mission_runner mission=20261229T033429.388853Z-red_backpack mission ended (cancelled): the brain is shutting down
+1798515284.415 INFO server mission=20261229T033429.388853Z-red_backpack robot mission 2 closed by brain (brain mission 20261229T033429.388853Z-red_backpack)
+1798515284.726 WARNING server mission=- shutdown: signal 15 -- the wheels commanded to stop; every move is refused from here (shutting_down)
+1798515284.892 INFO server mission=- shutdown: the wheels commanded to stop
+1798515284.893 INFO server mission=- shutdown: the lights commanded off
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_ui_twin_status_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium]
+1 failed, 1253 passed, 2 skipped, 1 xfailed, 658 warnings in 2707.38s (0:45:07)
+gate log: .git/plan-gate/logs/20261229-021604-7525de0d5-23034.log
+  FAILED tests/test_ui_twin_status_3399.py::test_a_running_search_and_a_failed_stop_are_in_plain_words[chromium]
+suite failed: no pass recorded
+exit 1
