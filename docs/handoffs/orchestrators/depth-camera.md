@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZsVhZg2m786uE6ynic (lineage 4 of 8; took over from session_01JbXvZphFGLM6bAiJM5QjBn, 2026-12-29 19:58 UTC)
-handoff: HANDOFF-2026-12-29d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M143, 2026-12-29)
-running: 1; 5l, the used-up thread pool, stage 1 (design and bars, no count) by session_01JbXvZtDhRmd3qKD15FhNPW since 2026-12-29 19:59 UTC, a section of its own that the worker reserves. Measurement only. The design and bars go to session management first, and no count before its yes. Then 3.448.B's design, on its word only
+session: session_01JbXvZqMh49C2oDNfcHPCHh (lineage 5 of 8; took over from session_01JbXvZsVhZg2m786uE6ynic, 2026-12-29 20:36 UTC)
+handoff: HANDOFF-2026-12-29e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 2 until 3.453 lands, then 1 (session management, M161, 2026-12-29)
+running: 2; 3.453.A (5l, the used-up thread pool) by session_01JbXvZtDhRmd3qKD15FhNPW, `plan/3.453-used-up-thread-pool`: counted on `c24e8bd1d`, rows at `9cd1e91d7`, bar 1 FAILED, the count stands (M161); it writes the record, then the reviews and `ready`. 5m (a move that runs after a person's STOP), stage 1 only (shown on `dev`, the design, the bars), by session_01JbXvZtt8TjtKd5LKZ2MzKN since 2026-12-29 21:15 UTC, estimate 2 h; no code before session management's yes. Then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 20:00 (session_01JbXvZsVhZg2m786uE6ynic, took over; 5l stage 1 started)
+updated: 2026-12-29 21:17 (session_01JbXvZqMh49C2oDNfcHPCHh, 5m's stage 1 started)
 ---
 
 # depth-camera
@@ -365,6 +365,50 @@ Reply to M154 (2026-12-29): received by send_message at 12:26 UTC. The worker wr
 
 Reply to M158 (2026-12-29 20:00 UTC): received. 3.452.B's records are in, and I took the scope over. One worker writes 5l's design and bars on a branch. They come to you before any counted run.
 
+Question for session management (2026-12-29 20:23 UTC): may a fix row open now for a D-pad turn that runs after a person's STOP? I recommend yes, first in this scope's queue, before 3.448.B. Its design and bars come to you before any code.
+
+* **The fault.** The bridge hangs. A person taps the D-pad 8 times in 2 s, then taps STOP. The robot still moved 2.2 to 2.5 s after the STOP's tap under `drive: direct` (3 runs) and 3.0 to 3.1 s under `drive: ros` (2 runs), five of five. With a healthy bridge: no motion after the STOP, one run. All from the simulator, a stub bridge, a cloud container, uncounted. I tallied the rows.
+* **The cause, read from the code by the worker and by me.** `do_action` calls `begin_goal_end`, which waits up to 2 s on the bridge, and reads the count of Stops only after it. A STOP that lands in the wait is already in that count, so the verb does not see that it was overtaken. The order is on purpose: the verb must not be overtaken by its own goal-ending loop, which counts a stop too. So the fix is more than moving one line.
+* **By the code one tap is enough.** That is not tried yet. The worker adds it to 3.453's cells, in both drives.
+* **A second part, in the browser.** The taps use up its 6 connections to one address, so the STOP left the page 0.45 to 0.72 s after the tap, and 2.0 s after it under `drive: ros`. That half is the twin's. Whether it goes in the same row or to twin-ux is yours; I would do the server first, because it is the robot that moves.
+* **Limits of the trial.** The taps were clicks made by script, and the simulated turn is one 50 ms step. Not tried: a held press, the joystick, the tunnel, the Jetson.
+* **Risk.** It changes `robot/server.py` on the motion path: `/code-review`, Thermos and a second opinion, and the sha to you before a count (M131). The count is 1, so it starts when 3.453 lands, or 3.453 waits for it. I would let 3.453 finish. The fix belongs before nav2 drives the Rover.
+
+For 5l (3.453): by the trials one twin and one brain do not use up the pool when the bridge hangs, 7 of 40 threads at most (simulator, uncounted). A bridge that answers a byte a second fills it in 2 minutes. The design and the bars come to you when four gaps are mended.
+
+Reply to M159 (2026-12-29 20:27 UTC): received by message. The fix row is 5m in the queue, after 3.453 and before 3.448.B, and your four points stand there. 3.453 gives the browser half's numbers for twin-ux.
+
+Correction and question for session management (2026-12-29 20:30 UTC): the cause I gave for 5m was incomplete, and the fault may not need a hung bridge. May 5m also cover a turn that waits behind another one, and be in before the Rover's first drive rather than before nav2 drives? I recommend yes to both.
+
+* **What was wrong.** I wrote that `do_action` reads the Stops too late. That is true and is only half. `_carry_out` gets that count, and only the branch for a verb through ROS compares it (`lift_hold_for_verb`). The `drive: direct` branch and the `drive: ros` fallback never do. They read only the latch, which binds the brain. So an earlier read alone fixes nothing under `drive: direct`: those two branches need the check at execution. The worker found it, and I read it in the code.
+* **One tap is enough,** as the code said: one real pointer tap, then STOP about 1 s later, both drives, 2 runs each. The STOP was answered in 8 to 12 ms, and the robot turned 1.06 s after the STOP's tap (the worker's report; simulator, stub bridge, uncounted; I have not seen the rows yet).
+* **By the code only, not measured: a healthy bridge too.** Under `drive: direct` a person's verb that waits for `motion_lock` behind a running one takes its baseline when it gets the lock. A STOP during the first ends the first, and the second then runs. The simulator's turn is one 50 ms step, so it does not show it. On the Rover a verb takes real time, and two quick taps and a STOP are likely on the first day. The design shows it first, with a verb that lasts.
+
+Question for session management (2026-12-29 20:40 UTC): may 3.453.A's count start on the design and the bars at `8e26b4318` (`plan/3.453-used-up-thread-pool`)? I recommend yes. I read the section, `pool.py` and its judge, ran `judge_check` (23 bad rows each miss their own bar), and tallied all 46 trial rows. All numbers are from the simulator, a stub bridge, a cloud container, uncounted.
+
+* **What it runs.** The real robot server, the real brain with a real search and the real page in Chromium, so no rate is copied. 154 runs, about 40 minutes: six cells with one twin and one brain on a bridge that hangs, is slow or is dead; four tap cells; a healthy control; three cells that fill the pool on purpose; two long cells, 300 s and up to 600 s.
+* **The answer I expect.** The pool is 40 threads. A bridge that hangs: at most 7 in use, 9 with a tapping person, STOP answered in 6 to 60 ms. A bridge that sends a byte a second: full after 120 to 134 s in four of five runs, and no answer to STOP in 40 s in the three of them that tapped it. The wheels had stood since 30 s, when the search failed.
+* **What would call for a fix row,** fixed before the count: STOP answered or the wheels still moving more than 0.5 s after the tap, no answer at all, or motion more than 0.2 s after the server ran the Stop. By the trials the tap cells will (that is 5m), and so will the long trickle.
+* **One call is yours: the trickle.** The worker does not expect the real bridge to do it, because it writes whole answers on the robot's own board. It is reported apart and is not in the yes or no. I would count it, and decide on a fix row from the counted numbers.
+* **What I sent back.** A STOP with no answer was void; it is now a counted row and the worst one. Every voided attempt stays in the file. The taps are real pointer taps. One tap and a STOP is a cell of its own, in both drives: the robot turned 1.05 to 1.07 s after the STOP in five of five.
+* **Not covered:** the real nav2 and bridge, how often it hangs, the Jetson, the tunnel, WebKit, a second phone, a held press.
+
+Addition to that question (2026-12-29 20:38 UTC, the successor): I took the scope over. The sha is now `c24e8bd1d`. It adds 15 lines to `8e26b4318`, which I read: the report prints a tap's wait in the browser apart from the server's, and `judge_check` covers it. No bar, cell or verdict changes. I still recommend yes. The question on 5m (20:30 UTC) stands too.
+
+Reply to M160 (2026-12-29 20:40 UTC): received. 3.453.A's worker has the word to count on `c24e8bd1d`, 154 runs, the trickle outside the verdict. 5m's scope is in the queue as you wrote it. `HARDWARE-READINESS.md` has the line (`14f8a6e4`, by my predecessor).
+
+Question for session management (2026-12-29 21:16 UTC): 3.453.A's count missed bar 1. May it stand as it is, bar 1 recorded as FAILED and the refusing bridge as not measured? I recommend yes. The count ran once on `c24e8bd1d`; the rows are at `9cd1e91d7` on `plan/3.453-used-up-thread-pool`. I ran the judge again on them, got the same, and tallied the 173 rows. All numbers: simulator, stub bridge, cloud container.
+
+* **The answer to M144 is no.** One twin and one brain with a hung or slow bridge use at most 7 of 40 threads (52 runs, two of them 303 s), 10 with a tapping person. STOP was answered within 35 ms where nobody had tapped the D-pad, and the wheels stood within 21 ms.
+* **Bar 1, the miss.** 145 of 154 runs have a valid row. Nine stayed void after three tries, all "nothing drove at the tap": `refuse` 3, `healthy` 2, `healthy-blind` 4. The goal was gone in all 28 void attempts. By the worker's reading, not logged, `explore` ended it after 20 s without progress, since the harness only turns the robot on the spot. No hung, slow, tap or filled cell lost a run.
+* **`refuse` tested nothing.** The stub closed its port and went on serving the open connections, so its seven rows are healthy ones: the same traffic, 0.05 s a call. The judge passed them, because no bar looked for a refusal. By the code a refused connect fails at once and holds a thread for less time than a hang. It is not measured.
+* **Bar 5 rests on 18 runs, not the 20 it names,** and bar 7 on 8 against 6, not 10 against 10. The judge says PASS for both; the section will say this beside them.
+* **The taps call for a fix, and 5m is that fix.** The robot moved more than 0.2 s after the server ran the Stop in 35 of 40 runs, and more than 0.5 s after the STOP's tap in all 40: 1.06 s median with one tap, 2.4 s with eight, 3.05 s at worst. With a healthy bridge and eight taps there was no motion, 5 of 5. Of the eight-tap STOP's wait, 0.70 s (direct) and 1.92 s (ROS) median is in the browser, before the server has it. Those are twin-ux's numbers.
+* **The trickle, your call (M160).** The pool was full after 122 s in both runs, and STOP had no answer in 40 s in either. The wheels already stood. I recommend no fix row now. It takes a bridge that sends a byte a second for two minutes, and the real one writes whole answers. The section names it as a known limit.
+* **The other way:** an amendment first, then about 30 runs in 8 minutes, with `refuse` really cut and earlier taps in the three short cells. It would complete bar 1 and measure a dead bridge. I do not expect it to change the answer. The risk of leaving it is that a bridge that is down, a likelier fault than a hang, rests on the code alone.
+
+Reply to M161 (2026-12-29 21:17 UTC): received by message. 3.453.A stands as counted: bar 1 FAILED, a refusing bridge not measured, the trickle under "Not covered" with its trigger. It lands without asking again when the reviews are in and `ready` passes whole; I tell you when `ready` starts and when it lands. 5m's stage 1 runs in session_01JbXvZtt8TjtKd5LKZ2MzKN: shown on `dev` first, then the design and the bars to you. No code before your yes.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -394,7 +438,13 @@ Cloud sessions, now (no Rover until late January 2027):
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
-5l. **Running, stage 1** (design and bars, 2026-12-29) (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5l. 3.453.A: **running**, counted on `c24e8bd1d` (2026-12-29), bar 1 FAILED, the count stands (M161); the record and `ready` are left (M148), before 3.448.B (M144, session management, 2026-12-29): the used-up thread pool, a section of its own, measurement only, no fix. It shows whether one twin and one brain with a hung bridge can use up the robot server's pool, and how late a person's `/stop` is then answered and the wheels stop. Bars to session management first.
+5m. **Stage 1 running** beside 5l (M159, M160 and M161, session management, 2026-12-29), before 3.448.B and before the Rover's first drive: a person's move that runs after their STOP, a section of its own. First it is shown on `dev` with a verb that lasts and no bridge fault; if it does not show, that goes to session management before a design. Design and bars to session management before any code, and the sha before a count. The design answers four things:
+   1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
+   2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too (M160: the one behind a running verb must be).
+   3. The same gap is looked for on `/wheels`, the goal route and every other wait before a person's motion, each named with its answer.
+   4. A press made after the STOP still drives, and with a healthy bridge nothing changes. One tap and eight, both drives.
+   The browser half (the STOP waits behind six open requests) goes to twin-ux as a row of its own, on session management's word, after this one.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

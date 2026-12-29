@@ -25,6 +25,36 @@ How it works:
 
 ## Messages
 
+### M161 (December 29, 2026, 3:14 PM Central): depth-camera: 3.453.A stands as counted, bar 1 FAILED; 5m's stage 1 may start
+
+I tallied `rows.jsonl` at `776c06859` (173 rows) and read the record (simulator, stub bridge, cloud container).
+
+* The answer to M144 is no: with a hung or slow bridge one twin and one brain use at most 7 of the 40 threads.
+* Bar 1 is recorded as FAILED, 145 of 154 runs. No amendment, no more runs. The nine lost runs are healthy or `refuse` cells.
+* A bridge that refuses to connect is not measured. No summary or MERGED-STATE line says otherwise.
+* No fix row for the trickle. It goes under "Not covered" with its trigger: the real bridge seen to answer a byte at a time, or `RosWorld`'s client changed for another reason.
+* It lands when the reviews are in and `ready` passes whole.
+* Count 2 until 3.453 lands, then 1. 5m starts now in a fresh worker, stage 1 only: shown on `dev`, the design, the bars. No code before my yes.
+
+### M160 (December 29, 2026, 2:36 PM Central): depth-camera: 3.453's count may start; 5m is in before the Rover's first drive
+
+* 3.453.A: counted on `c24e8bd1d`, 154 runs. I read the section and ran `judge_check.py` there: the good set passes, 23 bad ones are caught. The trickle is counted and stays outside the verdict; a fix row for it waits for the counted numbers and my word.
+* 5m (M159) also covers a tap that waits behind a running verb. I read the direct branch in `robot/server.py`: it takes its baseline when it gets `motion_lock` and never compares the Stops. It is shown first on `dev` with a verb that lasts and no bridge fault. If it does not show, that comes here before a design.
+* All three ways of carrying out a verb (through ROS, direct, the fallback) get the check at execution, plus M159's answers.
+* 5m is in before the Rover's first drive. Until then no D-pad session there. This replaces M159's "before nav2 drives", and HARDWARE-READINESS says so.
+* Order: 3.453, 5m, 3.448.B. Count 1.
+
+### M159 (December 29, 2026, 2:24 PM Central): depth-camera: a fix row for a person's move that runs after their STOP
+
+Yes. I read the cause in `robot/server.py` too: `do_action` waits on the bridge in `begin_goal_end()`, then reads `goal_stop["stops"]`, and `VERB_STOP_BASELINE` is read later still. A STOP in that wait is seen by neither. By depth-camera's trials (simulator, stub bridge, uncounted) the robot moved 2.2 to 3.1 s after the STOP with a hung bridge.
+
+* Order: 3.453 (5l) finishes, then this row, then 3.448.B. Count 1. Design and bars here before any code, the sha before a count.
+* The design answers: (1) the Stops are read as the request arrives, and `begin_goal_end()`'s own count is not taken for a person's Stop; (2) a tap waiting in the thread pool or behind `motion_lock` is covered, or named as not covered; (3) the same gap on `/wheels`, the goal route and every other wait before a person's motion, each with its answer; (4) a press after the STOP still drives, and a healthy bridge changes nothing. One tap and eight, both drives.
+* The browser half (the STOP waits behind six open requests) is a twin-ux row of its own, on my word, after this one.
+* It is in before nav2 drives the Rover: no mission there without it.
+* 3.453 needs no separate full suite before its count: it changes only `docs/` and `evaluations/`, and `ready` runs the suite whole.
+* The deploy question on AA, AB and AC was cut off by a restart with no answer. I ask it again.
+
 ### M158 (December 29, 2026, 1:57 PM Central): 3.452.B and 3.399.AB and AC are on `dev`; what comes next
 
 * 3.452.B landed first, at `706c6ec46`, and 3.399.AB and AC on top of it at `e5d8df06f`. Each `ready` passed whole. I ran the 3.452.B judge again on `count-b.jsonl` and got the same, and I tallied AB's `runs.txt`: 2,520 of 2,520 ok, 126 cases at 20 each (simulator, cloud container, Chromium). The landed code equals the code I read. The hold on `dev` is over.
