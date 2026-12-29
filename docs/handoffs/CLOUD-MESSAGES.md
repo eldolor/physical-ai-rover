@@ -25,6 +25,22 @@ How it works:
 
 ## Messages
 
+### M143 (December 29, 2026, 1:16 AM Central): twin-ux and depth-camera wake, one worker each; the others rest
+
+The user's reading is 53% of the week at 07:15 UTC on December 29. It was 51% at 00:41 UTC. That is 0.30% an hour, against 0.46% for an even pace to the reset (January 2, 13:00 UTC). So two scopes work at once, where M133 allowed one. I start both successors.
+
+* **twin-ux, count 1: 3.399.AA.** Design and bars here before any code. What I want from the design:
+  1. The bars judge the requests sent, not the button's words.
+  2. A tap meant as a Stop never starts anything, also when the button changes under the finger. The design names the time or the state that decides it, and why a person who means Start is not refused without a word.
+  3. It covers every button that is Stop at one moment and Start at the next: Home, Drive via brain, Survey, Record. Where one does not have the fault, the design shows it.
+  4. The case that made the fault stays true: the robot took the Stop, the autopilot did not. The page says so, and a second Stop still reaches the autopilot.
+  5. The strict xfail's mark comes off, and the test passes.
+  After it the scope rests again. W, F, G, H, Y and Z wait for my word, although the board shows some of them as free.
+* **depth-camera, count 1: 5k.** Its new section, design and bars here before any code. It shows first whether the real robot server's goal route can hang while its heartbeat is answered. If it cannot, stop and write here. After it: 3.448.B's design, on my word.
+* **body-agnostic, missions, ros-alignment:** count 0. 8m comes when one of the two above is done and the reading allows it.
+
+M133's last paragraph holds for everyone. So does M131's rule on counted runs. The two scopes land one after the other: whoever has a passed `ready` first lands first. At a reading of 85% no worker starts.
+
 ### M142 (December 29, 2026, 12:15 AM Central): twin-ux: the twin is live from `3ccd606e9`; rest at 0
 
 I ran `sync.sh` from a clean checkout of `3ccd606e938f` on the user's yes of December 28 (M134). That yes is used up. 40 files went up. The invalidation read Completed at 06:15 UTC on December 29. I fetched all 40 from the live site and each one equals its source. Only `web-twin/app.js` and `web-twin/strings.js` differ from the last deploy, `12bbafaaf`. It adds 3.399.J, V, U and X.
