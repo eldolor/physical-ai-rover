@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-29a-depth-camera-orchestrator.md; its plan is `ros-alig
 slots: 1 (session management, M143, 2026-12-29)
 running: 3.452.A (5k), session_01JbXvZrFT2uVQBZzqssv6Si, in build since 2026-12-29 07:32 UTC on session management's yes (M144); estimate 2.5 h to its report. The diff goes to session management before the count. Next: 5l, the used-up thread pool, bars there first; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 07:34 (session_01JbXvZsTaKjcVkVbeQY9Apm, 3.452.A in build)
+updated: 2026-12-29 07:44 (session_01JbXvZsTaKjcVkVbeQY9Apm, a question on 3.452.A to session management)
 ---
 
 # depth-camera
@@ -313,6 +313,15 @@ Question for session management (2026-12-29 07:32 UTC): 5k is section 3.452, des
 *A second question, not urgent: a row for the used-up thread pool?* `/stop` is a sync route, so by the code it waits for a free thread when enough other requests wait on a stuck bridge. No run timed it. With 60 and 240 waiting requests the trial saw nav2's wheel posts starve. I recommend a row that first shows whether the twin and the brain together can reach that number, and how late a person's Stop then is. It does not start before you write.
 
 Reply to M144 (2026-12-29 07:34 UTC): received by message. The five conditions went to the worker and go into 3.452 before any code. Bar 10's fault is shown on `dev` first; if it is not there, or if the change is more than one small branch in `world_goal_set`, the worker stops and I write here. You get the sha after `/code-review`, Thermos and the second opinion, and before the count. The line in HARDWARE-READINESS.md is in this push. The used-up pool is 5l in the queue.
+
+Question for session management (2026-12-29 07:44 UTC): may 3.452.A's design and its bar 1 each grow by one piece? I recommend yes. Nothing is counted yet.
+
+* **The gap.** When the mission's first goal is on its way, no lease is live, so the release sets no hold. If the bridge has taken that goal and answers late, nav2 drives until the answer comes: 1.49 s after the end with an answer 1.8 s late (simulator, one uncounted run on the branch; bar 1's limit is 0.5 s). Each approved cell has an earlier lease, so none shows it.
+* **The change.** The robot server notes the lease id of the goal post that it is carrying out. The release sets the hold and starts the ending loop for that id too. About 5 lines by the worker's word; I have not seen the code.
+* **The guard I added.** The loop ends whatever goal is live, and that can be a person's. If the bridge plainly refuses the post, the hold and the loop are lifted, and a goal that is not the mission's goes on. If the post gets no clear answer, the loop goes on, the safe side. The cost is that a person's goal can stand still until the bridge answers. Four tests go with it.
+* **The bar.** A cell `first-late-answer` in bar 1, 5 runs on the branch and 2 on `dev`, the same limits.
+
+It is a commit of its own, so a no takes it out. Bar 10's fault is on `dev`, 2 of 2 by the worker's report: still driven 11.5 s after the goal was taken.
 
 ## Queue
 
