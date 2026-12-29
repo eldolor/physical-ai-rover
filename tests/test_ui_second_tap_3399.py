@@ -28,7 +28,7 @@ from tests.test_ui_last_seen import ASK_BTN  # noqa: E402
 from tests.test_ui_operator_words import jargon_hits  # noqa: E402
 from tests.test_ui_stop_mark_3399 import Scene, expect, models, servers  # noqa: F401,E402
 from tests.test_ui_twin_status_3399 import CODE, RAW, START, home  # noqa: F401,E402
-from tests.test_ui_twin_stuck_3399 import _another, _settings_connect, _status, quiet  # noqa: E402
+from tests.test_ui_twin_stuck_3399 import _another, _connected_to, _settings_connect, _status, quiet  # noqa: E402
 
 BAR, GO, DRIVE_STOP, MAP = "#btn-stop-bar", "#btn-last-seen-go", "#btn-joystick-stop", "#world-map"
 S, MS, MST, GOAL = "/stop", "/mission/stop", "/mission/start", "/world/goal"
@@ -832,6 +832,42 @@ def test_a_failed_stop_said_again_stands_again(home, servers):  # noqa: F811
     p.tap(START)
     p.page.wait_for_timeout(1500)
     assert p.count(MST, MS) == (0, 1), p.sent
+
+
+def test_a_press_outlasts_a_bar_that_comes_back(home, servers):  # noqa: F811
+    """The bar goes, comes back and goes again under one press: still a Stop."""
+    scene = Scene(home, servers, "find", hold=False)
+    # The robot's health every 0.5 s, not every 2 s, so that the bar is back in time.
+    scene.page.add_init_script("(() => { const set = window.setInterval;"
+                               " window.setInterval = (f, ms, ...a) => set(f, ms === 2000 ? 500 : ms, ...a); })();")
+    scene.page.reload(wait_until="load")
+    _connected_to(scene.page, scene.brain)
+    p = Page(scene)
+    slam(p, lambda: driven(p))
+    holder = {"is": "twin-dpad"}
+
+    def health(route):
+        body = route.fetch().json()
+        body["authority_holder"] = holder["is"]
+        route.fulfill(json=body)
+    p.page.route(p.s.robot + "/health", quiet(health))
+    expect(p.page.locator(BAR)).to_be_visible(timeout=5000)
+    p.page.wait_for_timeout(500)
+    at = p.center(BAR)
+    p.forget()
+    holder["is"] = None
+    p.left("bar")
+    p.page.mouse.move(*at)
+    p.page.mouse.down()
+    holder["is"] = "twin-dpad"
+    expect(p.page.locator(BAR)).to_be_visible(timeout=5000)
+    p.forget()
+    holder["is"] = None
+    p.left("bar")
+    p.sent.clear()
+    p.page.mouse.up()
+    p.page.wait_for_timeout(1000)
+    assert p.count(GOAL, S) == (0, 1), p.sent
 
 
 def test_the_bars_place_is_where_it_was_over_the_camera(home, servers):  # noqa: F811
