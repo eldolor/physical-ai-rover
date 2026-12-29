@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtzL33P6dbuZrpW5zK (lineage 2 of 8; took over from session_01JbXvZsTaKjcVkVbeQY9Apm, 2026-12-29 10:34 UTC)
+session: session_01JbXvZphFGLM6bAiJM5QjBn (lineage 3 of 8; took over from session_01JbXvZtzL33P6dbuZrpW5zK, 2026-12-29 10:57 UTC)
 handoff: HANDOFF-2026-12-29c-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M143, 2026-12-29)
 running: 3.452.B in session_01JbXvZrmurNegiPoAoZfan8, stage 2: built and reviewed under M152's four conditions, then the sha goes to session management before any counted run. Then 5l, the used-up thread pool; then 3.448.B's design, on its word only
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 10:56 (session_01JbXvZtzL33P6dbuZrpW5zK, 3.452.B stage 2 started; hands over at 208K tokens)
+updated: 2026-12-29 10:57 (session_01JbXvZphFGLM6bAiJM5QjBn, took over; 3.452.B stage 2 still running)
 ---
 
 # depth-camera
