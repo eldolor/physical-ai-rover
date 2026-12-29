@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZsk9imBxWhgUsAUpu6 (lineage 1 of 8; took over from session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29 07:16 UTC; in the cloud until the user is back at the desktop, M94)
+session: session_01JbXvZtCsZia3YYqV4b5pYq (lineage 2 of 8; took over from session_01JbXvZsk9imBxWhgUsAUpu6, 2026-12-29 08:27 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29c-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M143, 2026-12-29), for 3.399.AA only; after it the scope rests again
 running: 1; 3.399.AA by session_01JbXvZtrq5S8RHrutiPcfur since 2026-12-29 07:17 UTC: the page code is on `plan/3.399-AA-second-tap` (`bfbbc3e3c`), the existing tests' waits in work; its sha goes to session management before the count. Then 3.399.AB, design and bars there first (M147). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
 paused: no
-updated: 2026-12-29 08:25 (session_01JbXvZsk9imBxWhgUsAUpu6, handing over above 200K tokens)
+updated: 2026-12-29 08:27 (session_01JbXvZtCsZia3YYqV4b5pYq, took over; 3.399.AA runs on)
 ---
 
 # twin-ux
