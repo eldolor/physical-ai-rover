@@ -1745,8 +1745,9 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
   3.327/3.328's replies are since 3.302.B). `_finish` starts `end()` on a thread (`mission-goal-end`) before
   its stop. It releases the goal's lease first (3.452, `_end_own()`,
   `RemoteNavigator.stop_heartbeat()`: `RELEASE_TRIES` (3) tries of 0.2 s),
-  which ends the goal in the robot server. Only if the answer lacks
-  `retired` (an older robot server, or no answer) does it cancel the
+  which ends the goal in the robot server. Unless the answer says
+  `retired: true` (an older robot server, one that took no goal of this
+  mission or restarted since, or no answer), it cancels the
   mission's OWN goal, if nav2 still holds one within `OWN_GOAL_TOLERANCE_M`
   (0.05 m) of it -- the robot server spares a goal on the brain's stop. A
   goal answered after the end goes the same way. Then it closes the client
