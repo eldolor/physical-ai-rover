@@ -1682,7 +1682,8 @@ time taken just before it went out (no read goes before a cancel), `taken`
 the bridge's `cancelled`, the entry kept only if the call returned
 (`goal_end_done`: the gate closed -- `end()` ran and no goal or cancel is on
 its way, so every cancel is recorded), `goal_id` that of the mission's last accepted goal
-(null if its answer was lost) --, `goals_failed`, `last_event`, `camera_seen_m2`, `choice_ms`, and 3.88 A's
+(null if its answer was lost); since 3.452 a mission's end that released
+its lease is an entry too, `taken` true --, `goals_failed`, `last_event`, `camera_seen_m2`, `choice_ms`, and 3.88 A's
 `asks`, `ask` -- the open choice, `{choice, candidates, default, picked,
 waited_s, timeout_s, remaining_s}`, or null -- `choices`, the count
 recorded, and, only with zones in force or left out, 3.161's `nogo`:
@@ -1742,10 +1743,15 @@ cancelled_by)` (`stopped` -> `cancelled`/`stop`, `preempted` ->
   person (`DRIVER_MANUAL`) holds the robot; `cancel_goal` does nothing once
   ended (`{"cancelled": false, "reason": "mission_ended"}`, spelled as
   3.327/3.328's replies are since 3.302.B). `_finish` starts `end()` on a thread (`mission-goal-end`) before
-  its stop: it cancels the mission's OWN goal if nav2 still holds one
-  within `OWN_GOAL_TOLERANCE_M` (0.05 m) of it -- the robot server spares a
-  goal on the brain's stop -- then closes the client once no goal is on its
-  way. Whichever finishes last (`end()` or a goal still on its way) first
+  its stop. It releases the goal's lease first (3.452, `_end_own()`,
+  `RemoteNavigator.stop_heartbeat()`: `RELEASE_TRIES` (3) tries of 0.2 s),
+  which ends the goal in the robot server. Unless the answer says
+  `retired: true` (an older robot server, one that took no goal of this
+  mission or restarted since, or no answer), it cancels the
+  mission's OWN goal, if nav2 still holds one within `OWN_GOAL_TOLERANCE_M`
+  (0.05 m) of it -- the robot server spares a goal on the brain's stop. A
+  goal answered after the end goes the same way. Then it closes the client
+  once no goal is on its way. Whichever finishes last (`end()` or a goal still on its way) first
   clears, when the navigator has `clear_keepout` (`RemoteNavigator`:
   `DELETE /world/keepout`), the keepout marks the mission's wedges left
   (3.76 K5.3, the user 2026-10-21; a failure is logged, never raised).

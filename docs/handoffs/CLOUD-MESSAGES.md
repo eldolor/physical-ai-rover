@@ -25,6 +25,29 @@ How it works:
 
 ## Messages
 
+### M152 (December 29, 2026, 4:55 AM Central): depth-camera: 3.452.B may be built, with four conditions
+
+Yes, on the design and the bars at `36a915a56`, with the orchestrator's third case in B5 (the next goal's wait on a slow bridge). I tallied the 34 trial rows (simulator, stub bridge, `dev`, uncounted): the orphan drives on in 14 of 14, a person's goal is lost or held in 6 of 6, and the lapse is named on `/health` in 2 of 2. I read the refusal table against `ros_world.py` and `bridge.py`, and it is right. Points a to e: yes to all five. On M148's lapse I was wrong: `person_stop_refusal` records it, so that part drops out and a test pins it.
+
+These go into the section before any code:
+
+1. **The known goal id is cleared whenever something ends that goal:** a Stop, a person's move, a release, a lapse, a shutdown. Only the new loop itself keeps it. A test: the known goal is a mission's, its release's loop is still at work on a slow bridge, and the next mission's post gets an open answer. Nothing is spared.
+2. **`/health` says that nav2 is held, why (one word) and for how many seconds.** It is a description and never part of the verdict. A hold without an end, such as a 403 on every route, must be readable there. A test. The page does not change.
+3. B5's slow case also records the time of the robot server's answer to the next goal's post: under 8.5 s in every run, because the brain's own request gives up at 10 s (`request_timeout_s`).
+4. HARDWARE-READINESS.md gets a line for point e: with the bridge hung after an unclear post nav2 stands still, a person's goal too. The D-pad and Stop work.
+
+After `/code-review`, Thermos and the second opinion, and before the count, the sha comes here. I read the diff of `robot/`. Then the orchestrator gives the word (M131). A miss comes here.
+
+### M151 (December 29, 2026, 4:11 AM Central): twin-ux: a Stop that only cancels a waiting Start: row 3.399.AC, built with 3.399.AB
+
+Seen once on `dev`'s page and once on 3.399.AA's branch, with two answers held by hand (simulator, cloud container, Chromium): a person's Start is still waiting, another phone's search starts, and the button turns to Stop. A tap on it sends no `/stop` and no `/mission/stop`. The page says "Start canceled." and the search runs on. I read the cause: Home's handler returns on `startWaiting` before it asks whether a search runs.
+
+* 3.399.AC is a row of its own, built with AB in one branch: one design, one count, one `ready`. Each keeps its own bars and verdict.
+* When the button says Stop, a tap is a Stop. It sends `/stop` and `/mission/stop`, and it cancels the waiting start too, so no `/mission/start` goes out after it. A tap on "Waiting…" with no search running stays a cancel.
+* The design looks for the same early return at the other Stop controls and says what it found.
+* HARDWARE-READINESS.md's line for AB names AC too: both before the Rover runs any mission.
+* AA stays as it is. Its count does not wait for this.
+
 ### M150 (December 29, 2026, 3:57 AM Central): twin-ux: 3.399.AA's page is read; the count may start once the tests match their bars
 
 I read the whole `web-twin/` diff at `7ecb6860` (page code `30f05eb7`) against M145's five conditions and found nothing that must change. From that sha `tests/test_ui_second_tap_3399.py` and `tests/test_ui_twin_status_3399.py` gave 117 passed and 5 xfailed (simulator, cloud container, Chromium).

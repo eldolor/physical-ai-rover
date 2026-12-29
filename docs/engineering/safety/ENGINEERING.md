@@ -1073,14 +1073,37 @@ latched so, the brain's verbs and goals are refused `autonomy_lapsed`
 (`RemoteRobot` and the runner's gated navigator raise `AutonomyLapsed`, and
 the mission ends `failed` naming it), until `POST /autonomy/resume`; a
 relatch for a start then refused puts it back as a lapse (`resumed_from`).
-`DELETE /autonomy/heartbeat` (the navigator's close) RELEASES the lease:
-the next wake ends the goal if still the brain's, with no latch and no
-lapse, so a mission's end ends its goal whatever its cancel managed; a
-`DELETE /world/goal` keeps the lease. A wake more than three periods late
+`DELETE /autonomy/heartbeat` RELEASES the lease as the mission ends
+(3.452): in that request the hold is set and the ending loop starts
+(`_end_goal_unstopped()`), if the goal is still the brain's, with no latch
+and no lapse. It takes `goal_gen_lock` only, so a hung bridge never delays
+it. The lease id is retired; the last `LEASES_RETIRED_KEPT` (16) are kept.
+The answer says `retired: true`, on every repeat, only if this server took a
+goal of that id (`lease["taken"]`): a server restarted since knows of none, and
+the brain still sends its cancel. A later post of that id with no clear answer
+takes it out again, since nav2 may hold a goal that no lease covers; a release
+that ends a live goal itself puts it back. A goal that names a retired id is
+refused `mission_ended` before the bridge, or ended as the bridge takes it,
+and a late beat of one is not heard. A live goal of that id taken without a
+lease is ended too. A goal post out at the bridge is noted (`lease["posting"]`):
+with no goal of that id live yet, its release sets the hold alone, and
+`goal_post_over()` settles it (M146). A goal taken is ended, a plain refusal
+lifts the hold if no Stop or loop owns it by then, and with no clear answer
+the ending loop ends whatever goal is live, a person's too (the log says
+so); a new loop starts if an earlier one has already seen its own goal over.
+A verb that lifts this hold gives it back as it ends. The hold binds nav2's posts only, never a D-pad. The brain sends the release before anything that waits
+on the bridge, and no cancel once its id is retired. An id that has beaten
+and is silent past the lease when its goal is posted, or when the bridge
+takes it, has lapsed (M144): refused, or leased from its last beat, so the
+next wake ends it. It is not judged at the post while the event loop is late
+(beats may be waiting), and it latches nothing out if a new mission has
+opened since its last beat: its goal is refused or ended all the same.
+`beats` is never pruned, or such an id would read as one
+that never beat. A `DELETE /world/goal` keeps the lease. A wake more than three periods late
 (the event loop held, the beats waiting with it) skips the judgement once,
 never twice running. Known limits: the lease proves the brain's process is
-alive, not its loop (B3.3's tick guard ends a wedged mission, whose close
-then releases the lease); after a lapse with no goal active the latch still
+alive, not its loop (B3.3's tick guard ends a wedged mission, whose end
+then releases the lease); a release that no try got through ends as a lapse; after a lapse with no goal active the latch still
 holds the brain out until a start.
 
 **ROS liveness** (handoff 1d; refined by `docs-review/SPEC-REVIEW-3.md`
@@ -1378,6 +1401,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_wheels_fail_closed_3265.py` | 3.265 (Y1): a body that takes velocities but reports no wheel state is refused `no_feedback` and commanded zero, by the D-pad and the brain (red first on `dev`); a stop passes; a body with no motors still answers `unsupported`; across every contract backend, only a body with no wheel state and no `awaiting_feedback` is refused by the vet |
 | `tests/test_review_376a.py` (5) | 3.76 batch A: a verb longer than the watchdog keeps its driver's authority; the wheel loop never writes over a stop; lost feedback under ROS drive is `no_feedback` and stops the robot; a second stop answers while the bridge hangs; a person taking over a ROS verb is not stopped by it, and the cut-off verb reads `preempted` |
 | `tests/test_review_376k1.py` | 3.76 K1: a person's `/action STOP` latches and ends the goal, the brain's is never refused; a brain goal or a person's tap landing inside a Stop is not accepted; a Stop whose `robot.stop()` raises still ends the goal; a brain refused on arrival lets go; the floor band never raises (bad fields, non-dict, NaN, `cols` mismatch or Infinity are `floor_band_unusable`), a blind band says so, an open-floor band reads clear; battery outside 6-30 V is no reading and one glitch frame keeps the last pack reading |
+| `tests/test_goal_lease_end_3452.py` | 3.452: a release ends the goal in its own request with the bridge failing, is answered with `goal_stop_lock` held, and ends nothing the second time; a goal in flight is ended as it lands, one of a retired id refused; a late beat revives nothing; a person's goal, claim, Stop latch and count survive a release; a silent brain's goal is a lapse before the bridge and as it lands; a release with the first goal's post still out holds nav2 at once, and M146's cases of how that hold ends; a late event loop is no silence; a dead brain's late goal never latches the next mission out; a restarted server leaves the cancel to the brain; the brain releases first, repeats an unanswered release, logs one that got no answer, and sends no cancel once retired, an older server's still |
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
 | `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
 | `tests/test_person_stop.py` | 3.84: a person's Stop (`twin-dpad`, unnamed, `teleop-operator`) during explore: nav2 at 0.0 rad/s for 3 s, explore's next goal never reaches the bridge, the mission ends `cancelled`/`stop`; under `drive: ros` a verb arbitrated before a Stop (held between arbitration and the hold lift) leaves its hold set, and a person's verb during the Stop's loop turns > 30 deg, then nav2 is held at 0.0 until the loop ends the goal and lifts it; a brain verb or `brain`-named goal after it is refused `person_stop`; a mission over `RemoteRobot` ends `cancelled`/`stop`; a `brain` or `ros` stop latches nothing; a person's verb and goal, and an unnamed goal, still drive; `/autonomy/resume` and a new mission lift it |

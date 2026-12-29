@@ -607,6 +607,7 @@ class _GatedNavigator:
         self._in_flight = 0
         self._ending = False
         self._closed = False
+        self._release_noted = False             # 3.452: in `cancels`, once
         self.done = threading.Event()           # 3.434.F: `_close_if_done` is through
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
@@ -635,7 +636,7 @@ class _GatedNavigator:
                 with self._lock:
                     self._own_id = reply.get("goal_id")
                 if not self._is_running():
-                    self.cancel_own()           # the mission ended while it was on its way
+                    self._end_own()             # the mission ended while it was on its way
         finally:
             with self._lock:
                 self._in_flight -= 1
@@ -768,11 +769,34 @@ class _GatedNavigator:
         except Exception as e:  # noqa: BLE001 -- nothing on the way out may raise (3.55)
             logger.warning("could not end the mission's nav2 goal: %s", e)
 
+    def _end_own(self) -> None:
+        """3.452: the mission is over, so its lease is released first, before
+        anything that waits on the ROS bridge: that ends its goal in the robot
+        server. A cancel only if the lease id was not retired (an older robot
+        server, one restarted since the goal, or no answer): it goes by the place alone, so a late one could
+        end the next mission's goal there."""
+        release = getattr(self._nav, "stop_heartbeat", None)
+        t = round(time.time(), 6)
+        try:
+            retired = release is not None and release() is True
+        except Exception as e:  # noqa: BLE001 -- nothing on the way out may raise (3.55)
+            logger.warning("could not release the mission's goal lease: %s", e)
+            retired = False
+        if not retired:
+            self.cancel_own()
+            return
+        with self._lock:
+            if self._sent and not self._release_noted:
+                self._release_noted = True      # it ended the goal, as a cancel does
+                self.cancels.append((self._cancels_n + 1, self._own_id, t, True))
+                self._cancels_n += 1
+
     def end(self) -> None:
-        """The mission ended: its own goal cancelled, then the client closed
-        once no goal is on its way. Run off the brain's event loop (a Stop
-        runs `_finish` there) -- both are calls through to the ROS bridge."""
-        self.cancel_own()
+        """The mission ended: its lease released and its own goal ended
+        (`_end_own`), then the client closed once no goal is on its way. Run
+        off the brain's event loop (a Stop runs `_finish` there): the marks'
+        clear, and a cancel where one is sent, go through to the ROS bridge."""
+        self._end_own()
         with self._lock:
             self._ending = True
         self._close_if_done()

@@ -730,13 +730,13 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
   does not, the lost `T:136` on the web route goes to session management as a
   step of its own, before the Rover drives.
 * Before nav2 drives it (`drive: ros`) (session management, M117, 2026-12-28):
-  the depth-camera queue's 5k is settled and on `dev`. When only the goal routes
-  hang, a mission's heartbeats can hold its nav2 goal after the mission ended:
-  20 s in one run over a stub server, 30 s by the code (3.448, "Open"). The
-  page's own Stop ends the goal.
-  It is 3.452.A since 2026-12-29. It changes both sides, so the brain and the
-  robot server on the board are updated together, or neither (M144): a new
-  brain with an old robot server is worse than today for a goal in flight.
+  3.452.A is in the build on the robot (`dev` `26742a212`, 2026-12-29), and
+  3.452.B is on `dev`. Without A a mission's nav2 goal could drive on for up to
+  20 s after the mission ended, when the ROS bridge hung (simulator). B is the
+  rest: a goal whose post never got a clear answer. The page's own Stop ends
+  the goal in both cases. The brain and the robot server on the board are
+  updated together, or neither (M144): a new brain with an old robot server is
+  worse than before for a goal in flight.
 * Measure every `[PLACEHOLDER]` in the xacro, including `track_scrub`.
 * B5: systemd units so everything starts at boot.
 * 3.81.F: `MemAvailable` over a full tiered mission with VE resident and

@@ -17,6 +17,7 @@ refuse an `explore` mission at start rather than on its first tick.
 
 import logging
 import threading
+import time
 import uuid
 from typing import Optional
 
@@ -34,6 +35,7 @@ DEFAULT_TIMEOUT_S = 10.0
 # process does. Each beat's own timeout stays under the beat period.
 HEARTBEAT_S = 0.25
 HEARTBEAT_TIMEOUT_S = 0.2
+RELEASE_TRIES = 3            # 3.452: each HEARTBEAT_TIMEOUT_S, inside the 1.0 s lease
 HAZARDS_TIMEOUT_S = 2.0      # 3.239: explore's tick waits on a hazard post
 
 logger = logging.getLogger(__name__)
@@ -55,6 +57,11 @@ class RemoteNavigator:
         self._beats_stop = threading.Event()
         self._beats: Optional[threading.Thread] = None
         self._beats_lock = threading.Lock()
+        # 3.452: set as the mission ends; no goal is sent after it. Not
+        # `_beats_stop`, which a robot server with no lease sets too.
+        self._over = threading.Event()
+        self._release_lock = threading.Lock()
+        self._retired: Optional[bool] = None    # the release's answer, once made
         # 3.84: explore's goals name the brain, so the robot server can tell
         # them from a script's and refuse them after a person's Stop.
         # 3.145: and name this navigator, whose beats lease its goals -- a
@@ -128,20 +135,39 @@ class RemoteNavigator:
                                            name="goal-lease-heartbeat")
             self._beats.start()
 
-    def stop_heartbeat(self) -> None:
-        """Stop beating and release a lease this driver holds: a goal the
-        mission ended is not a lapse."""
-        with self._beats_lock:
-            self._beats_stop.set()
-            beats, self._beats = self._beats, None
-        if beats is None:
-            return
-        beats.join(timeout=1.0)
-        try:
-            self._client.request("DELETE", "/autonomy/heartbeat", headers=self._headers(),
-                                 **self._beat_kw)
-        except httpx.HTTPError:
-            pass        # the lease then lapses; its goal was the mission's to end
+    def stop_heartbeat(self) -> bool:
+        """Stop beating and release this navigator's lease: its mission ended,
+        which is not a lapse. 3.452: True when the robot server says the lease
+        id is `retired` -- it has ended the goal, or ends one still on its way,
+        and no cancel is needed. False for an older server, one that took no
+        goal of ours (restarted since), no answer, or a navigator that never beat. Sent once, and tried again only while
+        nothing answers; a second caller waits for the first one's answer."""
+        self._over.set()
+        self._beats_stop.set()      # before the lock: ends a first goal's opening beats
+        with self._release_lock:
+            if self._retired is None:
+                with self._beats_lock:
+                    beats, self._beats = self._beats, None
+                self._retired = beats is not None and self._release()
+                if beats is not None:
+                    beats.join(timeout=1.0)
+            return self._retired
+
+    def _release(self) -> bool:
+        for left in reversed(range(RELEASE_TRIES)):
+            t = time.monotonic()
+            try:
+                r = self._client.request("DELETE", "/autonomy/heartbeat", headers=self._headers(),
+                                         **self._beat_kw)
+                if r.status_code < 500:
+                    return r.status_code == 200 and r.json().get("retired") is True
+            except (httpx.HTTPError, ValueError):
+                pass
+            if left:
+                time.sleep(max(0.0, HEARTBEAT_TIMEOUT_S - (time.monotonic() - t)))
+        logger.warning("the goal lease's release was not answered in %d tries: the lease lapses "
+                       "by itself, and the robot server counts it", RELEASE_TRIES)
+        return False
 
     def set_goal(self, x_m: float, y_m: float) -> dict:
         try:
@@ -152,6 +178,8 @@ class RemoteNavigator:
 
     def _send_goal(self, x_m: float, y_m: float) -> dict:
         self.start_heartbeat()
+        if self._over.is_set():
+            return {"accepted": False, "reason": "mission_ended"}
         r = self._call("POST", {"x_m": x_m, "y_m": y_m})
         if r.status_code == 501:
             return {"accepted": False, "reason": "unsupported"}
