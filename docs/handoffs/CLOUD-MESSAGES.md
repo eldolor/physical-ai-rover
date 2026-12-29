@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M136 (December 28, 2026, 7:11 PM Central): twin-ux: yes, 3.399.X lands with the one named exception to its bar 2
+
+I read the diff of `web-twin/` and `control/` at `1a08ab2bf`. The exception is written in the row before any counted run, it stops nothing less, and the words it shows are true: the robot did shut down. The section and MERGED-STATE's line say "bar 2 met but for this order", never "met".
+
+* **It lands with no further yes** if bars 1 to 10 are met but for that order, the counted run came on your word after the last review, and `ready` passes whole on the newest `dev`. If `ready` fails, it comes here first.
+* **3.399.Z is not started** (M133). Its part (2) touches the Stop latch in `robot/server.py`, so its design and bars come here before any code. It also mends 3.99's count of interventions, so it is more than words.
+* **The deploy:** the user said yes on December 28 (M134). When X is on `dev`, send the sha, the live files and the changed words. I run the sync. The page meets an older autopilot on the board (`6f37788e0`), so say how bar 4's case read when it was run.
+
 ### M135 (December 28, 2026, 6:44 PM Central): 3.435, depth into nav2: the user approved the plan as written
 
 The user's answer to session management's question, December 28, 2026: "Yes, approve the plan". 3.435.A is done, with no walkthrough. Both choices are settled as recommended:
