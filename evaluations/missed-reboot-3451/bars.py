@@ -16,16 +16,19 @@ Where the host is killed, or its wheel loop dies, `HardwareRobot` runs in a
 process of its own (`host()`); elsewhere it runs here.
 
     python evaluations/missed-reboot-3451/bars.py <out.jsonl> --try      one run a cell, not counted
-    python evaluations/missed-reboot-3451/bars.py <out.jsonl> --counted  the counted runs
+    python evaluations/missed-reboot-3451/bars.py evaluations/missed-reboot-3451/counted.jsonl --counted
+                                                              the counted runs, once
     python evaluations/missed-reboot-3451/bars.py <out.jsonl> --judge    judge saved rows
 """
 
 import argparse
+import collections
 import itertools
 import json
 import math
 import os
 import random
+import select
 import signal
 import subprocess
 import sys
@@ -43,6 +46,12 @@ from run import DRIVE_M_S, LAMPS, PERIOD_S, Body, wait  # noqa: E402
 
 FIRMWARES = ("stock", "fork")
 FORCED_S = 0.05                 # bar 4's refresh
+ASK_TIMEOUT_S = 20.0            # a host that never answers is a void row
+SLOW_WRITE_S = 0.005            # bar 7: how long one refresh line takes to write
+COUNTED = HERE / "counted.jsonl"        # the one counted file: never a second
+# The host zeroes a command 0.25 s after the last frame (FEEDBACK_STALE_S),
+# seen at the reader's next pass, at most its 0.1 s select() later.
+ZEROED_S = 0.25 + 0.10
 
 
 # ---------- the host, in a process of its own ----------
@@ -93,6 +102,9 @@ class Host:
     def ask(self, **kw):
         self.child.stdin.write(json.dumps(kw) + "\n")
         self.child.stdin.flush()
+        # One line out for one line in, so nothing waits in the file's buffer.
+        if not select.select([self.child.stdout], [], [], ASK_TIMEOUT_S)[0]:
+            raise TimeoutError(f"the host did not answer {kw} in {ASK_TIMEOUT_S:g} s")
         return json.loads(self.child.stdout.readline())
 
     def kill(self):
@@ -385,46 +397,57 @@ def lamps_run(cell):
 
 def stop_serial_run(cell):
     """The refresh due on every pass of the reader (`SET_UP_REFRESH_S` 0), a
-    pass every 10 ms, and the frame log on. Counted: the refresh lines written
-    between the call to stop() and its own line."""
+    pass every 10 ms, each of its lines SLOW_WRITE_S in the writing, and the
+    frame log on: stops land inside a refresh. Counted for each stop: whether
+    one was in flight at the call, and how many refreshes finished a line
+    between the call and the stop's own line."""
     from robot import hardware_robot as hr
     from robot.frame_log import FrameLog
 
     b = Boot(cell["firmware"])
     b.board.feedback_interval_ms = 10
-    wire = []
+    wire = []                   # (command, the refresh it is of or None), as written
+    current = [None]            # the refresh in flight
     with tempfile.TemporaryDirectory() as d:
         robot = in_process(b.board, frame_log=FrameLog(d))
-        write = robot._write_line
+        write, refresh, ids = robot._write_line, robot._send_refresh, itertools.count()
 
         def noted(obj):
-            wire.append(obj)
-            return write(obj)
+            of = current[0] if obj["T"] in (136, 132) else None
+            if of is not None:
+                time.sleep(SLOW_WRITE_S)
+            ok = write(obj)
+            wire.append((obj, of))
+            return ok
 
-        robot._write_line = noted
+        def numbered():
+            current[0] = next(ids)
+            try:
+                refresh()
+            finally:
+                current[0] = None
+
+        robot._write_line, robot._send_refresh = noted, numbered
         w = DRIVE_M_S / robot.wheel_radius_m
-        ahead = []
+        ahead, met = [], []
         try:
             for _ in range(cell["stops"]):
                 robot.set_wheel_velocity(w, w)
                 time.sleep(random.uniform(0.0, 0.03))
-                mark = object()
-                wire.append(mark)
+                at, in_flight = len(wire), current[0] is not None
                 robot.stop()
-                at = wire.index(mark)
-                stop = next(i for i in range(at, len(wire)) if isinstance(wire[i], dict)
-                            and wire[i]["T"] == 1)
-                assert wire[stop]["L"] == 0 and wire[stop]["R"] == 0
-                between = [c["T"] for c in wire[at + 1:stop]]
-                ahead.append(max(between.count(136), between.count(132)))
-                del wire[:stop]
+                lines = wire[at:]
+                stop = next(i for i, (c, _) in enumerate(lines) if c["T"] == 1)
+                assert lines[stop][0] == {"T": 1, "L": 0.0, "R": 0.0}
+                ahead.append(len({of for _, of in lines[:stop]}))
+                met.append(in_flight)
         finally:
             robot.close()
             b.close()
     refreshes = sum(1 for _, c in b.obeyed if c.get("T") == 136)
     assert hr.SET_UP_REFRESH_S == 0.0
     return {"stops": len(ahead), "most_ahead": max(ahead), "with_one_ahead": ahead.count(1),
-            "refreshes": refreshes}
+            "in_flight": sum(met), "refreshes": refreshes, "ahead": ahead, "met": met}
 
 
 def stop_web_run(cell):
@@ -502,8 +525,8 @@ def silence_run(cell):
                "gimbal_commands": len(b.times(133, t0)),
                "pan_moved_deg": round(abs(b.board.gimbal_angles[0] - pan[0]), 3),
                "lamps": list(b.board.lights), "sent_again": len(b.times(136, back)),
-               "wheel_lines_nonzero": sum(1 for at, c in b.obeyed if at >= back
-                                          and c.get("T") == 1 and (c["L"] or c["R"]))}
+               # Any, a zero too: the fix sends no wheel command (bar 8).
+               "wheel_lines_after": len(b.times(1, back))}
         out["travel_step_m"] = round(abs(robot.get_odometry()["distance_m"] - travel), 4)
         out["travel_error_m"] = round(abs(robot.get_odometry()["distance_m"] - b.body.travel_m()), 4)
         return out
@@ -569,12 +592,24 @@ def one(cell):
         return {**cell, "void": f"{type(e).__name__}: {e}"}
 
 
+KEYS = ("kind", "cell", "run", "firmware", "route", "travel_cm", "young_ms", "silent_ms",
+        "refresh", "stops")
+
+
 def judge(rows):
     """Each bar's verdict. A void run fails the bars it belongs to, and so
     does a row that is missing."""
     counted = bool(rows) and all(r["counted"] for r in rows)
     plan = cells(counted)
     print(f"{'COUNTED' if counted else 'NOT COUNTED (a try)'}: {len(rows)} rows of {len(plan)}")
+
+    def keys(xs):
+        return collections.Counter(tuple(r.get(k) for k in KEYS) for r in xs)
+
+    whole = keys(rows) == keys(plan)
+    if not whole:
+        print(f"REFUSED, every bar fails: {sum((keys(plan) - keys(rows)).values())} rows missing, "
+              f"{sum((keys(rows) - keys(plan)).values())} not in the plan or there twice")
 
     class Of(list):
         """The rows of some cells, and how many the plan holds (`due`)."""
@@ -594,7 +629,7 @@ def judge(rows):
             except (KeyError, TypeError):       # a number that never came
                 return False
         good = sum(passes(r) for r in rs)
-        met = good == len(rs) == rs.due > 0
+        met = whole and good == len(rs) == rs.due > 0
         print(f"{'MET   ' if met else 'FAILED'} {name}: {good} of {rs.due}; {note}")
 
     def span(rs, key):
@@ -632,17 +667,17 @@ def judge(rows):
     bar("6", x, lambda r: r["requests"] == 1000 and r["wrong_settled"] == 0
         and r["older_after_newer"] == 0, span(x, "refreshes") + ", " + span(x, "values_on_wire"))
     x = of("stop-serial")
-    bar("7 serial", x, lambda r: r["most_ahead"] <= 1 and r["refreshes"] >= r["stops"],
-        ", ".join(span(x, k) for k in ("stops", "with_one_ahead", "refreshes")))
+    bar("7 serial", x, lambda r: r["most_ahead"] <= 1 and r["in_flight"] >= r["stops"] / 4,
+        ", ".join(span(x, k) for k in ("stops", "in_flight", "with_one_ahead", "refreshes")))
     x = of("stop-web")
     bar("7 web", x, lambda r: r["stop_was_next"] == r["with_set_up_queued"] == r["stops"]
         and r["periodic"] == 0, span(x, "stops"))
     x = of("silence-standing", "silence-driving")
     bar("8", x, lambda r: r["resends"] == 1 and r["seen"] == 0 and r["wheel_starts"] == 0
-        and r["wheel_lines_nonzero"] == 0 and r["standing_at_end"] and r["gimbal_commands"] == 0
+        and r["wheel_lines_after"] == 0 and r["standing_at_end"] and r["gimbal_commands"] == 0
         and r["pan_moved_deg"] == 0 and r["lamps"] == list(LAMPS)
         and (r["travel_step_m"] <= 0.001 if r["cell"] == "silence-standing"
-             else r["zeroed_after_s"] <= 0.40),
+             else r["zero_cause"] == "T:1" and r["zeroed_after_s"] <= ZEROED_S),
         span(of("silence-driving"), "zeroed_after_s") + ", " + span(x, "travel_error_m"))
     x = of("seen")
     bar("9", x, lambda r: r["seen"] == 1 and r["set_ups_in_half_s"] == 1, span(x, "seen"))
@@ -659,6 +694,8 @@ def main():
     a = p.parse_args()
     if a.judge:
         return judge([json.loads(x) for x in Path(a.out).read_text().splitlines()])
+    if a.counted and Path(a.out).resolve() != COUNTED:
+        raise SystemExit(f"the counted rows go to {COUNTED}, once")
     if Path(a.out).exists():
         raise SystemExit(f"{a.out} exists: rows are never overwritten")
     from robot import hardware_robot as hr
