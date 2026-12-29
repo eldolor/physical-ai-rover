@@ -13,10 +13,9 @@ import sys
 
 APP, PRESS = pathlib.Path("web-twin/app.js"), pathlib.Path("web-twin/js/press.js")
 NEW = "tests/test_ui_stop_press_3399.py"
-SECOND = "tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops"
 # name: file, what goes, what stands there instead, the tests (file or node, -k)
 PARTS = {
-    "the press": (APP, 'if (e.button === 0) land(presses.landed(e));', "", [SECOND], ""),
+    "the press": (APP, 'if (e.button === 0) land(presses.landed(e));', "", [NEW], "lands and mouse"),
     "the main button only": (APP, "if (e.button === 0) land(", "land(", [NEW], "right_button"),
     "the touch": (APP, "if (btn.contains(t.target)) land(presses.touched(t));", "", [NEW], "while_the_first_scrolls"),
     "touch and pointer are one press": (PRESS, "same(p, press)", "false", [NEW], "lands and touch or two_quick or second_finger"),
@@ -27,7 +26,7 @@ PARTS = {
                             "", [NEW], "second_finger_whose"),
     "what the Stop was, done again": (APP, "const last = was && was();", "const last = null;", [NEW], "throws"),
     "the bar off only once sent": (APP, "if (stopsMeant - stopsHanded <= unsent) holdStopBar", "holdStopBar", [NEW], "throws"),
-    "a finger still on a hold button": (APP, 'p.el.closest("[data-hold]")', "false", [NEW], "short_press"),
+    "a finger still on a hold button": (APP, 'p.el.closest("[data-hold]")', "false", [NEW], "short_press or on_the_map"),
     "a held key is one tap": (APP, "if (!press.again) act(press);", "act(press);", [NEW], "enter_held"),
     "Close's press": (APP, "if (!state.guidanceViaBrain && !walkStartsVia) return null;", "return null;", [NEW], "lands and close"),
     "AC 1, a search first": (APP, "function homeStop() {",

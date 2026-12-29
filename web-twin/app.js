@@ -2766,8 +2766,8 @@ import { createPresses, createClock } from "./js/press.js";
   function holdEnd(why, tap) {
     if (hold.timer) { clearTimeout(hold.timer); hold.timer = null; }
     if (hold.action === JOYSTICK) joyReset();          // 3.335.C: the knob springs back
-    // 3.399.AB: another finger's STOP: the click that each one still on a hold button
-    // makes as it lifts moves nothing.
+    // 3.399.AB: another finger's STOP: the click that each one still on a control
+    // that moves the robot or its camera makes as it lifts moves nothing.
     if (why === "stop") presses.down().forEach(function (p) {
       if (p.el.closest && p.el.closest("[data-hold]")) p.acted = "held";
     });
@@ -5020,6 +5020,7 @@ import { createPresses, createClock } from "./js/press.js";
   (function () {
     var mapCanvas = document.getElementById("world-map");
     if (mapCanvas) {
+      mapCanvas.dataset.hold = "";         // 3.399.AB: its tap can drive
       mapCanvas.addEventListener("click", onMapTap);
       // 3.160: a split is drawn as a drag across the room.
       mapCanvas.addEventListener("pointerdown", roomsSplitStart);
@@ -5050,6 +5051,7 @@ import { createPresses, createClock } from "./js/press.js";
   bindHoldButton("btn-look-right", "LOOK_RIGHT");
   bindHoldButton("btn-tilt-up", "TILT_UP");         // 3.220.C: tap a step, hold to keep tilting
   bindHoldButton("btn-tilt-down", "TILT_DOWN");
+  document.getElementById("btn-look-center").dataset.hold = "";
   document.getElementById("btn-look-center").onclick = function () { manualAction("LOOK_CENTER"); };
   document.getElementById("btn-random-house").onclick = randomHouse;
   document.getElementById("btn-remap").onclick = remapNow;

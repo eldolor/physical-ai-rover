@@ -18,8 +18,8 @@ pytest.importorskip("playwright")
 from tests.test_ui import browser, free_port, twin_server  # noqa: F401,E402
 from tests.test_ui_drive_via_brain_3399 import RECORD  # noqa: E402
 from tests.test_ui_second_tap_3399 import (  # noqa: E402
-    BAR, CODE, DRIVE_STOP, GOAL, MAP, MS, MST, PIN, S, WAS_STOP, WATCH, Fingers, _status, end, expect, fail_once,
-    no_driver, other_phone_stops, pytest_generate_tests, quiet, searching, shot, slam)  # noqa: F401
+    BAR, CODE, DRIVE_STOP, GOAL, MAP, MS, MST, PIN, S, WAS_STOP, WATCH, Fingers, Page, Scene, _status, driven,
+    end, expect, fail_once, no_driver, other_phone_stops, pytest_generate_tests, quiet, searching, shot, slam)  # noqa: F401
 from tests.test_ui_stop_mark_3399 import models, servers  # noqa: F401,E402
 from tests.test_ui_twin_status_3399 import START, home  # noqa: F401,E402
 
@@ -225,7 +225,8 @@ def test_a_second_finger_while_the_first_scrolls(home, servers, stop):  # noqa: 
 
 # ---------- found in review: a short press, then a STOP, then the lift ----------
 
-@pytest.mark.parametrize("button", ["#btn-forward", "#btn-look-left"], ids=["forward", "look"])
+@pytest.mark.parametrize("button", ["#btn-forward", "#btn-look-left", "#btn-look-center"],
+                         ids=["forward", "look", "center"])
 def test_a_short_press_that_lifts_after_a_stop_moves_nothing(home, servers, button):  # noqa: F811
     """The press is no hold yet (300 ms). The STOP is the mouse's: after a second finger
     Chromium gives the first one no click."""
@@ -242,6 +243,24 @@ def test_a_short_press_that_lifts_after_a_stop_moves_nothing(home, servers, butt
     p.page.wait_for_timeout(1500)
     assert p.sent.count(S) == 1 and moved == [], (p.sent, moved)
     assert p.page.evaluate("window.clicks") == 2, "the finger's lift made no click"
+
+
+def test_a_press_on_the_map_that_lifts_after_a_stop_sends_no_goal(home, servers):  # noqa: F811
+    """A tap on the SLAM map sends the robot there. With no Stop between, it does."""
+    p = Page(Scene(home, servers, "find", hold=False))
+    slam(p, lambda: driven(p))
+    p.page.locator(MAP).scroll_into_view_if_needed()
+    at, f, stops = p.center(MAP), Fingers(p.page), p.sent.count(S)
+    f.down(0, *at)
+    p.page.evaluate("(s) => document.querySelector(s).click()", DRIVE_STOP)
+    p.page.wait_for_timeout(100)
+    f.up(0)
+    p.page.wait_for_timeout(1000)
+    assert p.count(GOAL, S) == (0, stops + 1), p.sent
+    p.page.wait_for_timeout(2100)                      # past the time a tap is meant as a Stop
+    f.tap(0, *at)
+    p.page.wait_for_timeout(1000)
+    assert p.count(GOAL) == (1,), "the next tap sends no goal: the scene proves nothing"
 
 
 # ---------- B8: two quick taps by touch ----------
