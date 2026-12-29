@@ -186,6 +186,18 @@ def _gimbal(config: dict, default: bool) -> bool:
     raise ValueError(f"ROBOT_GIMBAL / hardware.gimbal must be on or off, got {raw!r}")
 
 
+def _set_up_refresh() -> bool:
+    """3.451: whether the motor board's heartbeat and lamps are sent again
+    once a second on the serial line. On unless ROBOT_SET_UP_REFRESH=off, for
+    a board that fails the Rover's check; env only, and a typo refuses the
+    start (as ROBOT_DEPTH_DROP)."""
+    raw = os.environ.get("ROBOT_SET_UP_REFRESH") or "on"
+    got = raw.strip().lower()
+    if got not in ("on", "off"):
+        raise ValueError(f"ROBOT_SET_UP_REFRESH {raw!r}: 'on' or 'off' (env only)")
+    return got == "on"
+
+
 def _camera_tilt(config: dict):
     """3.239: the open-loop tilt (degrees, up positive) the robot server points
     the pan-tilt camera at once, with the gimbal off. ROBOT_CAMERA_TILT_DEG
@@ -383,6 +395,8 @@ def _backend(config) -> RobotInterface:
         from robot.hardware_robot import HardwareRobot
         from robot.frame_log import from_env as frame_log_from_env
 
+        refresh = _set_up_refresh()          # 3.451: a typo refuses, before any device
+
         if os.environ.get("SIM_MOTOR_BOARD") == "fake":
             # 3.36: the fake board, its simulated body and the body's sensors
             # run as their own programs -- sim/body_server.py (physics, the
@@ -422,6 +436,7 @@ def _backend(config) -> RobotInterface:
                                      body=body,
                                      **({"frame_log": flog} if flog else {}),
                                      gimbal=gimbal,
+                                     **({} if refresh else {"set_up_refresh": False}),
                                      **({"lidar": lidar} if lidar else {}),
                                      **({"camera": camera} if camera else {}),
                                      **({"depth": depth} if depth else {}))
@@ -451,6 +466,7 @@ def _backend(config) -> RobotInterface:
             return HardwareRobot(port, track_scrub=body.calibration.track_scrub, body=body,
                                  **({"frame_log": flog} if flog else {}),
                                  **({"gimbal": True} if gimbal else {}),
+                                 **({} if refresh else {"set_up_refresh": False}),
                                  **({"camera_tilt_deg": tilt} if tilt is not None else {}),
                                  **({"command_url": command_url} if command_url else {}),
                                  **({"lidar": lidar} if lidar else {}),

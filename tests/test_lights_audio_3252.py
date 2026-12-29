@@ -59,8 +59,10 @@ def _car(route, delay_s=0.0, firmware=None, millis_at_boot=0):
     board = FakeEsp32(body, firmware=firmware, millis_at_boot=millis_at_boot)
     face = FakeEsp32Http(board, delay_s=delay_s) if route == "http" else None
     robot = HardwareRobot(board.path, sensors=body,
-                          command_url=face.url if face is not None else None)
-    assert _wait(lambda: robot.get_wheel_state()["usable"]), "no first frame"
+                          command_url=face.url if face is not None else None,
+                          set_up_refresh=False)     # 3.451's once a second: these count T:132s
+    # Two frames: the first one's set-up (3.451) is sent, or queued, by then.
+    assert _wait(lambda: robot.frames >= 2), "no first frame"
     if face is not None:
         assert robot._http.flush(1.0)
     return robot, board, face
@@ -68,9 +70,11 @@ def _car(route, delay_s=0.0, firmware=None, millis_at_boot=0):
 
 def _after_start(cmds):
     """The commands after the start-up's off (Thermos 4), which is pinned
-    on its own."""
-    assert cmds[:1] == [{"T": 132, "IO4": 0, "IO5": 0}], cmds
-    return cmds[1:]
+    on its own, and the first frame's (3.451; the web route may have made
+    the two one)."""
+    off = {"T": 132, "IO4": 0, "IO5": 0}
+    assert cmds[:1] == [off], cmds
+    return cmds[2:] if cmds[1:2] == [off] else cmds[1:]
 
 
 def _close(robot, board, face):
@@ -106,8 +110,8 @@ def test_dl1_in_process_the_board_gets_exactly_t132(route):
     try:
         out = robot.set_lights(255, 0)
         assert out == {"ok": True, "base": 255, "head": 0}
-        assert _wait(lambda: len(_lights_on_board(board, face)) >= 2), "no T:132 reached the board"
-        assert _wait(lambda: len(_lights_on_board(board, face)) >= 2)
+        assert _wait(lambda: board.lights == [255, 0]), "no T:132 reached the board"
+        assert _wait(lambda: _after_start(_lights_on_board(board, face)))
         assert _after_start(_lights_on_board(board, face)) == [{"T": 132, "IO4": 255, "IO5": 0}]
         assert board.lights == [255, 0]
         if face is not None:
@@ -127,7 +131,7 @@ def test_dl1_through_the_server(monkeypatch, route):
         with TestClient(_app_with(monkeypatch, robot)) as client:
             r = client.post("/lights", json={"base": 255, "head": 0})
             assert r.status_code == 200 and r.json() == {"ok": True, "base": 255, "head": 0}
-            assert _wait(lambda: len(_lights_on_board(board, face)) >= 2)
+            assert _wait(lambda: _after_start(_lights_on_board(board, face)))
             assert _after_start(_lights_on_board(board, face)) == \
                 [{"T": 132, "IO4": 255, "IO5": 0}]
             health = client.get("/health").json()

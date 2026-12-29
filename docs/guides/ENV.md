@@ -103,6 +103,7 @@ their own variables and are not listed here.
 | `ROBOT_LIDAR_SELF_BOX_CM` | The part of the car its own lidar sees (3.218); wins over the unit's calibration file (Y7) | no yaml twin | *exception* | `robot/body.py` |
 | `ROBOT_MODE` | The backend: sim, hardware, teleop, replay | `mode` | unset | `robot/factory.py` |
 | `ROBOT_SERIAL` | The motor board's serial device | `hardware.serial_port` | unset | `robot/factory.py` |
+| `ROBOT_SET_UP_REFRESH` | 3.451: on/off: the motor board's heartbeat and lamps sent again once a second on the serial line (on; `off` for a board that fails the Rover's check; any other value refuses the start) | no yaml twin | unset | `robot/factory.py` |
 | `ROBOT_SHARED_SECRET` | The secret the brain sends to the robot (else APP_SHARED_SECRET) | no yaml twin | *exception* | `control/brain_server.py` |
 | `ROBOT_SPEECH` | 3.252.J: on/off: spoken lines on four mission events (needs `ROBOT_AUDIO`); unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_SPEECH_ENGINE` | 3.252.J: the speech program (default `espeak-ng`) | no yaml twin | unset | `robot/audio.py` |

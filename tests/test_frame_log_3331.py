@@ -688,10 +688,12 @@ def _bytes_to_the_board(tmp_path, log, http):
     with pytest.MonkeyPatch.context() as mp:
         mp.setattr(hr.os, "write", recording)
         mp.setattr(hr, "open_serial", opening)
-        robot = HardwareRobot(board.path, sensors=body, frame_log=flog,
+        # 3.451: the refresh runs on a clock, and the first frame's set-up on
+        # the reader: off, and waited for, so the bytes are the sequence's.
+        robot = HardwareRobot(board.path, sensors=body, frame_log=flog, set_up_refresh=False,
                               **({"command_url": face.url} if http else {}))
         try:
-            assert _wait(lambda: robot.get_wheel_state()["usable"])
+            assert _wait(lambda: robot.frames >= 2)
             if robot._http is not None:
                 assert robot._http.flush(2.0)
             _sequence(robot)
