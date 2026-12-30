@@ -427,13 +427,23 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
         return true;
       };
       press.retry = function () { return go(false); };
+      const drops = net.drops();
       go(true);
+      press.dropped = net.drops() !== drops;
     };
     btn.addEventListener("pointerdown", function (e) { if (e.button === 0) land(presses.landed(e)); });
     // The only word of a finger that lands while another one scrolls the page.
     btn.addEventListener("touchstart", function (e) {
-      Array.from(e.changedTouches).forEach(function (t) { if (btn.contains(t.target)) land(presses.touched(t)); });
-    }, { passive: true });
+      Array.from(e.changedTouches).forEach(function (t) {
+        if (!btn.contains(t.target)) return;
+        const press = presses.touched(t);
+        land(press);
+        // 3.399.AD: Chromium ends no request for up to 100 ms after a touch, while it may
+        // still become a scroll. This Stop waits for the places of the reads it dropped, so
+        // this finger scrolls nothing. Any other Stop's may (3.399.AB).
+        if (press && press.dropped && e.cancelable) e.preventDefault();
+      });
+    }, { passive: false });
   }
   // Its click: a keyboard's, a screen reader's, or one whose press has not acted.
   function clickOn(id, act) {

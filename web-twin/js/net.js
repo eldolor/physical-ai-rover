@@ -34,6 +34,7 @@ const READS_AGAIN = 2;
 // answer to its second asking. The caller's own signal ends it for good.
 export function createNet(fetcher, here, fault) {
   const at = new Map();              // address -> { open, waiting, again, hold }
+  let drops = 0;                     // the times that reads were dropped
   function origin(url) { return new URL(url, here()).origin; }
   function address(url) {
     const key = origin(url);
@@ -84,6 +85,7 @@ export function createNet(fetcher, here, fault) {
     safely(function () {
       const o = address(url);
       if (o.open.size - (but && o.open.has(but) ? 1 : 0) <= most) return;
+      drops++;
       hold(o, until);
       dropReads(o);
     });
@@ -171,6 +173,7 @@ export function createNet(fetcher, here, fault) {
       return read(url, opts, how);
     },
     makeRoom: makeRoom,
+    drops: function () { return drops; },
     // [open, reads that wait to be asked again]: for a test.
     open: function () {
       let open = 0, waiting = 0;

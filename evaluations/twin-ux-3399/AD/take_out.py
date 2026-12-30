@@ -48,6 +48,7 @@ PARTS = {
     "a dropped health read's limit": (APP, "signal: ctl.signal }, { waits: limit });\n        if (!res.ok)", "signal: ctl.signal });\n        if (!res.ok)",
                                       PAGE, "loses_no_robot"),
     "a dropped battery read's limit": (APP, 'cache: "no-store" }, { waits: limit });', 'cache: "no-store" });', PAGE, "loses_no_robot"),
+    "a touch that waits for no scroll": (APP, "if (press && press.dropped && e.cancelable) e.preventDefault();", "", PAGE, "goes_at_once and touch"),
     "two that hang again": (NET, "setTimeout(function () { if (o.again.delete(one)) askAgain(o); }, READ_AGAIN_MS);", "", UNIT, "hang_again"),
     "never said as not sent": (APP, "if (e.noAnswer) { sayNoAnswer(actionLabel", "if (false) { sayNoAnswer(actionLabel", PAGE, "never_answered"),
     "a goal given up": (APP, 'if (e.noAnswer) { sayNoAnswer("GOAL"', 'if (false) { sayNoAnswer("GOAL"', PAGE, "leaves_its_place and goal"),

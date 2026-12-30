@@ -322,6 +322,8 @@ FAULT = {
     "joystick-slow": ({}, {"controls": "joystick"}, lambda p: hold(p, on="#joystick"), PAD, "touch", False),
     "watched-bar": ({"brain": True}, {}, watched, BAR, "mouse", False),
     "watched-home": ({"brain": True}, {}, watched, HOME, "mouse", False),
+    "watched-bar-touch": ({"brain": True}, {}, watched, BAR, "touch", False),
+    "watched-home-touch": ({"brain": True}, {}, watched, HOME, "touch", False),
     "worst-bar": ({"brain": True}, {}, worst, BAR, "mouse", False),
     "worst-home": ({"brain": True}, {}, worst, HOME, "mouse", False),
     "turn-behind-reads": ({"brain": True}, {}, turn_behind_reads, BAR, "mouse", False),

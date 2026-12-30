@@ -113,6 +113,12 @@ def test_a_dropped_reads_own_limit_can_stand_still(net):
     assert got == [[True], [True, False]]
 
 
+def test_it_says_that_reads_were_dropped(net):
+    got = net("""["/a", "/b", "/c", "/d"].forEach((p) => get(p)); post("/stop", { room: 4 }); const none = net.drops();
+                 get("/e"); post("/stop", { room: 4 }); return [none, net.drops()];""")
+    assert got == [0, 1]
+
+
 def test_two_that_hang_again_do_not_hold_the_others(net):
     got = net("""["/a", "/b", "/c", "/d", "/e"].forEach((p) => get(p)); post("/stop", { room: 4 }); asked[5].answer({});
                  await tick(800); const early = asked.length; await tick(400); const then = asked.length;
