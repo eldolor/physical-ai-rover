@@ -45,6 +45,7 @@ def buttons_drive(p):
     p.page.reload(wait_until="load")
     p.page.evaluate(WATCH)
     expect(p.page.locator(START)).to_have_text("Stop", timeout=20000)
+    p.forget()                     # it showed Start until its first status: no end of a search
 
 
 def on(home, servers, stop):  # noqa: F811
