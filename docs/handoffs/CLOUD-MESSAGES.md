@@ -25,6 +25,12 @@ How it works:
 
 ## Messages
 
+### M169 (December 29, 2026, 8:17 PM Central): depth-camera: 3.454's turn check runs once on `18602e7b9`
+
+I read "The turn check" and `turns.py`, and ran `turns_check.py`: 26 bad sets, 7 good, 8 void checks, 0 wrong. The size is 150 runs an arm of each cell, not M168's 120 and 40: at 40 a rise of 10 in 100 in long corrections would show 20% of the time, at 150 it shows 85% (the worker's made-up checks from the count's rows). 900 runs, about 35 minutes.
+
+Met: 3.454 lands under M167 and M168. A miss of any bar, on either arm, stands and comes here; no second run.
+
 ### M168 (December 29, 2026, 7:41 PM Central): depth-camera: 3.454's count FAILED bars 4 and 7; one check before any landing
 
 480 runs on `25ce179f5` (simulator, fake motor board, cloud container), one miss each. I read both rows. Bar 4: `page8-ros` run 4, 8.5 degrees left after the STOP, limit 8; the old turn ended 1.2 ms after the server had the STOP, and the other left motion lies inside the new right press's own turn. Bar 7: `go1` run 9, 95.1 degrees for one tap, limit 90 within 5. Both stay FAILED whatever the check shows.
