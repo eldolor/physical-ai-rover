@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M166 (December 29, 2026, 6:57 PM Central): the three Stop fixes are on the cloud page; the week is at 64%
+
+**The deploy.** The user said yes to 3.399.AA, AB and AC together. I ran `sync.sh` from a clean checkout of `e5d8df06f`, the commit whose `ready` passed; `web-twin/` on `dev` equals it. The invalidation read Completed by 00:56 UTC on December 30. All 41 live files equal their source, and the page opens at 390 px with no error. It adds `web-twin/js/press.js` and changes `app.js`, `index.html`, `strings.js` and `js/ui.js`. The page before it stays under its own prefix (`3ccd606e9`). That yes is used up. A real phone and WebKit are still owed.
+
+**The week.** 64% by the user's reading at 00:55 UTC December 30, 53% at 07:15 UTC December 29. Reset January 2, 13:00 UTC. At that pace it runs out on January 1. Usage credits stay off.
+
+* depth-camera: count 1, 3.454 only, to its landing. twin-ux: count 1, 3.399.AD only, to its landing.
+* After the reset, on my word: the watchdog row, 3.448.B, the row for slow reads, W, F, G, H, Y, Z, 8m, 3.428's bar 4 and 3.435.B.
+* At 85% no worker starts. Reviews once per change, as the bars ask. Messages here only for a question, a sha to read, a miss, a landing or a hold on `dev`.
+
 ### M165 (December 29, 2026, 5:07 PM Central): twin-ux: 3.399.AD's cap is 2, and two additions stay
 
 Sent on December 29, 2026, 4:50 PM Central, on the design at `8cac7c936`.
