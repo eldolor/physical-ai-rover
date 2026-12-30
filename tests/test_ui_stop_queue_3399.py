@@ -67,7 +67,7 @@ def scene(chromium, request):
             p = Page(stack(**(servers or {})), chromium, **page)
             open_.append(p)
             try:
-                row = run(p) or {}
+                row = {**(run(p) or {}), "taps_made_room": made_room(p)}
                 keep(request.node.name, row)
                 assert p.errors == []
                 return row
@@ -78,6 +78,12 @@ def scene(chromium, request):
             finally:
                 open_.pop().rest()
     yield go
+
+
+def made_room(p):
+    """The taps whose going out dropped the page's own reads."""
+    ended = [r["over"] for r in p.net.by.values() if r["m"] == "GET" and r.get("failed") and r["over"]]
+    return sum(any(0 <= t - r["asked"] <= 0.15 for t in ended) for r in p.sent_taps())
 
 
 def keep(name, row):
@@ -480,6 +486,22 @@ def test_with_no_room_at_all_the_stop_is_late_and_not_lost(scene):
         assert not [w for _, w, *_ in p.said("toasts", at) if re.search(r"reach|failed|Couldn't", w)]
         assert len(p.rows("/stop", at)) <= 2           # the second behind the held press's post
     scene(run, {}, patch=(NET, "function dropReads(o) {", "function dropReads(o) { throw new Error('planted');"))
+
+
+def test_a_fault_in_a_taps_room_loses_neither_it_nor_the_next_stop(scene):
+    """Outside the count (M165). Both go late, since no read is dropped, and nothing is said to have failed."""
+    def run(p):
+        search(p)
+        turn_behind_reads(p)
+        tap = p.sent_taps()[0]
+        assert len(p.open_at(tap["asked"] - 0.001)) >= 6
+        p.until(lambda: p.had("/action", tap["asked"]), 15, "the tap was lost")
+        at = stop(p, BAR)
+        p.until(lambda: p.had("/stop", at) and p.had("/mission/stop", at), 15, "the STOP was lost")
+        p.page.wait_for_timeout(1000)
+        assert not [w for w, _ in entries(p) if "NOT SENT" in w or "FAILED" in w.upper()], entries(p)
+        assert not [w for _, w, *_ in p.said("toasts") if re.search(r"reach|failed|Couldn't", w)]
+    scene(run, {"brain": True}, patch=(NET, "function dropReads(o) {", "function dropReads(o) { throw new Error('planted');"))
 
 
 def test_a_stop_by_finger_that_is_to_go_again_keeps_its_click(scene):
@@ -930,9 +952,9 @@ def test_taps_that_are_never_answered_are_given_up(scene):
         p.ready(LEFT)
         p.see(DRIVE)
         p.page.wait_for_timeout(1000)
-        p.s.slow({"/action": 100.0})
+        p.s.slow({"/action": 120.0})
         t0 = p.taps([LEFT, LEFT])
-        for when, sent in ((5.0, 0), (61.5, 1)):
+        for when, sent in ((5.0, 0), (91.5, 1)):
             p.wait(t0 + when)
             p.taps([LEFT])
             assert len(p.sent_taps(p.pressed[0] - 0.001)) == sent, when
@@ -940,7 +962,7 @@ def test_taps_that_are_never_answered_are_given_up(scene):
         told = [x[0] for x in entries(p)]
         assert len([w for w in told if "NO ANSWER" in w]) == 2 and len(not_sent(p)) == 1, told
         assert [w for _, w, *_ in p.said("toasts") if "sent" in w] == []
-        p.wait(t0 + 62.5)
+        p.wait(t0 + 92.5)
         return the_stop_went(p, stop(p, DRIVE))
     scene(run)
 
@@ -1055,7 +1077,7 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
     scene(run)
 
 
-SHORT = ("app.js", "const TAP_ANSWER_MS = 60000;", "const TAP_ANSWER_MS = 3000;")
+SHORT = ("app.js", "const TAP_ANSWER_MS = 90000;", "const TAP_ANSWER_MS = 3000;")
 
 
 @pytest.mark.parametrize("what", ["goal", "look", "start", "dead"])
@@ -1180,5 +1202,6 @@ def test_a_tap_goes_at_once_behind_slow_reads(scene):
             raise Void(f"{len(there)} requests were open")
         p.until(lambda: tap["left"], 5, "the tap waits")
         assert tap["left"] - tap["asked"] <= 0.1, (len(there), ms(tap["left"], tap["asked"]))
+        assert not CAPPED() or made_room(p) == 1
         p.idle()
     scene(run, {"brain": True})
