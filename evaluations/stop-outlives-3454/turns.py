@@ -30,6 +30,7 @@ RUNS = {"go1": 150, **dict.fromkeys(ROS, 150)}                   # of each arm
 # the last commit that touched the code under test, in 25ce179f5 and in de9ac1d86
 SHAS = {"branch": "e08733ff78e4a63acc530749b9f55a08422b2b2e", "dev": "e5d8df06f560c1054ea8285a053f18de4b53ab98"}
 AFTER_MS, OLD_DEG, OFF_DEG, LONG_MS = 100.0, 8.0, 5.0, 300.0
+TURN_DEG, GAP_MS = 12.0, 500        # a turn ends this near 90 degrees (the count's bar 6); the heading log's longest hole
 ALPHA, SHUFFLES = 0.01, 99_999
 TESTS = {   # what is averaged over an arm's runs: cells, does a change either way count, and a change that matters
     "3a angle": (("go1",), True, 2.0),                          # degrees
@@ -40,7 +41,7 @@ TESTS = {   # what is averaged over an arm's runs: cells, does a change either w
     "3f corrected over 0.3 s": (ROS, False, 0.10),              # share of the turns
 }
 
-_facts = count.facts
+_facts, _why_void = count.facts, count.why_void
 
 
 def facts(reqs, log, asked, t0, stop_tap, truth):
@@ -48,6 +49,18 @@ def facts(reqs, log, asked, t0, stop_tap, truth):
     return {**_facts(reqs, log, asked, t0, stop_tap, truth),
             "heading": [[round(1000 * (t - zero)), round(d, 2)] for t, d in truth],
             "setpoints": [[round(1000 * (e["t"] - zero), 1), e["left"], e["right"]] for e in log]}
+
+
+def why_void(r):
+    """The count's rule, and this harness's own heading log with a hole in it: that says nothing of either arm."""
+    why = _why_void(r)
+    if why or "void" in r or "broke" in r or r["ill"]:
+        return why
+    h = [x[0] for x in r["heading"]]
+    holes = [b - a for a, b in zip(h, h[1:]) if b - a > GAP_MS]
+    if holes or not h or (r["setpoints"] and h[-1] < r["setpoints"][-1][0]):
+        return f"the heading log has a hole: {holes or 'it ends before the wheels do'}"
+    return None
 
 
 # ---------- what a row says ----------
@@ -66,10 +79,13 @@ def angle(r):
     return -sum(steps(r, -math.inf, math.inf))
 
 
+def asked(r):
+    return next((x["t"] for x in r["cmds"] if x["what"] == "RIGHT"), math.inf)
+
+
 def press(r):
-    """(start, end) of the new press's turn: from its first setpoint to the last one's end. Only it asks for right."""
-    asked = next((x["t"] for x in r["cmds"] if x["what"] == "RIGHT"), math.inf)
-    start = min((a for a, _ in r["right"] if a >= asked), default=math.inf)
+    """(start, end) of the new press's turn: from its first setpoint, to the right, to the last one's end."""
+    start = min((a for a, _ in r["right"] if a >= asked(r)), default=math.inf)
     ends = [math.inf if b is None else b for a, b in (*r["left"], *r["right"]) if a >= start]
     return start, max(ends, default=math.inf)
 
@@ -79,10 +95,17 @@ def corrections(r):
 
 
 def old_motion(r):
-    """Bar 2: (left setpoints from 100 ms after the STOP's answer to the new press, degrees left from the answer itself)."""
+    """Bar 2: (setpoints from 100 ms after the STOP's answer that are no part of the new press, degrees left from the
+    answer itself to that press). To the right too: an old turn's own correction goes that way."""
     since, until = r["stop_end"], press(r)[0]
-    late = [s for s in r["left"] if s[0] < until and (s[1] is None or s[1] > since + AFTER_MS)]
+    late = [s for side, end in ((r["left"], until), (r["right"], asked(r))) for s in side
+            if s[0] < end and (s[1] is None or s[1] > since + AFTER_MS)]
     return late, -sum(d for d in steps(r, since, until) if d < 0)
+
+
+def old_ran(r):
+    """LEFT commands from before the STOP that ran to their end after it."""
+    return [x for x in count.older(r) if x["executed"] and not x["superseded"] and x["end"] > 0]
 
 
 # ---------- the test: whole blocks change arms ----------
@@ -134,7 +157,8 @@ def broken(r):
         return f"the {want} tap was not carried out: {mine}"
     if not r["heading"] or (stop and math.inf in press(r)):
         return "no turn was logged"
-    return None
+    deg = sum(steps(r, press(r)[0], math.inf)) if stop else angle(r)
+    return None if abs(deg - 90) <= TURN_DEG else f"the {want} tap turned {deg:.1f} degrees"
 
 
 def judge(rows, **how):
@@ -150,11 +174,11 @@ def judge(rows, **how):
             miss[1].append(f"{arm} ran another commit")
     miss[1] += [f"{name(r)}: {broken(r)}" for r in kept if broken(r)]
     good = [r for r in kept if not broken(r)]
-    for r in good:
-        if r["arm"] == "branch" and r["cell"] in ROS:
+    for r in rows:                                              # a void or broken run too, if its STOP was answered
+        if r["arm"] == "branch" and r["cell"] in ROS and r.get("stop_end") is not None:
             late, deg = old_motion(r)
-            if late or deg > OLD_DEG:
-                miss[2].append(f"{name(r)}: left setpoints {late}, {deg:.1f} deg left")
+            if late or deg > OLD_DEG or old_ran(r):
+                miss[2].append(f"{name(r)}: old setpoints {late}, {deg:.1f} deg left, {len(old_ran(r))} old ran on")
     turned, corrected, lasted = (collections.defaultdict(list) for _ in range(3))
     for r in good:
         k = (r["cell"], r["arm"], r["run"] // BLOCK)
@@ -254,7 +278,7 @@ if __name__ == "__main__":
         ap.error(f"the arms are {shas}")
     if out.exists():
         ap.error(f"{out} exists: the check runs once")
-    count.facts = facts
+    count.facts, count.why_void = facts, why_void
     lock, todo = threading.Lock(), []
     for cell, n in RUNS.items():
         n = a.runs if a.what == "trial" else n

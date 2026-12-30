@@ -14,6 +14,12 @@ from judge_check import cmd
 from turns import ARMS, ROS, RUNS, SHAS
 
 
+def logged(r):
+    """The board's setpoints, from the row's spans."""
+    ends = sorted(x for a, b in (*r["left"], *r["right"]) for x in (a, b))
+    return {**r, "setpoints": [[x, 0.0, 0.0] for x in ends]}
+
+
 def heading(*moves):
     """A 20 Hz heading log from [(from ms, to ms, degrees right)], starting near 0 so that it wraps."""
     t = np.arange(-2500, 9000, 50)
@@ -21,22 +27,22 @@ def heading(*moves):
     return [[int(x), round(float(y) % 360, 2)] for x, y in zip(t, h)]
 
 
-def ros(arm, cell, i, extra=0.0, fix=(), old=2.0, late=()):
+def ros(arm, cell, i, extra=0.0, fix=(), old=2.0, late=(), deg=90, back=()):
     """A verb cut by the STOP (it still turns `old` degrees after the answer), then a press to the right."""
     ms = 2600.0 + 90 * (i * 7 % 10) + extra
     left = [[-1900.0, 3.0], *late, *([[500 + ms, 500 + ms + x] for x in fix])]
     end = 500 + ms + sum(fix)
-    return {"cell": cell, "arm": arm, "run": i, "attempt": 0, "sha": SHAS[arm], "voided": None, "ill": [], "rested": True,
+    return logged({"cell": cell, "arm": arm, "run": i, "attempt": 0, "sha": SHAS[arm], "voided": None, "ill": [], "rested": True,
             "stop_seen": True, "tap_ms": -5.0, "stop_end": 5.0, "left": left, "right": [[500.0, 500 + ms]],
             "cmds": [cmd("LEFT", -1950.0, 20.0, via="ros", superseded=True), cmd("RIGHT", 480.0, end + 50, via="ros")],
-            "heading": heading((-1900, 5, -80), (5, 90, -old), (500, 500 + ms, 90), *((500 + ms, end, -3) for _ in fix[:1]))}
+            "heading": heading((-1900, 5, -80), (5, 90, -old), (500, 500 + ms, deg), *((500 + ms, end, -3) for _ in fix[:1]), *back)})
 
 
 def go(arm, i, deg=None):
     deg = 90 + 2.1 * ((i * 37 % 150) - 74.5) / 43.3 if deg is None else deg        # even, standard deviation 2.1
-    return {"cell": "go1", "arm": arm, "run": i, "attempt": 0, "sha": SHAS[arm], "voided": None, "ill": [], "rested": True,
+    return logged({"cell": "go1", "arm": arm, "run": i, "attempt": 0, "sha": SHAS[arm], "voided": None, "ill": [], "rested": True,
             "stop_seen": False, "tap_ms": None, "stop_end": None, "left": [[115.0, 1430.0]], "right": [],
-            "cmds": [cmd("LEFT", 110.0, 1432.0)], "heading": heading((115, 1430, -deg))}
+            "cmds": [cmd("LEFT", 110.0, 1432.0)], "heading": heading((115, 1430, -deg))})
 
 
 def good():
@@ -61,7 +67,8 @@ def first(i):
 
 
 GOOD, P = good(), ROS[1]
-LOST = [cmd("LEFT", -1950.0, 20.0, via="ros"), cmd("RIGHT", 480.0, 490.0, executed=False, reason="stopped")]
+LOST = [cmd("LEFT", -1950.0, 20.0, via="ros", superseded=True), cmd("RIGHT", 480.0, 490.0, executed=False, reason="stopped")]
+RAN = [cmd("LEFT", -1950.0, 9000.0, via="ros"), cmd("RIGHT", 480.0, 3500.0, via="ros")]
 BAD = [     # what, the bars it misses, the tests of bar 3 it misses, the rows
     ("a run is missing", {1}, "", [r for r in GOOD if (r["arm"], r["cell"], r["run"]) != ("dev", "go1", 7)]),
     ("four voids in a cell", {1}, "", GOOD + [{**go("dev", 3), "voided": "x"}] * 4),
@@ -74,6 +81,16 @@ BAD = [     # what, the bars it misses, the tests of bar 3 it misses, the rows
     ("a STOP with no answer", {1}, "", change(GOOD, P, put(stop_end=None), which=first)),
     ("the press fell back", {1}, "", change(GOOD, P, lambda r: {**r, "cmds": [r["cmds"][0], {**r["cmds"][1], "via": "direct-fallback"}]},
                                             which=first)),
+    ("the press turned 70 degrees", {1}, "", change(GOOD, P, lambda r: ros("branch", P, r["run"], deg=70), which=first)),
+    ("the press turned 180 degrees", {1}, "", change(GOOD, P, lambda r: ros("branch", P, r["run"], deg=180), which=first)),
+    ("one tap turned 60 degrees", {1}, "", change(GOOD, "go1", lambda r: go("branch", r["run"], 60), which=first)),
+    ("a whole old turn after the new press", {1, 2}, "", change(GOOD, P, lambda r: {**ros(
+        "branch", P, r["run"], back=[(5000, 6300, -90)]), "cmds": RAN}, which=first)),
+    ("an old tap says that it ran on", {2}, "", change(GOOD, P, put(cmds=RAN), which=first)),
+    ("an old setpoint to the right before the press", {2}, "", change(GOOD, P, lambda r: {**r, "right": [[155.0, 300.0], *r["right"]]},
+                                                                      which=first)),
+    ("old motion in a run whose heading log has a hole", {2}, "",
+     GOOD + [{**ros("branch", P, 3, late=[[155.0, 210.0]]), "voided": "the heading log has a hole"}]),
     ("an old left setpoint 150 ms after the STOP", {2}, "",
      change(GOOD, P, lambda r: ros("branch", P, r["run"], late=[[155.0, 210.0]]), which=first)),
     ("an old left setpoint that lasts past 100 ms", {2}, "",
@@ -104,13 +121,28 @@ FINE = [    # and what must not miss
 ]
 
 
+def cut(r, a, b):
+    return {**r, "heading": [x for x in r["heading"] if not a < x[0] < b]}
+
+
+VOID = [    # (what, the row, is it void)
+    ("a whole log", ros("dev", ROS[0], 1), False), ("a hole of 0.45 s", cut(ros("dev", ROS[0], 1), 1000, 1400), False),
+    ("a hole of 0.6 s", cut(ros("dev", ROS[0], 1), 1000, 1600), True), ("a log that ends too soon", cut(go("dev", 1), 600, 1e9), True),
+    ("no log", cut(go("dev", 1), -1e9, 1e9), True), ("a server error with it", {**cut(go("dev", 1), 600, 1e9), "ill": ["500"]}, False),
+    ("broke after the STOP", {"cell": P, "broke": "x"}, False), ("did not start", {"cell": P, "void": "x"}, True)]
+
+
 if __name__ == "__main__":
     wrong = 0
+    for what, row, void in VOID:
+        ok = bool(turns.why_void(row)) == void
+        wrong += not ok
+        print("ok   void:" if ok else "WRONG void:", what)
     for what, bars, which, rows in [*BAD, *((w, set(), "", r) for w, r in FINE)]:
         miss, _ = turns.judge(copy.deepcopy(rows), n=9999)
         got, named = {k for k, v in miss.items() if v}, " ".join(m.split()[0] for m in miss[3])
         ok = got == bars and named == which
         wrong += not ok
         print("ok  " if ok else "WRONG", what, "" if ok else f"missed {miss}, meant {bars} {which}")
-    print(f"{len(BAD)} bad sets and {len(FINE)} good ones, {wrong} wrong")
+    print(f"{len(BAD)} bad sets and {len(FINE)} good ones, {len(VOID)} void checks, {wrong} wrong")
     sys.exit(bool(wrong))
