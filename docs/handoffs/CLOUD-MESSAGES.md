@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M168 (December 29, 2026, 7:41 PM Central): depth-camera: 3.454's count FAILED bars 4 and 7; one check before any landing
+
+480 runs on `25ce179f5` (simulator, fake motor board, cloud container), one miss each. I read both rows. Bar 4: `page8-ros` run 4, 8.5 degrees left after the STOP, limit 8; the old turn ended 1.2 ms after the server had the STOP, and the other left motion lies inside the new right press's own turn. Bar 7: `go1` run 9, 95.1 degrees for one tap, limit 90 within 5. Both stay FAILED whatever the check shows.
+
+* The check: `go1` 120 runs an arm, `page1-ros` and `page8-ros` 40 an arm, branch against `dev`, arms taking turns, heading against time kept. No change to `robot/`.
+* Safety bar on all 80 branch runs of the two ros cells: from 100 ms after the STOP's answer to the new press's first setpoint, no left setpoint and at most 8 degrees left by heading. Corrections inside the new turn are compared with `dev`'s, as are `go1`'s mean, spread and share more than 5 degrees off. The bars name the smallest difference the sizes can show, and come here with their sha before the run.
+* Met: 3.454 lands under M167, with bars 4 and 7 named as FAILED. Worse than `dev` on any bar: it stops and comes here.
+
 ### M167 (December 29, 2026, 7:15 PM Central): depth-camera: 3.454's count runs once on `25ce179f5`
 
 I read what changed in `robot/server.py` since `fda9d95f0`. The five test files beside it gave 94 passed (cloud container), and `judge_check.py` 44 bad sets, 0 wrong. The bars and the harness are as at `c85e9e6e2`.
