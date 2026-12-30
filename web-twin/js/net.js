@@ -13,6 +13,9 @@ export const TAPS_OPEN = 2;
 // With more than this many open to its address, a Stop makes room: it is then the
 // fifth of the browser's 6 places at the most, and /mission/stop the sixth.
 export const STOP_ROOM = 4;
+// A tap makes the same room if every one of the 6 places is taken. Behind slow reads it
+// would wait there, and a Stop would free both at once: the tap could come second.
+export const TAP_ROOM = 5;
 // A read that was dropped is asked again once the Stop is answered, or after this
 // long, and at most so many at a time.
 const READ_AGAIN_MS = 1000;

@@ -1077,3 +1077,18 @@ def test_what_is_given_up_leaves_its_place(scene, what):
             p.press(HOME)
             p.until(lambda: p.rows("/mission/start", over), 3, "the Start waits")
     scene(run, {"brain": True} if what == "start" else {}, patch=SHORT)
+
+
+def test_a_tap_goes_at_once_behind_slow_reads(scene):
+    """With every place taken by reads, a tap waits for none of them."""
+    def run(p):
+        search(p)
+        turn_behind_reads(p)
+        tap = p.sent_taps()[0]
+        there = p.open_at(tap["asked"] - 0.001)
+        if len(there) < 6:
+            raise Void(f"{len(there)} requests were open")
+        p.until(lambda: tap["left"], 5, "the tap waits")
+        assert tap["left"] - tap["asked"] <= 0.1, (len(there), ms(tap["left"], tap["asked"]))
+        p.idle()
+    scene(run, {"brain": True})

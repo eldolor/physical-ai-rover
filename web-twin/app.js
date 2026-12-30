@@ -41,7 +41,7 @@ import { debriefView, curveSvg } from "./js/debrief.js";
 import { boardHealthView } from "./js/board_health.js";
 import { createReading, readingView } from "./js/reading.js";
 import { createPresses, createClock } from "./js/press.js";
-import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
+import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.js";
 
 (function () {
   "use strict";
@@ -192,6 +192,9 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
   // The person's taps open to each robot: at most TAPS_OPEN. One over that is not sent.
   const taps = createTaps(TAPS_OPEN);
   const FOR_STOP = { room: STOP_ROOM };
+  // What a tap or a held look's step sends.
+  const FOR_TAP = { room: TAP_ROOM };
+  const ROOM_FOR = { "/stop": FOR_STOP, "/action": FOR_TAP, "/world/goal": FOR_TAP };
 
   // 3.399.AB: the requests that a Stop's handler means to send, and those that
   // fetch() has taken. landOn() compares them.
@@ -203,7 +206,7 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
                                          extraHeaders || {})),
       body: JSON.stringify(body || {}),
       signal: signal,
-    }, path === "/stop" ? FOR_STOP : null);
+    }, ROOM_FOR[path]);
     if (path === "/stop") stopsHanded++;
     const res = await out;
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));

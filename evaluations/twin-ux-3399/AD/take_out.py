@@ -28,6 +28,7 @@ PARTS = {
                                       'if (how) makeRoom(url, how.room - 1);\n    const out = fetcher(url, opts);\n', UNIT, "handed_over"),
     "one read's fault": (NET, "if (one.drop) safely(one.drop);", "if (one.drop) one.drop();", PAGE, "loses_no_stop and room"),
     "the room as a held press ends": (APP, "net.makeRoom(state.serverUrl, STOP_ROOM, zeroed);", "", PAGE, "letting_go"),
+    "the room at a tap": (APP, '"/action": FOR_TAP, ', "", PAGE, "behind_slow_reads"),
     "asked again": (NET, "      o.hold = null;\n      askAgain(o);", "      o.hold = null;", PAGE, "dropped_reads and one"),
     "asked again after 1 s": (NET, "mine.timer = setTimeout(over, READ_AGAIN_MS);", "", PAGE, "dropped_reads and hangs"),
     "two at a time": (NET, "o.again.size < READS_AGAIN", "true", UNIT, "two_at_a_time"),
