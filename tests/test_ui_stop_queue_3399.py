@@ -482,6 +482,20 @@ def test_with_no_room_at_all_the_stop_is_late_and_not_lost(scene):
     scene(run, {}, patch=(NET, "function dropReads(o) {", "function dropReads(o) { throw new Error('planted');"))
 
 
+def test_a_stop_by_finger_that_is_to_go_again_keeps_its_click(scene):
+    """Outside the count. A touch whose STOP dropped reads has its default prevented, and so no
+    click. One with a fault goes again, also at the click if all before it failed."""
+    def run(p):
+        p.page.evaluate("() => { window.clicks = 0; document.getElementById('btn-stop-bar').addEventListener('click', () => window.clicks++, true); }")
+        search(p)
+        watched(p)
+        stop(p, BAR, "touch")
+        p.page.wait_for_timeout(500)
+        assert p.page.evaluate("[window.planted, window.clicks]") == [3, 1]      # as it lands, twice, and at the lift
+    scene(run, {"brain": True}, patch=("app.js", "if (!did || stopsHanded >= stopsMeant) press.retry = null;",
+                                       "if (window.clicks) press.retry = null; else window.planted = (window.planted || 0) + 1;"))
+
+
 # ---------- S7: a second phone's STOP ----------
 
 @pytest.mark.parametrize("drive", ["direct", "ros"])
@@ -1015,7 +1029,7 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
     def run(p):
         p.ready(LEFT)
         p.see(DRIVE)
-        p.s.slow({"/action": 6.0})
+        p.s.slow({"/action": 12.0})
         for _ in range(5):
             p.down(9, p.middle(LOOK))
             p.page.wait_for_timeout(700)
@@ -1026,6 +1040,13 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
         if CAPPED():
             assert len(not_sent(p)) == 4 and len([1 for w, _ in entries(p) if "LOOK_LEFT held" in w]) == 1, entries(p)
             assert any(w == "LOOK_LEFT not sent: the last camera step is still open." for _, w, *_ in p.said("line"))
+            p.page.wait_for_timeout(3500)
+            p.down(9, p.middle(LOOK))
+            p.page.wait_for_timeout(700)
+            at = p.press(DRIVE, "touch")           # those words would read as this STOP's
+            p.page.wait_for_timeout(500)
+            p.up(9)
+            assert not [w for _, w, *_ in p.said("line", at) if w and "not sent" in w] and p.had("/stop", at)
         p.s.slow({})
         p.page.wait_for_timeout(6000)
         p.down(9, p.middle(LOOK))

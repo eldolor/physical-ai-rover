@@ -126,6 +126,13 @@ def test_two_that_hang_again_do_not_hold_the_others(net):
     assert got == [8, 10, 11, [5, 0]]
 
 
+def test_a_read_dropped_twice_has_its_whole_second_again(net):
+    got = net("""["/a", "/b", "/c"].forEach((p) => get(p)); post("/stop", { room: 1 }); asked[3].answer({});
+                 await tick(600); post("/stop", { room: 1 }); asked[6].answer({});
+                 await tick(600); const early = asked.length; await tick(600); return [early, asked.length];""")
+    assert got == [9, 10]
+
+
 def test_a_read_dropped_in_its_body_has_the_body_of_the_second_asking(net):
     """Its status was told already, so the second one's must be the same."""
     got = net("""const body = () => { let c; const s = new ReadableStream({ start(x) { c = x; } }); return [s, c]; };

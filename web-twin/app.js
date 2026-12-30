@@ -440,8 +440,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
         land(press);
         // 3.399.AD: Chromium ends no request for up to 100 ms after a touch, while it may
         // still become a scroll. This Stop waits for the places of the reads it dropped, so
-        // this finger scrolls nothing. Any other Stop's may (3.399.AB).
-        if (press && press.dropped && e.cancelable) e.preventDefault();
+        // this finger scrolls nothing. Any other Stop's may (3.399.AB), and one that is to go
+        // again after a fault keeps its click.
+        if (press && press.acted && press.dropped && e.cancelable) e.preventDefault();
       });
     }, { passive: false });
   }
@@ -2873,8 +2874,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       // A held look: no wheels to zero. Ending the generation is the stop --
       // no further step is sent; one already sent finishes its 10 degrees.
       if (!hold.stepped) {
-        // 3.399.AD: it ended while the step of the hold before it was still out.
-        tapNotSent(action, t("tap.lookWaits", {action: action}));
+        // 3.399.AD: it ended while the step of the hold before it was still out. Under a
+        // Stop the words would read as that Stop's.
+        if (why !== "stop") tapNotSent(action, t("tap.lookWaits", {action: action}));
       } else if (why !== "refused" && why !== "failed" && why !== "rejected") {
         logEntry(action + " held " + (held / 1000).toFixed(1) + " s", true, "", null);
       }
@@ -6984,7 +6986,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
         const res = await net.send(state.serverUrl + "/health",
           { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal }, { waits: limit });
         if (!res.ok) throw new Error("HTTP " + res.status);
-        health = await res.json();     // 3.399.AD: a Stop may drop it here, so it is bounded too
+        health = await res.json();     // 3.399.AD: a Stop may drop it here, so the limit holds here too
       } finally {
         clearTimeout(timer);
       }

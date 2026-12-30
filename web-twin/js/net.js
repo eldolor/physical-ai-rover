@@ -76,7 +76,8 @@ export function createNet(fetcher, here, fault) {
     while (!o.hold && o.waiting.length && o.again.size < READS_AGAIN) {
       const one = o.waiting.shift();
       o.again.add(one);
-      setTimeout(function () { if (o.again.delete(one)) askAgain(o); }, READ_AGAIN_MS);
+      clearTimeout(one.late);          // that of an asking before this one
+      one.late = setTimeout(function () { if (o.again.delete(one)) askAgain(o); }, READ_AGAIN_MS);
       if (one.says) one.says(false);
       one.ask();
     }
