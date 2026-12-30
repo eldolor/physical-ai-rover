@@ -17,7 +17,7 @@ the read that is kept: 1 failed in 1.87s; test_the_read_that_is_kept_is_never_dr
 it is asked for: 1 failed in 0.65s; test_every_request_to_the_two_servers_goes_through_it
 the caller's own end: 1 failed in 1.88s; test_its_caller_ends_a_read_that_is_out_or_waits[chromium]
 a changed status: 1 failed in 1.86s; test_a_read_dropped_in_its_body_has_the_body_of_the_second_asking[chromium]
-the 90 s: 4 failed in 51.97s; test_what_is_given_up_leaves_its_place[dead], test_what_is_given_up_leaves_its_place[goal], test_what_is_given_up_leaves_its_place[look], test_what_is_given_up_leaves_its_place[start]
+the 60 s: 4 failed in 51.97s; test_what_is_given_up_leaves_its_place[dead], test_what_is_given_up_leaves_its_place[goal], test_what_is_given_up_leaves_its_place[look], test_what_is_given_up_leaves_its_place[start]
 the end of its request: 1 failed in 106.50s (0:01:46); test_taps_that_are_never_answered_are_given_up
 by the page's own timer: 1 failed in 10.44s; test_what_is_given_up_leaves_its_place[dead]
 a goal over the cap: 1 failed in 45.84s; test_a_goal_over_the_cap_is_said_at_the_map
@@ -48,5 +48,10 @@ Engineer mode's words: 1 failed, 1 passed in 8.55s; test_a_tap_over_the_cap_is_s
 
 47 of 47 parts are held by a test; not held: none
 
-Run by itself after the others (M165):
+The run above had 60 s in the page (dba37e835; the part's label was "the 30 s" then, an older name).
+
+Run after it, with 90 s in the page (M165):
+the 90 s: 4 failed in 52.75s; test_what_is_given_up_leaves_its_place[dead], test_what_is_given_up_leaves_its_place[goal], test_what_is_given_up_leaves_its_place[look], test_what_is_given_up_leaves_its_place[start]
+the end of its request: 1 failed in 137.19s (0:02:17); test_taps_that_are_never_answered_are_given_up
+the room at a tap: 1 failed in 22.78s; test_a_tap_goes_at_once_behind_slow_reads
 a fault stays in the counting: 1 failed in 25.39s; test_a_fault_in_a_taps_room_loses_neither_it_nor_the_next_stop
