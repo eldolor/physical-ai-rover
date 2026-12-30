@@ -14,7 +14,8 @@ A case is met if every run passes and at most 2 in 20, or 1 in 10, were void: th
 from what was there before the press, and makes the run again. Then P1, P2 and P4: each run on the branch
 against the median of `dev`'s 10, both ways, as the bars say. Runs on `dev`'s page are the measure and are not judged.
 
-A command that was cut off goes on where it stopped: a run on record is not made again.
+A command that was cut off goes on where it stopped: a run on record is not made again. That holds for the new
+cases alone; ../AB/count_bars.py wants a folder that is not there yet.
 """
 import collections
 import concurrent.futures
