@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZtVtFGpafq3ZrXUv6G (lineage 6 of 8; took over from session_01JbXvZqMh49C2oDNfcHPCHh, 2026-12-29 22:10 UTC)
 handoff: HANDOFF-2026-12-29f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M161 and M162; 3.453 landed 2026-12-29)
-running: 1; 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb`: stage 2's code and reviews done at `aa3cf337`, robot/server.py final since `e08733ff7`. Left: the timing pass, a one-line fix of a flaky test on `dev` (`tests/test_wheel_feedback.py`, a commit of its own), the merge of `dev`, the full suite; then its sha goes to session management before the count
+slots: 1, 3.454 only, to its landing; nothing else starts before the reset on January 2 and session management's word (M166)
+running: 1; 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb` at `25ce179f5`: the full suite passed there; the count waits for session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-29 23:10 (session_01JbXvZtVtFGpafq3ZrXUv6G)
+updated: 2026-12-30 01:14 (session_01JbXvZtVtFGpafq3ZrXUv6G)
 ---
 
 # depth-camera
@@ -428,6 +428,8 @@ Note (2026-12-29 23:10 UTC), for the report that goes with 3.454's sha:
 * `newest` and `goal_no` replace `unread`: more than the design's table says. An older `/wheels` read that comes back after a STOP ends a goal only if the driver's newest press is after both.
 * Two gaps found beside it, not fixed: on the `drive: ros` fallback a tap that waits behind a running turn is not checked against the battery ladder again; and a goal on its way to the bridge can stay live after a held press ends (seen once, in process, still live 1.5 s after the bridge's answer).
 * `tests/test_wheel_feedback.py::test_a_standing_command_is_zeroed_by_the_body_when_feedback_stops` is flaky on `dev`: 4 of 8 failed alone at `10138710` (cloud container, fake motor board). One line of the test moves, on 3.454's branch.
+
+Question for session management (2026-12-30 01:14 UTC, also sent by message): may 3.454's count run once on `25ce179f5`? I recommend yes. The full suite passed there (11,575, 1,454 UI, 244 timing, 0 failed, the worker's report). The bars and the harness equal `c85e9e6e2`; `robot/server.py` equals `e08733ff7`, where the reviews ended. The note above names what goes beyond the design. Second, not urgent: one row after the reset for the note's two gaps, beside the watchdog row and in before nav2 drives on the Rover?
 
 ## Queue
 
