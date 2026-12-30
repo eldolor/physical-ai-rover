@@ -787,7 +787,26 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
   async function sendAction(action, driver, extra) {
     const headers = { "x-driver": driver || DRIVER_DPAD };
     if (action === "STOP") return sendStop((extra && extra.stopTap) || stopTap());
-    return apiPost("/action", Object.assign({ action: action }, extra || {}), headers);
+    return answeredOrGivenUp("/action", Object.assign({ action: action }, extra || {}), headers);
+  }
+  // 3.399.AD: a tap, or a held look's step, with no answer by then is given up. The
+  // request ends, so that its place in the browser is free for a Stop, and a Start waits
+  // for it no longer. The robot may have carried it out. Longer than two verbs in a row
+  // take at the robot server, each behind a goal read that hangs (7 s and 2 s).
+  const TAP_ANSWER_MS = 30000;
+  function answeredOrGivenUp(path, body, headers) {
+    const ctl = new AbortController();
+    const why = new Error("no answer in " + TAP_ANSWER_MS / 1000 + " s");
+    why.noAnswer = true;
+    const timer = setTimeout(function () { ctl.abort(why); }, TAP_ANSWER_MS);
+    return apiPost(path, body, headers, ctl.signal)
+      .catch(function (e) { throw ctl.signal.aborted ? why : e; })
+      .finally(function () { clearTimeout(timer); });
+  }
+  // `label` as in the log, `action` as the person knows it.
+  function sayNoAnswer(label, action, e) {
+    logEntry(label, false, e.message, "no_answer");
+    showToast(t("tap.noAnswer", {action: action, s: TAP_ANSWER_MS / 1000}), "warn");
   }
   let frameAsked = 0, frameShown = 0;
   async function fetchFrame(ms) {
@@ -1352,7 +1371,7 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
     if (!place) { tapNotSent("GOAL"); return; }
     // A person's tap (handoff 3b): named as the D-pad is, so it outranks a
     // running brain mission the way a D-pad press does.
-    apiPost("/world/goal", {x_m: x, y_m: y}, {"x-driver": "twin-dpad"}).finally(place.done).then(function (r) {
+    answeredOrGivenUp("/world/goal", {x_m: x, y_m: y}, {"x-driver": "twin-dpad"}).finally(place.done).then(function (r) {
       if (r && r.accepted === false
           && Object.prototype.hasOwnProperty.call(GOAL_HOLDS, r.reason)) {
         showToast(t("goal.hold." + r.reason), "info");
@@ -1367,6 +1386,7 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
         showToast(t("goal.sending"), "info");
       }
     }).catch(function (e) {
+      if (e.noAnswer) { sayNoAnswer("GOAL", t("action.GOAL"), e); return; }
       showToast(t("goal.failed", {why: e.message || e}), "err");
     });
   }
@@ -2480,6 +2500,7 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
     unreachable: "NOT SENT",       // 3.76: the press never reached the robot
     rejected: "REJECTED",          // 3.76: the server answered with an error
     over_cap: "NOT SENT",          // 3.399.AD: this page had TAPS_OPEN taps open
+    no_answer: "NO ANSWER",        // 3.399.AD: given up; it may have been carried out
     watchdog: "WATCHDOG",
     // 3.82/3.84: a Stop overtook the press after it was sent, so it was not
     // carried out -- a Stop, not a veto.
@@ -2569,6 +2590,7 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
       // could not tell a stop from one that was lost. A status means the
       // robot server answered and refused (a wrong secret, a bad request);
       // none means it was never reached.
+      if (e.noAnswer) { sayNoAnswer(actionLabel(action, extra), actionWords(action), e); return; }
       const answered = typeof e.status === "number";
       logEntry(action, false, (answered ? "refused: " : "not delivered: ") + (e.message || e),
                answered ? "rejected" : "unreachable");
@@ -2936,7 +2958,10 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
           return;
         }
       } catch (e) {
-        if (gen === hold.gen) {
+        if (e.noAnswer) {
+          sayNoAnswer(action + " (held)", actionWords(action), e);
+          if (gen === hold.gen) holdEnd("failed");
+        } else if (gen === hold.gen) {
           const answered = typeof e.status === "number";
           logEntry(action + " (held)", false,
                    (answered ? "refused: " : "not delivered: ") + (e.message || e),
@@ -6363,7 +6388,8 @@ import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
   // last refused move, which clears when the robot moves (a move carried
   // out, or its odometry changing).
   function noteRefusal(label, executed, reason, detail) {
-    if (reason === "over_cap") return;             // 3.399.AD: tapNotSent() says it
+    // 3.399.AD: neither is a refusal. tapNotSent() and sayNoAnswer() say them.
+    if (reason === "over_cap" || reason === "no_answer") return;
     const verb = String(label || "").split(" ")[0];
     const moves = verb === "FORWARD" || verb === "REVERSE" || verb === "LEFT" || verb === "RIGHT"
       || verb === "JOYSTICK";

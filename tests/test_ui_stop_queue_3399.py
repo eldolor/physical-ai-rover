@@ -884,6 +884,27 @@ def test_two_taps_that_fail_leave_room_for_the_next(scene):
     scene(run)
 
 
+def test_taps_that_are_never_answered_are_given_up(scene):
+    """P5, the fourth."""
+    def run(p):
+        p.ready(LEFT)
+        p.see(DRIVE)
+        p.page.wait_for_timeout(1000)
+        p.s.slow({"/action": 100.0})
+        t0 = p.taps([LEFT, LEFT])
+        for when, sent in ((5.0, 0), (31.5, 1)):
+            p.wait(t0 + when)
+            p.taps([LEFT])
+            assert len(p.sent_taps(p.pressed[0] - 0.001)) == sent, when
+        assert sum(map(is_tap, p.open_at(now()))) == 1, "a request that was given up is still open"
+        told = [x[0] for x in entries(p)]
+        assert len([w for w in told if "NO ANSWER" in w]) == 2 and len(not_sent(p)) == 1, told
+        assert [w for _, w, *_ in p.said("toasts") if "sent" in w] == []
+        p.wait(t0 + 32.5)
+        return the_stop_went(p, stop(p, DRIVE))
+    scene(run)
+
+
 def test_another_robots_address_counts_for_itself(scene):
     """P5, the last."""
     other = Stack()
@@ -982,3 +1003,52 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
         p.up(9)
         assert len(p.rows("/action", p.t0)) >= 3, "the look is stuck"
     scene(run)
+
+
+SHORT = ("app.js", "const TAP_ANSWER_MS = 30000;", "const TAP_ANSWER_MS = 3000;")
+
+
+@pytest.mark.parametrize("what", ["goal", "look", "start"])
+def test_what_is_given_up_leaves_its_place(scene, what):
+    """A map goal and a held look's step too, and a Start waits for them no longer."""
+    def run(p):
+        if what == "goal":
+            p.ready(LEFT)
+            p.page.wait_for_function("() => document.getElementById('btn-remap').checkVisibility()", timeout=30000)
+            p.see(MAP)
+        else:
+            p.page.evaluate("() => { const b = document.getElementById('brain-target'); b.value = 'unicorn';"
+                            " b.dispatchEvent(new Event('input', {bubbles: true})); }")
+            p.ready(LEFT)
+            p.see(DRIVE)
+        p.s.slow({"/action": 60.0, "/world/goal": 60.0})
+        since = now()
+        if what == "goal":
+            p.taps([MAP, MAP])
+        elif what == "look":
+            p.down(9, p.middle(LOOK))
+            p.page.wait_for_timeout(700)
+            p.up(9)
+        else:
+            p.taps([LEFT, LEFT])
+        n = 1 if what == "look" else 2
+        p.until(lambda: len([w for w, _ in entries(p) if "NO ANSWER" in w]) == n, 6, f"not said: {entries(p)}")
+        over = now()
+        assert over - since < 4.5 and len(p.said("toasts", since)) == n
+        assert all("may still have" in w or "may have been" in w for _, w, *_ in p.said("toasts", since))
+        assert not [w for _, w, *_ in p.said("line", since) if w and w.startswith("Can't")], "it may have been done"
+        shot(p, f"no-answer-{what}-390.png")
+        p.s.slow({})
+        if what == "goal":
+            p.taps([MAP])
+            p.until(lambda: p.had("/world/goal", over), 5, "the next goal did not go")
+        elif what == "look":
+            p.down(9, p.middle(LOOK))
+            p.until(lambda: p.had("/action", over), 3, "the next look did not go")
+            p.up(9)
+        else:
+            p.tab("home")
+            p.ready(HOME)
+            p.press(HOME)
+            p.until(lambda: p.rows("/mission/start", over), 3, "the Start waits")
+    scene(run, {"brain": True} if what == "start" else {}, patch=SHORT)

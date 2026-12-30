@@ -921,7 +921,8 @@ finished map at mission start; N1's discovered map replaced it.)
   off a row of old taps and STOP never waits behind them. The line over the
   camera view says so for 3 seconds: "Still waiting on your last taps. That
   tap wasn't sent." Engineer mode names it: "LEFT 90° not sent: 2 commands are
-  still open." Hold the button to keep going (3.219). With `ROBOT_DRIVE=ros` a held
+  still open." A tap with no answer from the robot for 30 seconds is given up,
+  and the page says that the robot may still have done it. Hold the button to keep going (3.219). With `ROBOT_DRIVE=ros` a held
   arrow is one tap.
 - **Turn step (15° / 45° / 90°)** -- how far LEFT and RIGHT turn, sent as
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
