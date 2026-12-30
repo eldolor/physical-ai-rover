@@ -16,8 +16,12 @@ The order is forced, not timed. A command is held at one of four places while th
 """
 
 import logging
+import re
+import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
 
 import httpx
 import pytest
@@ -35,6 +39,7 @@ ME = {"x-driver": "twin-dpad"}
 LEFT, RIGHT = {"action": "LEFT", "angle": 90}, {"action": "RIGHT", "angle": 90}
 SPIN, ZERO = {"left_rad_s": -1.0, "right_rad_s": 1.0}, {"left_rad_s": 0.0, "right_rad_s": 0.0}
 WAIT_S = 10.0
+ROWS = Path(__file__).resolve().parents[1] / "evaluations" / "stop-outlives-3454"
 
 
 class Hold:
@@ -578,3 +583,26 @@ def test_nav2s_wheel_posts_are_not_judged_by_the_number(rig):
     r.stop()
     r.door["old"].go.set()
     assert asked.answer().get("reason") != "stopped"
+
+
+# ---------- the counted rows, read by their own judges ----------
+def judged(script, rows):
+    """(exit code, {bar: how many missed it}, all it printed). In a process of its own: its modules have
+    plain names (`count`, `show`)."""
+    p = subprocess.run([sys.executable, str(ROWS / script), "judge", str(ROWS / rows)],
+                       capture_output=True, text=True, timeout=120)
+    bars = re.findall(r"^bar (\d): (?:PASS|MISS \((\d+)\))", p.stdout, re.M)
+    return p.returncode, {int(bar): int(missed or 0) for bar, missed in bars}, p.stdout + p.stderr
+
+
+def test_the_count_failed_two_bars_by_one_run_each():
+    code, bars, said = judged("count.py", "counted.jsonl")
+    assert (code, bars) == (1, {1: 0, 2: 0, 3: 0, 4: 1, 5: 0, 6: 0, 7: 1, 8: 0}), said
+    assert "branch page8-ros 4: 0 ms, 8.5 deg" in said and "branch go1 9: turned 95.1 deg" in said
+
+
+def test_the_turn_check_met_every_bar():
+    code, bars, said = judged("turns.py", "turns.jsonl")
+    assert (code, bars) == (0, {1: 0, 2: 0, 3: 0}), said
+    for number in ("3a angle: branch less dev +0.11, dev 90.56, p 0.35", "3f corrected over 0.3 s: branch less dev -0.02, dev 0.1067"):
+        assert number in said, said
