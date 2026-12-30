@@ -567,7 +567,7 @@ toast; a brain already connected at the same address and code is left alone.
     address, since the browser's places are: a reconnect to the same robot does not start at 0. A held press, a held look, the
     joystick and every zero are not under the cap.
   * *Given up.* A tap, or a held look's step, with no answer after `TAP_ANSWER_MS` ends its request
-    (`answeredOrGivenUp()`): its places in the browser and under the cap are free, and a Start waits for it no longer. The
+    (`answeredOrGivenUp()`), by the page's own timer, since an iPhone may never settle a request that was ended (3.232.B): its places in the browser and under the cap are free, and a Start waits for it no longer. The
     robot may have carried it out, so `sayNoAnswer()` never says "not sent": a toast, and `no_answer` in the log.
     Without it two taps on a dead link would shut the arrows until the browser gives up.
   * `tapNotSent()` says it for `TAP_NOTE_MS` in Drive's line, in the calm color, with one entry in the log
@@ -691,7 +691,7 @@ shared with the tunnel proxy").
 | `STOP_ROOM` | 4 | requests | `web-twin/js/net.js` (3.399.AD) | With more than so many open to its address, a Stop drops the reads: it is then the fifth of the browser's 6 at the most |
 | `TAP_ROOM` | 5 | requests | `web-twin/js/net.js` (3.399.AD) | With more than so many others open to the robot, a tap drops the reads: all 6 places are taken then |
 | `READ_AGAIN_MS` / `READS_AGAIN` | 1000 / 2 | ms / reads | `web-twin/js/net.js` (3.399.AD) | How long a dropped read waits for the Stop's answer at the most, and how many are asked again at a time (choices) |
-| `TAP_ANSWER_MS` | 30000 | ms | `answeredOrGivenUp()` (3.399.AD) | A tap or a held look's step with no answer by then is given up. Longer than two in a row take, by code: 7 s a verb at the most (`VERB_MAX_S`), and 2 s for a goal read that hangs |
+| `TAP_ANSWER_MS` | 60000 | ms | `answeredOrGivenUp()` (3.399.AD) | A tap or a held look's step with no answer by then is given up. Longer than the two longest in a row, about 50 s by my arithmetic: a REVERSE that lines up first is three verbs of 7 s at the most (`VERB_MAX_S`), and a goal read that hangs is 2 s |
 | `TAP_NOTE_MS` | 3000 | ms | `tapNotSent()` (3.399.AD) | How long the page says that a tap was not sent (a choice) |
 | `VIEW_FULL_H` / `VIEW_MIN_H` / `VIEW_SLACK` | 125 / 90 / 120 | px | `sizeFpvCanvas()` (3.398.B) | Under the first, `drive-tight` takes the header to one line; under the second, `drive-tighter` takes it away with the banners' padding, and then the view folds. Up to the third to spare, the view's box fills it (`.fills`), so the control stays put; the STOP bar's row under it is left empty. While the pad is held (`joy.pin`, from `joyPress()` to `joyReset()`) it stays where it was pressed: the view takes up what changes above it, `shiftPad()` the rest, and `keepPadStill()` checks before every move and on a scroll, because the knob's place is the command. An orientation change ends a held pad or drive button (`phoneTurned()`) |
 | `INSET_M` | 4 | m | `drawMapInset()` (3.398.B) | Width of the map around the robot drawn over the camera view's corner |

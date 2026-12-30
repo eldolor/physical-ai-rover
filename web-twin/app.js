@@ -794,16 +794,19 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   }
   // 3.399.AD: a tap, or a held look's step, with no answer by then is given up. The
   // request ends, so that its place in the browser is free for a Stop, and a Start waits
-  // for it no longer. The robot may have carried it out. Longer than two verbs in a row
-  // take at the robot server, each behind a goal read that hangs (7 s and 2 s).
-  const TAP_ANSWER_MS = 30000;
+  // for it no longer. The robot may have carried it out. Longer than the two longest in a
+  // row: a REVERSE that lines up first is two turns and the way back, 7 s each at the most.
+  // By this page's own timer: a request may never settle, even once ended (3.232.B).
+  const TAP_ANSWER_MS = 60000;
   function answeredOrGivenUp(path, body, headers) {
     const ctl = new AbortController();
     const why = new Error("no answer in " + TAP_ANSWER_MS / 1000 + " s");
     why.noAnswer = true;
-    const timer = setTimeout(function () { ctl.abort(why); }, TAP_ANSWER_MS);
-    return apiPost(path, body, headers, ctl.signal)
-      .catch(function (e) { throw ctl.signal.aborted ? why : e; })
+    let timer = null;
+    const late = new Promise(function (_, reject) {
+      timer = setTimeout(function () { reject(why); ctl.abort(why); }, TAP_ANSWER_MS);
+    });
+    return Promise.race([apiPost(path, body, headers, ctl.signal), late])
       .finally(function () { clearTimeout(timer); });
   }
   // `label` as in the log, `action` as the person knows it.

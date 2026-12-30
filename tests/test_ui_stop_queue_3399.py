@@ -917,7 +917,7 @@ def test_taps_that_are_never_answered_are_given_up(scene):
         p.page.wait_for_timeout(1000)
         p.s.slow({"/action": 100.0})
         t0 = p.taps([LEFT, LEFT])
-        for when, sent in ((5.0, 0), (31.5, 1)):
+        for when, sent in ((5.0, 0), (61.5, 1)):
             p.wait(t0 + when)
             p.taps([LEFT])
             assert len(p.sent_taps(p.pressed[0] - 0.001)) == sent, when
@@ -925,7 +925,7 @@ def test_taps_that_are_never_answered_are_given_up(scene):
         told = [x[0] for x in entries(p)]
         assert len([w for w in told if "NO ANSWER" in w]) == 2 and len(not_sent(p)) == 1, told
         assert [w for _, w, *_ in p.said("toasts") if "sent" in w] == []
-        p.wait(t0 + 32.5)
+        p.wait(t0 + 62.5)
         return the_stop_went(p, stop(p, DRIVE))
     scene(run)
 
@@ -1030,12 +1030,13 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
     scene(run)
 
 
-SHORT = ("app.js", "const TAP_ANSWER_MS = 30000;", "const TAP_ANSWER_MS = 3000;")
+SHORT = ("app.js", "const TAP_ANSWER_MS = 60000;", "const TAP_ANSWER_MS = 3000;")
 
 
-@pytest.mark.parametrize("what", ["goal", "look", "start"])
+@pytest.mark.parametrize("what", ["goal", "look", "start", "dead"])
 def test_what_is_given_up_leaves_its_place(scene, what):
-    """A map goal and a held look's step too, and a Start waits for them no longer."""
+    """A map goal and a held look's step too, and a Start waits for them no longer. "dead": the
+    browser never settles the request, not even once it is ended (an iPhone, 3.232.B)."""
     def run(p):
         if what == "goal":
             p.ready(LEFT)
@@ -1047,6 +1048,9 @@ def test_what_is_given_up_leaves_its_place(scene, what):
             p.ready(LEFT)
             p.see(DRIVE)
         p.s.slow({"/action": 60.0, "/world/goal": 60.0})
+        if what == "dead":
+            p.page.evaluate("""() => { window.real = window.fetch; window.fetch = (url, opts) =>
+                String(url).endsWith("/action") ? new Promise(() => {}) : window.real(url, opts); }""")
         since = now()
         if what == "goal":
             p.taps([MAP, MAP])
@@ -1059,8 +1063,8 @@ def test_what_is_given_up_leaves_its_place(scene, what):
         n = 1 if what == "look" else 2
         p.until(lambda: len([w for w, _ in entries(p) if "NO ANSWER" in w]) == n, 6, f"not said: {entries(p)}")
         over = now()
-        assert over - since < 4.5 and len(p.said("toasts", since)) == n
-        assert all("may still have" in w or "may have been" in w for _, w, *_ in p.said("toasts", since))
+        told = [w for _, w, *_ in p.said("toasts", since)]
+        assert over - since < 4.5 and len(told) == n and all("may have been" in w for w in told), told
         assert not [w for _, w, *_ in p.said("line", since) if w and w.startswith("Can't")], "it may have been done"
         shot(p, f"no-answer-{what}-390.png")
         p.s.slow({})
@@ -1071,6 +1075,11 @@ def test_what_is_given_up_leaves_its_place(scene, what):
             p.down(9, p.middle(LOOK))
             p.until(lambda: p.had("/action", over), 3, "the next look did not go")
             p.up(9)
+        elif what == "dead":
+            p.page.evaluate("() => { window.fetch = window.real; }")
+            assert p.counted()[0] < 5
+            p.taps([LEFT])
+            p.until(lambda: p.had("/action", over), 3, "the next tap did not go")
         else:
             p.tab("home")
             p.ready(HOME)
