@@ -486,14 +486,13 @@ def test_a_stop_by_finger_that_is_to_go_again_keeps_its_click(scene):
     """Outside the count. A touch whose STOP dropped reads has its default prevented, and so no
     click. One with a fault goes again, also at the click if all before it failed."""
     def run(p):
-        p.page.evaluate("() => { window.clicks = 0; document.getElementById('btn-stop-bar').addEventListener('click', () => window.clicks++, true); }")
         search(p)
         watched(p)
-        stop(p, BAR, "touch")
+        stop(p, DRIVE, "touch")        # the bar goes with the search, before the click
         p.page.wait_for_timeout(500)
-        assert p.page.evaluate("[window.planted, window.clicks]") == [3, 1]      # as it lands, twice, and at the lift
+        assert p.page.evaluate("window.tries") == 4        # as it lands, twice, at the lift and at the click
     scene(run, {"brain": True}, patch=("app.js", "if (!did || stopsHanded >= stopsMeant) press.retry = null;",
-                                       "if (window.clicks) press.retry = null; else window.planted = (window.planted || 0) + 1;"))
+                                       "window.tries = (window.tries || 0) + 1; if (window.tries > 3) press.retry = null;"))
 
 
 # ---------- S7: a second phone's STOP ----------

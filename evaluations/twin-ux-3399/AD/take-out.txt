@@ -1,0 +1,49 @@
+the cap: 2 failed in 9.36s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+the count goes on after a STOP: 2 failed in 10.06s; test_a_tap_after_a_stop_while_an_older_one_is_open[engineer], test_a_tap_after_a_stop_while_an_older_one_is_open[standard]
+the count of an address: 1 failed in 10.31s; test_another_robots_address_counts_for_itself
+a tap on the map is a tap: 1 failed, 1 passed in 12.93s; test_the_stop_goes_at_once[goals]
+the place is free again: 2 failed, 1 warning in 7.43s; test_two_taps_that_fail_leave_room_for_the_next, test_what_a_tap_does_direct[six-of-15]
+one look step at a time: 1 failed in 19.93s; test_a_look_pressed_again_waits_for_its_last_step
+the room: 3 failed in 24.14s; test_the_stop_goes_at_once[hold-slow], test_the_stop_goes_at_once[watched-bar-touch], test_the_stop_goes_at_once[watched-bar]
+the Stop first, then the room: 1 failed in 1.90s; test_a_stop_is_handed_over_first_and_then_the_reads_go[chromium]
+one read's fault: 1 failed, 1 passed in 35.36s; test_a_fault_in_making_room_loses_no_stop[room-worst-home]
+the room as a held press ends: 3 failed in 15.38s; test_the_zero_of_letting_go_waits_for_no_read[hidden], test_the_zero_of_letting_go_waits_for_no_read[joystick], test_the_zero_of_letting_go_waits_for_no_read[lift]
+the room at a tap: 1 failed in 21.97s; test_a_tap_goes_at_once_behind_slow_reads
+asked again: 1 failed in 29.90s; test_dropped_reads_come_back[one]
+asked again after 1 s: 1 failed in 36.89s; test_dropped_reads_come_back[hangs]
+two at a time: 1 failed in 2.03s; test_dropped_reads_are_asked_again_two_at_a_time_once_the_stop_is_answered[chromium]
+the newest Stop: 1 failed in 1.88s; test_a_newer_stop_holds_them_on[chromium]
+the read that is kept: 1 failed in 1.87s; test_the_read_that_is_kept_is_never_dropped[chromium]
+it is asked for: 1 failed in 0.65s; test_every_request_to_the_two_servers_goes_through_it
+the caller's own end: 1 failed in 1.88s; test_its_caller_ends_a_read_that_is_out_or_waits[chromium]
+a changed status: 1 failed in 1.86s; test_a_read_dropped_in_its_body_has_the_body_of_the_second_asking[chromium]
+the 60 s: 4 failed in 51.97s; test_what_is_given_up_leaves_its_place[dead], test_what_is_given_up_leaves_its_place[goal], test_what_is_given_up_leaves_its_place[look], test_what_is_given_up_leaves_its_place[start]
+the end of its request: 1 failed in 106.50s (0:01:46); test_taps_that_are_never_answered_are_given_up
+by the page's own timer: 1 failed in 10.44s; test_what_is_given_up_leaves_its_place[dead]
+a goal over the cap: 1 failed in 45.84s; test_a_goal_over_the_cap_is_said_at_the_map
+a look that sent nothing: 1 failed in 16.24s; test_a_look_pressed_again_waits_for_its_last_step
+health, its body too: 1 failed in 8.85s; test_a_health_read_that_hangs_in_its_body_is_given_up
+an ended read counts no longer: 1 failed in 1.91s; test_a_request_that_never_settles_counts_no_longer_once_it_is_ended[chromium]
+an ended post counts no longer: 1 failed in 1.87s; test_a_request_that_never_settles_counts_no_longer_once_it_is_ended[chromium]
+a dropped health read's limit: 1 failed in 36.79s; test_a_stop_among_reads_of_two_seconds_loses_no_robot
+a dropped battery read's limit: 1 failed in 36.77s; test_a_stop_among_reads_of_two_seconds_loses_no_robot
+a touch that waits for no scroll: 1 failed, 3 passed in 24.45s; test_the_stop_goes_at_once[watched-home-touch]
+a STOP to go again keeps its click: 1 failed in 20.02s; test_a_stop_by_finger_that_is_to_go_again_keeps_its_click
+no such words under a STOP: 1 failed in 16.38s; test_a_look_pressed_again_waits_for_its_last_step
+a whole second each time: 1 failed in 3.61s; test_a_read_dropped_twice_has_its_whole_second_again[chromium]
+two that hang again: 1 failed in 4.04s; test_two_that_hang_again_do_not_hold_the_others[chromium]
+never said as not sent: 1 failed in 106.51s (0:01:46); test_taps_that_are_never_answered_are_given_up
+a goal given up: 1 failed in 50.42s; test_what_is_given_up_leaves_its_place[goal]
+a look given up: 1 failed in 50.76s; test_what_is_given_up_leaves_its_place[look]
+no answer is no refusal: 1 failed in 47.95s; test_what_is_given_up_leaves_its_place[start]
+the line: 2 failed in 8.52s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+gone after 3 s: 3 failed in 15.32s; test_a_refusal_that_stood_there_comes_back, test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+the calm color: 2 failed in 8.07s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+the entry in the log: 2 failed in 8.49s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+NOT SENT: 2 failed in 8.62s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+its calm entry: 2 failed in 8.65s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer], test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+a refusal comes back: 1 failed in 14.99s; test_a_refusal_that_stood_there_comes_back
+a new refusal at once: 1 failed in 12.81s; test_a_veto_takes_the_line_from_these_words
+Engineer mode's words: 1 failed, 1 passed in 8.55s; test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer]
+
+47 of 47 parts are held by a test; not held: none

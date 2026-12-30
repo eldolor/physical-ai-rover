@@ -1386,9 +1386,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     var y = grid.origin_y_m + (py / scale) * grid.resolution_m;
     var place = taps.take(state.serverUrl);        // 3.399.AD
     if (!place) {
-      tapNotSent("GOAL");
+      const said = tapNotSent("GOAL");
       // Drive's line is over the camera view, off the screen from here.
-      showToast(t("tap.overCap", {action: "GOAL", n: taps.most}), "info");
+      showToast(said, "info");
       return;
     }
     // A person's tap (handoff 3b): named as the D-pad is, so it outranks a
@@ -2515,6 +2515,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     logEntry(label, false, words, "over_cap");
     renderDriveNote();
     setTimeout(renderDriveNote, TAP_NOTE_MS + 10);
+    return words;
   }
 
   const REFUSAL_LABEL = {
