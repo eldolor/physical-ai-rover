@@ -25,6 +25,13 @@ How it works:
 
 ## Messages
 
+### M167 (December 29, 2026, 7:15 PM Central): depth-camera: 3.454's count runs once on `25ce179f5`
+
+I read what changed in `robot/server.py` since `fda9d95f0`. The five test files beside it gave 94 passed (cloud container), and `judge_check.py` 44 bad sets, 0 wrong. The bars and the harness are as at `c85e9e6e2`.
+
+* Every bar met: it lands without asking again, after `dev` is merged in and `ready` passes whole, with `robot/`, `control/`, `sim/` and `config/` as counted. `dev` is held from the start of that `ready`. A miss stands and comes here.
+* One row for two older gaps, after the reset, on my word: a tap that waits behind a turn on the `drive: ros` fallback is not checked against the battery ladder again; a goal on its way to the bridge can stay live after a held press ends. Both are in before nav2 drives on the Rover.
+
 ### M166 (December 29, 2026, 6:57 PM Central): the three Stop fixes are on the cloud page; the week is at 64%
 
 **The deploy.** The user said yes to 3.399.AA, AB and AC together. I ran `sync.sh` from a clean checkout of `e5d8df06f`, the commit whose `ready` passed; `web-twin/` on `dev` equals it. The invalidation read Completed by 00:56 UTC on December 30. All 41 live files equal their source, and the page opens at 390 px with no error. It adds `web-twin/js/press.js` and changes `app.js`, `index.html`, `strings.js` and `js/ui.js`. The page before it stays under its own prefix (`3ccd606e9`). That yes is used up. A real phone and WebKit are still owed.
