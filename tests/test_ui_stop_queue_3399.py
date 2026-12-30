@@ -258,7 +258,7 @@ def CAPPED():
     return "tap.overCap" in (ROOT / "web-twin/strings.js").read_text()
 
 
-def stop(p, sel, how="mouse"):
+def stop(p, sel, how="mouse", press=None):
     """A press on this Stop control; when it began."""
     if sel == PAD:
         if not p.page.locator(PAD).is_visible():
@@ -268,7 +268,29 @@ def stop(p, sel, how="mouse"):
     p.see(sel)
     p.ready(sel)
     p.waiting = p.counted()[1] if CAPPED() else 0
-    return p.press(sel, how)
+    p.holding = getattr(p, "held", False) and sel != HOME      # another tab ends a held press
+    return press(sel, how) if press else p.press(sel, how)
+
+
+DRIVE_POST_S = 0.010
+
+
+def drive_posts(p, at, first):
+    """Amendment 16: the posts with a speed that the page asked for before its first `/stop` (at `first`), over
+    no earlier than 10 ms before the press. The 10 ms: over by the browser's record, and its answer not yet handled."""
+    return [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST" and not ZERO.search(r["body"])
+            and r["asked"] < first and (r["over"] or 9e9) >= at - DRIVE_POST_S]
+
+
+def each_of(rows, posts):
+    """Whether each of the server's `rows` is a request of its own among the browser's `posts`."""
+    left = list(posts)
+    for row in rows:
+        mine = next((r for r in left if r["asked"] - 0.002 <= row["t"] <= (r["over"] or 9e9) + 0.002), None)
+        if not mine:
+            return False
+        left.remove(mine)
+    return True
 
 
 def the_stop_went(p, at, brain=0, first="POST", within=100.0, had=150.0):
@@ -282,12 +304,16 @@ def the_stop_went(p, at, brain=0, first="POST", within=100.0, had=150.0):
            "mission_stops": [ms(r["left"], at) for r in brains],
            "mission_had": [ms(r["t"], at) for r in p.had("/mission/stop", at, who="brain")],
            "open": len(p.open_at(at)), "taps_open": sum(map(is_tap, p.open_at(at)))}
+    asked = robots[0]["asked"]
+    drive = drive_posts(p, at, asked)
+    row["drive_posts"] = [[ms(r["asked"], at), ms(r["over"], at)] for r in drive]       # asked, over
+    row["needs_the_10_ms"] = len(robots) == 2 and bool(drive) and all((r["over"] or 9e9) <= at for r in drive)
     print(json.dumps(row))
-    drive = [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST" and r["asked"] < at
-             and (r["over"] or 9e9) > at]
     late = [r for r in p.net.by.values() if is_tap(r) and r["asked"] < at and (r["left"] or 9e9) > at]
     assert robots[0]["left"] - at <= within / 1000 and server[0]["t"] - at <= had / 1000, row
-    assert len(robots) == 1 or (len(robots) == 2 and drive), row
+    assert len(robots) == 1 or (len(robots) == 2 and drive), ("a second /stop with no drive post", row)
+    if getattr(p, "holding", False) and any((r["over"] or 9e9) > asked for r in drive):
+        assert len(robots) == 2, ("an open drive post and no second /stop", row)
     if len(robots) == 2:
         assert robots[1]["left"] - max(r["over"] for r in drive) <= within / 1000, row
     assert len(brains) == brain, row
@@ -297,7 +323,7 @@ def the_stop_went(p, at, brain=0, first="POST", within=100.0, had=150.0):
     after = [r for r in p.s.rows["robot"] if r["t"] > server[0]["t"] and r["driver"] == "twin-dpad" and r["m"] == "POST"]
     assert [r["p"] for r in after if r["p"] in ("/action", "/world/goal")] == [], (row, len(late))
     fast = [r for r in after if r["p"] == "/wheels" and not ZERO.search(r.get("body", ""))]
-    assert len(fast) <= len(drive), row
+    assert each_of(fast, drive), ("a speed after the STOP that is no post on the list", row)
     if fast:
         assert server[-1]["end"] > fast[-1]["end"], row
     return row
@@ -344,8 +370,75 @@ GUARD = {
 }
 
 
-def one_stop(name, scene, patch=None, also=None):
+# Amendment 16's forced runs. `quiet`: the held press's 250 ms timer posts nothing by itself. `side` A: it posts once as
+# the STOP's press reaches the window, before the page's own handler. `hold`: the next drive post's answer is in,
+# and the page gets it only once the next press's handlers are done.
+FORCE = """(() => { const F = window.force = {side: null, quiet: false, hold: false, answered: false, tick: null, go: null};
+  const every = window.setInterval, ask = window.fetch;
+  window.setInterval = (fn, wait, ...rest) => {
+    if (typeof fn !== 'function' || !String(fn).includes('holdPost(gen, body)')) return every(fn, wait, ...rest);
+    F.tick = fn;
+    return every(() => { if (!F.quiet) fn(); }, wait); };
+  window.addEventListener('pointerdown', () => {
+    if (F.side === 'A') F.tick();
+    if (F.go) setTimeout(F.go, 0); }, true);
+  window.fetch = (u, o) => { const got = ask(u, o);
+    if (!F.hold || !String(u).endsWith('/wheels') || !o || o.method !== 'POST') return got;
+    F.hold = false;
+    return got.then(async (r) => { await r.clone().text(); F.answered = true; await new Promise((go) => { F.go = go; }); return r; }); };
+})()"""
+
+
+def wheels(p):
+    return [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST"]
+
+
+def force(p, side):
+    if side in ("A", "quiet"):
+        p.page.evaluate("force.quiet = true")
+        p.until(lambda: all(r["over"] for r in wheels(p)), 3, "a drive post is still open")
+        p.page.wait_for_timeout(30)
+        p.page.evaluate("(s) => { force.side = s; }", side)
+
+
+def press_as_it_is_answered(p, sel, how):
+    """Side B. The press is the browser's own, and its time is given: 4 ms after the drive post was over."""
+    x, y = p.middle(sel)
+    if how == "mouse":
+        p.page.mouse.move(x, y)
+    n, before = p.page.evaluate("window.downs.length"), len(wheels(p))
+    p.page.evaluate("force.hold = true")
+    end = now() + 3
+    while not p.page.evaluate("force.answered") or not wheels(p)[-1]["over"]:
+        assert now() < end, "no drive post was answered"
+    assert len(wheels(p)) > before
+    when = {"timestamp": time.time() - now() + wheels(p)[-1]["over"] + 0.004}
+    if how == "mouse":
+        mouse = {"x": x, "y": y, "button": "left", "clickCount": 1}
+        p.net.cdp.send("Input.dispatchMouseEvent", {"type": "mousePressed", **mouse, **when})
+        p.page.wait_for_timeout(60)
+        p.net.cdp.send("Input.dispatchMouseEvent", {"type": "mouseReleased", **mouse})
+    else:
+        p.fingers[1] = (x, y)
+        p.net.cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", **when, "touchPoints": [
+            {"x": a, "y": b, "id": i} for i, (a, b) in p.fingers.items()]})
+        p.page.wait_for_timeout(60)
+        p.up(1)
+    return p.began(n, "pointerdown")
+
+
+def void_unless_forced(p, at, side):
+    """From before the press alone."""
+    before = [r for r in wheels(p) if r["asked"] < at]
+    if side in ("A", "quiet") and any((r["over"] or 9e9) >= at - DRIVE_POST_S for r in before):
+        raise Void("a drive post was open at the press already")
+    if side == "B" and not 0 < at - (before[-1]["over"] or 9e9) <= DRIVE_POST_S:
+        raise Void(f"the last drive post was over {ms(at, before[-1]['over'] or at)} ms before the press")
+
+
+def one_stop(name, scene, patch=None, also=None, side=None):
     servers, page, load, sel, how, s8 = {**FAULT, **GUARD}[name]
+    page = {**page, "init": FORCE} if side else page
     walks = page.get("walk")
 
     def run(p):
@@ -355,11 +448,16 @@ def one_stop(name, scene, patch=None, also=None):
         head = Heading(p.s) if s8 else None
         if head:
             p.page.wait_for_timeout(50)
-        at = stop(p, sel, how)
+        force(p, side)
+        at = stop(p, sel, how, press=(lambda s, h: press_as_it_is_answered(p, s, h)) if side == "B" else None)
         void_unless(p, at)
+        void_unless_forced(p, at, side)
         if s8 and not head.moved(at - 0.05, at):
             raise Void("no tap turned the robot at the press")
         row = the_stop_went(p, at, brain=int(bool(servers.get("brain"))))
+        if side in ("A", "B"):
+            assert len(row["stops"]) == 2, row
+            assert side == "B" or any(asked >= 0 for asked, _ in row["drive_posts"]), ("nothing was forced", row)
         if getattr(p, "held", False):
             p.up(9)
         p.idle()
@@ -388,6 +486,26 @@ def test_the_stop_goes_at_once(scene, name):
 def test_a_stop_that_never_waited_still_goes_at_once(scene, name):
     """S1's guards."""
     one_stop(name, scene)
+
+
+# ---------- S1's check, after the count: amendment 16 ----------
+
+@pytest.mark.parametrize("name", ["hold-slow", "turns-then-hold"])
+@pytest.mark.parametrize("side", ["A", "B"])
+def test_a_drive_post_at_the_press_has_its_second_stop(scene, side, name):
+    """Outside the count. A: it goes out between the press and the page's handler. B: its answer is not handled yet."""
+    one_stop(name, scene, side=side)
+
+
+@pytest.mark.parametrize("plant", ["always", "never"])
+def test_the_check_fails_a_page_that(scene, plant, request):
+    """Outside the count. The two plants."""
+    side, instead, said = {"always": ("quiet", "true", "a second /stop with no drive post"),
+                           "never": ("A", "false", "an open drive post and no second /stop")}[plant]
+    old = "if (hold.inFlight > 0) {\n        tap.out++;"
+    with pytest.raises(AssertionError, match=said) as got:
+        one_stop("turns-then-hold", scene, patch=("app.js", old, old.replace("hold.inFlight > 0", instead)), side=side)
+    keep(request.node.name, {"the_check_said": str(got.value)[:900]})
 
 
 # ---------- S4: one address, a page from another origin, its first STOP ----------

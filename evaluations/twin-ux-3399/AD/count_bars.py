@@ -32,7 +32,8 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 FILE = "tests/test_ui_stop_queue_3399.py"
 OUT = ("test_with_no_room_at_all_the_stop_is_late_and_not_lost", "test_a_fault_in_a_taps_room_loses_neither_it_nor_the_next_stop",
-       "test_a_stop_by_finger_that_is_to_go_again_keeps_its_click")
+       "test_a_stop_by_finger_that_is_to_go_again_keeps_its_click", "test_a_drive_post_at_the_press_has_its_second_stop",
+       "test_the_check_fails_a_page_that")
 S8 = ("drive-touch", "drive-mouse", "drive-key", "joystick", "bar")
 MEASURE = ("test_what_a_tap_does_direct", "test_what_a_tap_does_through_ros", "test_taps_on_a_bad_day",
            "test_a_held_press_is_not_under_the_cap")

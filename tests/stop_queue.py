@@ -161,7 +161,7 @@ def most_open(rows, start, end):
 
 
 class Page:
-    def __init__(self, stack, browser, tab="drive", controls="buttons", walk=False, engineer=True, step=90, patch=None):
+    def __init__(self, stack, browser, tab="drive", controls="buttons", walk=False, engineer=True, step=90, patch=None, init=None):
         self.s = stack
         self.ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, ignore_https_errors=True,
                                        device_scale_factor=2)
@@ -172,6 +172,8 @@ class Page:
             seed.update(vp_brain_url=stack.brain_url, vp_cfg_brain_secret=CODE)
         self.ctx.add_init_script("(() => { const s = %s; for (const k in s) localStorage.setItem(k, s[k]); })()" % json.dumps(seed))
         self.ctx.add_init_script(probe.SEE)
+        if init:
+            self.ctx.add_init_script(init)
         self.page = self.ctx.new_page()
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
