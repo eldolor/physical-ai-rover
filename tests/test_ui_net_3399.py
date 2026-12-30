@@ -96,6 +96,30 @@ def test_its_caller_ends_a_read_that_is_out_or_waits(net):
     assert got == {"out": "failed: limit", "g": "failed: limit", "open": [1, 4], "again": ["/b", "/c"]}
 
 
+def test_a_request_that_never_settles_counts_no_longer_once_it_is_ended(net):
+    """An iPhone's request to a host that went away may never settle, even once aborted (3.232.B)."""
+    got = net("""const { createNet } = await import("/js/net.js"), c = new AbortController(), said = [];
+                 const n = createNet(() => new Promise(() => {}), () => "http://a/", (e) => said.push(e));
+                 n.send(A + "/health", { signal: c.signal }).catch(() => said.push("told"));
+                 n.send(A + "/action", { method: "POST", signal: c.signal }); const before = n.open();
+                 c.abort(); await tick(20); return [before, n.open(), said];""")
+    assert got == [[2, 0], [0, 0], []]
+
+
+def test_a_dropped_reads_own_limit_can_stand_still(net):
+    got = net("""const said = []; get("/health", {}, { waits: (w) => said.push(w) });
+                 ["/b", "/c", "/d", "/e"].forEach((p) => get(p)); const stop = post("/stop", { room: 4 });
+                 const first = said.slice(); asked[5].answer({}); await tick(20); return [first, said];""")
+    assert got == [[True], [True, False]]
+
+
+def test_two_that_hang_again_do_not_hold_the_others(net):
+    got = net("""["/a", "/b", "/c", "/d", "/e"].forEach((p) => get(p)); post("/stop", { room: 4 }); asked[5].answer({});
+                 await tick(800); const early = asked.length; await tick(400); const then = asked.length;
+                 await tick(1000); return [early, then, asked.length, net.open()];""")
+    assert got == [8, 10, 11, [5, 0]]
+
+
 def test_a_read_dropped_in_its_body_has_the_body_of_the_second_asking(net):
     """Its status was told already, so the second one's must be the same."""
     got = net("""const body = () => { let c; const s = new ReadableStream({ start(x) { c = x; } }); return [s, c]; };

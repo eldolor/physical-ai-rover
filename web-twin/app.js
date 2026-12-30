@@ -1374,7 +1374,12 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     var x = grid.origin_x_m + (px / scale) * grid.resolution_m;
     var y = grid.origin_y_m + (py / scale) * grid.resolution_m;
     var place = taps.take(state.serverUrl);        // 3.399.AD
-    if (!place) { tapNotSent("GOAL"); return; }
+    if (!place) {
+      tapNotSent("GOAL");
+      // Drive's line is over the camera view, off the screen from here.
+      showToast(t("tap.overCap", {action: "GOAL", n: taps.most}), "info");
+      return;
+    }
     // A person's tap (handoff 3b): named as the D-pad is, so it outranks a
     // running brain mission the way a D-pad press does.
     answeredOrGivenUp("/world/goal", {x_m: x, y_m: y}, {"x-driver": "twin-dpad"}).finally(place.done).then(function (r) {
@@ -2493,9 +2498,10 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // out long after the finger is worse than none. Said at once, in Drive's line
   // beside the controls, and once in the log. No toast.
   const TAP_NOTE_MS = 3000;
-  function tapNotSent(label) {
-    state.tapNote = { label: label, until: performance.now() + TAP_NOTE_MS };
-    logEntry(label, false, t("tap.overCap", {action: label, n: taps.most}), "over_cap");
+  function tapNotSent(label, words) {
+    words = words || t("tap.overCap", {action: label, n: taps.most});
+    state.tapNote = { words: words, until: performance.now() + TAP_NOTE_MS };
+    logEntry(label, false, words, "over_cap");
     renderDriveNote();
     setTimeout(renderDriveNote, TAP_NOTE_MS + 10);
   }
@@ -2782,6 +2788,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       if (!state.connected) { hold.action = null; return; }
       hold.driving = true;
       hold.look = true;
+      hold.stepped = false;
       hold.swallowBtn = btn;
       hold.gen++;
       hold.startedAt = performance.now();
@@ -2855,7 +2862,10 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     if (look) {
       // A held look: no wheels to zero. Ending the generation is the stop --
       // no further step is sent; one already sent finishes its 10 degrees.
-      if (why !== "refused" && why !== "failed" && why !== "rejected") {
+      if (!hold.stepped) {
+        // 3.399.AD: it ended while the step of the hold before it was still out.
+        tapNotSent(action, t("tap.lookWaits", {action: action}));
+      } else if (why !== "refused" && why !== "failed" && why !== "rejected") {
         logEntry(action + " held " + (held / 1000).toFixed(1) + " s", true, "", null);
       }
       if (hold.inFlight === 0 && why !== "pagehide" && why !== "hidden"
@@ -2911,6 +2921,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   let lookOut = null;                  // { url, over }: the step that is out
   function lookStep(step) {
     const out = sendAction(step.verb, DRIVER_DPAD, { angle: step.deg });
+    hold.stepped = true;
     const mine = lookOut = { url: state.serverUrl, over: null };
     const over = function () { if (lookOut === mine) lookOut = null; };
     mine.over = out.then(over, over);
@@ -4242,18 +4253,22 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const miss = { answered: false, body: null };
     if ((batteryAbandoned[url] || 0) >= BATTERY_ABANDONED_MAX) return miss;
     const ctl = new AbortController();
-    let timer = null, cancel = null, reqSettled = false, abandoned = false;
+    let timer = null, cancel = null, limit = null, reqSettled = false, abandoned = false;
     const late = new Promise(function (resolve, reject) {
       cancel = function () { ctl.abort(); reject(new Error("cancelled")); };
-      timer = setTimeout(function () {
-        ctl.abort();
-        reject(new Error("no reply within " + ms + " ms"));
-      }, ms);
+      limit = function (waits) {       // not while it waits here after a Stop (3.399.AD): no miss of the robot's
+        clearTimeout(timer);
+        if (!waits) timer = setTimeout(function () {
+          ctl.abort();
+          reject(new Error("no reply within " + ms + " ms"));
+        }, ms);
+      };
+      limit();
     });
     late.catch(function () {});
     batteryCancel = cancel;
     const req = net.send(url + "/battery",
-      { headers: authHeaders(), signal: ctl.signal, cache: "no-store" });
+      { headers: authHeaders(), signal: ctl.signal, cache: "no-store" }, { waits: limit });
     const settle = function () {
       reqSettled = true;
       if (abandoned) { abandoned = false; batteryAbandoned[url]--; }
@@ -6447,7 +6462,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
         : t("drive.lostNoLapse", {ago: ago});
       kind = "lost";
     } else if (state.connected && state.tapNote && performance.now() < state.tapNote.until) {
-      text = t("tap.overCap", {action: state.tapNote.label, n: taps.most});       // 3.399.AD
+      text = state.tapNote.words;              // 3.399.AD
       kind = "calm";
     } else if (state.connected && state.driveRefusal) {
       const r = state.driveRefusal;
@@ -6947,17 +6962,22 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     try {
       // Bounded, so one hung request cannot hold the guard for good.
       const ctl = new AbortController();
-      const timer = setTimeout(function () { ctl.abort(); }, WATCHDOG_FETCH_TIMEOUT_MS);
+      let timer = null;
+      const limit = function (waits) { // not while it waits here after a Stop (3.399.AD): no silence of the robot's
+        clearTimeout(timer);
+        if (!waits) timer = setTimeout(function () { ctl.abort(); }, WATCHDOG_FETCH_TIMEOUT_MS);
+      };
+      limit();
       const ask = askMark();
-      let res;
+      let health;
       try {
-        res = await net.send(state.serverUrl + "/health",
-          { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal });
+        const res = await net.send(state.serverUrl + "/health",
+          { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal }, { waits: limit });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        health = await res.json();     // 3.399.AD: a Stop may drop it here, so it is bounded too
       } finally {
         clearTimeout(timer);
       }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const health = await res.json();
       hearHealth(ask, health);                    // 3.399.R
       state.stairsUnreachable = false;
       // 3.243 D4: the stairs guard's state rides on this poll.

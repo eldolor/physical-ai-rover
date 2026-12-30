@@ -17,14 +17,17 @@ export const STOP_ROOM = 4;
 // would wait there, and a Stop would free both at once: the tap could come second.
 export const TAP_ROOM = 5;
 // A read that was dropped is asked again once the Stop is answered, or after this
-// long, and at most so many at a time.
+// long, and at most so many at a time. One that has no answer for as long again
+// makes way for the next.
 const READ_AGAIN_MS = 1000;
 const READS_AGAIN = 2;
 
 // `send(url, opts, how)` is fetch(). `how.room`: with more than so many requests open
 // to that address, its reads are dropped, once this one has been handed over. `how.keep`:
-// a read that is never dropped. `fault(e)`: a fault in the counting. It cannot lose a
-// request: one that is not a read is handed over first, as it is.
+// a read that is never dropped. `how.waits(yes)`: this read was dropped and waits, or is
+// asked again, so that a limit of its caller's can stand still and start anew.
+// `fault(e)`: a fault in the counting. It cannot lose a request: one that is not a
+// read is handed over first, as it is.
 //
 // A read answers with `ok`, `status` and `headers` as soon as they are in, and with
 // `json()`, `text()` and `blob()`. If it is dropped, its caller waits on, and gets the
@@ -72,6 +75,8 @@ export function createNet(fetcher, here, fault) {
     while (!o.hold && o.waiting.length && o.again.size < READS_AGAIN) {
       const one = o.waiting.shift();
       o.again.add(one);
+      setTimeout(function () { if (o.again.delete(one)) askAgain(o); }, READ_AGAIN_MS);
+      if (one.says) one.says(false);
       one.ask();
     }
   }
@@ -91,8 +96,10 @@ export function createNet(fetcher, here, fault) {
       const o = address(url), one = {};
       opened(o, one);
       const over = function () { closed(o, one); };
-      // Open until its body is in. The copy is ours, and the caller reads its own.
+      // Open until its body is in, or its caller ends it. The copy is ours, and the
+      // caller reads its own.
       out.then(function (res) { return res.clone().arrayBuffer(); }).then(over, over);
+      if (opts.signal) opts.signal.addEventListener("abort", over);
       if (how && typeof how.room === "number") makeRoom(url, how.room, out, one);
     });
     return out;
@@ -105,7 +112,7 @@ export function createNet(fetcher, here, fault) {
     const answer = new Promise(function (y, n) { gotHead = y; noHead = n; });
     const body = new Promise(function (y, n) { gotBody = y; noBody = n; });
     body.catch(function () {});        // a caller may want the status alone
-    const one = {};
+    const one = { says: how && how.waits };
     // A fault in the counting must not cost the read either.
     function end() {
       if (over) return;
@@ -113,10 +120,11 @@ export function createNet(fetcher, here, fault) {
       if (signal) signal.removeEventListener("abort", given);
       safely(function () { closed(o, one); });
     }
-    function failed(e) { end(); noHead(e); noBody(e); }
-    // Given up by its caller. One that is out ends as the browser ends it.
+    function failed(e) { end(); noHead(e); noBody(e); }        // the first of each counts
+    // Given up by its caller. One that is out is told as the browser tells it, and that
+    // may be never (an iPhone, 3.232.B). It counts no longer all the same.
     function given() {
-      if (!waits) { ctl.abort(signal.reason); return; }
+      if (!waits) { end(); ctl.abort(signal.reason); return; }
       o.waiting.splice(o.waiting.indexOf(one), 1);
       failed(signal.reason);
     }
@@ -149,6 +157,7 @@ export function createNet(fetcher, here, fault) {
         closed(o, one);
         o.waiting.push(one);
         ctl.abort();
+        if (one.says) one.says(true);
       };
     }
     if (signal) signal.addEventListener("abort", given);

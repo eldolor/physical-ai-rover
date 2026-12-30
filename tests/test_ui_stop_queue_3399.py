@@ -1021,6 +1021,9 @@ def test_a_look_pressed_again_waits_for_its_last_step(scene):
             p.page.wait_for_timeout(150)
         out = p.rows("/action", p.t0)
         assert len(out) == (1 if CAPPED() else 5), len(out)
+        if CAPPED():
+            assert len(not_sent(p)) == 4 and len([1 for w, _ in entries(p) if "LOOK_LEFT held" in w]) == 1, entries(p)
+            assert any(w == "LOOK_LEFT not sent: the last camera step is still open." for _, w, *_ in p.said("line"))
         p.s.slow({})
         p.page.wait_for_timeout(6000)
         p.down(9, p.middle(LOOK))
@@ -1086,6 +1089,62 @@ def test_what_is_given_up_leaves_its_place(scene, what):
             p.press(HOME)
             p.until(lambda: p.rows("/mission/start", over), 3, "the Start waits")
     scene(run, {"brain": True} if what == "start" else {}, patch=SHORT)
+
+
+def test_a_goal_over_the_cap_is_said_at_the_map(scene):
+    """Drive's line is over the camera view, off the screen from here."""
+    def run(p):
+        p.ready(LEFT)
+        p.page.wait_for_function("() => document.getElementById('btn-remap').checkVisibility()", timeout=30000)
+        p.see(MAP)
+        p.s.slow({"/world/goal": 60.0})
+        since = now()
+        p.taps([MAP, MAP, MAP])
+        p.until(lambda: p.said("toasts", since), 1, "the third goal is not named")
+        assert [w for _, w, *_ in p.said("toasts", since)] == [words(p, "GOAL")] and len(p.sent_taps(since)) == 2
+    scene(run)
+
+
+def test_a_health_read_that_hangs_in_its_body_is_given_up(scene):
+    """A Stop may drop it there, and its second asking may hang: the 500 ms read goes on."""
+    def run(p):
+        p.ready(LEFT)
+        p.page.evaluate("""() => { const real = window.fetch; window.health = 0; window.fetch = (url, opts) => {
+            if (!String(url).endsWith("/health")) return real(url, opts);
+            window.health++;
+            return Promise.resolve(new Response(new ReadableStream({ start(c) {
+              if (opts.signal) opts.signal.addEventListener("abort", () => c.error(new Error("ended"))); } }), { status: 200 })); }; }""")
+        p.page.wait_for_timeout(2000)
+        n = p.page.evaluate("window.health")
+        p.until(lambda: p.page.evaluate("window.health") > n, 3, "no more reads")
+    scene(run)
+
+
+def test_a_stop_among_reads_of_two_seconds_loses_no_robot(scene):
+    """Each read is answered in time. Dropped and asked again it is still no silence of the
+    robot's, and two missed battery reads in a row would say "Lost contact"."""
+    def run(p):
+        p.ready(LEFT)
+        p.see(DRIVE)
+        p.s.slow({"GET": 2.0, "/battery": 2.8})
+        p.page.wait_for_timeout(5000)
+        since = now()
+        for _ in range(16):
+            p.down(9, p.middle(FORWARD))
+            p.page.wait_for_timeout(700)
+            p.press(DRIVE)
+            p.up(9)
+            p.page.wait_for_timeout(900)
+        dropped = {r["p"] for r in p.net.by.values() if r["m"] == "GET" and r.get("failed") and r["asked"] > since - 3}
+        assert "/health" in dropped, dropped
+        said = [w for _, w, *_ in p.said("line", since) if LOST.search(w)] + p.page.evaluate("window.lost")
+        assert said == []
+    def watch(p):
+        p.page.evaluate("""() => { window.lost = []; const el = document.getElementById('brain-tel-watchdog');
+            new MutationObserver(() => { if (/unreachable/i.test(el.textContent)) window.lost.push(el.textContent); })
+              .observe(el, {childList: true, subtree: true, characterData: true}); }""")
+        run(p)
+    scene(watch)
 
 
 def test_a_tap_goes_at_once_behind_slow_reads(scene):
