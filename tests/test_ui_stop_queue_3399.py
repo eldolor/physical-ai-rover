@@ -97,7 +97,14 @@ def search(p):
     mark = p.s.http.get("/health").json()["stop_mark"]
     got = p.s.post("/mission/start", target_object="unicorn", policy="frontier", stop_mark=mark, own_stops=[]).json()
     assert got.get("status", got).get("running"), got
-    p.page.wait_for_function("() => document.getElementById('btn-brain-mission').textContent === 'Stop'", timeout=20000)
+    try:
+        p.page.wait_for_function("() => document.getElementById('btn-brain-mission').textContent === 'Stop'", timeout=20000)
+    except Exception:
+        got = p.page.evaluate("fetch(document.getElementById('cfg-brain-url').value + '/mission/status', {headers:"
+                              " {'x-app-secret': document.getElementById('cfg-brain-secret').value}}).then((r) => r.json())")
+        if got["running"]:
+            raise
+        raise Void(f"the search ended by itself: {got.get('outcome')}") from None
 
 
 def ms(t, since):
@@ -115,6 +122,23 @@ def turns(p, n=8, how="mouse", bridge=None, then=None):
     t0 = p.taps([then if then and i > 1 else LEFT for i in range(n)], how=how)
     p.wait(t0 + n * 0.25)
     p.eight = n == 8 and not then
+    if p.eight:
+        two_open(p, how)
+
+
+def two_open(p, how="mouse"):
+    """With the cap one tap can end between the last press and the STOP, and one is open. So
+    one more follows the next answer: then one turn has just begun and one waits."""
+    if not CAPPED():
+        return
+    end = now() + 4
+    while sum(map(is_tap, p.open_at(now()))) >= 2 and now() < end:
+        p.page.wait_for_timeout(20)
+    if now() < end:
+        had = p.pressed
+        p.taps([LEFT], how=how)
+        p.pressed = had + p.pressed
+        p.page.wait_for_timeout(50)
 
 
 def goals(p, n=8):
@@ -167,6 +191,7 @@ def worst(p):
     p.s.slow({**SLOW, "/world/remap": 25.0})
     p.page.wait_for_timeout(1500)
     p.taps([LEFT] * 8)
+    two_open(p)
     p.down(9, p.middle(FORWARD))
     p.held = p.slow = p.remap = p.eight = True
     p.until(lambda: [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST"], 3, "the held press sent no post")
@@ -210,7 +235,7 @@ def void_unless(p, at):
     there, taps_ = p.open_at(at), [r for r in p.open_at(at) if is_tap(r)]
     ours = CAPPED()
     if getattr(p, "eight", False):
-        if len(p.pressed) != 8:
+        if len(p.pressed) < 8:
             raise Void(f"the page had {len(p.pressed)} of 8 presses")
         if len(taps_) < (2 if ours else 5):          # more than 2 is a failure, S3's
             raise Void(f"{len(taps_)} taps were open")
@@ -463,7 +488,7 @@ def test_nothing_goes_out_after_another_phones_stop(scene, drive):
     def run(p):
         turns(p, bridge=0.8 if drive == "ros" else None)
         at = now()
-        if len(p.pressed) != 8 or p.pressed[-1] > at:
+        if len(p.pressed) < 8 or p.pressed[-1] > at:
             raise Void("not every press was before that STOP")
         head = {"x-stop-tap": f"other-{time.monotonic_ns()}"}
         p.s.http.post("/stop", json={}, headers=head)
@@ -560,8 +585,8 @@ def test_each_of_eight_taps_is_told_once(scene, server, engineer):
         p.idle()
         p.page.wait_for_timeout(1500)
         told = [x for x in entries(p) if x[0].startswith("LEFT 90\u00b0")]
-        assert len(told) == 8, told
-        assert len(not_sent(p)) == 8 - len(p.sent_taps()), told
+        assert len(told) == len(p.pressed), told
+        assert len(not_sent(p)) == len(p.pressed) - len(p.sent_taps()), told
         assert any(w == words(p, engineer=engineer) for _, w, *_ in p.said("line"))
         assert p.said("toasts") == [] and p.page.evaluate("window.flash") == []
         return {"told": told}
