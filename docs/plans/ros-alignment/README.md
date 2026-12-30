@@ -456,7 +456,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.451](3.451-missed-board-reboot.md) | A missed board reboot |
 | [3.452](3.452-goal-lease-outlives-mission.md) | A mission's nav2 goal keeps its lease after the mission ended |
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
-| [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): built; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
+| [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
 <!-- /sections -->
 
 ## By category
@@ -528,7 +528,7 @@ board --category <name>` lists one category's open steps.
 | [3.450](3.450-ros-ramp-keeps-line.md) | A ROS verb's ramp-down keeps the verb's line |
 | [3.452](3.452-goal-lease-outlives-mission.md) | A mission's nav2 goal keeps its lease after the mission ended |
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
-| [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): built; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
+| [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 

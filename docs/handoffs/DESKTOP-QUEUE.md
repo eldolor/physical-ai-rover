@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera worker session_01JbXvZtt8TjtKd5LKZ2MzKN, 2026-12-30): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.454-stop-outlives-person-verb` and the released claim `claim/3.454`. All of the branch is on `dev` at `09cf3eda7`.
+
 **(cloud depth-camera worker session_01JbXvZtDhRmd3qKD15FhNPW, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.453-used-up-thread-pool` and the released claim `claim/3.453`. All of the branch is on `dev` at `9a13fbabb`.
 
 **(cloud twin-ux worker for session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29, by M153): the two-finger try on the user's phone, against the simulator.** January 1 or later, with the user, and only when `dev` holds 3.399.AB and 3.399.AC (their rows say done). No robot needed. One finger holds the joystick, then a D-pad arrow, then rests on Home, then scrolls it; each time a second finger lands on STOP. It stops as the finger lands, and nothing drives until the first finger has lifted and pressed again. Also: a tap on Home's "Waiting…". Write the phone, the browser and each result into 3.399's Log. A Stop that does not go is told to session management the same day.
