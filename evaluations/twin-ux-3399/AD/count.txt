@@ -1,0 +1,265 @@
+The count of 3.399.AD, December 30, 2026, 05:06 to 09:48 UTC. A cloud container, the simulator, Chromium.
+commit a61ccc59bd3a2956db97257c7aaa8707b4939d9b, dev's page 09cf3eda7. No pause of the machine was seen.
+
+THE 76 NEW CASES, AND P1, P2 AND P4 AGAINST DEV'S MEDIANS
+
+met 20 of 20, 0 failed, 1 void: test_the_stop_goes_at_once[bar-search]; the STOP left 1.5 to 4.9 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[home-touch]; the STOP left 4.1 to 35.5 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[home-key]; the STOP left 1.5 to 8.4 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[looks]; the STOP left 1.8 to 2.8 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[goals]; the STOP left 1.9 to 4.8 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[hung]; the STOP left 1.9 to 6.3 ms after the press
+NOT MET 19 of 20, 1 failed, 0 void: test_the_stop_goes_at_once[hold-slow]; the STOP left 12.6 to 41.3 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[joystick-slow]; the STOP left 12.8 to 40.3 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-bar]; the STOP left 8.5 to 18.7 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-home]; the STOP left 16.1 to 22.2 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-bar-touch]; the STOP left 11.1 to 20.1 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-home-touch]; the STOP left 24.2 to 59.0 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[worst-bar]; the STOP left 3.0 to 9.7 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[worst-home]; the STOP left 1.8 to 5.3 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[turn-behind-reads]; the STOP left 1.6 to 4.3 ms after the press
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[three-turns]; the STOP left 1.8 to 3.1 ms after the press
+NOT MET 19 of 20, 1 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[turns-then-hold]; the STOP left 2.9 to 3.9 ms after the press
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[close]; the STOP left 1.5 to 5.6 ms after the press
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[close-slow]; the STOP left 1.8 to 8.5 ms after the press
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[record-key]; the STOP left 1.6 to 3.8 ms after the press
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[home-slow-brain]; the STOP left 1.5 to 7.0 ms after the press
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h1-turns]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h1-hold]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h2-turns]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h2-hold]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[lift]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[joystick]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[hidden]
+met 20 of 20, 0 failed, 0 void: test_a_fault_in_making_room_loses_no_stop[room-worst-home]; the STOP left 3.0 to 7.8 ms after the press
+met 20 of 20, 0 failed, 2 void: test_a_fault_in_making_room_loses_no_stop[count-bar-search]; the STOP left 2.7 to 8.4 ms after the press
+met 20 of 20, 0 failed, 0 void: test_nothing_goes_out_after_another_phones_stop[direct]
+met 20 of 20, 0 failed, 0 void: test_nothing_goes_out_after_another_phones_stop[ros]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[one]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[five]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[hangs]
+met 20 of 20, 0 failed, 0 void: test_each_of_eight_taps_is_told_once[now-standard]
+met 20 of 20, 0 failed, 0 void: test_each_of_eight_taps_is_told_once[now-engineer]
+met 20 of 20, 0 failed, 0 void: test_each_of_eight_taps_is_told_once[before-3454-standard]
+met 20 of 20, 0 failed, 0 void: test_each_of_eight_taps_is_told_once[before-3454-engineer]
+met 20 of 20, 0 failed, 0 void: test_a_stop_with_no_tap_over_the_cap_says_nothing_new
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[touch-standard]
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[touch-engineer]
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer]
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[key-standard]
+met 20 of 20, 0 failed, 0 void: test_a_tap_over_the_cap_is_said_beside_the_controls[key-engineer]
+met 20 of 20, 0 failed, 0 void: test_a_tap_after_a_stop_while_an_older_one_is_open[standard]
+met 20 of 20, 0 failed, 0 void: test_a_tap_after_a_stop_while_an_older_one_is_open[engineer]
+met 20 of 20, 0 failed, 0 void: test_a_refusal_that_stood_there_comes_back
+met 20 of 20, 0 failed, 0 void: test_a_veto_takes_the_line_from_these_words
+met 20 of 20, 0 failed, 0 void: test_lost_contact_stays_before_these_words
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-touch]; the STOP left 2.7 to 19.2 ms after the press; turned 0.0 to 0.0 after its answer
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-mouse]; the STOP left 1.7 to 5.6 ms after the press; turned 0.0 to 0.0 after its answer
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-key]; the STOP left 1.5 to 2.6 ms after the press; turned 0.0 to 0.0 after its answer
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[joystick]; the STOP left 1.6 to 3.0 ms after the press; turned 0.0 to 0.0 after its answer
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[bar]; the STOP left 1.6 to 2.9 ms after the press; turned 0.0 to 0.0 after its answer
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_direct[one]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_direct[six-of-15]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_direct[eight]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_direct[mixed]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_through_ros[one]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_through_ros[six-of-15]
+met 10 of 10, 0 failed, 0 void: test_what_a_tap_does_through_ros[eight]
+met 10 of 10, 0 failed, 0 void: test_taps_on_a_bad_day[hung]
+met 10 of 10, 0 failed, 0 void: test_taps_on_a_bad_day[slow-reads]
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[alone]
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[after-turns]
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[joystick]
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[look]
+met 10 of 10, 0 failed, 0 void: test_a_tap_and_a_stop_soon_after_a_stop[healthy]; the STOP left 1.4 to 2.9 ms after the press
+met 10 of 10, 0 failed, 0 void: test_a_tap_and_a_stop_soon_after_a_stop[hung]; the STOP left 1.4 to 2.7 ms after the press
+met 10 of 10, 0 failed, 0 void: test_two_taps_that_fail_leave_room_for_the_next
+met 10 of 10, 0 failed, 0 void: test_taps_that_are_never_answered_are_given_up; the STOP left 1.7 to 2.7 ms after the press
+met 10 of 10, 0 failed, 0 void: test_another_robots_address_counts_for_itself
+met 10 of 10, 0 failed, 0 void: test_a_start_after_a_stop_waits_only_for_the_open_taps
+met 10 of 10, 0 failed, 0 void: test_three_goals_arrive_in_order
+276 taps dropped reads, in 150 of 1318 runs
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_direct[one]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_direct[six-of-15]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_direct[eight]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_direct[mixed]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_through_ros[one]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_through_ros[six-of-15]
+dev's page: 10 of 10 passed, 10 with numbers: test_what_a_tap_does_through_ros[eight]
+dev's page: 10 of 10 passed, 10 with numbers: test_taps_on_a_bad_day[hung]
+dev's page: 10 of 10 passed, 10 with numbers: test_taps_on_a_bad_day[slow-reads]
+dev's page: 10 of 10 passed, 10 with numbers: test_a_held_press_is_not_under_the_cap[alone]
+dev's page: 10 of 10 passed, 10 with numbers: test_a_held_press_is_not_under_the_cap[after-turns]
+dev's page: 10 of 10 passed, 10 with numbers: test_a_held_press_is_not_under_the_cap[joystick]
+dev's page: 10 of 10 passed, 10 with numbers: test_a_held_press_is_not_under_the_cap[look]
+met test_a_held_press_is_not_under_the_cap[after-turns] first_post_ms: dev's median 306.5, here [306.9, 323.0], outside: []
+met test_a_held_press_is_not_under_the_cap[after-turns] turned: dev's median 158.2, here [156.9, 160.6], outside: []
+met test_a_held_press_is_not_under_the_cap[alone] first_post_ms: dev's median 306.0, here [304.7, 307.2], outside: []
+met test_a_held_press_is_not_under_the_cap[alone] turned: dev's median 137.7, here [137.1, 139.2], outside: []
+met test_a_held_press_is_not_under_the_cap[joystick] first_post_ms: dev's median 45.85, here [36.6, 49.2], outside: []
+met test_a_held_press_is_not_under_the_cap[joystick] turned: dev's median 154.4, here [152.8, 156.9], outside: []
+met test_a_held_press_is_not_under_the_cap[look] first_post_ms: dev's median 310.25, here [306.2, 320.0], outside: []
+met test_a_held_press_is_not_under_the_cap[look] pan: dev's median -10.0, here [-10.0, -10.0], outside: []
+met test_what_a_tap_does_direct[eight] first_motion_ms: dev's median 26.05, here [21.5, 35.1], outside: []
+met test_what_a_tap_does_direct[mixed] first_motion_ms: dev's median 28.5, here [24.7, 35.4], outside: []
+met test_what_a_tap_does_direct[one] first_motion_ms: dev's median 27.25, here [18.8, 34.7], outside: []
+met test_what_a_tap_does_direct[six-of-15] first_motion_ms: dev's median 26.7, here [17.4, 39.2], outside: []
+met test_what_a_tap_does_through_ros[eight] first_motion_ms: dev's median 44.55, here [25.3, 68.9], outside: []
+met test_what_a_tap_does_through_ros[one] first_motion_ms: dev's median 57.45, here [34.3, 81.5], outside: []
+met test_what_a_tap_does_through_ros[one] turned: dev's median -89.15, here [-91.7, -87.2], outside: []
+met test_what_a_tap_does_through_ros[six-of-15] first_motion_ms: dev's median 73.65, here [48.4, 113.3], outside: []
+met test_what_a_tap_does_through_ros[six-of-15] turned: dev's median -37.75, here [-39.7, -35.0], outside: []
+2 bars missed
+
+THE TWO FAILED RUNS
+
+>       one_stop(name, scene)
+>       assert len(robots) == 1 or (len(robots) == 2 and drive), row
+E       AssertionError: {'stops': [13.5, 20.2], 'had': [14.4, 21.9], 'mission_stops': [], 'mission_had': [], ...}
+E       assert (2 == 1 or (2 == 2 and []))
+E        +  where 2 = len([{'m': 'POST', 'at': '127.0.0.1:39561', 'p': '/stop', 'asked': 1317.061195, ...}, {'m': 'POST', 'at': '127.0.0.1:39561', 'p': '/stop', 'asked': 1317.07512, ...}])
+E        +  and   2 = len([{'m': 'POST', 'at': '127.0.0.1:39561', 'p': '/stop', 'asked': 1317.061195, ...}, {'m': 'POST', 'at': '127.0.0.1:39561', 'p': '/stop', 'asked': 1317.07512, ...}])
+tests/test_ui_stop_queue_3399.py:290: AssertionError
+{"stops": [13.5, 20.2], "had": [14.4, 21.9], "mission_stops": [], "mission_had": [], "open": 6, "taps_open": 0}
+FAILED tests/test_ui_stop_queue_3399.py::test_the_stop_goes_at_once[hold-slow]
+
+>       one_stop(name, scene)
+>       assert len(robots) == 1 or (len(robots) == 2 and drive), row
+E       AssertionError: {'stops': [3.6, 13.2], 'had': [3.9, 13.7], 'mission_stops': [], 'mission_had': [], ...}
+E       assert (2 == 1 or (2 == 2 and []))
+E        +  where 2 = len([{'m': 'POST', 'at': '127.0.0.1:44369', 'p': '/stop', 'asked': 2237.769703, ...}, {'m': 'POST', 'at': '127.0.0.1:44369', 'p': '/stop', 'asked': 2237.779458, ...}])
+E        +  and   2 = len([{'m': 'POST', 'at': '127.0.0.1:44369', 'p': '/stop', 'asked': 2237.769703, ...}, {'m': 'POST', 'at': '127.0.0.1:44369', 'p': '/stop', 'asked': 2237.779458, ...}])
+tests/test_ui_stop_queue_3399.py:290: AssertionError
+{"stops": [3.6, 13.2], "had": [3.9, 13.7], "mission_stops": [], "mission_had": [], "open": 0, "taps_open": 0}
+FAILED tests/test_ui_stop_queue_3399.py::test_a_stop_that_never_waited_still_goes_at_once[turns-then-hold]
+
+THE 126 OLDER CASES (../AB/count_bars.py)
+
+met bar B1 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops[chromium-drive]
+met bar B1 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops[chromium-joystick]
+met bar B1 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops[chromium-stop-bar]
+met bar B1 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops[chromium-home]
+met bar B1 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_finger_on_a_stop_stops[chromium-close]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-drive-touch]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-drive-mouse]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-joystick-touch]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-joystick-mouse]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-stop-bar-touch]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-stop-bar-mouse]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-home-touch]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-home-mouse]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-close-touch]
+met bar B2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_goes_as_the_finger_lands[chromium-close-mouse]
+met bar B3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_lift_on_start_after_the_presss_stop[chromium-mouse]
+met bar B3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_lift_on_start_after_the_presss_stop[chromium-touch]
+met bar B3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_lift_on_the_map_after_the_bars_stop[chromium]
+met bar B3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_lift_on_record_after_closes_stop[chromium]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-drive-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-drive-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-drive-Space]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-joystick-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-joystick-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-joystick-Space]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-stop-bar-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-stop-bar-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-stop-bar-Space]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-home-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-home-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-home-Space]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-close-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-close-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-close-Space]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-record-click()]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-record-Enter]
+met bar B4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_stop_with_no_press[chromium-record-Space]
+met bar B4b 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_enter_held_is_one_stop[chromium-drive]
+met bar B4b 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_enter_held_is_one_stop[chromium-joystick]
+met bar B4b 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_enter_held_is_one_stop[chromium-stop-bar]
+met bar B5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-drive]
+met bar B5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-joystick]
+met bar B5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-stop-bar]
+met bar B5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-home]
+met bar B5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_that_scrolls_is_a_stop_and_says_so[chromium-close]
+met bar B6 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_second_finger_while_the_first_scrolls[chromium-home]
+met bar B6 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_second_finger_while_the_first_scrolls[chromium-stop-bar]
+met bar B7 20 of 20, 0 failed, 0 made again: tests/test_ui_dpad_hold.py::test_stop_during_a_hold_stops_at_once_and_nothing_drives_after[chromium]
+met bar B7 20 of 20, 0 failed, 0 made again: tests/test_ui_joystick_3335.py::test_stop_wins_at_once_and_nothing_drives_after[chromium-#btn-joystick-stop]
+met bar B7 20 of 20, 0 failed, 0 made again: tests/test_ui_joystick_3335.py::test_stop_wins_at_once_and_nothing_drives_after[chromium-#btn-stop-bar]
+met bar B8 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_two_quick_taps_by_touch[chromium-home]
+met bar B8 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_two_quick_taps_by_touch[chromium-stop-bar]
+met bar B8 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_two_quick_taps_by_touch[chromium-drive]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_finger_down_on_start_that_scrolls[chromium]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_scroll_that_begins_beside_stop[chromium]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_mouses_right_button_on_stop[chromium]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_a_stops_neighbor[chromium-search-box]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_a_stops_neighbor[chromium-tab]
+met bar B9 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_start_starts_at_the_lift[chromium]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-home]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-stop-bar]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-joystick]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-home-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-home-mission-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-stop-bar-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-stop-bar-mission-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_whose_handler_throws_stops_as_it_lifts[chromium-close-mission-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_and_a_lift_that_throw_leave_the_stop_to_the_click[chromium-home]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_press_and_a_lift_that_throw_leave_the_stop_to_the_click[chromium-close-mission-stop]
+met bar B11 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_second_finger_whose_press_throws_stops_as_it_lifts[chromium]
+met bar B12 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_click_with_no_press_after_a_tap_stops_too[chromium-click()]
+met bar B12 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_click_with_no_press_after_a_tap_stops_too[chromium-no pointer]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-0]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-500]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-find-own-1500]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-0]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-500]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_just_after_the_end_is_a_stop[chromium-survey-own-1500]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_down_on_stop_up_on_start[chromium-mouse]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_down_on_stop_up_on_start[chromium-touch]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_down_on_stopping_up_on_start[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_enter_held_on_stop_is_one_stop[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_space_down_on_stop_up_on_start[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_records_button_twice_by_keyboard[chromium-answers]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_records_button_twice_by_keyboard[chromium-fails once]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_tap_where_the_stop_bar_was_is_no_goal[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_stop_reaches_the_autopilot[chromium-home]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_second_stop_reaches_the_autopilot[chromium-stop-bar]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_cancel_after_the_wait_gave_up_starts_nothing[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-find-own]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-find-failed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-survey-own]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-survey-failed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-drive-elsewhere]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-drive-own]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_start_goes_after_two_seconds[chromium-drive-failed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_go_check_goes_after_two_seconds[chromium-own]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_go_check_goes_after_two_seconds[chromium-failed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds[chromium-own]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_wanted_goal_where_the_bar_was_goes_after_two_seconds[chromium-failed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_an_old_press_does_not_judge_a_later_click[chromium-scroll]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_an_old_press_does_not_judge_a_later_click[chromium-typed]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_resting_finger_is_not_another_ones_press[chromium-joystick]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_a_resting_finger_is_not_another_ones_press[chromium-home]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_two_quick_taps_on_a_stop[chromium-home]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_two_quick_taps_on_a_stop[chromium-stop-bar]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_second_tap_3399.py::test_two_quick_taps_on_a_stop[chromium-drive]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_twin_status_3399.py::test_a_stop_that_reached_neither_server_is_tapped_again_and_ends_the_search[chromium]
+met bar B10 20 of 20, 0 failed, 0 made again: tests/test_ui_twin_status_3399.py::test_a_second_tap_on_a_stop_the_autopilot_missed_starts_no_search[chromium]
+met bar C1 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-mouse]
+met bar C1 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-second finger]
+met bar C1 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_tap_on_stop_while_a_start_waits_is_a_stop[chromium-Enter]
+met bar C2 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_becomes_stop_when_a_search_runs[chromium]
+met bar C3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_with_no_search_only_cancels[chromium-tap]
+met bar C3 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_with_no_search_only_cancels[chromium-long press]
+met bar C4 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_canceled_start_leaves_stopping_alone[chromium]
+met bar C5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_other_stops_while_a_start_waits[chromium-stop-bar]
+met bar C5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_other_stops_while_a_start_waits[chromium-joystick]
+met bar C5 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_other_stops_while_a_start_waits[chromium-drive]
+met bar C6 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_a_wanted_start_after_that_stop[chromium]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_turns_to_stop_under_a_press[chromium-touch]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_turns_to_stop_under_a_press[chromium-mouse]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_waiting_turns_to_stop_under_a_press[chromium-Space]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_waiting_start_meets_a_press[chromium-touch]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_waiting_start_meets_a_press[chromium-mouse]
+met bar C7 20 of 20, 0 failed, 0 made again: tests/test_ui_stop_press_3399.py::test_the_waiting_start_meets_a_press[chromium-Space]
+126 of 126 cases met
