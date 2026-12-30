@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8; took over from session_01JbXvZqiuzugAgGx8Tq7vGV, 2026-12-29 23:10 UTC; in the cloud until the user is back at the desktop, M94)
-handoff: `HANDOFF-2026-12-29h-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M162 and M166: 3.399.AD only, to its landing)
-running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`: the page's code is done at `f7342edb0` and read by session management (M170: a tap is given up after 90 s; a STOP by finger that dropped reads scrolls nothing). 3.454 is on `dev` at `09cf3eda7`, so the count was released 2026-12-30 04:50 UTC: 76 new cases, 3,970 runs, once. Then `ready`. 3.399.AA, AB and AC are on `dev` and on the cloud page since 2026-12-30 (M166), not on the Jetson. W, F, G, H, Y, Z and a row for slow reads wait for the quota's reset (January 2, 13:00 UTC) and session management's word
+session: none; session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8) stopped 2026-12-30 after 3.399.AD's landing. The user starts the next one after January 2, 13:00 UTC (M170); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2026-12-30a-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 0 (until session management's word, after January 2, 13:00 UTC, M166)
+running: 0. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows), not on the cloud page or the Jetson: session management asks the user for the deploy. W, F, G, H, Y, Z and AE wait for its word
 paused: no
-updated: 2026-12-30 04:50 (session_01JbXvZpZWg5biKhneAficRc, 3.399.AD's count released)
+updated: 2026-12-30 12:30 (session_01JbXvZpZWg5biKhneAficRc, 3.399.AD landed, handoff 30a)
 ---
 
 # twin-ux
@@ -49,13 +49,16 @@ screen, and an Engineer mode that says what went wrong.
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
-   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Its row comes with its branch.
+   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
+   3.399.AE (slow reads), after the reset, on session management's word.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M171 (2026-12-30): done as written. The check met its bars, 162 of 162, and AD landed at `d03318af1` with S1 named as FAILED. The records and the handoff are on `dev`, and nothing runs here. No question is open.
 
 Reply to M166 and M170 (2026-12-30): read by message; the worker has both. One worker, 3.399.AD only, to its landing. I stay until it has landed, then write the handoff and stop; a new session starts after January 2, 13:00 UTC. No question is open.
 
