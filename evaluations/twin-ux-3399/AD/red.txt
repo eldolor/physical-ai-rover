@@ -1,0 +1,45 @@
+3.399.AD: the cases that fail on dev's page (the branch with 3.454 merged, dev's web-twin/), once each. Simulator,
+cloud container, Chromium, four at a time, December 30, 2026. Times in ms from the press.
+
+test_the_stop_goes_at_once[drive-key]: AssertionError: {'stops': [1891.3], 'had': [1891.7], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[drive-touch]: AssertionError: {'stops': [1984.8], 'had': [1985.2], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[bar]: AssertionError: {'stops': [1961.9], 'had': [1963.2], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[home-touch]: AssertionError: {'stops': [1423.1], 'had': [1424.2], 'mission_stops': [33.9], 'mission_had': [37.8], ...}
+test_the_stop_goes_at_once[joystick]: AssertionError: {'stops': [1904.6], 'had': [1905.0], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[drive-mouse]: AssertionError: {'stops': [1914.0], 'had': [1915.5], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[looks]: AssertionError: {'stops': [1095.2], 'had': [1096.4], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[bar-search]: AssertionError: {'stops': [1393.7], 'had': [1394.5], 'mission_stops': [4.9], 'mission_had': [6.4], ...}
+test_the_stop_goes_at_once[goals]: AssertionError: {'stops': [4123.6], 'had': [4124.3], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[home-key]: AssertionError: {'stops': [1420.9], 'had': [1422.3], 'mission_stops': [3.4], 'mission_had': [3.9], ...}
+test_the_stop_goes_at_once[joystick-slow]: AssertionError: {'stops': [1967.1, 1979.7], 'had': [1969.1, 1981.1], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[hung]: AssertionError: {'stops': [3986.0], 'had': [3988.5], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[hold-slow]: AssertionError: {'stops': [2228.7], 'had': [2230.2], 'mission_stops': [], 'mission_had': [], ...}
+test_the_stop_goes_at_once[watched-bar]: AssertionError: {'stops': [971.2], 'had': [971.9], 'mission_stops': [6.5], 'mission_had': [7.9], ...}
+test_the_stop_goes_at_once[watched-home]: AssertionError: {'stops': [941.6], 'had': [941.9], 'mission_stops': [4.6], 'mission_had': [4.8], ...}
+test_the_stop_goes_at_once[turn-behind-reads]: AssertionError: {'stops': [1049.1], 'had': [1049.5], 'mission_stops': [5.6], 'mission_had': [6.2], ...}
+test_the_stop_goes_at_once[worst-bar]: AssertionError: {'stops': [6601.3, 6985.8], 'had': [6601.8, 6986.5], 'mission_stops': [6.3], 'mission_had': [6.6], ...}
+test_the_stop_goes_at_once[worst-home]: AssertionError: {'stops': [7009.7], 'had': [7011.7], 'mission_stops': [4.8], 'mission_had': [5.2], ...}
+test_the_zero_of_letting_go_waits_for_no_read[hidden]: AssertionError: {'zeros': [2125.2, 2129.4], 'speeds': [2119.1]}
+test_the_first_stop_over_one_address[h1-turns]: AssertionError: {'stop': {'asked': 884.8, 'allowed': 893.6, 'left': 2101.7, 'posts': 1, ...}, 'mission_stop': {'asked': 894.1, 'allowed': 904.6, 'left': 2109.9, 'posts': 1, ...}}
+test_the_zero_of_letting_go_waits_for_no_read[lift]: AssertionError: {'zeros': [2219.8], 'speeds': [2165.6]}
+test_the_first_stop_over_one_address[h1-hold]: AssertionError: {'stop': {'asked': 2307.0, 'allowed': 2316.3, 'left': 2325.2, 'posts': 1, ...}}
+test_the_zero_of_letting_go_waits_for_no_read[joystick]: AssertionError: {'zeros': [1960.2], 'speeds': [1912.1]}
+test_nothing_goes_out_after_another_phones_stop[direct]: assert [55.5] == []
+test_the_first_stop_over_one_address[h2-turns]: AssertionError: (8, 8)
+test_a_tap_over_the_cap_is_said_beside_the_controls[touch-standard]: AssertionError: assert 3 == 2
+test_nothing_goes_out_after_another_phones_stop[ros]: AssertionError: (5, 5)
+test_a_tap_after_a_stop_while_an_older_one_is_open[engineer]: AssertionError: never said: []
+test_a_tap_over_the_cap_is_said_beside_the_controls[key-engineer]: AssertionError: assert 3 == 2
+test_a_tap_over_the_cap_is_said_beside_the_controls[touch-engineer]: AssertionError: assert 3 == 2
+test_a_tap_after_a_stop_while_an_older_one_is_open[standard]: AssertionError: never said: []
+test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-standard]: AssertionError: assert 3 == 2
+test_a_tap_over_the_cap_is_said_beside_the_controls[mouse-engineer]: AssertionError: assert 3 == 2
+test_a_refusal_that_stood_there_comes_back: AssertionError: never said: []
+test_a_tap_over_the_cap_is_said_beside_the_controls[key-standard]: AssertionError: assert 3 == 2
+test_a_veto_takes_the_line_from_these_words: AssertionError: never said: []
+test_lost_contact_stays_before_these_words: AssertionError: assert (3 == 2)
+test_a_tap_and_a_stop_soon_after_a_stop[healthy]: AssertionError: {'stops': [1015.0], 'had': [964.5, 1016.7], 'mission_stops': [], 'mission_had': [], ...}
+test_a_tap_and_a_stop_soon_after_a_stop[hung]: AssertionError: {'stops': [3000.4], 'had': [2950.0, 3005.7], 'mission_stops': [], 'mission_had': [], ...}
+test_another_robots_address_counts_for_itself: AssertionError: assert 4 <= 2
+
+40 failed

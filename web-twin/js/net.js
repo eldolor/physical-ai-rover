@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (C) 2026 Anshu Gaind
+// web-twin/js/net.js -- 3.399.AD: a Stop must not wait in the browser behind this
+// page's own requests. Over HTTP/1.1 the browser keeps 6 connections to one address,
+// and the seventh request waits for one of them. createNet() sends every request
+// to the robot server and the autopilot, counts what is open, and makes room for a
+// Stop among the reads. createTaps() is the cap on a person's own taps. No page in
+// it: app.js says what a Stop is, and what the page says of a tap that was not sent.
+
+// The most taps open to one robot. A choice by measurement: six quick taps of 15
+// degrees all run with it (docs/plans/ros-alignment/3.399-twin-ux.md, "How N is measured").
+export const TAPS_OPEN = 2;
+// With more than this many open to its address, a Stop makes room: it is then the
+// fifth of the browser's 6 places at the most, and /mission/stop the sixth.
+export const STOP_ROOM = 4;
+// A read that was dropped is asked again once the Stop is answered, or after this
+// long, and at most so many at a time.
+const READ_AGAIN_MS = 1000;
+const READS_AGAIN = 2;
+
+// `send(url, opts, how)` is fetch(). `how.room`: with more than so many requests open
+// to that address, its reads are dropped, once this one has been handed over. `how.keep`:
+// a read that is never dropped. `fault(e)`: a fault in the counting. It cannot lose a
+// request: one that is not a read is handed over first, as it is.
+//
+// A read answers with `ok`, `status` and `headers` as soon as they are in, and with
+// `json()`, `text()` and `blob()`. If it is dropped, its caller waits on, and gets the
+// answer to its second asking. The caller's own signal ends it for good.
+export function createNet(fetcher, here, fault) {
+  const at = new Map();              // address -> { open, waiting, again, hold }
+  function origin(url) { return new URL(url, here()).origin; }
+  function address(url) {
+    const key = origin(url);
+    if (!at.has(key)) at.set(key, { open: new Set(), waiting: [], again: new Set(), hold: null });
+    return at.get(key);
+  }
+  function opened(o, one) {
+    o.open.add(one);
+  }
+  function closed(o, one) {
+    o.open.delete(one);
+    if (o.again.delete(one)) askAgain(o);
+  }
+  function safely(what) {
+    try { what(); } catch (e) { fault(e); }
+  }
+
+  // ---- the room for a Stop ----
+  // Each by itself: a fault at one read leaves the others dropped.
+  function dropReads(o) {
+    Array.from(o.open).forEach(function (one) {
+      if (one.drop) safely(one.drop);
+    });
+  }
+  // `until`: the request that the room is for.
+  function hold(o, until) {
+    if (o.hold) clearTimeout(o.hold.timer);
+    const mine = o.hold = { timer: null };
+    const over = function () {
+      if (o.hold !== mine) return;
+      clearTimeout(mine.timer);
+      o.hold = null;
+      askAgain(o);
+    };
+    mine.timer = setTimeout(over, READ_AGAIN_MS);
+    if (until) until.then(over, over);
+  }
+  function askAgain(o) {
+    while (!o.hold && o.waiting.length && o.again.size < READS_AGAIN) {
+      const one = o.waiting.shift();
+      o.again.add(one);
+      one.ask();
+    }
+  }
+  function makeRoom(url, most, until, but) {
+    safely(function () {
+      const o = address(url);
+      if (o.open.size - (but && o.open.has(but) ? 1 : 0) <= most) return;
+      hold(o, until);
+      dropReads(o);
+    });
+  }
+
+  // ---- what is sent ----
+  function post(url, opts, how) {
+    const out = fetcher(url, opts);
+    safely(function () {
+      const o = address(url), one = {};
+      opened(o, one);
+      const over = function () { closed(o, one); };
+      // Open until its body is in. The copy is ours, and the caller reads its own.
+      out.then(function (res) { return res.clone().arrayBuffer(); }).then(over, over);
+      if (how && typeof how.room === "number") makeRoom(url, how.room, out, one);
+    });
+    return out;
+  }
+
+  function read(url, opts, how) {
+    const o = address(url), asked = Object.assign({}, opts), signal = asked.signal;
+    let head = null, ctl = null, waits = false, over = false;
+    let gotHead, noHead, gotBody, noBody;
+    const answer = new Promise(function (y, n) { gotHead = y; noHead = n; });
+    const body = new Promise(function (y, n) { gotBody = y; noBody = n; });
+    body.catch(function () {});        // a caller may want the status alone
+    const one = {};
+    // A fault in the counting must not cost the read either.
+    function end() {
+      if (over) return;
+      over = true;
+      if (signal) signal.removeEventListener("abort", given);
+      safely(function () { closed(o, one); });
+    }
+    function failed(e) { end(); noHead(e); noBody(e); }
+    // Given up by its caller. One that is out ends as the browser ends it.
+    function given() {
+      if (!waits) { ctl.abort(signal.reason); return; }
+      o.waiting.splice(o.waiting.indexOf(one), 1);
+      failed(signal.reason);
+    }
+    one.ask = function () {
+      const mine = ctl = new AbortController();
+      const stale = function () { return mine !== ctl || waits; };
+      waits = false;
+      safely(function () { opened(o, one); });
+      if (signal && signal.aborted) mine.abort(signal.reason);
+      fetcher(url, Object.assign({}, asked, { signal: mine.signal })).then(function (res) {
+        if (stale()) return null;
+        if (head && head.status !== res.status) throw new TypeError("the answer changed as it was asked again");
+        if (!head) {
+          head = { ok: res.ok, status: res.status, headers: res.headers,
+                   json: function () { return body.then(function (r) { return r.json(); }); },
+                   text: function () { return body.then(function (r) { return r.text(); }); },
+                   blob: function () { return body.then(function (r) { return r.blob(); }); } };
+          gotHead(head);
+        }
+        return res.arrayBuffer().then(function (bytes) {
+          if (stale()) return;
+          end();
+          gotBody(new Response(bytes, { headers: res.headers }));
+        });
+      }).catch(function (e) { if (!stale()) failed(e); });
+    };
+    if (!(how && how.keep)) {
+      one.drop = function () {
+        waits = true;
+        closed(o, one);
+        o.waiting.push(one);
+        ctl.abort();
+      };
+    }
+    if (signal) signal.addEventListener("abort", given);
+    one.ask();
+    return answer;
+  }
+
+  return {
+    send: function (url, opts, how) {
+      if (opts && opts.method && opts.method !== "GET") return post(url, opts, how);
+      return read(url, opts, how);
+    },
+    makeRoom: makeRoom,
+    // [open, reads that wait to be asked again]: for a test.
+    open: function () {
+      let open = 0, waiting = 0;
+      at.forEach(function (o) { open += o.open.size; waiting += o.waiting.length; });
+      return [open, waiting];
+    },
+  };
+}
+
+// The taps open to each robot, by its address, as the browser's places are. take()
+// gives a place, or null: the tap is not sent, ever. `done()` once it is answered or
+// has failed.
+export function createTaps(most) {
+  const at = new Map();              // address -> how many
+  return {
+    most: most,
+    take: function (url) {
+      const n = at.get(url) || 0;
+      if (n >= most) return null;
+      at.set(url, n + 1);
+      let held = true;
+      return { done: function () {
+        if (held) at.set(url, at.get(url) - 1);
+        held = false;
+      } };
+    },
+  };
+}

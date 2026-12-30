@@ -635,7 +635,9 @@ def test_the_canceled_start_leaves_stopping_alone(home, servers):  # noqa: F811
     p.page.route(p.s.brain + MS, quiet(out.append))
     p.sent.clear()
     p.page.evaluate("""() => { window.texts = []; const b = document.getElementById('btn-brain-mission');
-        const note = () => window.texts.push(b.textContent);
+        let pressed = false;             // a status poll redraws the button before the tap too
+        window.addEventListener('pointerdown', () => { pressed = true; }, true);
+        const note = () => { if (pressed) window.texts.push(b.textContent); };
         window.addEventListener('click', () => setTimeout(note), true);
         new MutationObserver(note).observe(b, {childList: true, subtree: true, characterData: true, attributes: true}); }""")
     p.tap(START)

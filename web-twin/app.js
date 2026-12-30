@@ -41,6 +41,7 @@ import { debriefView, curveSvg } from "./js/debrief.js";
 import { boardHealthView } from "./js/board_health.js";
 import { createReading, readingView } from "./js/reading.js";
 import { createPresses, createClock } from "./js/press.js";
+import { createNet, createTaps, STOP_ROOM, TAPS_OPEN } from "./js/net.js";
 
 (function () {
   "use strict";
@@ -181,17 +182,28 @@ import { createPresses, createClock } from "./js/press.js";
     return err;
   }
 
+  // 3.399.AD: every request to the robot server and to the autopilot goes through
+  // `net` (js/net.js), so that a Stop never waits in the browser behind this page's own.
+  const net = createNet(function (url, opts) { return window.fetch(url, opts); },
+                        function () { return location.href; },
+                        function (e) { console.error("3.399.AD: the count of open requests", e); });
+  // Its count, for a test to ask for. The page never shows it.
+  document.addEventListener("picar:open-requests", function (e) { e.detail.open = net.open(); });
+  // The person's taps open to each robot: at most TAPS_OPEN. One over that is not sent.
+  const taps = createTaps(TAPS_OPEN);
+  const FOR_STOP = { room: STOP_ROOM };
+
   // 3.399.AB: the requests that a Stop's handler means to send, and those that
   // fetch() has taken. landOn() compares them.
   let stopsMeant = 0, stopsHanded = 0;
   async function apiPost(path, body, extraHeaders, signal) {
-    const out = fetch(state.serverUrl + path, {
+    const out = net.send(state.serverUrl + path, {
       method: "POST",
       headers: authHeaders(Object.assign({ "Content-Type": "application/json" },
                                          extraHeaders || {})),
       body: JSON.stringify(body || {}),
       signal: signal,
-    });
+    }, path === "/stop" ? FOR_STOP : null);
     if (path === "/stop") stopsHanded++;
     const res = await out;
     if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
@@ -633,8 +645,8 @@ import { createPresses, createClock } from "./js/press.js";
     const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
     const ask = path === "/health" ? askMark() : null;
     try {
-      const res = await fetch(state.serverUrl + path,
-                              { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
+      const res = await net.send(state.serverUrl + path,
+                                 { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
       if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
       const body = await res.json();
       if (ask) hearHealth(ask, body);
@@ -1336,9 +1348,11 @@ import { createPresses, createClock } from "./js/press.js";
     if (!isSlamMap(grid) || state.goalsUnsupported || !state.connected) return;
     var x = grid.origin_x_m + (px / scale) * grid.resolution_m;
     var y = grid.origin_y_m + (py / scale) * grid.resolution_m;
+    var place = taps.take(state.serverUrl);        // 3.399.AD
+    if (!place) { tapNotSent("GOAL"); return; }
     // A person's tap (handoff 3b): named as the D-pad is, so it outranks a
     // running brain mission the way a D-pad press does.
-    apiPost("/world/goal", {x_m: x, y_m: y}, {"x-driver": "twin-dpad"}).then(function (r) {
+    apiPost("/world/goal", {x_m: x, y_m: y}, {"x-driver": "twin-dpad"}).finally(place.done).then(function (r) {
       if (r && r.accepted === false
           && Object.prototype.hasOwnProperty.call(GOAL_HOLDS, r.reason)) {
         showToast(t("goal.hold." + r.reason), "info");
@@ -2411,8 +2425,12 @@ import { createPresses, createClock } from "./js/press.js";
   // action to the server, logs the (server-authoritative) executed/veto
   // result, then refreshes the frame for rendering. Mirrors
   // brain/agent.py's ConstrainedAgent.step(): execute, then observe.
-  async function commitAction(action, driver, extra) {
-    const resp = await sendAction(action, driver, extra);
+  // `place`: the tap's, among those that may be open (3.399.AD). It is free once the
+  // robot has answered, not once the frame is in.
+  async function commitAction(action, driver, extra, place) {
+    let resp;
+    try { resp = await sendAction(action, driver, extra); }
+    finally { if (place) place.done(); }
     const executed = resp.executed !== false;
     if (!executed && refusalKind(resp.reason) === "veto") {
       state.safetyFlashUntil = performance.now() + SAFETY_FLASH_MS;   // monotonic, as the timer
@@ -2426,10 +2444,7 @@ import { createPresses, createClock } from "./js/press.js";
     // the only thing this ever said, so a move refused because someone
     // else had taken the robot looked identical to one refused for being
     // about to hit a wall -- two situations with opposite responses.
-    // A turn names its angle in the log: once a turn can be 15 degrees, a
-    // bare "LEFT" no longer says what happened.
-    const label = extra && extra.angle ? action + " " + extra.angle + "\u00B0" : action;
-    logEntry(label, executed, executed ? "" : refusalText(resp), resp.reason);
+    logEntry(actionLabel(action, extra), executed, executed ? "" : refusalText(resp), resp.reason);
 
     // The action was delivered; a frame that does not come back is the
     // watchdog readout's to report, not a failed press (3.76).
@@ -2442,11 +2457,29 @@ import { createPresses, createClock } from "./js/press.js";
     return { executed: executed, frame: frame };
   }
 
+  // A turn names its angle in the log: once a turn can be 15 degrees, a
+  // bare "LEFT" no longer says what happened.
+  function actionLabel(action, extra) {
+    return extra && extra.angle ? action + " " + extra.angle + "\u00B0" : action;
+  }
+
+  // 3.399.AD: a tap over the cap. It is not sent, now or later: a move that goes
+  // out long after the finger is worse than none. Said at once, in Drive's line
+  // beside the controls, and once in the log. No toast.
+  const TAP_NOTE_MS = 3000;
+  function tapNotSent(label) {
+    state.tapNote = { label: label, until: performance.now() + TAP_NOTE_MS };
+    logEntry(label, false, t("tap.overCap", {action: label, n: taps.most}), "over_cap");
+    renderDriveNote();
+    setTimeout(renderDriveNote, TAP_NOTE_MS + 10);
+  }
+
   const REFUSAL_LABEL = {
     safety_distance: "SAFETY VETO",
     preempted: "PREEMPTED",
     unreachable: "NOT SENT",       // 3.76: the press never reached the robot
     rejected: "REJECTED",          // 3.76: the server answered with an error
+    over_cap: "NOT SENT",          // 3.399.AD: this page had TAPS_OPEN taps open
     watchdog: "WATCHDOG",
     // 3.82/3.84: a Stop overtook the press after it was sent, so it was not
     // carried out -- a Stop, not a veto.
@@ -2484,7 +2517,7 @@ import { createPresses, createClock } from "./js/press.js";
   // had before 3.86, without the flash, and only a server older than 3.164
   // shows it: that server records it after any silence, so a hang cannot be
   // told from an end. Since 3.164 the watchdog row says which.
-  const CALM_REFUSALS = { stopped: true, person_stop: true, preempted: true };
+  const CALM_REFUSALS = { stopped: true, person_stop: true, preempted: true, over_cap: true };
   // The colour class of each kind, the same name on the readout and the log.
   const REFUSAL_KIND_CLASS = { veto: "alert", watchdog: "alert", fault: "warn", calm: null };
   function refusalKind(reason) {
@@ -2518,6 +2551,8 @@ import { createPresses, createClock } from "./js/press.js";
     // STOP cancels a Start that is waiting.
     // A STOP claims nothing (it ends autonomy), so it is no hold to wait out.
     const holds = action !== "STOP";
+    const place = holds ? taps.take(state.serverUrl) : null;
+    if (holds && !place) { tapNotSent(actionLabel(action, extra)); return; }
     if (!holds) {                                      // 3.399.R: one tap, whatever it sends
       stopsMeant++;
       extra = { stopTap: tap || stopTap() };
@@ -2528,7 +2563,7 @@ import { createPresses, createClock } from "./js/press.js";
     if (!holds) personStopped();
     if (holds) state.dpadInFlight++;
     try {
-      await commitAction(action, DRIVER_DPAD, extra);
+      await commitAction(action, DRIVER_DPAD, extra, place);
     } catch (e) {
       // 3.76: a press that failed said nothing at all -- for STOP, a person
       // could not tell a stop from one that was lost. A status means the
@@ -2821,7 +2856,7 @@ import { createPresses, createClock } from "./js/press.js";
         // tunnel) it needs a preflight a browser may drop at unload; then
         // the queued zero below, or the watchdog (1 s), is the stop.
         try {
-          fetch(state.serverUrl + "/wheels", {
+          net.send(state.serverUrl + "/wheels", {
             method: "POST", keepalive: true, body: JSON.stringify(zero),
             headers: authHeaders({ "Content-Type": "application/json", "x-driver": DRIVER_DPAD }),
           }).catch(function () {});
@@ -2831,9 +2866,12 @@ import { createPresses, createClock } from "./js/press.js";
       // failed hold too (a refusal need not have zeroed the last command; a
       // zero from a driver not holding the robot is ignored, so it is never
       // harmful). Unreachable, the watchdog stops it.
-      holdEnqueue(function () {
+      const zeroed = holdEnqueue(function () {
         return apiPost("/wheels", zero, { "x-driver": DRIVER_DPAD }).catch(function () {});
       });
+      // 3.399.AD: made now and not as the zero goes out: that drive post may
+      // itself wait in the browser for a place.
+      net.makeRoom(state.serverUrl, STOP_ROOM, zeroed);
     }
     if (why !== "refused" && why !== "failed" && why !== "rejected") {
       logEntry(action + " held " + (held / 1000).toFixed(1) + " s", true, "", null);
@@ -2841,14 +2879,24 @@ import { createPresses, createClock } from "./js/press.js";
   }
 
   // 3.220.B: the held look's steps, strictly one after another.
+  // 3.399.AD: also after a step of the hold before it, at the same robot.
+  let lookOut = null;                  // { url, over }: the step that is out
+  function lookStep(step) {
+    const out = sendAction(step.verb, DRIVER_DPAD, { angle: step.deg });
+    const mine = lookOut = { url: state.serverUrl, over: null };
+    const over = function () { if (lookOut === mine) lookOut = null; };
+    mine.over = out.then(over, over);
+    return out;
+  }
   async function lookHoldLoop(gen, action) {
     const step = CAMERA_HOLD[action];
     let lastGoal = null;
     while (gen === hold.gen && hold.driving) {
+      if (lookOut && lookOut.url === state.serverUrl) { await lookOut.over; continue; }
       const t0 = performance.now();
       hold.inFlight++;
       try {
-        const r = await sendAction(step.verb, DRIVER_DPAD, { angle: step.deg });
+        const r = await lookStep(step);
         if (gen !== hold.gen) {
           // Ended while this step was out: show where it left the camera
           // (holdEnd left the frame to us while a step was in flight).
@@ -4015,7 +4063,7 @@ import { createPresses, createClock } from "./js/press.js";
     if (!el) return;
     try {
       const base = window.location.pathname.replace(/\/[^/]*$/, "");
-      const resp = await fetch(base + "/health", { cache: "no-store" });
+      const resp = await net.send(base + "/health", { cache: "no-store" });
       if (!resp.ok) return;
       const label = (await resp.json()).env_label;
       if (!label) return;
@@ -4173,7 +4221,7 @@ import { createPresses, createClock } from "./js/press.js";
     });
     late.catch(function () {});
     batteryCancel = cancel;
-    const req = fetch(url + "/battery",
+    const req = net.send(url + "/battery",
       { headers: authHeaders(), signal: ctl.signal, cache: "no-store" });
     const settle = function () {
       reqSettled = true;
@@ -5133,13 +5181,14 @@ import { createPresses, createClock } from "./js/press.js";
   // The autopilot of this moment. 3.399.Q: a start's own stop goes to the one
   // that took the start (`to`), wherever the page has turned since.
   function brainNow() { return { url: state.brainUrl, secret: state.brainSecret }; }
-  async function brainApi(method, path, body, signal, to) {
-    const out = fetch((to || brainNow()).url + path, {
+  // `keep`: a read that no Stop may drop.
+  async function brainApi(method, path, body, signal, to, keep) {
+    const out = net.send((to || brainNow()).url + path, {
       method: method,
       signal: signal,
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
-    });
+    }, path === "/mission/stop" ? FOR_STOP : { keep: !!keep });
     if (path === "/mission/stop") stopsHanded++;
     const res = await out;
     // 3.399.V: a read whose answer broke off (the brain died sending it) got no
@@ -5252,7 +5301,7 @@ import { createPresses, createClock } from "./js/press.js";
     img.removeAttribute("src");
     if (!thumb) return;
     const path = String(thumb.thumb).split("/").map(encodeURIComponent).join("/");
-    fetch(state.brainUrl + "/mission/reports/" + encodeURIComponent(thumb.mission_id) + "/" + path,
+    net.send(state.brainUrl + "/mission/reports/" + encodeURIComponent(thumb.mission_id) + "/" + path,
           { headers: brainAuthHeaders({}) })
       .then(function (res) { if (!res.ok) throw new Error("HTTP " + res.status); return res.blob(); })
       .then(function (blob) {
@@ -5855,7 +5904,7 @@ import { createPresses, createClock } from "./js/press.js";
     var key = id + "/" + name;
     state.sawCache = state.sawCache || {};
     if (state.sawCache[key]) return state.sawCache[key];
-    var res = await fetch(state.brainUrl + "/mission/reports/" + encodeURIComponent(id) + "/" + name,
+    var res = await net.send(state.brainUrl + "/mission/reports/" + encodeURIComponent(id) + "/" + name,
                           {headers: brainAuthHeaders({})});
     if (!res.ok) throw new Error("HTTP " + res.status);
     var url = URL.createObjectURL(await res.blob());
@@ -6314,6 +6363,7 @@ import { createPresses, createClock } from "./js/press.js";
   // last refused move, which clears when the robot moves (a move carried
   // out, or its odometry changing).
   function noteRefusal(label, executed, reason, detail) {
+    if (reason === "over_cap") return;             // 3.399.AD: tapNotSent() says it
     const verb = String(label || "").split(" ")[0];
     const moves = verb === "FORWARD" || verb === "REVERSE" || verb === "LEFT" || verb === "RIGHT"
       || verb === "JOYSTICK";
@@ -6329,6 +6379,7 @@ import { createPresses, createClock } from "./js/press.js";
       // ever says a parked robot's camera moved (3.399.C review).
       if (camera && r && /^(LOOK_|TILT_)/.test(r.verb) && r.at < began) state.driveRefusal = null;
     } else if (verb !== "STOP") {
+      state.tapNote = null;            // 3.399.AD: a refusal takes the line at once
       // `odo`: the first reading after it, not the last before (that one can
       // predate a held press's creep up to the line).
       state.driveRefusal = { verb: verb, reason: reason || "", detail: detail || "", at: performance.now(),
@@ -6363,6 +6414,9 @@ import { createPresses, createClock } from "./js/press.js";
         : state.watchdogTimeoutS ? t("drive.lost", {ago: ago, n: state.watchdogTimeoutS})
         : t("drive.lostNoLapse", {ago: ago});
       kind = "lost";
+    } else if (state.connected && state.tapNote && performance.now() < state.tapNote.until) {
+      text = t("tap.overCap", {action: state.tapNote.label, n: taps.most});       // 3.399.AD
+      kind = "calm";
     } else if (state.connected && state.driveRefusal) {
       const r = state.driveRefusal;
       text = t("drive.cant", {action: t(strings.has("refused." + r.verb) ? "refused." + r.verb : "refused.other"),
@@ -6458,7 +6512,7 @@ import { createPresses, createClock } from "./js/press.js";
     const timer = setTimeout(function () { ctl.abort(); }, 2000);   // FIND_PROBE_MS's wait
     let cannot = null;
     try {
-      const res = await fetch(url + "/world/goal", { headers: authHeaders(), signal: ctl.signal });
+      const res = await net.send(url + "/world/goal", { headers: authHeaders(), signal: ctl.signal });
       cannot = res.status === 501;
     } catch (e) {
       if (surveyAsked === url) surveyAsked = null;
@@ -6865,7 +6919,7 @@ import { createPresses, createClock } from "./js/press.js";
       const ask = askMark();
       let res;
       try {
-        res = await fetch(state.serverUrl + "/health",
+        res = await net.send(state.serverUrl + "/health",
           { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal });
       } finally {
         clearTimeout(timer);
@@ -6959,7 +7013,7 @@ import { createPresses, createClock } from "./js/press.js";
     if (!url) return { status: "not configured" };
     try {
       const headers = tunnelHeaders(url, secret ? { "x-app-secret": secret } : {});
-      const res = await fetch(url.replace(/\/$/, "") + "/health", { headers: headers, signal: signal });
+      const res = await net.send(url.replace(/\/$/, "") + "/health", { headers: headers, signal: signal });
       if (!res.ok) return { status: "unreachable", problem: "HTTP " + res.status };
       return { status: "ok", body: await res.json() };
     } catch (e) {
@@ -7593,7 +7647,7 @@ import { createPresses, createClock } from "./js/press.js";
       const id = ((answer && answer.status) || {}).mission_id;
       const ctl = new AbortController();
       const limit = setTimeout(function () { ctl.abort(); }, LATE_STATUS_WAIT_MS);
-      const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to)
+      const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to, true)
         .catch(function () { return null; });
       clearTimeout(limit);
       if (id && now && now.mission_id && now.mission_id !== id) return true;
@@ -8057,7 +8111,7 @@ import { createPresses, createClock } from "./js/press.js";
     const ctl = new AbortController();
     const timer = setTimeout(function () { ctl.abort(); }, FIND_PROBE_MS);
     try {
-      const res = await fetch(state.serverUrl + "/world/goal",
+      const res = await net.send(state.serverUrl + "/world/goal",
                               { headers: authHeaders(), signal: ctl.signal });
       return res.status === 501 ? "frontier" : "explore";     // said at the start's toast
     } catch (e) {

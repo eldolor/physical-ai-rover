@@ -62,6 +62,7 @@
     {"src": "web-twin/js/board_health.js", "key": "js/board_health.js",   "type": "application/javascript",         "cache": "none", "publish": "versioned"},
     {"src": "web-twin/js/reading.js",     "key": "js/reading.js",         "type": "application/javascript",         "cache": "none", "publish": "versioned"},
     {"src": "web-twin/js/press.js",       "key": "js/press.js",           "type": "application/javascript",         "cache": "none", "publish": "versioned"},
+    {"src": "web-twin/js/net.js",         "key": "js/net.js",             "type": "application/javascript",         "cache": "none", "publish": "versioned"},
     {"src": "web-twin/index.html",              "key": "index.html",              "type": "text/html; charset=utf-8",       "cache": "none", "publish": "versioned"},
     {"src": "web-twin/strings.js",              "key": "strings.js",              "type": "application/javascript",         "cache": "none", "publish": "versioned"},
     {"src": "web-twin/app.js",                  "key": "app.js",                  "type": "application/javascript",         "cache": "none", "publish": "versioned"},

@@ -915,6 +915,14 @@ finished map at mission start; N1's discovered map replaced it.)
   to 30 degrees up or down; holding a look button keeps the tilt, while a
   tap of any look button levels it (the robot's own peeks need a level
   camera). The badge adds "tilted N° up/down".
+- **Quick taps** (3.399.AD): the page keeps two taps open to the robot at a
+  time: turns, moves, looks, tilts and map goals. A third one tapped before
+  either is answered is not sent, now or later, so that the robot never works
+  off a row of old taps and STOP never waits behind them. The line over the
+  camera view says so for 3 seconds: "Still waiting on your last taps. That
+  tap wasn't sent." Engineer mode names it: "LEFT 90° not sent: 2 commands are
+  still open." Hold the button to keep going (3.219). With `ROBOT_DRIVE=ros` a held
+  arrow is one tap.
 - **Turn step (15° / 45° / 90°)** -- how far LEFT and RIGHT turn, sent as
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;

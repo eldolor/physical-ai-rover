@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.399.AD: each part of the page's change taken out in turn. At least one test must
+fail each time, or the part goes. A run that was void is no failure. Run it in a worktree of
+its own: it rewrites web-twin/ and puts it back. Arguments pick the parts by their names.
+
+    python evaluations/twin-ux-3399/AD/take_out.py > take-out.txt
+"""
+import os
+import pathlib
+import re
+import subprocess
+import sys
+
+APP, NET = pathlib.Path("web-twin/app.js"), pathlib.Path("web-twin/js/net.js")
+PAGE, UNIT = "tests/test_ui_stop_queue_3399.py", "tests/test_ui_net_3399.py"
+# name: file, what goes, what stands there instead, the tests, -k
+PARTS = {
+    "the cap": (NET, "if (n >= most) return null;", "", PAGE, "beside_the_controls and mouse"),
+    "the count goes on after a STOP": (APP, "holds ? taps.take(state.serverUrl)", "holds ? taps.take(state.serverUrl + stopsHanded)",
+                                       PAGE, "older_one"),
+    "the count of an address": (APP, "holds ? taps.take(state.serverUrl)", 'holds ? taps.take("")', PAGE, "another_robots"),
+    "a tap on the map is a tap": (APP, "var place = taps.take(state.serverUrl); ", "var place = { done: function () {} }; ", PAGE, "goals"),
+    "the place is free again": (APP, "finally { if (place) place.done(); }", "finally {}", PAGE, "fail_leave_room or direct and six"),
+    "one look step at a time": (APP, "if (lookOut && lookOut.url === state.serverUrl) { await lookOut.over; continue; }", "", PAGE, "pressed_again"),
+    "the room": (NET, 'if (how && typeof how.room === "number") makeRoom(url, how.room, out, one);', "", PAGE, "hold-slow or watched-bar"),
+    "the Stop first, then the room": (NET, "const out = fetcher(url, opts);\n",
+                                      'if (how) makeRoom(url, how.room - 1);\n    const out = fetcher(url, opts);\n', UNIT, "handed_over"),
+    "one read's fault": (NET, "if (one.drop) safely(one.drop);", "if (one.drop) one.drop();", PAGE, "loses_no_stop and room"),
+    "the room as a held press ends": (APP, "net.makeRoom(state.serverUrl, STOP_ROOM, zeroed);", "", PAGE, "letting_go"),
+    "asked again": (NET, "      o.hold = null;\n      askAgain(o);", "      o.hold = null;", PAGE, "dropped_reads and one"),
+    "asked again after 1 s": (NET, "mine.timer = setTimeout(over, READ_AGAIN_MS);", "", PAGE, "dropped_reads and hangs"),
+    "two at a time": (NET, "o.again.size < READS_AGAIN", "true", UNIT, "two_at_a_time"),
+    "the newest Stop": (NET, "if (o.hold !== mine) return;", "", UNIT, "newer_stop"),
+    "the read that is kept": (NET, "if (!(how && how.keep)) {", "if (true) {", UNIT, "is_kept"),
+    "it is asked for": (APP, "ctl.signal, start.to, true)", "ctl.signal, start.to)", UNIT, "goes_through"),
+    "the caller's own end": (NET, 'if (signal) signal.addEventListener("abort", given);', "", UNIT, "caller_ends"),
+    "a changed status": (NET, "if (head && head.status !== res.status)", "if (false)", UNIT, "in_its_body"),
+    "the line": (APP, "} else if (state.connected && state.tapNote && performance.now() < state.tapNote.until) {",
+                 "} else if (false) {", PAGE, "beside_the_controls and mouse"),
+    "gone after 3 s": (APP, "setTimeout(renderDriveNote, TAP_NOTE_MS + 10);", "", PAGE, "beside_the_controls and mouse or comes_back"),
+    "the calm color": (APP, '      kind = "calm";\n    } else if (state.connected && state.driveRefusal)',
+                       "    } else if (state.connected && state.driveRefusal)", PAGE, "beside_the_controls and mouse"),
+    "the entry in the log": (APP, '    logEntry(label, false, t("tap.overCap", {action: label, n: taps.most}), "over_cap");\n', "", PAGE,
+                             "beside_the_controls and mouse"),
+    "NOT SENT": (APP, '    over_cap: "NOT SENT", ', "    ", PAGE, "beside_the_controls and mouse"),
+    "its calm entry": (APP, "preempted: true, over_cap: true }", "preempted: true }", PAGE, "beside_the_controls and mouse"),
+    "a refusal comes back": (APP, 'if (reason === "over_cap") return; ', "", PAGE, "comes_back"),
+    "a new refusal at once": (APP, "      state.tapNote = null; ", "      ", PAGE, "takes_the_line"),
+    "Engineer mode's words": (APP, 'text = t("tap.overCap", {action: state.tapNote.label, n: taps.most});', 'text = t("tap.overCap", {});', PAGE,
+                              "beside_the_controls and mouse"),
+}
+
+
+def main():
+    kept, bad, asked = 0, [], sys.argv[1:]
+    parts = {n: v for n, v in PARTS.items() if not asked or n in asked}
+    for name, (path, old, new, tests, k) in parts.items():
+        was = path.read_text()
+        assert was.count(old) == 1, (name, was.count(old))
+        path.write_text(was.replace(old, new))
+        try:
+            out = subprocess.run([sys.executable, "-m", "pytest", tests, "-k", k, "-q", "-n", "4", "-p", "no:cacheprovider"],
+                                 capture_output=True, text=True, env={**os.environ, "COLUMNS": "300"}).stdout
+        finally:
+            path.write_text(was)
+        lines = re.findall(r"^FAILED [^:]+::(\S+)(.*)", out, re.M)
+        failed = sorted({n for n, why in lines if "Void" not in why})
+        print(f"{name}: {out.strip().splitlines()[-1]}; {', '.join(failed) or 'NOTHING FAILED'}"
+              + (f" (void: {len(lines) - len(failed)})" if len(lines) > len(failed) else ""), flush=True)
+        kept += bool(failed)
+        bad += [] if failed else [name]
+    print(f"\n{kept} of {len(parts)} parts are held by a test; not held: {bad or 'none'}")
+
+
+if __name__ == "__main__":
+    main()
