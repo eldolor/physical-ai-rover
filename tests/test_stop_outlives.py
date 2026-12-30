@@ -604,5 +604,20 @@ def test_the_count_failed_two_bars_by_one_run_each():
 def test_the_turn_check_met_every_bar():
     code, bars, said = judged("turns.py", "turns.jsonl")
     assert (code, bars) == (0, {1: 0, 2: 0, 3: 0}), said
-    for number in ("3a angle: branch less dev +0.11, dev 90.56, p 0.35", "3f corrected over 0.3 s: branch less dev -0.02, dev 0.1067"):
+    for number in ("3a angle: branch less dev +0.11, dev 90.56,", "3b spread: branch less dev +0.0984 of dev, dev 1.605,",
+                   "3c off by more than 5: branch less dev -0.00667, dev 0.03333,",
+                   "3d correction time: branch less dev -15.3, dev 113.7,",
+                   "3e length of the turn: branch less dev -13.2, dev 3134,",
+                   "3f corrected over 0.3 s: branch less dev -0.02, dev 0.1067,",
+                   "old motion: {'dev': '1.2 deg left at most', 'branch': '1.3 deg left at most'}",
+                   "when a correction began, least: {'dev': 84.1, 'branch': 84.8}",
+                   "longest gap in the heading, ms: 155", "void: []"):
         assert number in said, said
+
+
+def test_the_turn_check_still_has_the_limits_it_ran_with():
+    """Its rows are well inside them, so a looser one would not show in the result."""
+    text = (ROWS / "turns.py").read_text()
+    for line in ('RUNS = {"go1": 150, **dict.fromkeys(ROS, 150)}', "AFTER_MS, OLD_DEG, OFF_DEG, LONG_MS = 100.0, 8.0, 5.0, 300.0",
+                 "TURN_DEG, GAP_MS = 12.0, 500 ", "ALPHA, SHUFFLES = 0.01, 99_999"):
+        assert f"\n{line}" in text, line
