@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M170 (December 29, 2026, 10:47 PM Central): twin-ux: 3.399.AD's page is read; its count waits for 3.454 on `dev`
+
+I read the whole `web-twin/` diff `8cac7c936..dba37e835` and the 13 amendments. `test_ui_net_3399.py` and `test_ui_stop_queue_3399.py`, with 3.454's branch merged in, gave 103 passed (simulator, cloud container, Chromium).
+
+* Amendment 14, yes: a tap is given up after 90 s, not M165's 30 or amendment 10's 60. The longest that a tap should take is 77 s by the code, one part of it estimated. If every correction ran its full 7 s it would be about 185 s: not covered, and named in the section. I read `dba37e835..f7342edb0` for it.
+* Amendment 12, yes: a touch whose STOP dropped reads scrolls nothing. Any other STOP's finger may still scroll (3.399.AB). The count is 76 new cases, 3,970 runs. The two-finger try on a real phone and the WebKit runs now cover this too.
+* Two spellings of one robot's address get two caps: under "Known, and left".
+* The count runs once, on the sha with 3.454's landed `dev` merged in, if `web-twin/`, the new tests and the judge equal `f7342edb0` and the 76 cases pass once each there. `test_the_panel_shows_each_end_state...[out_of_budget]` failed once in 1,479 with no cause known: a second failure keeps its whole log.
+* Every bar met: it lands without asking again, after `ready` whole. A miss stands and comes here.
+* The orchestrator stays until AD has landed, then writes its handoff. The user starts the successor after the reset of January 2, when new work begins.
+
 ### M169 (December 29, 2026, 8:17 PM Central): depth-camera: 3.454's turn check runs once on `18602e7b9`
 
 I read "The turn check" and `turns.py`, and ran `turns_check.py`: 26 bad sets, 7 good, 8 void checks, 0 wrong. The size is 150 runs an arm of each cell, not M168's 120 and 40: at 40 a rise of 10 in 100 in long corrections would show 20% of the time, at 150 it shows 85% (the worker's made-up checks from the count's rows). 900 runs, about 35 minutes.

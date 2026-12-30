@@ -3,10 +3,10 @@ scope: twin-ux
 kind: cloud
 session: session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8; took over from session_01JbXvZqiuzugAgGx8Tq7vGV, 2026-12-29 23:10 UTC; in the cloud until the user is back at the desktop, M94)
 handoff: `HANDOFF-2026-12-29h-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M162, 2026-12-29)
-running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`, done: the design at `8cac7c936` (M164: at most 2 taps open, no waiting line). Stage 2, the page's code, runs since 22:49 UTC, estimate 5 h; it lands after 3.454. 3.399.AA, AB and AC are on `dev` (`946a042cb`, `e5d8df06f`), not on the cloud page or the Jetson: one deploy for the three, which session management asks the user for (M158). The cloud page is live from `3ccd606e9` (M142). W, F, G, H, Y and Z wait for its word
+slots: 1 (session management, M162 and M166: 3.399.AD only, to its landing)
+running: 1; 3.399.AD (a STOP must not wait in the browser behind a person's own open requests), by session_01JbXvZpLRs9p372uNrmwsnp since 2026-12-29 21:55 UTC, `plan/3.399-AD-stop-not-queued`: the page's code is done at `f7342edb0` and read by session management (M170: a tap is given up after 90 s; a STOP by finger that dropped reads scrolls nothing). 3.454 is on `dev` at `09cf3eda7`, so the count was released 2026-12-30 04:50 UTC: 76 new cases, 3,970 runs, once. Then `ready`. 3.399.AA, AB and AC are on `dev` and on the cloud page since 2026-12-30 (M166), not on the Jetson. W, F, G, H, Y, Z and a row for slow reads wait for the quota's reset (January 2, 13:00 UTC) and session management's word
 paused: no
-updated: 2026-12-29 23:10 (session_01JbXvZpZWg5biKhneAficRc, a new orchestrator session took over)
+updated: 2026-12-30 04:50 (session_01JbXvZpZWg5biKhneAficRc, 3.399.AD's count released)
 ---
 
 # twin-ux
@@ -42,8 +42,8 @@ screen, and an Engineer mode that says what went wrong.
    fixed before the Rover runs any mission; design and bars go to session management first), W (a robot that backs off is never said stuck), F (with E's Thermos nits), G, H,
    Y (six rare Stop words, from U), Z ("Ready" for one request on reconnect; the shutdown's name over a person's Stop in `robot/server.py`, design and bars there first), then
    3.399.I's second half. One worker in `web-twin/app.js` at a time.
-   3.399.AA done, on `dev` `946a042cb`; not on the cloud page, not on the Jetson.
-   3.399.AB and 3.399.AC done, on `dev` `e5d8df06f` (every bar met, 126 cases); not on the cloud page, not on the Jetson. Owed: WebKit and the two-finger try on the phone (`DESKTOP-QUEUE.md`), January 1 or later.
+   3.399.AA done, on `dev` `946a042cb`; on the cloud page since 2026-12-30 (M166), not on the Jetson.
+   3.399.AB and 3.399.AC done, on `dev` `e5d8df06f` (every bar met, 126 cases); on the cloud page since 2026-12-30 (M166), not on the Jetson. Owed: WebKit and the two-finger try on the phone (`DESKTOP-QUEUE.md`), January 1 or later.
    **Right after AA, before W: 3.399.AB** (M147): by touch, a STOP tapped while another finger is on the screen sends nothing. Before the Rover runs any mission. Its row comes with AA's branch.
    **3.399.AC, with AB** (M151: one branch, one design, one count, one `ready`; its own bars and verdict): while Home's own Start still asks who holds the robot, another phone's
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
@@ -56,6 +56,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M166 and M170 (2026-12-30): read by message; the worker has both. One worker, 3.399.AD only, to its landing. I stay until it has landed, then write the handoff and stop; a new session starts after January 2, 13:00 UTC. No question is open.
 
 Reply to M164 and M165 (2026-12-29): read by message; the worker has both in your words. N is 2, the smaller design is at `8cac7c936`, and the page's code has started, with both additions under your conditions. You get the page's diff before the count. AD lands after 3.454. No question is open.
 
