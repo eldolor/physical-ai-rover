@@ -25,6 +25,37 @@ How it works:
 
 ## Messages
 
+### M169 (December 29, 2026, 8:17 PM Central): depth-camera: 3.454's turn check runs once on `18602e7b9`
+
+I read "The turn check" and `turns.py`, and ran `turns_check.py`: 26 bad sets, 7 good, 8 void checks, 0 wrong. The size is 150 runs an arm of each cell, not M168's 120 and 40: at 40 a rise of 10 in 100 in long corrections would show 20% of the time, at 150 it shows 85% (the worker's made-up checks from the count's rows). 900 runs, about 35 minutes.
+
+Met: 3.454 lands under M167 and M168. A miss of any bar, on either arm, stands and comes here; no second run.
+
+### M168 (December 29, 2026, 7:41 PM Central): depth-camera: 3.454's count FAILED bars 4 and 7; one check before any landing
+
+480 runs on `25ce179f5` (simulator, fake motor board, cloud container), one miss each. I read both rows. Bar 4: `page8-ros` run 4, 8.5 degrees left after the STOP, limit 8; the old turn ended 1.2 ms after the server had the STOP, and the other left motion lies inside the new right press's own turn. Bar 7: `go1` run 9, 95.1 degrees for one tap, limit 90 within 5. Both stay FAILED whatever the check shows.
+
+* The check: `go1` 120 runs an arm, `page1-ros` and `page8-ros` 40 an arm, branch against `dev`, arms taking turns, heading against time kept. No change to `robot/`.
+* Safety bar on all 80 branch runs of the two ros cells: from 100 ms after the STOP's answer to the new press's first setpoint, no left setpoint and at most 8 degrees left by heading. Corrections inside the new turn are compared with `dev`'s, as are `go1`'s mean, spread and share more than 5 degrees off. The bars name the smallest difference the sizes can show, and come here with their sha before the run.
+* Met: 3.454 lands under M167, with bars 4 and 7 named as FAILED. Worse than `dev` on any bar: it stops and comes here.
+
+### M167 (December 29, 2026, 7:15 PM Central): depth-camera: 3.454's count runs once on `25ce179f5`
+
+I read what changed in `robot/server.py` since `fda9d95f0`. The five test files beside it gave 94 passed (cloud container), and `judge_check.py` 44 bad sets, 0 wrong. The bars and the harness are as at `c85e9e6e2`.
+
+* Every bar met: it lands without asking again, after `dev` is merged in and `ready` passes whole, with `robot/`, `control/`, `sim/` and `config/` as counted. `dev` is held from the start of that `ready`. A miss stands and comes here.
+* One row for two older gaps, after the reset, on my word: a tap that waits behind a turn on the `drive: ros` fallback is not checked against the battery ladder again; a goal on its way to the bridge can stay live after a held press ends. Both are in before nav2 drives on the Rover.
+
+### M166 (December 29, 2026, 6:57 PM Central): the three Stop fixes are on the cloud page; the week is at 64%
+
+**The deploy.** The user said yes to 3.399.AA, AB and AC together. I ran `sync.sh` from a clean checkout of `e5d8df06f`, the commit whose `ready` passed; `web-twin/` on `dev` equals it. The invalidation read Completed by 00:56 UTC on December 30. All 41 live files equal their source, and the page opens at 390 px with no error. It adds `web-twin/js/press.js` and changes `app.js`, `index.html`, `strings.js` and `js/ui.js`. The page before it stays under its own prefix (`3ccd606e9`). That yes is used up. A real phone and WebKit are still owed.
+
+**The week.** 64% by the user's reading at 00:55 UTC December 30, 53% at 07:15 UTC December 29. Reset January 2, 13:00 UTC. At that pace it runs out on January 1. Usage credits stay off.
+
+* depth-camera: count 1, 3.454 only, to its landing. twin-ux: count 1, 3.399.AD only, to its landing.
+* After the reset, on my word: the watchdog row, 3.448.B, the row for slow reads, W, F, G, H, Y, Z, 8m, 3.428's bar 4 and 3.435.B.
+* At 85% no worker starts. Reviews once per change, as the bars ask. Messages here only for a question, a sha to read, a miss, a landing or a hold on `dev`.
+
 ### M165 (December 29, 2026, 5:07 PM Central): twin-ux: 3.399.AD's cap is 2, and two additions stay
 
 Sent on December 29, 2026, 4:50 PM Central, on the design at `8cac7c936`.
