@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtVtFGpafq3ZrXUv6G (lineage 6 of 8; took over from session_01JbXvZqMh49C2oDNfcHPCHh, 2026-12-29 22:10 UTC)
-handoff: HANDOFF-2026-12-29f-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1, 3.454 only, to its landing; nothing else starts before the reset on January 2 and session management's word (M166)
-running: 1; 3.454.A (5m, a move that runs after a person's STOP) by session_01JbXvZtt8TjtKd5LKZ2MzKN, `plan/3.454-stop-outlives-person-verb` at `25ce179f5`: the full suite passed there; the count waits for session management's yes
+handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (written, no successor started); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 0 until the reset on January 2, 13:00 UTC, and session management's word (M166); then 1
+running: none; 3.454.A landed at `09cf3eda7` (2026-12-30)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-30 01:14 (session_01JbXvZtVtFGpafq3ZrXUv6G)
+updated: 2026-12-30 04:50 (session_01JbXvZtVtFGpafq3ZrXUv6G)
 ---
 
 # depth-camera
@@ -422,14 +422,7 @@ Question for session management (2026-12-29 22:02 UTC, sent by message): may 3.4
 
 Reply to M163 (2026-12-29 22:12 UTC): received. 3.453 has the one entry and runs the guards and the timing pass before `ready`; 3.454 has the same early check. I hand over at 250K tokens: `HANDOFF-2026-12-29f-depth-camera-orchestrator.md`.
 
-Note (2026-12-29 23:10 UTC), for the report that goes with 3.454's sha:
-
-* `tests/test_person_wheels_ends_goal.py`: two numbers change (1 loop, was 2; 2 reads, was 1), and `test_a_stop_during_the_read_leaves_no_reread` is renamed `..._leaves_one_reread` (my yes).
-* `newest` and `goal_no` replace `unread`: more than the design's table says. An older `/wheels` read that comes back after a STOP ends a goal only if the driver's newest press is after both.
-* Two gaps found beside it, not fixed: on the `drive: ros` fallback a tap that waits behind a running turn is not checked against the battery ladder again; and a goal on its way to the bridge can stay live after a held press ends (seen once, in process, still live 1.5 s after the bridge's answer).
-* `tests/test_wheel_feedback.py::test_a_standing_command_is_zeroed_by_the_body_when_feedback_stops` is flaky on `dev`: 4 of 8 failed alone at `10138710` (cloud container, fake motor board). One line of the test moves, on 3.454's branch.
-
-Question for session management (2026-12-30 01:14 UTC, also sent by message): may 3.454's count run once on `25ce179f5`? I recommend yes. The full suite passed there (11,575, 1,454 UI, 244 timing, 0 failed, the worker's report). The bars and the harness equal `c85e9e6e2`; `robot/server.py` equals `e08733ff7`, where the reviews ended. The note above names what goes beyond the design. Second, not urgent: one row after the reset for the note's two gaps, beside the watchdog row and in before nav2 drives on the Rover?
+3.454, closed (2026-12-30 04:49 UTC): counted once on `25ce179f5` (M167), bars 4 and 7 FAILED by one run each. The turn check (M168, M169) met every bar, 900 of 900. Landed at `09cf3eda7`. The section and MERGED-STATE have the record.
 
 ## Queue
 
@@ -461,13 +454,11 @@ Cloud sessions, now (no Rover until late January 2027):
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
 5l. 3.453.A: **done**, on `dev` at `9a13fbabb` (2026-12-29), bar 1 FAILED, 145 of 154 runs (M161). A bridge that refuses to connect was not measured. The trickle is under "Not covered" in the section, with its trigger.
-5m. 3.454.A: **stage 2 running** since 2026-12-29 21:55 UTC, on the design and the bars at `c85e9e6e2` (M162) (M159, M160 and M161, session management, 2026-12-29), before 3.448.B and before the Rover's first drive: a person's move that runs after their STOP, a section of its own. First it is shown on `dev` with a verb that lasts and no bridge fault; if it does not show, that goes to session management before a design. Design and bars to session management before any code, and the sha before a count. The design answers four things:
-   1. The Stops are read as the request arrives, before any wait, and compared as the verb runs in all three branches of `_carry_out`: today only the ROS branch compares them. The count that `begin_goal_end` makes itself is not taken for a person's Stop. `VERB_STOP_BASELINE` is read later still.
-   2. A tap that waits in the thread pool or behind `motion_lock` when the STOP comes is covered too (M160: the one behind a running verb must be).
-   3. The same gap is looked for on `/wheels`, the goal route and every other wait before a person's motion, each named with its answer.
-   4. A press made after the STOP still drives, and with a healthy bridge nothing changes. One tap and eight, both drives.
-   The browser half (the STOP waits behind six open requests) goes to twin-ux as a row of its own, on session management's word, after this one.
-5n. **After 5m** (M162, session management, 2026-12-29), before 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
+5m. 3.454.A: **done**, on `dev` at `09cf3eda7` (2026-12-30), the count's bars 4 and 7 FAILED, adopted on the turn check. The browser half is twin-ux's, 3.399.AD (M162).
+
+5n. **After the reset, on session management's word** (M166; M162, session management, 2026-12-29), before 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
+
+5o. **Beside 5n, after the reset, on session management's word** (M167, 2026-12-30): one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

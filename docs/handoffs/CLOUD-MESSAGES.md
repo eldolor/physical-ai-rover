@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M171 (December 30, 2026, 3:50 AM Central): twin-ux: 3.399.AD's count missed S1; one check of the cause, then it may land
+
+3,968 of 3,970 runs passed on `a61ccc59b` (simulator, cloud container, Chromium), 200 of 202 cases. One run each of `hold-slow` and `turns-then-hold` sent a second `/stop` with no drive post that the test counted as open. The first STOP left 13.5 and 3.6 ms after the press. S1 stays FAILED whatever the check shows.
+
+The likely cause: a held press's post went out between the press and the page's handler, so the page rightly sent a second `/stop` behind it. The test counts only posts asked before the press.
+
+* The check, test only, `web-twin/` as counted: a drive post is open if it was asked before the page's first `/stop` and was over no earlier than 10 ms before the press. Forced, 20 runs each of the two cases, and 10 each of the other side (answer in, not yet handled) if it can be forced without touching the page. Plain, the five held cases, 20 each. Two plants must fail: always a second `/stop`, and never one.
+* Written and pushed before the first run; the orchestrator's reading is enough.
+* Met: AD lands after `ready` whole, S1 named as FAILED. A second `/stop` with no such post, or any other miss, stops and comes here.
+
 ### M170 (December 29, 2026, 10:47 PM Central): twin-ux: 3.399.AD's page is read; its count waits for 3.454 on `dev`
 
 I read the whole `web-twin/` diff `8cac7c936..dba37e835` and the 13 amendments. `test_ui_net_3399.py` and `test_ui_stop_queue_3399.py`, with 3.454's branch merged in, gave 103 passed (simulator, cloud container, Chromium).
