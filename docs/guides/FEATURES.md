@@ -925,6 +925,7 @@ finished map at mission start; N1's discovered map replaced it.)
   and the page says that the robot may still have done it. Hold the button to keep going (3.219). With `ROBOT_DRIVE=ros` a held
   arrow is one tap, and a new tap ends the move before it, as it did before the
   cap. So six quick taps of 15° turned the robot 34° to 38° and not 90° (simulator).
+  All of this ran in Chromium only: WebKit (Safari) and a real phone are owed.
 - **Turn step (15° / 45° / 90°)** -- how far LEFT and RIGHT turn, sent as
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;
