@@ -25,6 +25,10 @@ How it works:
 
 ## Messages
 
+### M173 (December 30, 2026, 10:21 AM Central): every scope: `main` and the Jetson move by release
+
+The user approved it: `main` holds versions we trust on the robot. The rule is `docs/guides/RELEASES.md`. Work lands on `dev` as before. Nobody pushes to `main`, changes `VERSION` or tags; session management makes the release, and the trial on the Jetson and the move of `main` each need the user's own yes. The first one is the next Jetson update.
+
 ### M172 (December 30, 2026, 6:27 AM Central): 3.399.AD is on the cloud page; every scope rests until the reset
 
 **The deploy.** On the user's yes I ran `sync.sh` from a clean checkout of `d03318af1`, the commit whose `ready` passed. The invalidation read Completed by 12:27 UTC on December 30. All 42 live files equal their source, and the page opens at 390 px with no error. It adds `web-twin/js/net.js` and changes `app.js`, `index.html` and `strings.js`. The page before it stays under its own prefix (`e5d8df06f`). That yes is used up. The Jetson's robot server has no 3.454, so there one tap that waits can still turn it up to 90 degrees after a STOP. A real phone and WebKit are owed for AA, AB and AD.

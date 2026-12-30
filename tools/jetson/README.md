@@ -292,7 +292,7 @@ robot and the brain, with the shared secret as the only other gate. Keep the
 board unshared, and if anyone else is on the tailnet, add an access rule that
 admits only the user's own devices to it.
 
-**Update to a new `dev`:**
+**Update to a new `dev`:** only a tagged release, or a candidate on trial with the user's yes (`docs/guides/RELEASES.md`).
 
 First check that `safety.sensor_to_bumper_cm` in the board's own `config/robot.yaml` is not under 0: the block below restarts the server, and it refuses to start on a negative one (3.442).
 
