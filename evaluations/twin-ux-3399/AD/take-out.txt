@@ -48,7 +48,7 @@ Engineer mode's words: 1 failed, 1 passed in 8.55s; test_a_tap_over_the_cap_is_s
 
 47 of 47 parts are held by a test; not held: none
 
-The run above had 60 s in the page (dba37e835; the part's label was "the 30 s" then, an older name).
+The run above had 60 s in the page (0964285f9; the part's label was "the 30 s" then, an older name).
 
 Run after it, with 90 s in the page (M165):
 the 90 s: 4 failed in 52.75s; test_what_is_given_up_leaves_its_place[dead], test_what_is_given_up_leaves_its_place[goal], test_what_is_given_up_leaves_its_place[look], test_what_is_given_up_leaves_its_place[start]
