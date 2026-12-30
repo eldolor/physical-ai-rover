@@ -497,7 +497,7 @@ def test_a_fault_in_a_taps_room_loses_neither_it_nor_the_next_stop(scene):
         assert len(p.open_at(tap["asked"] - 0.001)) >= 6
         p.until(lambda: p.had("/action", tap["asked"]), 15, "the tap was lost")
         at = stop(p, BAR)
-        p.until(lambda: p.had("/stop", at) and p.had("/mission/stop", at), 15, "the STOP was lost")
+        p.until(lambda: p.had("/stop", at) and p.had("/mission/stop", at, who="brain"), 15, "the STOP was lost")
         p.page.wait_for_timeout(1000)
         assert not [w for w, _ in entries(p) if "NOT SENT" in w or "FAILED" in w.upper()], entries(p)
         assert not [w for _, w, *_ in p.said("toasts") if re.search(r"reach|failed|Couldn't", w)]

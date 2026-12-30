@@ -806,8 +806,8 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // 3.399.AD: a tap, or a held look's step, with no answer by then is given up. The
   // request ends, so that its place in the browser is free for a Stop, and a Start waits
   // for it no longer. The robot may have carried it out. Longer than the longest that the
-  // robot server can take, 77 s by its code: two REVERSEs that line up first, behind one
-  // verb of the autopilot's (3.399.AD, "The longest that a person's tap can take").
+  // robot server should take, 77 s by its code with a verb's corrections estimated: two
+  // REVERSEs that line up first, behind one verb of the autopilot's (3.399.AD, "The longest that a person's tap can take").
   // By this page's own timer: a request may never settle, even once ended (3.232.B).
   const TAP_ANSWER_MS = 90000;
   function answeredOrGivenUp(path, body, headers) {
