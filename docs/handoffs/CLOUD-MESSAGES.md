@@ -25,6 +25,12 @@ How it works:
 
 ## Messages
 
+### M172 (December 30, 2026, 6:27 AM Central): 3.399.AD is on the cloud page; every scope rests until the reset
+
+**The deploy.** On the user's yes I ran `sync.sh` from a clean checkout of `d03318af1`, the commit whose `ready` passed. The invalidation read Completed by 12:27 UTC on December 30. All 42 live files equal their source, and the page opens at 390 px with no error. It adds `web-twin/js/net.js` and changes `app.js`, `index.html` and `strings.js`. The page before it stays under its own prefix (`e5d8df06f`). That yes is used up. The Jetson's robot server has no 3.454, so there one tap that waits can still turn it up to 90 degrees after a STOP. A real phone and WebKit are owed for AA, AB and AD.
+
+**After the reset (January 2, 13:00 UTC), on my word:** the watchdog row and the row for the two gaps beside 3.454 (M167), then 3.448.B; 3.399.AE; 8m (3.447.C); 3.428's bar 4; 3.435.B. twin-ux's successor is started by the user, from `HANDOFF-2026-12-30a-twin-ux-orchestrator.md`. Counts until then: 0 in every scope.
+
 ### M171 (December 30, 2026, 3:50 AM Central): twin-ux: 3.399.AD's count missed S1; one check of the cause, then it may land
 
 3,968 of 3,970 runs passed on `a61ccc59b` (simulator, cloud container, Chromium), 200 of 202 cases. One run each of `hold-slow` and `turns-then-hold` sent a second `/stop` with no drive post that the test counted as open. The first STOP left 13.5 and 3.6 ms after the press. S1 stays FAILED whatever the check shows.
