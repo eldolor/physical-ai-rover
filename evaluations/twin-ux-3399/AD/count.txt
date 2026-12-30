@@ -1,5 +1,6 @@
 The count of 3.399.AD, December 30, 2026, 05:06 to 09:48 UTC. A cloud container, the simulator, Chromium.
 commit a61ccc59bd3a2956db97257c7aaa8707b4939d9b, dev's page 09cf3eda7. No pause of the machine was seen.
+S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows.
 
 THE 76 NEW CASES, AND P1, P2 AND P4 AGAINST DEV'S MEDIANS
 
