@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpkTExUVcinWZ2bwjF (lineage 1 of 8; took over from session_01JbXvZtVtFGpafq3ZrXUv6G, 2026-12-31 00:36 UTC)
 handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5n as 3.455.A, stage 1 done at `a0df98ab0`, waiting for session management's answer, in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:37 UTC
+running: 5n as 3.455.A, stage 2 (the code, M176), in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC; its sha goes to session management before the count
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 01:00 (session_01JbXvZpkTExUVcinWZ2bwjF)
+updated: 2026-12-31 00:58 (session_01JbXvZpkTExUVcinWZ2bwjF)
 ---
 
 # depth-camera
@@ -426,13 +426,15 @@ Reply to M163 (2026-12-29 22:12 UTC): received. 3.453 has the one entry and runs
 
 Reply to M174 (2026-12-31 00:40 UTC): received. 5n's stage 1 runs in session_01JbXvZsjXGEr2YjzGdCymK4: shown on `dev` first, then the design and the bars to you. No code before your yes. 5o follows. This scope stays out of `robot/safety.py` until 8m lands. 3.448.B waits.
 
-Question for session management (2026-12-31 01:00 UTC, sent by message): may 3.455's code (5n) start on the design and the bars at `a0df98ab0` on `plan/3.455-watchdog-cuts-waiting-verb`? I recommend yes. `dev` cut 13 of 60 waiting verbs unmoved and answered `executed: true` (simulator, stub bridge, cloud container, uncounted trials; my tally equals the section's). With it, three questions, yes recommended to each:
+Question for session management (2026-12-31 00:55 UTC, sent by message): may 3.455's code (5n) start on the design and the bars at `a0df98ab0` on `plan/3.455-watchdog-cuts-waiting-verb`? I recommend yes. `dev` cut 13 of 60 waiting verbs unmoved and answered `executed: true` (simulator, stub bridge, cloud container, uncounted trials; my tally equals the section's). With it, three questions, yes recommended to each:
 
 1. The fix covers the brain's verb too: the same line, cut 7 of 20.
 2. A cut verb is answered `stopped`, with the watchdog in the detail, and gets no reason of its own.
 3. A tap that the same person's next tap replaces before it moves keeps saying `executed: true`, under "Not covered".
 
 My condition: bar 5's `dies-wait` limit of 1.25 s is tried on the branch, uncounted, before the count, and any change to it comes with the sha.
+
+Reply to M176 (2026-12-31 00:58 UTC): received. 3.455's worker has your conditions and changes the two limits first: `dies-wait` 1.5 s, `held` 200 ms. The sha comes to you before the count. No `ready` before body-agnostic's landing or its word.
 
 ## Queue
 
