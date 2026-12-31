@@ -1,0 +1,87 @@
+3.447.C's trials of failed.py at the full size, fix on disk as committed with this file. Simulator, cloud container, December 31, 2026 UTC. They judge no bar.
+
+== seed 11
+bar C4 trial, holds  nothing moves when nothing fails: 6000 of 6000 identical (2694 new commands, 3306 re-vets); first difference None
+bar C5 trial, holds  0.3-0.1: fix nearer 0, new contacts 0; 80 of 120 took the failure, least 30; dev off by over 0.15 cm in 80, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.05: fix nearer 0, new contacts 0; 80 of 120 took the failure, least 30; dev off by over 0.15 cm in 80, worst 14.6 cm
+bar C6 trial, holds  0.3-0.05: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.6-0.3: fix nearer 0, new contacts 0; 53 of 120 took the failure, least 30; dev off by over 0.15 cm in 53, worst 39.0 cm
+bar C6 trial, holds  0.6-0.3: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-turn: fix nearer 0, new contacts 0; 80 of 120 took the failure, least 30; dev off by over 0.15 cm in 80, worst 14.6 cm
+bar C6 trial, holds  0.3-turn: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.1-cap: fix nearer 0, new contacts 0; 85 of 120 took the failure, least 30; dev off by over 0.15 cm in 85, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1-cap: fix farther 0, a slow command refused after 0
+bar C6 trial, holds  0.1-0.3: fix farther 0, a slow command refused after 0; 100 of 120 took the failure, least 30; dev off by over 0.15 cm in 100, worst 11.6 cm
+exit 0
+
+== seed 12
+bar C4 trial, holds  nothing moves when nothing fails: 6000 of 6000 identical (2752 new commands, 3248 re-vets); first difference None
+bar C5 trial, holds  0.3-0.1: fix nearer 0, new contacts 0; 91 of 120 took the failure, least 30; dev off by over 0.15 cm in 91, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.05: fix nearer 0, new contacts 0; 91 of 120 took the failure, least 30; dev off by over 0.15 cm in 91, worst 14.6 cm
+bar C6 trial, holds  0.3-0.05: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.6-0.3: fix nearer 0, new contacts 0; 56 of 120 took the failure, least 30; dev off by over 0.15 cm in 56, worst 35.8 cm
+bar C6 trial, holds  0.6-0.3: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-turn: fix nearer 0, new contacts 0; 91 of 120 took the failure, least 30; dev off by over 0.15 cm in 91, worst 14.6 cm
+bar C6 trial, holds  0.3-turn: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.1-cap: fix nearer 0, new contacts 0; 91 of 120 took the failure, least 30; dev off by over 0.15 cm in 91, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1-cap: fix farther 0, a slow command refused after 0
+bar C6 trial, holds  0.1-0.3: fix farther 0, a slow command refused after 0; 103 of 120 took the failure, least 30; dev off by over 0.15 cm in 103, worst 11.5 cm
+exit 0
+
+== seed 13
+bar C4 trial, holds  nothing moves when nothing fails: 6000 of 6000 identical (2764 new commands, 3236 re-vets); first difference None
+bar C5 trial, holds  0.3-0.1: fix nearer 0, new contacts 0; 78 of 120 took the failure, least 30; dev off by over 0.15 cm in 78, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.05: fix nearer 0, new contacts 0; 78 of 120 took the failure, least 30; dev off by over 0.15 cm in 78, worst 14.6 cm
+bar C6 trial, holds  0.3-0.05: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.6-0.3: fix nearer 0, new contacts 0; 51 of 120 took the failure, least 30; dev off by over 0.15 cm in 51, worst 36.7 cm
+bar C6 trial, holds  0.6-0.3: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-turn: fix nearer 0, new contacts 0; 78 of 120 took the failure, least 30; dev off by over 0.15 cm in 78, worst 14.6 cm
+bar C6 trial, holds  0.3-turn: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.1-cap: fix nearer 0, new contacts 0; 85 of 120 took the failure, least 30; dev off by over 0.15 cm in 85, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1-cap: fix farther 0, a slow command refused after 0
+bar C6 trial, holds  0.1-0.3: fix farther 0, a slow command refused after 0; 93 of 120 took the failure, least 30; dev off by over 0.15 cm in 93, worst 11.8 cm
+exit 0
+
+== seed 14
+bar C4 trial, holds  nothing moves when nothing fails: 6000 of 6000 identical (2787 new commands, 3213 re-vets); first difference None
+bar C5 trial, holds  0.3-0.1: fix nearer 0, new contacts 0; 83 of 120 took the failure, least 30; dev off by over 0.15 cm in 83, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.05: fix nearer 0, new contacts 0; 83 of 120 took the failure, least 30; dev off by over 0.15 cm in 83, worst 14.6 cm
+bar C6 trial, holds  0.3-0.05: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.6-0.3: fix nearer 0, new contacts 0; 43 of 120 took the failure, least 30; dev off by over 0.15 cm in 43, worst 36.3 cm
+bar C6 trial, holds  0.6-0.3: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-turn: fix nearer 0, new contacts 0; 83 of 120 took the failure, least 30; dev off by over 0.15 cm in 83, worst 14.6 cm
+bar C6 trial, holds  0.3-turn: fix farther 0, a slow command refused after 0
+bar C5 trial, holds  0.3-0.1-cap: fix nearer 0, new contacts 0; 85 of 120 took the failure, least 30; dev off by over 0.15 cm in 85, worst 13.1 cm
+bar C6 trial, holds  0.3-0.1-cap: fix farther 0, a slow command refused after 0
+bar C6 trial, holds  0.1-0.3: fix farther 0, a slow command refused after 0; 97 of 120 took the failure, least 30; dev off by over 0.15 cm in 96, worst 11.6 cm
+exit 0
+
+== mutations_c.py wall
+wall fix: none -- 0 red, 6 green
+wall fix-2: none -- 0 red, 6 green
+wall fix-3: none -- 0 red, 6 green
+wall dev-1: dev's safety.py -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 ± 3.0e-07
+wall restore-out: a vet that raises leaves the line it wrote -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 ± 3.0e-07
+wall restore-clears: a vet that raises forgets the line -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert None == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert None == 0.3 ± 3.0e-07
+wall failed-send-stands: a send that failed leaves the setpoint -- 2 red, 4 green
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]
+wall stale-stands: a write on stale feedback leaves the older setpoint -- 1 red, 5 green
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board] - assert [(7.5, 7.5)] == [(0.0, 0.0)]
+wall advance-after-a-raise: the loop feeds the board after a tick that raised -- 1 red, 5 green
+    test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board] - AssertionError: the wheels turned for 1.50 s
+ok     wall the fix all green 
+ok     wall every fault caught 
+ok     wall every new test red under a fault 
+ok     wall C3 red on dev, C2 and C10 green 
+exit 0

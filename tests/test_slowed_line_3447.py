@@ -16,6 +16,7 @@ Everything but the last test calls the vet by hand with the room given: no
 clock, no body moving, the same answer every run.
 """
 
+import threading
 import time
 
 import pytest
@@ -366,3 +367,205 @@ def test_at_the_server_the_line_dies_with_the_move(served, ends):
           lambda: post(SLOW).get("applied") and wheels()[1] - start > 0.02)
     assert wheels()[0] == pytest.approx(SLOW, abs=0.005)
     post(0.0)
+
+
+# ---------------- 3.447.C: a new command that fails (bars C1, C2, C3, C10) ----------------
+
+class Planted(Exception):
+    """An exception nobody foresaw, out of a sensor read."""
+
+
+def _boom(*a, **k):
+    raise Planted("a sensor read")
+
+
+def _ends_after_a_failed_post(stand, new, omega, cap, source, over_cm, way):
+    """`_ends_at()`, with a new command whose vet raises in the first tick
+    after something has slowed the standing one. (A start whole steps from its
+    line is never slowed, so nothing fails in it.) A faster one fails at once:
+    what it does is stop the slow one early. The room, and whether it failed."""
+    vet = Vet(source=source)
+    vet.safety.speed_cap = lambda: cap
+    vet.room = vet.line(stand) + over_cm
+    speed, _, why = vet(way * stand)
+    failed = False
+    for _ in range(4000):
+        if why:
+            return vet.room, failed
+        if not failed and (abs(speed) < stand - 1e-6 or new > stand):
+            safety, failed = vet.safety, True
+            reads = safety.forward_clearance, safety.reverse_clearance, safety.pivot_scale
+            safety.forward_clearance = safety.reverse_clearance = safety.pivot_scale = _boom
+            with pytest.raises(Planted):
+                vet(way * new, omega)
+            safety.forward_clearance, safety.reverse_clearance, safety.pivot_scale = reads
+        vet.room -= abs(speed) * 100.0 * PERIOD_S
+        speed, _, why = vet.loop(speed)
+    raise AssertionError(f"never stopped: {vet.room} cm, {speed} m/s")
+
+
+@pytest.mark.parametrize("stand, new, omega, cap, source", [
+    (0.3, 0.1, 0.0, None, "test"), (0.3, 0.05, 0.0, None, "test"), (0.3, 0.2, 0.0, None, "test"),
+    (0.2, 0.1, 0.0, None, "test"), (0.6, 0.1, 0.0, None, "test"), (0.6, 0.3, 0.0, None, "test"),
+    (0.3, -0.1, 0.0, None, "test"), (0.3, 0.0, 0.5, None, "test"), (0.1, 0.3, 0.0, None, "test"),
+    (0.3, 0.1, 0.0, 0.1, "test"), (0.3, 0.1, 0.0, None, "retrace")],
+    ids=["0.3-then-0.1", "0.3-then-0.05", "0.3-then-0.2", "0.2-then-0.1", "0.6-then-0.1", "0.6-then-0.3",
+         "0.3-then-a-reverse", "0.3-then-a-turn", "0.1-then-0.3", "under-a-cap", "retracing"])
+def test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line(stand, new, omega, cap, source):
+    """40 starts 1 mm apart. On dev a slower one that failed left 0.3 m/s to
+    creep up to 14.5 cm past its line; a faster one stopped 0.1 m/s early."""
+    way = -1 if source == "retrace" else 1
+    line = Vet().line(stand)
+    runs = [_ends_after_a_failed_post(stand, new, omega, cap, source, k / 10.0, way) for k in range(1, 41)]
+    assert sum(failed for _, failed in runs) >= 30, "most starts must take the failure"
+    ends = [end for end, _ in runs]
+    off = [e for e in ends if abs(e - line) > WITHIN_CM]
+    assert not off, (f"{len(off)} of 40 end over {WITHIN_CM} cm from the {line:g} cm line, "
+                     f"from {min(ends):.2f} to {max(ends):.2f} cm")
+
+
+class Drive:
+    """`served`'s server driven by posts that may answer 500."""
+
+    def __init__(self, served):
+        self.safety, self.robot = served.safety, served.robot
+        self.lax = TestClient(served.app, raise_server_exceptions=False)    # the app is up already
+        self.room = 100.0
+        self.safety.forward_clearance = lambda *a, **k: (self.room, "test")
+        self.revets, self.on_post, vet = [], None, self.safety.vet_wheel_velocity
+
+        def watched(left, right, revet=False):
+            if not revet and self.on_post:
+                hook, self.on_post = self.on_post, None
+                return hook(lambda: vet(left, right))
+            answer = vet(left, right, revet=revet)
+            if revet:
+                self.revets.append((left * WHEEL_RADIUS_M, answer[2]))
+            return answer
+        self.safety.vet_wheel_velocity = watched
+        _wait("the body's wheels", lambda: self.robot.get_wheel_state()["usable"])
+
+    def post(self, v):
+        w = v / WHEEL_RADIUS_M
+        return self.lax.post("/wheels", json={"left_rad_s": w, "right_rad_s": w},
+                             headers={"x-driver": "twin-dpad"})
+
+    def wheels(self):
+        """(setpoint m/s, travel m): the travel is what the wheels turned."""
+        w = self.robot.get_wheel_state()["left"]
+        return w["velocity_rad_s"] * WHEEL_RADIUS_M, w["position_rad"] * WHEEL_RADIUS_M
+
+    def stands(self, v, revets=3):
+        r = self.post(v)
+        assert r.status_code == 200 and r.json().get("applied"), r.text
+        _wait("its re-vets", lambda: len(self.revets) >= revets)
+
+
+@pytest.mark.timing
+def test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line(served):
+    """The standing 0.3 m/s post is slowed, the next one's vet raises: 500,
+    and the loop still stops the move under 0.3's 19.5 cm, before the
+    watchdog's 1 s could."""
+    d = Drive(served)
+    d.room = d.safety.required_clearance_cm(FAST) + 0.4       # slowed to 0.08 m/s
+    d.stands(FAST)
+
+    def failing(vet):
+        real, d.safety.forward_clearance = d.safety.forward_clearance, _boom
+        try:
+            return vet()
+        finally:
+            d.safety.forward_clearance = real
+    d.on_post = failing
+    assert d.post(SLOW).status_code == 500
+    assert d.wheels()[0] == pytest.approx(0.08, abs=0.005), "the old command stands"
+    assert d.safety._cap_bar_v == pytest.approx(FAST)
+    d.room = d.safety.required_clearance_cm(FAST) - 0.1
+    n = len(d.revets)
+    _wait("two re-vets under the line", lambda: len(d.revets) >= n + 2 or d.wheels()[0] == 0.0, 0.8)
+    _wait("the loop's stop", lambda: d.wheels()[0] == 0.0, 0.2)
+    assert "clamped" in (d.revets[-1][1] or ""), d.revets[-3:]
+
+
+def _serial_error(robot, on, monkeypatch):
+    import robot.hardware_robot as hw
+    write = hw.os.write
+
+    def broken(fd, data):
+        if fd == robot._fd and on():
+            raise OSError(5, "Input/output error")
+        return write(fd, data)
+    monkeypatch.setattr(hw.os, "write", broken)
+
+
+def _stale_feedback(robot, on, monkeypatch):
+    fresh = robot._fresh
+    monkeypatch.setattr(robot, "_fresh", lambda: False if on() else fresh())
+
+
+def _stale_web_route(robot, on, monkeypatch):
+    send = robot._send
+    monkeypatch.setattr(robot, "_send", lambda obj: False if on() and (obj.get("L") or obj.get("R"))
+                        else send(obj))
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize("served", ["fake-motor-board"], indirect=True)
+@pytest.mark.parametrize("plant", [_serial_error, _stale_feedback, _stale_web_route])
+def test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero(served, plant, monkeypatch):
+    """Why a failed write needs no code in the vet: the older speed never
+    stands after it, so its line is never asked again. Only the post's own
+    write fails, on its own thread."""
+    d, mine = Drive(served), threading.local()
+    plant(d.robot, lambda: getattr(mine, "failing", False), monkeypatch)
+    d.stands(FAST)
+    write, after = d.robot.set_wheel_velocity, []
+
+    def failing(vet):
+        def once(left, right):
+            d.robot.set_wheel_velocity, mine.failing = write, True
+            try:
+                return write(left, right)
+            finally:
+                mine.failing = False
+                after.append(d.robot._cmd)
+        d.robot.set_wheel_velocity = once
+        return vet()
+    d.on_post = failing
+    r = d.post(0.1)
+    assert r.status_code == 200 and r.json()["reason"] == "no_feedback", r.text
+    assert after == [(0.0, 0.0)]
+    _wait("the line forgotten", lambda: d.safety._cap_bar_v is None, 0.5)
+    assert d.wheels()[0] == 0.0
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize("served", ["fake-motor-board"], indirect=True)
+def test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat(served):
+    """M175: the loop's tick raises before `advance()`, so nothing feeds the
+    board's 200 ms heartbeat. The posts keep the watchdog quiet and the
+    setpoint standing; the wheels stop all the same. (`MockRobot` cannot
+    show it: it moves only in `advance()`.)"""
+    d = Drive(served)
+    d.stands(0.2)
+    start = d.wheels()[1]
+    _wait("the wheels turning", lambda: d.wheels()[1] > start + 0.01)
+    first = []
+
+    def raising(*a, **k):
+        first.append(time.monotonic())
+        raise Planted("every read")
+    d.safety.forward_clearance = raising
+    _wait("the first raise", lambda: first)
+    codes, last, moved_at, post_at = [], d.wheels()[1], first[0], 0.0
+    while time.monotonic() < first[0] + 1.5:             # past the watchdog's 1 s
+        if time.monotonic() >= post_at:
+            post_at = time.monotonic() + 0.1
+            codes.append(d.post(0.2).status_code)
+        at = d.wheels()[1]
+        if at != last:
+            last, moved_at = at, time.monotonic()
+        time.sleep(0.005)
+    assert len(codes) >= 8 and set(codes) == {500}, codes
+    assert moved_at - first[0] < 0.5, f"the wheels turned for {moved_at - first[0]:.2f} s"
+    assert d.wheels()[0] == pytest.approx(0.2, abs=0.005), "the setpoint stands"
