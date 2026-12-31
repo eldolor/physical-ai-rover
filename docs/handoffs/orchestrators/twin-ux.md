@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, has session management's yes (M191) and starts when its four conditions are met. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, runs since 2026-12-31 18:55 UTC at `7a469fa2c`, about 4 h by the worker's estimate (M191's conditions checked). P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 18:44 (session_01JbXvZrMvDqYDkgrQNuPQd4, took over)
+updated: 2026-12-31 18:55 (session_01JbXvZrMvDqYDkgrQNuPQd4, 3.399.AE's count started)
 ---
 
 # twin-ux
