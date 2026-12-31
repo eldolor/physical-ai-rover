@@ -91,10 +91,16 @@ class Heading(threading.Thread):
 
     def __init__(self, stack):
         super().__init__(daemon=True)
-        self.s, self.at, self.off = stack, [], threading.Event()
+        self.s, self.at, self.off, self.fault = stack, [], threading.Event(), None
         self.start()
 
     def run(self):
+        try:
+            self._read()
+        except Exception as e:                   # one that died has seen nothing, and "it stood still" would pass
+            self.fault = e
+
+    def _read(self):
         c = httpx.Client(headers={"x-app-secret": CODE}, timeout=5)
         last, total = None, 0.0
         while not self.off.wait(0.01):
@@ -104,6 +110,7 @@ class Heading(threading.Thread):
             self.at.append((now(), total))
 
     def when(self, t):
+        assert self.fault is None, ("the heading was not read", self.fault)
         return next((h for x, h in self.at if x >= t), self.at[-1][1])
 
     def moved(self, a, b):

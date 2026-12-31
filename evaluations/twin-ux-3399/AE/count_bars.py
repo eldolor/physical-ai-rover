@@ -24,6 +24,7 @@ import math
 import os
 import pathlib
 import re
+import signal
 import statistics
 import subprocess
 import sys
@@ -40,6 +41,7 @@ S1 = ("test_the_stop_goes_at_once", "test_a_stop_that_never_waited_still_goes_at
       "test_a_stop_among_reads_of_two_seconds_loses_no_robot")
 S8 = tuple(f"test_the_stop_goes_at_once[{n}]" for n in ("drive-touch", "drive-mouse", "drive-key", "joystick", "bar"))
 P4 = ("test_a_held_press_is_not_under_the_cap", "test_taps_on_a_bad_day")
+LONGEST_S = 300                                  # the longest run of the trial took 62 s
 KINDS = ("/frame", "/depth", "/odometry", "/world/pose", "/battery", "/health")
 
 # 5 of 5 uncounted runs miss it: the first pose is some 4.3 s later than on `dev`, and 4 are allowed.
@@ -67,17 +69,29 @@ def cases():
     return new, [t for t in s if t not in S8], list(S8), p
 
 
+def read(line):
+    try:
+        got = json.loads(line) if line.startswith("{") else None
+        return got if isinstance(got, dict) else None
+    except ValueError:
+        return None
+
+
 def one(job):
     page, test, n, folder = job
     file = NEW if name_of(test) in (L1, F1, F2, P3, *S23) else OLD
     began = time.time()
-    r = subprocess.run([sys.executable, "-m", "pytest", f"{file}::{test}", "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
-                       cwd=folder / "dev" if page == "dev" else ROOT, capture_output=True, text=True,
-                       env={k: v for k, v in os.environ.items() if k != "PICAR_AD_ROWS"})
-    text = r.stdout + r.stderr
+    r = subprocess.Popen([sys.executable, "-m", "pytest", f"{file}::{test}", "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
+                         cwd=folder / "dev" if page == "dev" else ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         env={k: v for k, v in os.environ.items() if k != "PICAR_AD_ROWS"}, start_new_session=True)
+    try:
+        text = r.communicate(timeout=LONGEST_S)[0]
+    except subprocess.TimeoutExpired:
+        os.killpg(r.pid, signal.SIGKILL)         # its servers and its browser too
+        text = r.communicate()[0] + f"\ncut off after {LONGEST_S} s\n"
     (folder / f"{page}-{re.sub(r'[^A-Za-z0-9]+', '_', test).strip('_')}-{n:03}.txt").write_text(text)
     # A run that misses its bar has its numbers too: they are printed before they are judged.
-    said = [json.loads(x) for x in text.splitlines() if x.startswith("{") and x.endswith("}")]
+    said = [x for x in map(read, text.splitlines()) if x is not None]
     voids = [x["void"] for x in said if "void" in x]
     ok = r.returncode == 0 and re.search(r"^1 passed", text, re.M) is not None
     void = not ok and re.search(r"^E +\S*\bVoid: ", text, re.M) is not None
@@ -138,7 +152,7 @@ def missed(test, row, dev, quick):
         n = mid(dev, lambda x: x["status"])
         if row["status"] < 0.9 * n:
             out.append(f"F1: {row['status']} statuses, dev {n}")
-        if "h1" in test and row["status_gap"] > 3700:
+        if "h1" in test and (row["status_gap"] is None or row["status_gap"] > 3700):
             out.append(f"F1: {row['status_gap']} between two statuses")
     if name == P3 and row["lost_after"] > mid(dev, lambda x: x["lost_after"]) + 1500:
         out.append(f"P3: lost contact after {row['lost_after']}, dev {mid(dev, lambda x: x['lost_after'])}")
@@ -163,7 +177,11 @@ def judge(done, every, once):
         far = []
         if name_of(t) in (L1, F1, P3, P4[0]):
             dev, quick = rows.get(("dev", t)), rows.get(("branch", quick_of(t))) if name_of(t) == L1 else ["-"]
-            far = [m for r in mine if r["row"] for m in missed(t, r["row"], dev, quick)] if dev and quick else ["no rows to compare with"]
+            least = 1 if once else 10            # of `dev`'s; a median of one run is no measure
+            short = [f"{len(have or [])} rows of {who} to compare with, wanted {n_}" for who, have, n_ in
+                     (("dev's page", dev, least), ("the quick press", quick, n if name_of(t) == L1 else 1)) if len(have or []) < n_]
+            far = [m for r in mine if r["row"] for m in missed(t, r["row"], dev, quick)] if dev and quick else []
+            far = [*short, *far]
         if t == KNOWN[0]:
             known, far = [m for m in far if m.startswith(KNOWN[1])], [m for m in far if not m.startswith(KNOWN[1])]
         good = ok == n and not failed and (once or voids <= n // 10) and not far
@@ -175,13 +193,14 @@ def judge(done, every, once):
         say.append(f"{'met' if good else 'NOT MET'}{' (its other bars)' if t == KNOWN[0] else ''} {ok} of {n}, {failed} failed, {voids} void: {t}" + (f"; {far[:5]}" if far else ""))
         on = of["dev", t]
         if on:
-            say.append(f"    dev's page: {sum(r['word'] == 'ok' for r in on)} of {len(on)} passed, {len(rows['dev', t])} with numbers")
+            say.append(f"    dev's page: {sum(r['word'] == 'ok' for r in on)} of {len(on)} passed, {len(rows.get(('dev', t), []))} with numbers, "
+                       f"{sum(len(r['voids']) for r in on)} void")
     total = f"{bad} of the other {len(every) - 1} cases miss a bar"
     return [*say, *own, total + (f"; and {KNOWN[0]} misses another bar too" if more else "")], bad + more
 
 
-def bad_rows(done, every):
-    """The judge must call each of these bad. First `dev`'s own rows as if they were the branch's, then one good row
+def bad_rows(done, every, once):
+    """The judge must call each of these bad, and by the name of its bar; as they stand it calls them good. First `dev`'s own rows as if they were the branch's, then one good row
     of the branch's for each bar, with one number of it made bad."""
     def with_row(test, change):
         out = copy.deepcopy(done)
@@ -190,34 +209,40 @@ def bad_rows(done, every):
         return out
 
     def says(runs, test):
-        return next(x for x in judge(runs, every, True)[0] if not x.startswith("FAILED") and (x.endswith(test) or f"{test};" in x))
+        return next(x for x in judge(runs, every, once)[0] if not x.startswith("FAILED") and (x.endswith(test) or f"{test};" in x))
     out = []
     for case in ("left-r3", "joy-r3", "left-h1-r3"):
         t = f"{L1}[{case}]"
         theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t)
-        out.append(("dev's own run", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
+        out.append(("dev's own run", t, " failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
     left, search = f"{L1}[left-r1]", f"{F1}[h1-r3]"
     p3, p4 = f"{P3}[press-h1]", f"{P4[0]}[alone]"
-    for what, test, change in [
-            ("P1, the way", left, lambda r: r.update(way=0.96 * r["way"] - 1)),
-            ("P2, a kind", left, lambda r: r["came"].pop("/depth")),
-            ("P2, all reads", left, lambda r: [v.__setitem__(0, 1) for v in r["came"].values()]),
-            ("P2, the first at r3", f"{L1}[left-r3]", lambda r: r["came"]["/frame"].__setitem__(1, 30000)),
-            ("P2, the frames", f"{L1}[left-r2]", lambda r: r["came"]["/frame"].__setitem__(0, 1)),
-            ("P2, lost contact", left, lambda r: r.update(lost=["Lost contact"])),
-            ("F1, statuses", search, lambda r: r.update(status=5)), ("F1, the gap", search, lambda r: r.update(status_gap=3701)),
-            ("P2, the known miss at another case", f"{L1}[left-r3]", lambda r: r["came"]["/world/pose"].__setitem__(1, 30000)),
-            ("P1, at the known case", KNOWN[0], lambda r: r.update(way=0.9 * r["way"])),
-            ("P2, another kind at the known case", KNOWN[0], lambda r: r["came"]["/depth"].__setitem__(1, 30000)),
-            ("P3", p3, lambda r: r.update(lost_after=r["lost_after"] + 3000)),
-            ("P4", p4, lambda r: r.update(first_post_ms=r["first_post_ms"] + 200))]:
-        out.append((what, says(with_row(test, change), test)))
+    for what, test, name, change in [
+            ("P1, the way", left, "P1: way", lambda r: r.update(way=0.96 * r["way"] - 1)),
+            ("P2, a kind", left, "P2: no /depth", lambda r: r["came"].pop("/depth")),
+            ("P2, all reads", left, " reads, dev", lambda r: [v.__setitem__(0, 1) for v in r["came"].values()]),
+            ("P2, the first at r3", f"{L1}[left-r3]", "P2: first /frame", lambda r: r["came"]["/frame"].__setitem__(1, 30000)),
+            ("P2, the frames", f"{L1}[left-r2]", " frames, dev", lambda r: r["came"]["/frame"].__setitem__(0, 1)),
+            ("P2, lost contact", left, "P2: lost contact", lambda r: r.update(lost=["Lost contact"])),
+            ("F1, statuses", search, " statuses, dev", lambda r: r.update(status=5)), ("F1, the gap", search, "between two statuses", lambda r: r.update(status_gap=3701)),
+            ("P2, the known miss at another case", f"{L1}[left-r3]", "P2: first /world/pose", lambda r: r["came"]["/world/pose"].__setitem__(1, 30000)),
+            ("P1, at the known case", KNOWN[0], "P1: way", lambda r: r.update(way=0.9 * r["way"])),
+            ("P2, another kind at the known case", KNOWN[0], "P2: first /depth", lambda r: r["came"]["/depth"].__setitem__(1, 30000)),
+            ("P3", p3, "P3: lost", lambda r: r.update(lost_after=r["lost_after"] + 3000)),
+            ("P4", p4, "P4: first_post", lambda r: r.update(first_post_ms=r["first_post_ms"] + 200))]:
+        out.append((what, test, name, says(with_row(test, change), test)))
     failed = [{**r, "word": "FAILED"} if r["page"] == "branch" and r["test"] == S8[0] else r for r in done]
-    out.append(("a run that fails", says(failed, S8[0])))
-    out.append(("a run that is not there", says([r for r in done if r["test"] != S8[1]], S8[1])))
-    for what, line in out:
-        print("called bad" if line.startswith("NOT MET") else "PASSED AS GOOD", f"({what}):", line[:260])
-    return sum(not line.startswith("NOT MET") for _, line in out)
+    out.append(("a run that fails", S8[0], " failed", says(failed, S8[0])))
+    out.append(("a run that is not there", S8[1], "NOT MET", says([r for r in done if r["test"] != S8[1]], S8[1])))
+    out.append(("no measure", left, "rows of dev's page", says([r for r in done if (r["page"], r["test"]) != ("dev", left)], left)))
+    wrong = 0
+    for what, test, name, line in out:
+        good = says(done, test).startswith("met")
+        caught = line.startswith("NOT MET") and name in line
+        wrong += not (good and caught)
+        print("called bad" if good and caught else "NO TEST, it misses a bar as it stands" if not good else "PASSED AS GOOD",
+              f"({what}):", line[:260])
+    return wrong
 
 
 def watch_the_clock(log):
@@ -229,6 +254,14 @@ def watch_the_clock(log):
         if now - last > 5:
             print(json.dumps({"gap_s": round(now - last, 1), "at": round(now)}), file=log, flush=True)
         last = now
+
+
+def trees(record):
+    """What the runs on record ran on, and each time the machine stood still."""
+    heads, gaps = [r for r in record if "commit" in r], [r["gap_s"] for r in record if "gap_s" in r]
+    on = sorted({(r["commit"], r["dev_page"], r["once"], r["dirty"]) for r in heads})
+    return [f"on {c[:9]}, dev's page {d}{', each once' if o else ''}{', NOT CLEAN' if x else ''}" for c, d, o, x in on] + [
+        f"the machine stood still {len(gaps)} times, s: {gaps}"]
 
 
 def main():
@@ -245,19 +278,31 @@ def main():
     record = [json.loads(x) for x in book.read_text().splitlines()] if book.exists() else []
     done = [r for r in record if "test" in r]
     if "--bad" in sys.argv:
-        return bad_rows(done, every)
+        return bad_rows(done, every, any(r.get("once") for r in record))
     if "--judge" in sys.argv:
         say, bad = judge(done, every, any(r.get("once") for r in record))
+        say += trees(record)
         print("\n".join(say))
         return min(bad, 100)
     commit = sys.argv[2]
+    head, dirty = [subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+                   for a in (("rev-parse", "HEAD"), ("status", "--short", "--untracked-files=no"))]
+    if dirty:
+        sys.exit("the tree is not clean:\n" + dirty)
+    other = {(r["commit"], r["dev_page"], r["once"]) for r in record if "commit" in r} - {(head, commit, once)}
+    if other:
+        sys.exit(f"this folder has runs of {other}: take a new one")
     git = lambda *a, cwd=ROOT: subprocess.run(["git", *a], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()   # noqa: E731
     if not (folder / "dev").exists():
         git("worktree", "add", "--detach", str(folder / "dev"), "HEAD")
         git("rm", "-rq", "web-twin", "service/static", cwd=folder / "dev")
         git("checkout", commit, "--", "web-twin", "service/static", cwd=folder / "dev")
+    # A start that was cut off leaves the branch's own page there.
+    if git("rev-parse", "HEAD", cwd=folder / "dev") != head or git("diff", commit, "--", "web-twin", "service/static", cwd=folder / "dev") \
+            or git("diff", "HEAD", "--stat", "--", ".", ":!web-twin", ":!service/static", cwd=folder / "dev"):
+        sys.exit(f"{folder / 'dev'} is not {head[:9]} with the page of {commit}: remove it")
     log = book.open("a")
-    print(json.dumps({"commit": git("rev-parse", "HEAD"), "dirty": git("status", "--short", "--untracked-files=no"), "dev_page": commit,
+    print(json.dumps({"commit": head, "dirty": dirty, "dev_page": commit,
                       "once": once, "at": round(time.time()), "on_record": len(done)}), file=log, flush=True)
     threading.Thread(target=watch_the_clock, args=(log,), daemon=True).start()
 
@@ -265,18 +310,20 @@ def main():
         return [(page, t, i, folder) for i in range(1, (1 if once else n) + 1) for t in tests]
     for wide, jobs in [(3, times(20, "branch", new) + times(10, "dev", measure)), (4, times(20, "branch", s)),
                        (1, times(20, "branch", alone) + times(10, "branch", p) + times(10, "dev", p))]:
-        have = {(r["page"], r["test"], r["n"]) for r in done}
-        jobs = [j for j in jobs if j[:3] not in have]
+        def left(jobs=jobs):
+            """Not run yet; and one more for each void run, also of a command that was cut off."""
+            word = {(r["page"], r["test"], r["n"]): r["word"] for r in done}
+            again = [] if once else [(p, t, n + 100, f) for p, t, n, f in jobs if word.get((p, t, n)) == "void"]
+            return [j for j in jobs + again if j[:3] not in word]
         with concurrent.futures.ThreadPoolExecutor(wide) as pool:
-            while jobs:
-                again = []
-                for r in pool.map(one, jobs):
+            while left():
+                for got in concurrent.futures.as_completed([pool.submit(one, j) for j in left()]):
+                    r = got.result()             # each as it ends: a slow one hides no other
                     print(json.dumps(r), file=log, flush=True)
                     done.append(r)
-                    if r["word"] == "void" and r["n"] < 100 and not once:
-                        again.append((r["page"], r["test"], r["n"] + 100, folder))
-                jobs = [j for j in again if j[:3] not in have]
     say, bad = judge(done, every, once)
+    log.flush()
+    say += trees([json.loads(x) for x in book.read_text().splitlines()])
     (folder / "summary.txt").write_text("\n".join(say) + "\n")
     print("\n".join(say), flush=True)
     return min(bad, 100)

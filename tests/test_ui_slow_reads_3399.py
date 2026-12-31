@@ -47,15 +47,28 @@ class Fired(threading.Thread):
 
     def __init__(self, stack):
         super().__init__(daemon=True)
-        self.s, self.at, self.off = stack, [], threading.Event()
+        self.s, self.at, self.off, self.fault = stack, [], threading.Event(), None
         self.start()
 
     def run(self):
+        try:
+            self._read()
+        except Exception as e:                   # one that died has seen no stop, and "none" would pass
+            self.fault = e
+
+    def _read(self):
         with httpx.Client(base_url=self.s.robot, headers={"x-driver": "ros", "x-app-secret": CODE}, timeout=5) as c:
             while not self.off.wait(0.1):
                 f = c.get("/health").json()["watchdog"]["last_fired"]
                 if f and (not self.at or self.at[-1] != f["at"]):
                     self.at.append(f["at"])
+
+
+def still_runs(p):
+    """The search that is the load. One that ended by itself left no polls and no frames."""
+    url = p.s.brain + ("/brain" if p.s.brain_url.endswith("/brain") else "") + "/mission/status"
+    if not httpx.get(url, headers={"x-app-secret": CODE}, timeout=20).json()["running"]:
+        raise Void("the search ended by itself")
 
 
 def slowed(p, r, **more):
@@ -67,14 +80,19 @@ def the_reads(p):
     return [r for r in p.net.by.values() if r["m"] == "GET" and r.get("kind") == "Fetch"]
 
 
-def places(rows):
+def places(rows, late=0.05):
     """The most open at once. A read that the page ends is over some 0.4 to 0.8 ms later in the browser's record, and
     the next one has gone by then, on a busy machine more: such an end counts 50 ms earlier."""
-    return most_open([{"a": r["asked"], "b": ended(r)} for r in rows], "a", "b")
+    return most_open([{"a": r["asked"], "b": ended(r, late)} for r in rows], "a", "b")
 
 
-def ended(r):
-    return r["over"] and max(r["asked"], r["over"] - (0.05 if r.get("failed") else 0))
+def allowance(rows):
+    """How late, in ms, an end must be allowed to be told for no sixth to be there: the least of these."""
+    return next((n for n in (0, 1, 2, 5, 10, 20, 50) if places(rows, n / 1000) <= 5), None)
+
+
+def ended(r, late=0.05):
+    return r["over"] and max(r["asked"], r["over"] - (late if r.get("failed") else 0))
 
 
 def came(rows, a, b):
@@ -161,17 +179,24 @@ def test_a_held_press_refreshes(scene, name):  # noqa: F811
             p.page.wait_for_timeout(1000)
             end = a + (LONG_S if r == 3 else HOLD_S)
             p.wait(end)
+            if "search" in name:
+                still_runs(p)
         finally:
             for t in (fired, turned):
                 if t:
                     t.off.set()
                     t.join()
+        assert fired.fault is None and turned.fault is None, (fired.fault, turned.fault)
         drive, _, had, _ = wheels(p, a)
         # behind a turn under way the server holds the first post itself, on any page: from its answer on
         since = max([a] + [x["end"] for x in p.had("/action", p.tapped or a) if x.get("end")]) if p.tapped else a
+        if p.tapped and since <= a:
+            raise Void("the turn was over before the press")
         ts = [x["t"] for x in had if x["t"] >= since]
         assert drive and ts, "the held press sent no post"
-        row = {"waited": max(ms(x["left"], x["asked"]) for x in drive if x["left"]), "gap": max(ms(y, x) for x, y in zip(ts, [*ts[1:], b])),
+        from_ = [since, *ts] if p.tapped else ts          # after a turn the gap counts from its answer
+        row = {"waited": max(ms(x["left"], x["asked"]) for x in drive if x["left"]), "gap": max(ms(y, x) for x, y in zip(from_, [*from_[1:], b])),
+               "first_post": ms(had[0]["t"], a),
                "watchdog": [ms(t, a) for t in fired.at if had[0]["t"] < t < b], "posts": len(had),
                "way": round(sum(abs(g - h) for (x, h), (_, g) in zip(turned.at, turned.at[1:]) if ts[0] <= x <= b), 1),
                "way_s": round(b - ts[0], 2), "came": came(the_reads(p), a, end),
@@ -201,13 +226,15 @@ def test_a_watched_search_piles_up_no_reads(scene, name):  # noqa: F811
         not_held(p, r, a)
         p.wait(a + (LONG_S if r == 3 else WATCH_S))
         b = now()
+        still_runs(p)
         reads = [x for x in the_reads(p) if (x["over"] or 9e9) > a]
         polls = [x for x in reads if x["p"].endswith("/mission/status")]
-        most = {at: places([x for x in reads if x["at"] == at and x not in polls]) for at in {x["at"] for x in reads}}
+        by = {at: [x for x in reads if x["at"] == at and x not in polls] for at in {x["at"] for x in reads}}
+        most = {at: places(xs) for at, xs in by.items()}
         answers = [x["over"] for x in sorted(reads, key=lambda x: x["over"] or 9e9)
-                   if x["p"].endswith("/mission/status") and x["over"] and x["over"] <= a + WATCH_S]
+                   if x["p"].endswith("/mission/status") and x["over"] and not x.get("failed") and x["over"] <= a + WATCH_S]
         row = {"frames_open": places([x for x in reads if x["p"] == "/frame"]), "reads_open": sorted(most.values()),
-               "polls_open": places(polls),
+               "polls_open": places(polls), "late_ends_ms": [allowance(xs) for xs in by.values()],
                "status": len(answers), "status_gap": max([ms(y, x) for x, y in zip(answers, answers[1:])] or [None]),
                "came": came(reads, a, b), "lost": [w for _, w, *_ in p.said("line", a) if "Lost contact" in w][:1]}
         # who was there when a sixth was, for the report of a run that fails
@@ -229,13 +256,15 @@ def test_the_ending_of_a_watched_search_is_told_in_time(scene):  # noqa: F811
         p.page.wait_for_timeout(1500)
         slowed(p, 3)
         p.page.wait_for_timeout(1000 * WATCH_S)
+        still_runs(p)
         p.s.post("/mission/stop")                 # another phone's
         ended = now()
         said = lambda: next((x for x in p.rows("/mission/status", ended, "GET") if x["over"]), None)        # noqa: E731
         p.until(said, 10, "no status after the end")
         at = said()["over"]
-        p.until(lambda: p.said("toasts", at), 60, "the ending was never told")
-        t, words, *_ = p.said("toasts", at)[0]
+        told = lambda: [x for x in p.said("toasts", at) if "Mission Cancelled" in x[1]]        # noqa: E731
+        p.until(told, 60, "the ending was never told")
+        t, words, *_ = told()[0]
         row = {"told": ms(t, at), "words": words}
         print(json.dumps(row))
         assert row["told"] <= 7000, row
@@ -253,12 +282,14 @@ def test_a_held_press_in_a_search_ends_at_once(scene, end):  # noqa: F811
         a = press(p, "left-search", 2)
         p.held = True
         p.wait(a + 4.0)
+        still_runs(p)
         if end == "stop":
             p.see(BAR)
-            runs = p.page.evaluate("document.getElementById('btn-brain-mission').textContent === 'Stop'")
+            if not p.page.evaluate("document.getElementById('btn-brain-mission').textContent === 'Stop'"):
+                raise Void("the page saw no search")
             p.holding = True
             at = p.press(BAR, "touch")
-            row = the_stop_went(p, at, brain=int(runs))
+            row = the_stop_went(p, at, brain=1)
             p.up(9)
             return row
         n = p.page.evaluate("window.downs.length")
@@ -297,6 +328,7 @@ def test_a_press_that_is_not_refreshed_ends_by_the_watchdog(scene, r):  # noqa: 
             p.net.cdp.send("Debugger.disable")
             p.up(9)
         print(json.dumps(row))
+        assert fired.fault is None, fired.fault
         assert last <= frozen + 0.5 and not row["posts_after"], ("the page was not still", row)
         assert row["stopped"] is not None and row["stopped"] <= 1300, row
         assert row["moved_later"] <= 0.5, row
@@ -321,6 +353,11 @@ def test_lost_contact_is_still_said(scene, what, over):  # noqa: F811
         slowed(p, 90, **({"/wheels": 90.0} if what == "gone" else {}))
         p.until(lambda: any("Lost contact" in w for _, w, *_ in p.said("line", at)), 40, "contact was never lost")
         t = next(t for t, w, *_ in p.said("line", at) if "Lost contact" in w)
+        if what == "search":
+            still_runs(p)
+        if what == "gone" and not [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST" and r["asked"] >= at - 0.3
+                                   and (r["over"] or 9e9) - max(at, r["asked"]) > 0.5]:
+            raise Void("no post of the press was held")
         if what != "search":
             p.up(9)
         return {"lost_after": ms(t, at)}
@@ -566,8 +603,9 @@ def test_the_ending_shows_a_frame_from_after_it(scene):  # noqa: F811
         p.until(lambda: frames(p, 0) and not frames(p, 0)[-1]["over"] and now() - frames(p, 0)[-1]["asked"] < 0.3, 10, "no frame was out")
         a = now()
         p.s.post("/mission/stop")
-        p.until(lambda: p.said("toasts", a), 20, "the ending was never told")
-        told = p.said("toasts", a)[0][0]
+        ending = lambda: [x for x in p.said("toasts", a) if "Mission Cancelled" in x[1]]        # noqa: E731
+        p.until(ending, 20, "the ending was never told")
+        told = ending()[0][0]
         row = {"told": ms(told, a), "frames": [(ms(r["asked"], a), ms(r["over"], a)) for r in frames(p, a - 0.5)]}
         print(json.dumps(row))
         assert any(r["asked"] > a and r["over"] and r["over"] <= told + 0.05 for r in frames(p, a)), row

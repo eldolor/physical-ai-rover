@@ -580,11 +580,12 @@ def test_the_zero_of_letting_go_waits_for_no_read(scene, end, load):
         else:
             p.up(9)
             at = p.began(n, "pointerup")
-        if load == "post-waits" and not any(r["asked"] < at and (r["over"] or 9e9) > at for r in posts()):
-            raise Void("no drive post was open")
         if load == "places-taken" and taken(at) < 5:
             raise Void("a place for reads was free")
         p.page.wait_for_timeout(5000)
+        # It waited still, and was not only open: the page had sent more than the server had by the end.
+        if load == "post-waits" and sum(r["asked"] < at - 0.05 for r in posts()) <= sum(r["t"] < at for r in p.had("/wheels", 0)):
+            raise Void("no drive post waited at the end")
         after = [r for r in p.had("/wheels", at)]
         zeros = [ms(r["t"], at) for r in after if ZERO.search(r.get("body", ""))]
         fast = [ms(r["t"], at) for r in after if not ZERO.search(r.get("body", ""))]
