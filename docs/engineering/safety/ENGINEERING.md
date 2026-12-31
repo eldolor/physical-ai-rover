@@ -1059,7 +1059,9 @@ Stop, the battery ladder's own while it refuses the driver, else `stopped`, whos
 says "the watchdog stopped this ..." (`state["watchdog_stop_from"]`) or "a stop ended
 this ...". "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
 writer's command raises it too, so the answer can only err toward what it said before,
-`executed: true` with `superseded`.
+`executed: true` with `superseded`. `last_stop_reason` keeps what the stop itself
+wrote during the verb (`person_stop`, `driver_gone`, the battery's); a watchdog's stop
+writes none there, so the verb's `stopped` names it.
 
 Not covered:
 

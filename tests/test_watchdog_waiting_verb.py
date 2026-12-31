@@ -170,6 +170,20 @@ def test_a_verb_a_stop_ended_before_it_moved_says_so(ros):
     assert answer["detail"] == "a stop ended this LEFT before it moved the robot"
 
 
+def test_the_reason_that_the_stop_wrote_is_kept(ros):
+    """`stopped` is the verb's answer. Why the robot stopped is what the stop itself wrote (review)."""
+    r = ros()
+    why = {"reason": "driver_gone", "detail": "its connection closed", "driver": "brain", "at": time.monotonic()}
+
+    def gone():
+        r.stack.robot.stop()
+        r.cell("state")["last_stop_reason"] = why
+    assert early(r, gone, **BRAIN)["reason"] == "stopped"
+    assert r.cell("state")["last_stop_reason"] is why
+    assert early(r, r.stop)["reason"] == "stopped"
+    assert r.client.get("/health").json()["last_stop_reason"]["reason"] == "person_stop"
+
+
 def test_under_a_persons_stop_the_brain_hears_person_stop_once(ros):
     r = ros()
     answer = early(r, r.stop, **BRAIN)
