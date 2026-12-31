@@ -1,0 +1,113 @@
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-r1]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-r2]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[joy-r1]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[joy-r2]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[joy-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[joy-standard-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-h1-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-search-r1]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-search-r2]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met (its other bars) 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[turn-remap-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-quick]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[joy-quick]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-h2-r3]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_refreshes[left-search-quick]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_watched_search_piles_up_no_reads[r1]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_watched_search_piles_up_no_reads[r2]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_watched_search_piles_up_no_reads[r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_watched_search_piles_up_no_reads[h1-r3]
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_watched_search_piles_up_no_reads[quick]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_the_ending_of_a_watched_search_is_told_in_time
+    dev's page: 0 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_a_held_press_in_a_search_ends_at_once[stop]
+met 20 of 20, 0 failed, 0 void: test_a_held_press_in_a_search_ends_at_once[lift]
+met 20 of 20, 0 failed, 0 void: test_a_press_that_is_not_refreshed_ends_by_the_watchdog[quick]
+met 20 of 20, 0 failed, 0 void: test_a_press_that_is_not_refreshed_ends_by_the_watchdog[r3]
+met 20 of 20, 0 failed, 0 void: test_lost_contact_is_still_said[press-h1]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_lost_contact_is_still_said[press-h2]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_lost_contact_is_still_said[search-h1]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_lost_contact_is_still_said[search-h2]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 0 void: test_lost_contact_is_still_said[gone-h1]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 20 of 20, 0 failed, 1 void: test_the_stop_goes_at_once[bar-search]
+NOT MET 20 of 20, 0 failed, 3 void: test_the_stop_goes_at_once[home-touch]
+met 20 of 20, 0 failed, 2 void: test_the_stop_goes_at_once[home-key]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[looks]
+met 20 of 20, 0 failed, 2 void: test_the_stop_goes_at_once[goals]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[hung]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[hold-slow]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[joystick-slow]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-bar]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-home]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-bar-touch]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[watched-home-touch]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[worst-bar]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[worst-home]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[turn-behind-reads]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[three-turns]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[turns-then-hold]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[close]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[close-slow]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[record-key]
+met 20 of 20, 0 failed, 0 void: test_a_stop_that_never_waited_still_goes_at_once[home-slow-brain]
+met 20 of 20, 0 failed, 1 void: test_the_first_stop_over_one_address[h1-turns]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h1-hold]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h2-turns]
+met 20 of 20, 0 failed, 0 void: test_the_first_stop_over_one_address[h2-hold]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[lift-places-taken]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[lift-post-waits]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[joystick-places-taken]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[joystick-post-waits]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[hidden-places-taken]
+met 20 of 20, 0 failed, 0 void: test_the_zero_of_letting_go_waits_for_no_read[hidden-post-waits]
+met 20 of 20, 0 failed, 0 void: test_a_fault_in_making_room_loses_no_stop[room-worst-home]
+met 20 of 20, 0 failed, 0 void: test_a_fault_in_making_room_loses_no_stop[count-bar-search]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[one]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[five]
+met 20 of 20, 0 failed, 0 void: test_dropped_reads_come_back[hangs]
+met 20 of 20, 0 failed, 0 void: test_a_stop_among_reads_of_two_seconds_loses_no_robot
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-touch]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-mouse]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[drive-key]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[joystick]
+met 20 of 20, 0 failed, 0 void: test_the_stop_goes_at_once[bar]
+met 10 of 10, 0 failed, 0 void: test_taps_on_a_bad_day[slow-reads]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[alone]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[after-turns]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[joystick]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+met 10 of 10, 0 failed, 0 void: test_a_held_press_is_not_under_the_cap[look]
+    dev's page: 10 of 10 passed, 10 with numbers, 0 void
+FAILED (M191), whatever the runs say: P2 of test_a_held_press_refreshes[turn-remap-r3], the first /world/pose: 20 of 20 runs more than 4000 later than dev's median of 6734.65; all of them: [11035.6, 11020.0, 11057.1, 11032.6, 11027.3, 11039.3, 11035.7, 11036.3, 11042.2, 11020.6, 11030.8, 11034.7, 11034.6, 11035.3, 11037.5, 11028.0, 11041.1, 11042.6, 11035.0, 11035.7]
+1 of the other 76 cases miss a bar
+the driver was started 1 times
+on 7a469fa2c, dev's page b59ad7ef9
+the machine stood still 0 times, s: []
