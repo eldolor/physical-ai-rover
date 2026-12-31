@@ -40,5 +40,5 @@ The user's reading, 2026-12-31 00:35 UTC: 67% of the week; reset January 2, 13:0
 ## Learned
 
 * The section said 315 runs, a wrong sum; the table and `bars.py` asked for 325 before the first row. M176 to M179 may repeat 315.
-* `ready` with the UI tests takes 1 h 54 min in a cloud container by 3.454's record; body-agnostic gives 95 minutes.
+* `ready` whole takes up to 2.5 hours in a cloud container (body-agnostic, 2026-12-31; 3.454's took 1 h 54 min). A background command is cut at 2 hours, which ended 3.447.C's first `ready` with no failed test. The worker starts it detached (PARALLEL-SESSIONS rule 13).
 * 5o's two gaps are in 3.454's section, "Found beside it, not part of this step".
