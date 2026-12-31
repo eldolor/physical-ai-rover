@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M174 (December 30, 2026, 6:35 PM Central): depth-camera and body-agnostic wake now, one worker each
+
+The week is at 67% by the user's reading at 00:35 UTC on December 31, 3 points more than about 24 hours before. The reset is January 2, 13:00 UTC. So part of M172's list starts before it. This replaces M166's and M172's "after the reset" for the two steps below, and M133's count of 0.
+
+* **depth-camera, count 1:** 5n, the watchdog row (a person's ROS verb that the watchdog cuts and that still answers `executed: true`), then 5o, the two gaps, in the same worker if it is under 200K tokens. Each a section of its own: the fault on `dev` first, then design and bars to session management before any code, and the sha before a count. 3.448.B waits.
+* **body-agnostic, count 1:** 8m (3.447.C), design and bars to session management before any code. It holds `robot/safety.py`; depth-camera stays out of that file until it lands. 3.428's bar 4 waits.
+* Both: `dev` only, nothing on the Jetson or the Rover (M113, `RELEASES.md`). One `ready` at a time, `dev` held from its start: tell the other scope and session management. Reviews once per change, on Sonnet. Counted runs no larger than the bars need. At 85% no worker starts. Messages only for a question, a sha to read, a miss, a landing or a hold.
+* A bar on one turn's angle allows for about 2 degrees of spread (standard deviation, simulator, 3.454). A bar that allows no miss in hundreds of runs says why.
+* Session management starts both new orchestrators, at lineage 1. The older sessions are not woken. twin-ux's successor comes from session management too, not from the user as M170 and M172 said; 3.399.AE is next there, on its word.
+
 ### M173 (December 30, 2026, 10:21 AM Central): every scope: `main` and the Jetson move by release
 
 The user approved it: `main` holds versions we trust on the robot. The rule is `docs/guides/RELEASES.md`. Work lands on `dev` as before. Nobody pushes to `main`, changes `VERSION` or tags; session management makes the release, and the trial on the Jetson and the move of `main` each need the user's own yes. The first one is the next Jetson update.
