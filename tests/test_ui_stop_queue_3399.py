@@ -584,7 +584,9 @@ def test_the_zero_of_letting_go_waits_for_no_read(scene, end, load):
             raise Void("a place for reads was free")
         p.page.wait_for_timeout(5000)
         # It waited still, and was not only open: the page had sent more than the server had by the end.
-        if load == "post-waits" and sum(r["asked"] < at - 0.05 for r in posts()) <= sum(r["t"] < at for r in p.had("/wheels", 0)):
+        # Of this page's: the server of a run that is made again had the first page's too.
+        first = min(r["asked"] for r in posts()) - 0.001
+        if load == "post-waits" and sum(r["asked"] < at - 0.05 for r in posts()) <= sum(r["t"] < at for r in p.had("/wheels", first)):
             raise Void("no drive post waited at the end")
         after = [r for r in p.had("/wheels", at)]
         zeros = [ms(r["t"], at) for r in after if ZERO.search(r.get("body", ""))]

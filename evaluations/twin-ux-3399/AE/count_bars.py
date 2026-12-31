@@ -18,6 +18,7 @@ and is in no total. That case's other bars are judged as every case's are. A com
 """
 import collections
 import concurrent.futures
+import contextlib
 import copy
 import json
 import math
@@ -42,6 +43,7 @@ S1 = ("test_the_stop_goes_at_once", "test_a_stop_that_never_waited_still_goes_at
 S8 = tuple(f"test_the_stop_goes_at_once[{n}]" for n in ("drive-touch", "drive-mouse", "drive-key", "joystick", "bar"))
 P4 = ("test_a_held_press_is_not_under_the_cap", "test_taps_on_a_bad_day")
 LONGEST_S = 300                                  # the longest run of the trial took 62 s
+LIVE = set()                                     # the runs that are under way, each the head of its own group
 KINDS = ("/frame", "/depth", "/odometry", "/world/pose", "/battery", "/health")
 
 # All six uncounted runs miss it: the first pose is 4,291 to 4,379 ms later than on `dev`, and 4,000 are allowed. Up to
@@ -85,11 +87,14 @@ def one(job):
     r = subprocess.Popen([sys.executable, "-m", "pytest", f"{file}::{test}", "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
                          cwd=folder / "dev" if page == "dev" else ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          env={k: v for k, v in os.environ.items() if k != "PICAR_AD_ROWS"}, start_new_session=True)
+    LIVE.add(r.pid)
     try:
         text = r.communicate(timeout=LONGEST_S)[0]
     except subprocess.TimeoutExpired:
         os.killpg(r.pid, signal.SIGKILL)         # its servers and its browser too
         text = r.communicate()[0] + f"\ncut off after {LONGEST_S} s\n"
+    finally:
+        LIVE.discard(r.pid)
     (folder / f"{page}-{re.sub(r'[^A-Za-z0-9]+', '_', test).strip('_')}-{n:03}.txt").write_text(text)
     # A run that misses its bar has its numbers too: they are printed before they are judged.
     said = [x for x in map(read, text.splitlines()) if x is not None]
@@ -180,7 +185,7 @@ def judge(done, every, once):
             dev, quick = rows.get(("dev", t)), rows.get(("branch", quick_of(t))) if name_of(t) == L1 else ["-"]
             least = 1 if once else 10            # of `dev`'s; a median of one run is no measure
             short = [f"{len(have or [])} rows of {who} to compare with, wanted {n_}" for who, have, n_ in
-                     (("dev's page", dev, least), ("the quick press", quick, n if name_of(t) == L1 else 1)) if len(have or []) < n_]
+                     (("dev's page", dev, least), ("the quick press", quick, least if name_of(t) == L1 else 1)) if len(have or []) < n_]
             far = [m for r in mine if r["row"] for m in missed(t, r["row"], dev, quick)] if dev and quick else []
             far = [*short, *far]
         good = ok == n and not failed and (once or voids <= n // 10) and not far
@@ -217,7 +222,9 @@ def bad_rows(done, every, once):
     for case in ("left-r3", "joy-r3", "left-h1-r3"):
         t = f"{L1}[{case}]"
         theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t)
-        out.append(("dev's own run", t, " failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
+        n = sum(r["page"] == "branch" and r["test"] == t for r in done)
+        out.append(("dev's own run", t, f" {n} failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
+    all_of = lambda t: f" {sum(r['page'] == 'branch' and r['test'] == t for r in done)} failed"        # noqa: E731
     left, search = f"{L1}[left-r1]", f"{F1}[h1-r3]"
     pose = statistics.median(r["row"]["came"][KNOWN_KIND][1] for r in done if r["page"] == "dev" and r["test"] == KNOWN and r["row"])
     p3, p4 = f"{P3}[press-h1]", f"{P4[0]}[alone]"
@@ -229,6 +236,7 @@ def bad_rows(done, every, once):
             ("P2, the frames", f"{L1}[left-r2]", " frames, dev", lambda r: r["came"]["/frame"].__setitem__(0, 1)),
             ("P2, lost contact", left, "P2: lost contact", lambda r: r.update(lost=["Lost contact"])),
             ("F1, statuses", search, " statuses, dev", lambda r: r.update(status=5)), ("F1, the gap", search, "between two statuses", lambda r: r.update(status_gap=3701)),
+            ("F1, no gap", search, "None between two statuses", lambda r: r.update(status_gap=None)),
             ("P2, the known miss at another case", f"{L1}[left-r3]", "P2: first /world/pose", lambda r: r["came"]["/world/pose"].__setitem__(1, 30000)),
             ("P2, the known miss 1 ms too late", KNOWN, "P2: first /world/pose", lambda r: r["came"][KNOWN_KIND].__setitem__(1, pose + 5001)),
             ("P1, at the known case", KNOWN, "P1: way", lambda r: r.update(way=0.9 * r["way"])),
@@ -237,9 +245,14 @@ def bad_rows(done, every, once):
             ("P4", p4, "P4: first_post", lambda r: r.update(first_post_ms=r["first_post_ms"] + 200))]:
         out.append((what, test, name, says(with_row(test, change), test)))
     failed = [{**r, "word": "FAILED"} if r["page"] == "branch" and r["test"] == S8[0] else r for r in done]
-    out.append(("a run that fails", S8[0], " failed", says(failed, S8[0])))
+    out.append(("a run that fails", S8[0], all_of(S8[0]), says(failed, S8[0])))
     out.append(("a run that is not there", S8[1], "NOT MET", says([r for r in done if r["test"] != S8[1]], S8[1])))
     out.append(("no measure", left, "rows of dev's page", says([r for r in done if (r["page"], r["test"]) != ("dev", left)], left)))
+    quick = quick_of(left)
+    out.append(("no quick press", left, "rows of the quick press", says([r for r in done if (r["page"], r["test"]) != ("branch", quick)], left)))
+    if not once:
+        three = [{**r, "voids": ["planted"]} if r["page"] == "branch" and r["test"] == S8[0] and r["n"] <= 3 else r for r in done]
+        out.append(("three voids of 20", S8[0], " 3 void", says(three, S8[0])))
     wrong = 0
     for what, test, name, line in out:
         good = says(done, test).startswith("met")
@@ -309,6 +322,7 @@ def main():
     log = book.open("a")
     print(json.dumps({"commit": head, "dirty": dirty, "dev_page": commit,
                       "once": once, "at": round(time.time()), "on_record": len(done)}), file=log, flush=True)
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
     threading.Thread(target=watch_the_clock, args=(log,), daemon=True).start()
 
     def times(n, page, tests):
@@ -321,11 +335,18 @@ def main():
             again = [] if once else [(p, t, n + 100, f) for p, t, n, f in jobs if word.get((p, t, n)) == "void"]
             return [j for j in jobs + again if j[:3] not in word]
         with concurrent.futures.ThreadPoolExecutor(wide) as pool:
-            while left():
-                for got in concurrent.futures.as_completed([pool.submit(one, j) for j in left()]):
-                    r = got.result()             # each as it ends: a slow one hides no other
-                    print(json.dumps(r), file=log, flush=True)
-                    done.append(r)
+            try:
+                while left():
+                    for got in concurrent.futures.as_completed([pool.submit(one, j) for j in left()]):
+                        r = got.result()         # each as it ends: a slow one hides no other
+                        print(json.dumps(r), file=log, flush=True)
+                        done.append(r)
+            except BaseException:                # stopped: no more is begun, and what is under way ends unrecorded
+                pool.shutdown(wait=False, cancel_futures=True)
+                for pid in list(LIVE):
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(pid, signal.SIGKILL)
+                raise
     say, bad = judge(done, every, once)
     log.flush()
     say += trees([json.loads(x) for x in book.read_text().splitlines()])

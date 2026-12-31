@@ -67,8 +67,11 @@ class Fired(threading.Thread):
 def still_runs(p):
     """The search that is the load. One that ended by itself left no polls and no frames."""
     url = p.s.brain + ("/brain" if p.s.brain_url.endswith("/brain") else "") + "/mission/status"
-    if not httpx.get(url, headers={"x-app-secret": CODE}, timeout=20).json()["running"]:
-        raise Void("the search ended by itself")
+    got = httpx.get(url, headers={"x-app-secret": CODE}, timeout=20).json()
+    # Nobody has stopped it yet: if somebody did, it was the page, and that is no void run.
+    assert got["running"] or got.get("outcome") != "cancelled", ("the page ended the search", got.get("end_reason"))
+    if not got["running"]:
+        raise Void(f"the search ended by itself: {got.get('outcome')}")
 
 
 def slowed(p, r, **more):
