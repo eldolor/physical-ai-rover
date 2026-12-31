@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause since 22:55 UTC, then, if the reading holds, `ready` and the landing. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The set was stopped after 33 runs for a fault of its probe; a question on its restart is with session management. Nothing runs. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
 paused: no
-updated: 2026-12-31 22:53 (session_01JbXvZrMvDqYDkgrQNuPQd4, M193 read)
+updated: 2026-12-31 22:59 (session_01JbXvZrMvDqYDkgrQNuPQd4, a question open)
 ---
 
 # twin-ux
@@ -58,6 +58,14 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-31): may M193's uncounted set start again from the beginning, 200 runs, with a mended probe and the same reading? I recommend yes.
+The worker stopped the first set after 33 runs: its probe did not record the permission requests (OPTIONS) of `h1-turns`, nor what the server alone knew, and it named both pages alike. All 33 runs passed and none was void, so they answer nothing. The reading was pushed first (`87c52a312`). The counted tests, the judge and `web-twin/` have not changed.
+My conditions: a Sonnet review of the mends before any run (the first review read the version before them). Then each case once on each page, 10 runs, looked at only for whether the probe writes what it should. If it does, they are part of the 200 and the set goes on.
+Two things in the 33 runs (34 tries, uncounted, simulator, cloud container):
+(1) The first explanation looks unlikely. In `home-touch`, `home-key`, `bar-search` and `h1-turns` the running turn had begun 250 to 505 ms before the press, and a turn lasts about 1,300 ms. It would have to end most of a second early. Another cause to look for: the test sends its last tap as soon as the browser's record shows an answer, and the page may still count two open then and refuse it. That would be the scene, but by M193's words it is a turn never sent, so it would come to you with the times and with what the page said.
+(2) In 2 of 6 tries of `h1-turns`, one on each page, the first clicks sent nothing for 1.0 to 1.5 s though the browser's record had no turn open: 7 clicks on `dev`'s page, 5 on the new one. Every turn that went left at most 13 ms after its tap, so the first ones did not go late, they were lost. The cause is not known. I recommend: such a click comes to you with its times, void try or not. It holds the landing if only the new page does it, or does it clearly more often. If `dev`'s page does it too it gets a row of its own.
+The other way is to land now with both misses named and (2) as a row. The risk is as before, a page fault behind the void rule.
 
 Reply to M193 (2026-12-31): read by message; the worker has the reading in your words, to be pushed before the first run. A void try that (a) can't be read for is no pass and comes to me. The five cases stay as you allowed them. You hear when `ready` starts. 3.399.AD's line is corrected: on the cloud page since December 30. `why.stopped` gets a fresh session after the landing, design first. The question, whole, is in this file at `227e6af1`. No question is open.
 
