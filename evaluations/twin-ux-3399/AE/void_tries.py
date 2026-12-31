@@ -48,9 +48,16 @@ def write(p, name, page):
             free.remove(mine)
         turns.append({"tap": since(mine), "asked": since(r["asked"]), "left": since(r["left"]), "over": since(r["over"]),
                       "server_had": since(there.get("t")), "server_ended": since(there.get("end"))})
+    # Over a second address the browser asks permission first (OPTIONS). What the server had that no turn here accounts for
+    # is told too, and the page's own words: a tap that waits before it is a request is in none of the rows above.
+    asks = [{"path": r["p"], "asked": since(r["asked"]), "left": since(r["left"]), "over": since(r["over"]), "failed": r.get("failed")}
+            for r in sorted(p.net.by.values(), key=lambda r: r["asked"])
+            if r["m"] == "OPTIONS" and r["p"].endswith(("/action", "/world/goal", "/stop"))]
+    more = [{"path": r["p"], "had": since(r["t"]), "ended": since(r.get("end"))} for r in theirs if r["p"] in ("/action", "/world/goal")]
+    words = [[since(t), w] for t, w, *_ in p.said("logged", min(clicks, default=at) - 0.001) if t <= at]
     stop = next((r for r in sorted(p.net.by.values(), key=lambda r: r["asked"])
                  if r["m"] == "POST" and r["p"].endswith("/stop") and "/mission" not in r["p"] and r["asked"] >= at - 0.001), None)
-    row = {"page": page, "test": name, "void": void, "turns": turns,
+    row = {"page": page, "test": name, "void": void, "turns": turns, "permissions": asks, "at_the_server_only": more, "page_said": words,
            "sent_nothing": [{"tap": since(c), "open": sum(t["asked"] < since(c) and (t["over"] is None or t["over"] > since(c)) for t in turns)}
                             for c in free],
            "stop": None if stop is None else {"asked": since(stop["asked"]), "left": since(stop["left"]), "server_had": since(served(stop).get("t"))}}
@@ -78,7 +85,7 @@ def pytest_runtest_setup(item):
                 until = m.now() + 6
                 while p.void_at[1] and m.now() < until and any(r["m"] == "POST" and not r["over"] for r in p.net.by.values()):
                     p.page.wait_for_timeout(50)
-                write(p, os.environ["PYTEST_CURRENT_TEST"].split("::")[1].split(" ")[0], "branch" if m.CAPPED() else "dev")
+                write(p, os.environ["PYTEST_CURRENT_TEST"].split("::")[1].split(" ")[0], "dev" if m.ROOT.name == "dev" else "branch")
         finally:
             rest(p)
     m.void_unless, m.Page.rest = void_unless, end
@@ -98,6 +105,8 @@ def read(row):
     ends = [t["server_ended"] for t in two if t["over"] is not None and t["over"] <= 0]
     if not ends or any(x is None or x >= 0 for x in ends):
         bad.append(f"(a) the missing turn ended at the server at {ends} ms")
+    if row["at_the_server_only"]:
+        bad.append(f"(a) cannot be read: turns the browser's record has not: {row['at_the_server_only']}")
     never = [c for c in row["sent_nothing"] if c["open"] < 2]
     if never:
         bad.append(f"(a) a turn was never sent: {never}")
@@ -133,6 +142,11 @@ def tell(rows, runs):
     # What a late page would do without a void try is seen too.
     late = [round(t["left"] - t["tap"], 1) for r in rows if r["page"] == "branch" for t in r["turns"] if None not in (t["left"], t["tap"])]
     out.append(f"new page, all tries: {len(late)} turns left at most {max(late, default=None)} ms after their taps")
+    # The same in tries that are not void: a finding of its own, on either page.
+    for page in ("branch", "dev"):
+        odd = [(r["test"], sum(c["open"] < 2 for c in r["sent_nothing"]), len(r["at_the_server_only"])) for r in rows if r["page"] == page
+               and (r["at_the_server_only"] or any(c["open"] < 2 for c in r["sent_nothing"]))]
+        out.append(f"{page}, all tries: {len(odd)} with a click that sent nothing while fewer than two were open, or a turn that the server alone knows {odd or ''}")
     out.append("(a) and (b) hold for every void try on the new page" if held and void else
                "no void try on the new page" if held else "THEY DO NOT HOLD: stop, and send the times")
     return out, held
@@ -143,6 +157,7 @@ def planted(rows, runs):
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
     faults = {"a turn that left late": lambda r: gone(r).update(tap=gone(r)["left"] - 201),
               "a turn never sent": lambda r: r["sent_nothing"].append({"tap": -100, "open": 1}),
+              "a turn only the server knows": lambda r: r["at_the_server_only"].append({"path": "/action", "had": -900, "ended": -5}),
               "one turn alone": lambda r: r.update(turns=r["turns"][-1:]),
               "the missing one not ended": lambda r: gone(r).update(server_ended=5),
               "its end not known": lambda r: gone(r).update(server_ended=None),
