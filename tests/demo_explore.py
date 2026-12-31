@@ -256,6 +256,7 @@ def stack(house, movers="", slam_yaml=None, odom_drift="", nav_yaml=None, drive=
            if k not in ("APP_SHARED_SECRET", "LOCAL_SECRET")}
     env.update(SIM_MAP=house, SIM_MOVERS=movers, ROBOT_DRIVE=drive, WORLD_MODE="ros",
                SIM_ODOM_DRIFT=odom_drift,
+               ROBOT_STOP_FILE="off",     # 3.448.B: never the checkout's own, a real stack's
                ROS_BRIDGE_URL=f"http://127.0.0.1:{BRIDGE}",
                # The robot server at WARNING (its refusals, now time-stamped):
                # at INFO the sim logs every STOP, ten a second.

@@ -1165,7 +1165,7 @@ and a start says which ones its page knew of.
 * After a tap on Home's Stop, or on a walk that the autopilot drives or is about to
   on Record's Stop, or on Close with its search running or starting, autonomy is
   latched as after the STOP bar. Schedules stay held until
-  the next Start that drives.
+  the next Start whose first command is accepted (3.448.B, below).
 
 **A person's Stop is owed until a person's search has begun** (3.448.B). The latch
 is in the memory of the robot server, and a start lifts it before its search runs.
@@ -1176,7 +1176,8 @@ next schedule drove. `StopOwed` (`robot/stop_owed.py`) keeps one fact beside the
   every person's Stop but two: `x-stop-tap: none`, and the Stop inside a person's Shut
   down (`SHUT_DOWN_TAP`), which is counted as before. The brain's `/stop` does not set it.
 * `mission_moved()` clears it: a mission that a start opened, still open, had a command
-  accepted. A Stop, a void, a relatch and a close all shut the mission, so a start that
+  accepted (it may be the camera's: a search looks to the center first, and a command
+  counts before its veto). A Stop, a void, a relatch and a close all shut the mission, so a start that
   was undone, or whose brain died in the build, clears nothing.
 * A schedule's start is refused `person_stop` while it is set, latched or not. With no
   latch `stopped_by` reads "an earlier Stop". The brain writes that due time off as
@@ -1188,8 +1189,8 @@ next schedule drove. `StopOwed` (`robot/stop_owed.py`) keeps one fact beside the
   as a Stop owed. After the first start of this code schedules wait for one Start that drives.
 * `set()` and `clear()` set a flag and an event. One thread does the disk, with no lock
   held: `/stop` never waits for it. The thread looks at the flag again before the rename
-  and after it, so a Stop in between takes the file away. A failure is logged, tried
-  again every `RETRY_S` (1 s), and reads `stop_file: failed` on `/health`. A file that
+  and after it, so a Stop in between takes the file away. A failure, the folder's
+  fsync included, is logged, tried again every `RETRY_S` (1 s), and reads `stop_file: failed` on `/health`. A file that
   cannot be removed is emptied. The server's end waits up to `CLOSE_WAIT_S` (1 s) for it.
 * `ROBOT_STOP_FILE` names another file. `off` keeps none and is for tests: `/health`
   then says `stop_file: off`, and a restart forgets.
@@ -1213,7 +1214,13 @@ Not covered:
 * A lapsed goal lease (3.145) holds schedules until the next start, and a restart
   forgets it. It is no person's Stop.
 * A person's Start whose search ends before any command of it was accepted leaves the
-  Stop owed: later schedules are skipped until a Start that drives.
+  Stop owed: later schedules are skipped until a Start that gets one.
+* A disk that goes read-only for good with the file on it: memory holds the Stop and
+  `/health` says `stop_file: failed`, but after a restart the old file reads as nothing owed.
+* A tool that sends `/autonomy/resume` as `brain` and then drives
+  (`tools/rover/contact_runs.py`, on the user's typed yes) ends it as a search does.
+* Two robot servers of one checkout on two ports write one file, unless
+  `ROBOT_STOP_FILE` names one for each. The later writer's word stands after a restart.
 * A Stop the robot never got. A start delayed past it is accepted if that Stop was
   tapped on another phone, or if the start's answer is lost too. (The phone that
   tapped both, and hears the answer, stops the search again.) The page of the Stop

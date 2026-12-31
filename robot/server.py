@@ -3398,7 +3398,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         releases it -- phase M4.
 
         3.399.R: `x-stop-tap` is the id of the tap this Stop is (`none`: no
-        person's tap), which decides only how it is counted. `x-stop-ends:
+        person's tap), which decides how it is counted, and whether it holds
+        schedules past the next start (3.448.B: `none` does not). `x-stop-ends:
         search`: the same tap also goes to the brain's `/mission/stop`.
         Neither ever changes the stop itself.
 

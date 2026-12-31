@@ -264,18 +264,24 @@ def kept(path):
 
 
 def test_a_stop_between_the_look_and_the_rename_leaves_no_file(path, monkeypatch):
-    """M188, condition 1: the Stop lands after the thread's last read of the flag."""
-    k, real, seen = kept(path), os.replace, []
+    """M188, condition 1: the Stop lands after the thread's last read of the flag.
+    The file is taken away at once, before the rename is even made safe on the disk."""
+    k, real, sync, seen = kept(path), os.replace, StopOwed._sync_folder, []
 
     def late(a, b):
         k.set()
         real(a, b)
         seen.append(path.exists())
+
+    def synced(self):
+        seen.append(path.exists())
+        sync(self)
     monkeypatch.setattr(stop_owed.os, "replace", late)
+    monkeypatch.setattr(StopOwed, "_sync_folder", synced)
     k.clear()
-    wait(lambda: seen)
+    wait(lambda: len(seen) >= 2)
     k.close()
-    assert seen == [True] and k.owed and not path.exists()
+    assert seen == [True, False] and k.owed and not path.exists()
     assert StopOwed(path).owed
 
 
@@ -298,6 +304,7 @@ def test_a_start_while_the_file_is_removed_writes_it_again(clear, monkeypatch):
     monkeypatch.setattr(stop_owed.os, "unlink", late)
     k.set()
     wait(lambda: not k.owed)
+    wait(clear.is_file)             # before the end, which would look again
     k.close()
     assert clear.read_bytes() == NOTHING_OWED
 
@@ -330,19 +337,63 @@ def test_a_removal_that_fails_is_said_and_tried_until_it_works(clear, monkeypatc
     k.close()
 
 
+def test_a_stop_after_a_write_that_failed_ends_the_failure(path, monkeypatch):
+    """No file, and none could be written: with the Stop, no file is right again."""
+    def no(_self):
+        raise OSError("the disk is full")
+    monkeypatch.setattr(StopOwed, "_write", no)
+    k = kept(path)
+    k.clear()
+    wait(lambda: k.status()["stop_file"] == "failed")
+    k.set()
+    wait(lambda: k.status() == {"stop_owed": True, "stop_file": "ok"})
+    k.close()
+
+
+@pytest.mark.parametrize("end", ["start", "stop"])
+def test_a_change_that_was_not_made_safe_is_made_again(clear, monkeypatch, end):
+    """The folder's fsync fails after the rename or the removal. A start that comes
+    before the next try finds a file that is gone, and writes it."""
+    k, sync, broken = kept(clear), StopOwed._sync_folder, [True]
+
+    def fails(self):
+        if broken[0]:
+            raise OSError("the disk is away")
+        sync(self)
+    monkeypatch.setattr(StopOwed, "_sync_folder", fails)
+    k.set()
+    wait(lambda: k.status()["stop_file"] == "failed")
+    if end == "start":
+        k.clear()
+    broken[0] = False
+    wait(lambda: k.status()["stop_file"] == "ok")
+    k.close()
+    assert clear.exists() is (end == "start")
+    broken[0] = True
+    k = kept(clear)
+    k.set() if end == "start" else k.clear()
+    wait(lambda: k.status()["stop_file"] == "failed")
+    broken[0] = False
+    wait(lambda: k.status()["stop_file"] == "ok")
+    k.close()
+    assert clear.exists() is (end == "stop")
+
+
 def test_a_stop_does_not_wait_for_a_stuck_disk(clear, monkeypatch):
     stuck, met = threading.Event(), threading.Event()
 
     def hang(self):
         met.set()
-        stuck.wait(20)
+        stuck.wait(8)
     monkeypatch.setattr(StopOwed, "_remove", hang)
     monkeypatch.setattr(stop_owed, "CLOSE_WAIT_S", 0.05)
     with run() as c:
-        for i in range(3):
-            assert stop(c, f"tap-0000000{i}")["executed"] and not stuck.is_set()
+        asked = time.monotonic()
+        assert stop(c)["executed"]
         assert met.wait(5)
-        assert stop(c, "tap-00000009")["executed"]
+        for i in range(3):
+            assert stop(c, f"tap-1000000{i}")["executed"]
+        assert time.monotonic() - asked < 6, "a Stop waited for the thread"
         assert c.get("/health").json()["stop_owed"] is True
         stuck.set()
 

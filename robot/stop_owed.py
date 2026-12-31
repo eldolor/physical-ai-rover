@@ -46,7 +46,8 @@ class StopOwed:
     def __init__(self, path: Optional[Path]):
         self.path = path
         self.owed = path is not None and not self._says_nothing_owed()
-        self._on_disk = self.owed           # what the file says, as last known
+        # What the file is known to say; None: a change of it was begun and not made safe.
+        self._on_disk: Optional[bool] = self.owed
         self._failed = False
         self._changed = threading.Event()
         self._closing = threading.Event()
@@ -111,13 +112,13 @@ class StopOwed:
             if self.owed != self._on_disk:
                 try:
                     self._remove() if self.owed else self._write()
-                    self._failed = False
                 except Exception as e:  # noqa: BLE001 -- the thread outlives a bad disk
                     if not self._failed:
                         logger.error("%s cannot be brought up to date (%s): tried again every %g s",
                                      self.path, e, RETRY_S)
                     self._failed = True
             if self.owed == self._on_disk:
+                self._failed = False        # a change taken back mends a failure too
                 if self._closing.is_set():
                     return
             elif self._closing.is_set() and self._failed:
@@ -125,8 +126,7 @@ class StopOwed:
             elif self._failed:
                 self._closing.wait(RETRY_S)
                 self._changed.set()
-            else:
-                self._changed.set()         # it changed while the disk was being written
+            # Else it changed while the disk was being written, and that woke this again.
 
     def _write(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -137,18 +137,16 @@ class StopOwed:
             os.fsync(f.fileno())
         if self.owed:                       # a Stop meanwhile: the file never appears
             return
-        self._on_disk = False               # from here it may be there, whatever fails
-        try:
-            os.replace(tmp, self.path)
-        except OSError:
-            self._on_disk = True
-            raise
+        self._on_disk = None                # from here it may be there, whatever fails
+        os.replace(tmp, self.path)
         if self.owed:                       # a Stop between that look and the rename
             self._remove()
             return
         self._sync_folder()
+        self._on_disk = False
 
     def _remove(self) -> None:
+        self._on_disk = None
         try:
             os.unlink(self.path)
         except FileNotFoundError:
