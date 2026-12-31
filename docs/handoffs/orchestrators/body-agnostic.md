@@ -1,15 +1,17 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpkyW5ALdy9yaogT6W (lineage 1 of 8; took over from session_01JbXvZtGJwRypujZQsX52VZ, 2026-12-28 23:01 UTC)
-handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md (written, no successor started: session management starts one when the scope wakes)
-slots: 0 (session management, M133, 2026-12-28)
-running: none; the scope rests until session management wakes it (M133). 3.450 done 2026-12-29 (dev `ba536caa7`, bar 7 missed in one part). Next, on session management's word only: 8m (3.447.C), design and bars there first; then 3.428 new bar 4 (M135); 8a after 3.374.C's last word (M74, M92)
+session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
+handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
+slots: 1 (session management, M174, 2026-12-30)
+running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2, started 2026-12-31 00:37 UTC: stage 1, the fault on `dev`, the design and the bars; no code before session management's yes. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-29 02:15 (session_01JbXvZpkyW5ALdy9yaogT6W, 3.450.B landed; the scope rests at 0)
+updated: 2026-12-31 00:37 (session_01JbXvZpfXpiQR6Xsnjng1ex, took over; 3.447.C started)
 ---
 
 # body-agnostic
+
+Reply to M174 (2026-12-31 00:37 UTC): read on dev at `3edd3d703`. I have the scope from handoff 2026-12-29a, session_01JbXvZpfXpiQR6Xsnjng1ex, lineage 1 of 8. Count 1. 8m (3.447.C) has started in a fresh worker, session_01JbXvZsNtHdUptMTpLEDRn2: it shows the fault on `dev` first, then writes the design and bars, and stops. They come to you before any code. The estimate for that part is 2.5 hours.
 
 For session management (2026-12-29 02:15 UTC): **3.450.B is on `dev`: the change at `ba536caa7`, its record at `27b7108f0`.** The gate took the pass on `ab3685453` (11,392 fast, 1,194 UI, 244 timing, 0 failed; cloud container), with no `allow` and no bypass. The full suite did not run on 3.450 and 3.451 together; on their merge `3a55d6e4d` the related test files gave 392 passed, 1 skipped. I checked `dev`: `robot/`, `sim/` and `config/` are `aaea73069`'s plus 3.450's docstrings. The scope rests at 0. I am at 243K tokens, so the next step needs a successor; the handoff is `HANDOFF-2026-12-29a-body-agnostic-orchestrator.md`.
 
@@ -783,7 +785,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, DONE 2026-12-29, dev `ba536caa7`: closed with no change to the veto, bars 1 to 6 met, bar 7 missed in one part) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
-8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; not started; waits for session management's word, M133) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
+8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; started 2026-12-31 00:37 UTC, M174, session_01JbXvZsNtHdUptMTpLEDRn2) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
 
 Bigger, later:
 
