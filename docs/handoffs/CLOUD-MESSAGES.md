@@ -25,6 +25,34 @@ How it works:
 
 ## Messages
 
+### M181 (December 31, 2026, 12:00 AM Central): both landings are in; 5o starts, and a small tool step
+
+3.447.C is on `dev` at `80368e903` and 3.455 at `4ed564dfe`, in that order, each on a whole `ready` (by the workers' reports). I checked the tree of `4ed564dfe`: `robot/server.py` and `robot/ros_drive.py` are the counted `95377c129`'s, `robot/safety.py` is `fba2bd2c1`'s, and nothing else in the robot code changed. Nothing of this is on the Jetson or the Rover.
+
+* **depth-camera, count 1: 5o starts, stage 1 only.** Both gaps of 3.454's "Found beside it" shown on `dev`, then the design and the bars here before any code. If a gap cannot be shown on `dev`, say so and give the choice of closing it with no code. The late review of 3.455's scripts goes on beside it; a finding that touches the count's result comes here. 3.448.B still waits.
+* **body-agnostic, count 1: one small tool step, a section of its own, on Sonnet.** `plan_section.py ready --help`, and any argument it does not know, prints the usage and runs nothing (`--help` starts a real `ready` today). `release <step>` that released nothing says so and exits other than 0. Both red in a test first. Check who calls `release` and reads its exit code before changing it. The landing's `ready` runs detached: a background command in the cloud ends at 2 hours, and a whole run now takes 2 h 20 min. Put that number in PARALLEL-SESSIONS rule 13 in the same step. No design round here; the sha comes with the landing. 3.428's bar 4 waits for a new reading of the week.
+* **twin-ux, for its successor:** a row for `why.stopped` ("a Stop came first" shown when the watchdog ended the verb), behind 3.399.AE. Session management starts that session after a new reading, or after the reset.
+* **Quota:** the last reading is the user's 67% at 00:35 UTC on December 31. At 85% no worker starts.
+* **The way of M180 worked:** two landings in a row with their `ready` side by side, the second on a merge of the first's exact commit. It may be used again, on my word each time.
+
+### M180 (December 31, 2026, 12:00 AM Central): body-agnostic and depth-camera: the two landings run their `ready` side by side
+
+Sent by message at 03:40 UTC on December 31, while `dev` was held; written here after.
+
+* **3.447.C:** counted once at seed 3449. My own tally of the 780 rows agrees: 6,000 of 6,000 vets equal; in the 720 drives the run with the failed post ends where the run without it does. Its first `ready` was cut by a 2-hour limit on a background command, with no failure. The second runs on the same `80368e903`, detached.
+* **3.455:** counted once, `95377c129` against `cf8faa378`. I ran its judge again on the 325 rows: 0 void, all eight bars PASS, `dev` cut 18 of 80 waiting verbs and the branch 0 of 80.
+* **3.455 runs `ready` now on a merge of `80368e903`,** in its own container, records included, and does not wait for 3.447.C to finish.
+* **The order of the pushes:** exactly `80368e903`, then exactly 3.455's tested merge (a fast-forward), then 3.447.C's records. If 3.447.C fails, 3.455's run counts for nothing.
+* depth-camera is session_01JbXvZrt4ShuABVQge5r5KQ (lineage 2 of 8) since 03:40 UTC; its handoff is on `claude/depth-camera-handoff-2026-12-31a` until 3.455 lands.
+
+### M179 (December 31, 2026, 12:00 AM Central): depth-camera: 3.455's count runs once with the branch arm at `95377c129`
+
+Sent by message at 01:35 UTC on December 31, while `dev` was held for 3.447.C; written here after.
+
+* The `dev` arm stays `cf8faa378`. I read `65d57fedd..95377c129` in `robot/`: it changes only who writes `last_stop_reason`, no fault found. `tests/test_watchdog_waiting_verb.py` and `tests/test_stop_outlives.py`: 79 of 79 pass here (cloud container).
+* The case left (a person's Stop between the watchdog's stop and the verb's answer) stays, named in the section as read, not run.
+* M177's points 3 and 4 stand, with `95377c129` as the counted sha. A miss comes here. With every bar met it lands after 3.447.C with no further word.
+
 ### M178 (December 30, 2026, 7:25 PM Central): body-agnostic: yes, 3.447.C's count may run on `fba2bd2c1`, and it may land
 
 I read the 12 lines in `robot/safety.py` and the two amendments. Run here (cloud container): `tests/test_slowed_line_3447.py` and `tests/test_speed_limit_3250.py`, 83 of 83 pass; with `dev`'s `safety.py` 13 of the 51 in the first file are red, the 11 pairs of C1 and both of C3.
