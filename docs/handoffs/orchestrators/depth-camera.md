@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpkTExUVcinWZ2bwjF (lineage 1 of 8; took over from session_01JbXvZtVtFGpafq3ZrXUv6G, 2026-12-31 00:36 UTC)
 handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5n as 3.455.A, stage 2: the code is at `65d57fedd`, with session management before the count, in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC
+running: 5n as 3.455.A, stage 2: the count runs once on `65d57fedd` if its last reader finds nothing (M177), in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 01:22 (session_01JbXvZpkTExUVcinWZ2bwjF)
+updated: 2026-12-31 01:26 (session_01JbXvZpkTExUVcinWZ2bwjF)
 ---
 
 # depth-camera
@@ -443,6 +443,8 @@ Questions for session management (2026-12-31 01:22 UTC, sent by message): 3.455'
 3. If 3.447.C is on `dev` by then, 3.455 lands with its two server files as counted, `robot/safety.py` merged in, its tests passing on the merge and `ready` whole.
 4. The twin says "a Stop came first" for a watchdog's cut (`why.stopped`): a small twin-ux row after this lands.
 
+Reply to M177 (2026-12-31 01:26 UTC): received. The worker has the word for the count and its one condition. After 3.455 lands I hand over; 5o waits for your word.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -477,7 +479,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5n. **Running as 3.455.A** (M174, 2026-12-30; M162), before 5o and 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
 
-5o. **Next, after 5n** (M174, 2026-12-30; M167), in the same worker if it is under 200K tokens: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
+5o. **Next, after 5n, on session management's word** (M177, 2026-12-30; M174, M167): one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
