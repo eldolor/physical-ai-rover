@@ -9,6 +9,7 @@ load is always held there and never with `page.route()`: a request that Playwrig
 Chromium's clock and `time.monotonic()` are one clock here. Every time in this file is in seconds of it.
 """
 import importlib.util
+import functools
 import json
 import os
 import re
@@ -160,6 +161,10 @@ def most_open(rows, start, end):
     return most
 
 
+def planted(body, route):
+    route.fulfill(body=body, content_type="application/javascript")
+
+
 class Page:
     def __init__(self, stack, browser, tab="drive", controls="buttons", walk=False, engineer=True, step=90, patch=None, init=None):
         self.s = stack
@@ -178,11 +183,11 @@ class Page:
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.net = Net(self.page)
-        if patch:                              # a fault planted in the page's own file
-            name, old, new = patch
+        # A fault planted in the page's own file, or a list of them, each in another file.
+        for name, old, new in [patch] if isinstance(patch, tuple) else patch or []:
             text = (ROOT / "web-twin" / name).read_text()
             assert text.count(old) == 1, (name, old, text.count(old))
-            self.page.route("**/" + name, lambda r: r.fulfill(body=text.replace(old, new), content_type="application/javascript"))
+            self.page.route("**/" + name, functools.partial(planted, text.replace(old, new)))
         if not engineer:                       # the arrows are Engineer mode's, and stand in for a joystick with no wheels
             self.page.route("**/wheels", lambda r: r.fulfill(status=404, json={"detail": "Not Found"})
                             if r.request.method == "GET" else r.continue_())
@@ -271,7 +276,7 @@ class Page:
         return [r for r in self.net.open_at(t) if r["at"] == self.s.robot_url.split("//")[1]]
 
     def counted(self):
-        """The page's own count: [open, reads that wait to be asked again]."""
+        """The page's own count: [open, reads that wait]."""
         return self.page.evaluate("() => { const d = {}; document.dispatchEvent("
                                   "new CustomEvent('picar:open-requests', {detail: d})); return d.open; }")
 

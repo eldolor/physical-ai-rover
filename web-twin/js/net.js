@@ -4,7 +4,8 @@
 // page's own requests. Over HTTP/1.1 the browser keeps 6 connections to one address,
 // and the seventh request waits for one of them. createNet() sends every request
 // to the robot server and the autopilot, counts what is open, and makes room for a
-// Stop among the reads. createTaps() is the cap on a person's own taps. No page in
+// Stop among the reads. 3.399.AE: it leaves one place free of reads, for a held press's
+// post. createTaps() is the cap on a person's own taps. No page in
 // it: app.js says what a Stop is, and what the page says of a tap that was not sent.
 
 // The most taps open to one robot. A choice by measurement: six quick taps of 15
@@ -21,11 +22,21 @@ export const TAP_ROOM = 5;
 // makes way for the next.
 const READ_AGAIN_MS = 1000;
 const READS_AGAIN = 2;
+// 3.399.AE: a read goes to the browser only while fewer than this many requests are open
+// to its address. Else it waits here, so the sixth place is free for a held press's post.
+export const PLACES_FOR_READS = 5;
+// If none could go for this long though one waited, requests that never end hold the
+// places: the reads go anyway until fewer are open. Reads of 3 s end one by one before it.
+const READS_STUCK_MS = 5000;
+// A limit of its caller's stands still while a read waits here, but not for longer.
+const LIMIT_STANDS_MS = 1000;
 
 // `send(url, opts, how)` is fetch(). `how.room`: with more than so many requests open
 // to that address, its reads are dropped, once this one has been handed over. `how.keep`:
-// a read that is never dropped. `how.waits(yes)`: this read was dropped and waits, or is
-// asked again, so that a limit of its caller's can stand still and start anew.
+// a read that is never dropped and never waits. `how.beside`: a read that goes though the places
+// for reads are taken. `how.first`: one that waits before all others. Neither goes ahead of a Stop's hold.
+// `how.waits(yes)`: this read waits here, or no longer does, so that a limit of its caller's can stand still
+// and start anew. It says false after LIMIT_STANDS_MS at the latest.
 // `fault(e)`: a fault in the counting. It cannot lose a request: one that is not a
 // read is handed over first, as it is.
 //
@@ -33,12 +44,14 @@ const READS_AGAIN = 2;
 // `json()`, `text()` and `blob()`. If it is dropped, its caller waits on, and gets the
 // answer to its second asking. The caller's own signal ends it for good.
 export function createNet(fetcher, here, fault) {
-  const at = new Map();              // address -> { open, waiting, again, hold }
+  const at = new Map();              // address -> { open, waiting, again, hold, stuck, stuckTimer }
   let drops = 0;                     // the times that reads were dropped
   function origin(url) { return new URL(url, here()).origin; }
   function address(url) {
     const key = origin(url);
-    if (!at.has(key)) at.set(key, { open: new Set(), waiting: [], again: new Set(), hold: null });
+    if (!at.has(key)) {
+      at.set(key, { open: new Set(), waiting: [], again: new Set(), hold: null, stuck: false, stuckTimer: null });
+    }
     return at.get(key);
   }
   function opened(o, one) {
@@ -46,7 +59,9 @@ export function createNet(fetcher, here, fault) {
   }
   function closed(o, one) {
     o.open.delete(one);
-    if (o.again.delete(one)) askAgain(o);
+    o.again.delete(one);
+    if (o.open.size < PLACES_FOR_READS) o.stuck = false;
+    askWaiting(o);
   }
   function safely(what) {
     try { what(); } catch (e) { fault(e); }
@@ -67,20 +82,66 @@ export function createNet(fetcher, here, fault) {
       if (o.hold !== mine) return;
       clearTimeout(mine.timer);
       o.hold = null;
-      askAgain(o);
+      askWaiting(o);
     };
     mine.timer = setTimeout(over, READ_AGAIN_MS);
     if (until) until.then(over, over);
   }
-  function askAgain(o) {
-    while (!o.hold && o.waiting.length && o.again.size < READS_AGAIN) {
-      const one = o.waiting.shift();
-      o.again.add(one);
-      clearTimeout(one.late);          // that of an asking before this one
-      one.late = setTimeout(function () { if (o.again.delete(one)) askAgain(o); }, READ_AGAIN_MS);
-      if (one.says) one.says(false);
+
+  // ---- the reads that wait here: dropped ones, and those with no place (3.399.AE) ----
+  function mayGo(o, one) {
+    if (one.beside) return true;
+    if (o.open.size >= PLACES_FOR_READS && !o.stuck) return false;
+    return !one.dropped || o.again.size < READS_AGAIN;
+  }
+  // First come, first served. Nothing goes while the room for a Stop is held.
+  function askWaiting(o) {
+    while (!o.hold) {
+      const i = o.waiting.findIndex(function (one) { return mayGo(o, one); });
+      if (i < 0) break;
+      const one = o.waiting.splice(i, 1)[0];
+      // One that goes past the others is no sign that a place was free.
+      if (!one.beside) notStuck(o);
+      if (one.dropped) {
+        o.again.add(one);
+        clearTimeout(one.late);        // that of an asking before this one
+        one.late = setTimeout(function () { if (o.again.delete(one)) askWaiting(o); }, READ_AGAIN_MS);
+      }
+      goesOn(one);
       one.ask();
     }
+    watchForStuck(o);
+  }
+  function notStuck(o) {
+    clearTimeout(o.stuckTimer);
+    o.stuckTimer = null;
+  }
+  // The time runs on when the read that waited is given up: /health is, after 4 s.
+  function watchForStuck(o) {
+    if (o.open.size < PLACES_FOR_READS) { notStuck(o); return; }
+    if (o.stuckTimer || o.stuck || !o.waiting.length) return;
+    o.stuckTimer = setTimeout(function () {
+      o.stuckTimer = null;
+      o.stuck = true;
+      askWaiting(o);
+    }, READS_STUCK_MS);
+  }
+  function wait(o, one) {
+    if (one.first || one.beside) o.waiting.unshift(one);
+    else o.waiting.push(one);
+  }
+  // The caller's limit: it stands still from here, and starts anew.
+  function standsStill(one) {
+    if (!one.says) return;
+    clearTimeout(one.lapse);
+    one.lapse = setTimeout(function () { one.lapse = null; one.says(false); }, LIMIT_STANDS_MS);
+    one.says(true);
+  }
+  function goesOn(one) {
+    if (!one.says || (!one.lapse && !one.dropped)) return;
+    clearTimeout(one.lapse);
+    one.lapse = null;
+    one.says(false);
   }
   function makeRoom(url, most, until, but) {
     safely(function () {
@@ -110,12 +171,12 @@ export function createNet(fetcher, here, fault) {
 
   function read(url, opts, how) {
     const o = address(url), asked = Object.assign({}, opts), signal = asked.signal;
-    let head = null, ctl = null, waits = false, over = false;
+    let head = null, ctl = null, waits = true, over = false;
     let gotHead, noHead, gotBody, noBody;
     const answer = new Promise(function (y, n) { gotHead = y; noHead = n; });
     const body = new Promise(function (y, n) { gotBody = y; noBody = n; });
     body.catch(function () {});        // a caller may want the status alone
-    const one = { says: how && how.waits };
+    const one = { says: how && how.waits, beside: !!(how && how.beside), first: !!(how && how.first) };
     // A fault in the counting must not cost the read either.
     function end() {
       if (over) return;
@@ -127,8 +188,10 @@ export function createNet(fetcher, here, fault) {
     // Given up by its caller. One that is out is told as the browser tells it, and that
     // may be never (an iPhone, 3.232.B). It counts no longer all the same.
     function given() {
-      if (!waits) { end(); ctl.abort(signal.reason); return; }
-      o.waiting.splice(o.waiting.indexOf(one), 1);
+      if (!waits) { ctl.abort(signal.reason); end(); return; }      // in this order: the next one takes its place
+      const i = o.waiting.indexOf(one);
+      if (i >= 0) o.waiting.splice(i, 1);
+      clearTimeout(one.lapse);
       failed(signal.reason);
     }
     one.ask = function () {
@@ -137,7 +200,10 @@ export function createNet(fetcher, here, fault) {
       waits = false;
       safely(function () { opened(o, one); });
       if (signal && signal.aborted) mine.abort(signal.reason);
-      fetcher(url, Object.assign({}, asked, { signal: mine.signal })).then(function (res) {
+      // A fetch() that throws ends the read as one that fails: it may be asked from a timer.
+      new Promise(function (yes) {
+        yes(fetcher(url, Object.assign({}, asked, { signal: mine.signal })));
+      }).then(function (res) {
         if (stale()) return null;
         if (head && head.status !== res.status) throw new TypeError("the answer changed as it was asked again");
         if (!head) {
@@ -158,13 +224,25 @@ export function createNet(fetcher, here, fault) {
       one.drop = function () {
         waits = true;
         closed(o, one);
-        o.waiting.push(one);
+        one.dropped = true;
+        // Every place for reads is free after this, so it needs none beside them. A press
+        // may be held by now, whose post would drop it again.
+        if (one.beside) { one.beside = false; one.first = true; }
+        wait(o, one);
         ctl.abort();
-        if (one.says) one.says(true);
+        standsStill(one);
       };
     }
     if (signal) signal.addEventListener("abort", given);
-    one.ask();
+    // Its caller gave it up already: it must not wait for a place.
+    if ((how && how.keep) || (signal && signal.aborted)) { one.ask(); return answer; }
+    safely(function () {
+      wait(o, one);
+      askWaiting(o);
+      if (waits) standsStill(one);
+    });
+    // Not in the list and not asked: a fault in the counting must not cost the read.
+    if (waits && o.waiting.indexOf(one) < 0) one.ask();
     return answer;
   }
 
@@ -175,7 +253,7 @@ export function createNet(fetcher, here, fault) {
     },
     makeRoom: makeRoom,
     drops: function () { return drops; },
-    // [open, reads that wait to be asked again]: for a test.
+    // [open, reads that wait]: for a test.
     open: function () {
       let open = 0, waiting = 0;
       at.forEach(function (o) { open += o.open.size; waiting += o.waiting.length; });

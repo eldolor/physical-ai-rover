@@ -67,6 +67,12 @@ def the_reads(p):
     return [r for r in p.net.by.values() if r["m"] == "GET" and r.get("kind") == "Fetch"]
 
 
+def places(rows):
+    """The most open at once. A read that the page ends is over some 0.4 to 0.8 ms later in the browser's record, and
+    the next one has gone by then: such an end counts 10 ms earlier."""
+    return most_open([{"a": r["asked"], "b": r["over"] and r["over"] - (0.01 if r.get("failed") else 0)} for r in rows], "a", "b")
+
+
 def came(rows, a, b):
     """Of each kind: how many answers from `a` to `b`, and when the first one was."""
     got = {}
@@ -193,11 +199,11 @@ def test_a_watched_search_piles_up_no_reads(scene, name):  # noqa: F811
         b = now()
         reads = [x for x in the_reads(p) if (x["over"] or 9e9) > a]
         polls = [x for x in reads if x["p"].endswith("/mission/status")]
-        most = {at: most_open([x for x in reads if x["at"] == at and x not in polls], "asked", "over") for at in {x["at"] for x in reads}}
+        most = {at: places([x for x in reads if x["at"] == at and x not in polls]) for at in {x["at"] for x in reads}}
         answers = [x["over"] for x in sorted(reads, key=lambda x: x["over"] or 9e9)
                    if x["p"].endswith("/mission/status") and x["over"] and x["over"] <= a + WATCH_S]
-        row = {"frames_open": most_open([x for x in reads if x["p"] == "/frame"], "asked", "over"), "reads_open": sorted(most.values()),
-               "polls_open": most_open(polls, "asked", "over"),
+        row = {"frames_open": places([x for x in reads if x["p"] == "/frame"]), "reads_open": sorted(most.values()),
+               "polls_open": places(polls),
                "status": len(answers), "status_gap": max([ms(y, x) for x, y in zip(answers, answers[1:])] or [None]),
                "came": came(reads, a, b), "lost": [w for _, w, *_ in p.said("line", a) if "Lost contact" in w][:1]}
         print(json.dumps(row))
@@ -310,3 +316,159 @@ def test_lost_contact_is_still_said(scene, what, over):  # noqa: F811
             p.up(9)
         return {"lost_after": ms(t, at)}
     scene(run, {"brain": True, **({"over": "h2"} if over == "h2" else {})}, tab="home" if what == "search" else "drive")
+
+
+# ---------- outside the count: the parts of the page that no bar above holds by itself ----------
+
+ONE_PORT = {"brain": True, "over": "h1"}
+MY_NET = ("js/net.js", "  return {\n    send: function (url, opts, how) {", "  return window.myNet = {\n    send: function (url, opts, how) {")
+
+
+@pytest.mark.parametrize("over", ["h1", "h2"])
+@pytest.mark.parametrize("what", ["GET", "POST"])
+def test_five_that_hang_do_not_stop_the_reads(scene, what, over):  # noqa: F811
+    """M186: five requests with no limit of their own hang, as every read does. Reads go again within 6 s, and lost
+    contact is said."""
+    def run(p):
+        p.ready(LEFT)
+        p.page.wait_for_timeout(1500)
+        slowed(p, 90, **{"/hang": 90.0})
+        p.page.evaluate("(m) => { for (let i = 0; i < 5; i++) myNet.send(localStorage.getItem('vp_server_url') + '/hang',"
+                        " {method: m, headers: {'x-app-secret': '%s'}}).catch(() => {}); }" % CODE, what)
+        a = now()
+        p.until(lambda: any("Lost contact" in w for _, w, *_ in p.said("line", a)), 20, "contact was never lost")
+        p.wait(a + 7)
+        went = [ms(r["asked"], a) for r in the_reads(p) if r["asked"] > a and r["p"] != "/hang"
+                and r["at"] == p.s.robot_url.split("//")[1]]
+        row = {"went": went[:5], "lost": [ms(t, a) for t, w, *_ in p.said("line", a) if "Lost contact" in w][0]}
+        print(json.dumps(row))
+        assert went and went[0] <= 6000, row
+        return row
+    scene(run, {"brain": True, **({"over": "h2"} if over == "h2" else {})}, patch=MY_NET)
+
+
+def test_a_press_in_a_search_at_one_address(scene):  # noqa: F811
+    """Five slow reads and the status poll have all six places as the finger comes down. The post makes room, and while
+    the press is held no poll takes the free place again: one round of reads is dropped, and no more. The poll waits
+    before the other reads, so a status still comes."""
+    def run(p):
+        search(p)
+        p.ready(LEFT)
+        p.page.wait_for_timeout(1500)
+        press_now(p)                             # the wheels' size is in
+        p.page.wait_for_timeout(1000)
+        p.up(9)
+        p.s.slow({"GET": 3.0, "/wheels": 0}, {"GET": 3.0})
+        p.until(lambda: sum(r["m"] == "GET" for r in p.open_at(now())) >= 6, 15, "the six places were never taken")
+        p.held = True
+        a = press_now(p)
+        full = sum(r["m"] == "GET" and r["asked"] < a for r in p.open_at(a))
+        p.wait(a + HOLD_S)
+        n = p.page.evaluate("window.downs.length")
+        p.up(9)
+        b = p.began(n, "pointerup")
+        drive = [r for r in wheels(p, a)[0] if r["asked"] < b]
+        gone = sorted(r["over"] for r in the_reads(p) if r.get("failed") and r["over"] and a < r["over"] < b - 0.05
+                      and r["p"] not in ("/health", "/battery"))
+        rounds = sum(y - x > 0.3 for x, y in zip([0, *gone], gone))
+        polls = [ms(r["asked"], a) for r in the_reads(p) if r["p"].endswith("/mission/status") and a < r["asked"] < b]
+        row = {"full": full, "waited": max(ms(r["left"], r["asked"]) for r in drive if r["left"]), "rounds": rounds, "polls": polls,
+               "first": ms(drive[0]["asked"], a), "posts": len(drive)}
+        print(json.dumps(row))
+        if full < 6:
+            raise Void("a place was free")
+        assert row["waited"] <= 200 and rounds <= 1, row
+        assert len(polls) >= 2, row
+        return row
+    scene(run, ONE_PORT, tab="drive")
+
+
+def press_now(p):
+    x, y = p.middle(LEFT)
+    n = p.page.evaluate("window.downs.length")
+    p.down(9, (x, y))
+    return p.began(n, "pointerdown")
+
+
+def test_the_first_press_waits_for_no_slow_read(scene):  # noqa: F811
+    """The press posts nothing until the wheels' size is in. That one read goes beside the five places."""
+    def run(p):
+        search(p)
+        p.ready(LEFT)
+        p.page.wait_for_timeout(1500)
+        slowed(p, 3)
+        p.until(lambda: p.counted()[1] > 0, 15, "no read ever waited")
+        p.held = True
+        a = press_now(p)
+        waits = p.counted()[1]
+        p.page.wait_for_timeout(1500)
+        drive = wheels(p, a)[0]
+        row = {"waits": waits, "first": ms(drive[0]["asked"], a) if drive else None}
+        print(json.dumps(row))
+        p.up(9)
+        if not waits:
+            raise Void("no read waited")
+        assert drive and row["first"] <= 500, row
+        return row
+    scene(run, SEARCH, tab="drive")
+
+
+def frames(p, since):
+    return sorted((r for r in the_reads(p) if r["p"] == "/frame" and r["asked"] >= since), key=lambda r: r["asked"])
+
+
+def test_the_next_frame_goes_as_one_is_in(scene):  # noqa: F811
+    """A poll that found one out asked for it."""
+    def run(p):
+        search(p)
+        slowed(p, 0, **{"/frame": 1.0})
+        a = now()
+        p.wait(a + 12)
+        f = [r for r in frames(p, a) if r["over"]]
+        row = {"between": [ms(y["asked"], x["over"]) for x, y in zip(f, f[1:])]}
+        print(json.dumps(row))
+        assert len(f) >= 8 and sorted(row["between"])[len(row["between"]) // 2] <= 100, row
+        return row
+    scene(run, SEARCH, tab="home")
+
+
+@pytest.mark.parametrize("how", ["no-answer", "never-settles"])
+def test_a_frame_that_hangs_makes_way(scene, how):  # noqa: F811
+    """A followed frame is given up after 8 s. An iPhone's may never settle, even then (3.232.B)."""
+    never = """(() => { const real = window.fetch; window.fetch = (u, o) => String(u).endsWith('/frame') && window.hangs
+        ? (window.asked = (window.asked || []).concat(performance.now()), new Promise(() => {})) : real(u, o); })()"""
+
+    def run(p):
+        search(p)
+        p.page.wait_for_timeout(1500)
+        if how == "no-answer":
+            slowed(p, 0, **{"/frame": 60.0})
+        else:
+            p.page.evaluate("window.hangs = true")
+        a = now()
+        p.wait(a + 13)
+        at = [r["asked"] for r in frames(p, a)] if how == "no-answer" else \
+            [p.origin + t / 1000 for t in p.page.evaluate("window.asked || []")]
+        row = {"asked": [ms(t, a) for t in at]}
+        print(json.dumps(row))
+        assert len(at) >= 2 and 7500 <= ms(at[1], at[0]) <= 10000, row
+        return row
+    scene(run, SEARCH, tab="home", init=never)
+
+
+def test_the_ending_shows_a_frame_from_after_it(scene):  # noqa: F811
+    """The one that is out may be from before the ending."""
+    def run(p):
+        search(p)
+        p.page.wait_for_timeout(1500)
+        slowed(p, 0, **{"/frame": 2.0})
+        p.until(lambda: frames(p, 0) and not frames(p, 0)[-1]["over"] and now() - frames(p, 0)[-1]["asked"] < 0.3, 10, "no frame was out")
+        a = now()
+        p.s.post("/mission/stop")
+        p.until(lambda: p.said("toasts", a), 20, "the ending was never told")
+        told = p.said("toasts", a)[0][0]
+        row = {"told": ms(told, a), "frames": [(ms(r["asked"], a), ms(r["over"], a)) for r in frames(p, a - 0.5)]}
+        print(json.dumps(row))
+        assert any(r["asked"] > a and r["over"] and r["over"] <= told + 0.05 for r in frames(p, a)), row
+        return row
+    scene(run, SEARCH, tab="home")

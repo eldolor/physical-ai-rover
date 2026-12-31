@@ -542,16 +542,26 @@ def test_the_first_stop_over_one_address(scene, over, load):
 
 # ---------- S5: letting go of a held press ----------
 
+# 3.399.AE's two parts that keep a drive post from waiting in the browser, taken out.
+POSTS_WAIT = [("js/net.js", "export const PLACES_FOR_READS = 5;", "export const PLACES_FOR_READS = 99;"),
+              ("app.js", ', "/wheels": FOR_TAP };', " };")]
+
+
+@pytest.mark.parametrize("load", ["places-taken", "post-waits"])
 @pytest.mark.parametrize("end", ["lift", "joystick", "hidden"])
-def test_the_zero_of_letting_go_waits_for_no_read(scene, end):
-    """S5."""
+def test_the_zero_of_letting_go_waits_for_no_read(scene, end, load):
+    """S5. `places-taken`: the page as it is, with every place for reads taken at the end. `post-waits`: a drive
+    post waits in the browser, on a page without 3.399.AE's two parts, so the room at the end is judged alone."""
     def run(p):
         hold(p, on="#joystick" if end == "joystick" else LEFT)
         posts = lambda: [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST"]    # noqa: E731
-        try:                                    # until a drive post waits in the browser
-            p.until(lambda: any(r["over"] is None and r["left"] is None and now() - r["asked"] > 0.1 for r in posts()), 12)
+        taken = lambda t: sum(r["m"] == "GET" for r in p.open_at(t))        # noqa: E731
+        ready = {"places-taken": lambda: taken(now()) >= 5 and p.counted()[1] > 0,
+                 "post-waits": lambda: any(r["over"] is None and r["left"] is None and now() - r["asked"] > 0.1 for r in posts())}
+        try:
+            p.until(ready[load], 12)
         except AssertionError:
-            raise Void("no drive post waited in the browser") from None
+            raise Void("not loaded: " + load) from None
         n = p.page.evaluate("window.downs.length")
         if end == "hidden":
             at = p.origin + p.page.evaluate("""() => { const t = performance.now();
@@ -561,8 +571,10 @@ def test_the_zero_of_letting_go_waits_for_no_read(scene, end):
         else:
             p.up(9)
             at = p.began(n, "pointerup")
-        if not any(r["asked"] < at and (r["over"] or 9e9) > at for r in posts()):
+        if load == "post-waits" and not any(r["asked"] < at and (r["over"] or 9e9) > at for r in posts()):
             raise Void("no drive post was open")
+        if load == "places-taken" and taken(at) < 5:
+            raise Void("a place for reads was free")
         p.page.wait_for_timeout(5000)
         after = [r for r in p.had("/wheels", at)]
         zeros = [ms(r["t"], at) for r in after if ZERO.search(r.get("body", ""))]
@@ -572,7 +584,7 @@ def test_the_zero_of_letting_go_waits_for_no_read(scene, end):
         if end == "hidden":
             p.fingers.clear()
         return row
-    scene(run, {}, controls="joystick" if end == "joystick" else "buttons")
+    scene(run, {}, controls="joystick" if end == "joystick" else "buttons", patch=POSTS_WAIT if load == "post-waits" else None)
 
 
 # ---------- S6: a fault in the new steps cannot lose the STOP ----------

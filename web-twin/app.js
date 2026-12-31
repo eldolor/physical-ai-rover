@@ -192,9 +192,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // The person's taps open to each robot: at most TAPS_OPEN. One over that is not sent.
   const taps = createTaps(TAPS_OPEN);
   const FOR_STOP = { room: STOP_ROOM };
-  // What a tap or a held look's step sends.
+  // What a tap, a held look's step or a held press (3.399.AE) sends.
   const FOR_TAP = { room: TAP_ROOM };
-  const ROOM_FOR = { "/stop": FOR_STOP, "/action": FOR_TAP, "/world/goal": FOR_TAP };
+  const ROOM_FOR = { "/stop": FOR_STOP, "/action": FOR_TAP, "/world/goal": FOR_TAP, "/wheels": FOR_TAP };
 
   // 3.399.AB: the requests that a Stop's handler means to send, and those that
   // fetch() has taken. landOn() compares them.
@@ -654,13 +654,14 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   }
 
   // `ctl` (an AbortController) lets the caller give it up; `ms` does after that long.
-  async function apiGet(path, ms, ctl) {
+  // `how`: how it waits (js/net.js).
+  async function apiGet(path, ms, ctl, how) {
     if (ms && !ctl) ctl = new AbortController();
     const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
     const ask = path === "/health" ? askMark() : null;
     try {
       const res = await net.send(state.serverUrl + path,
-                                 { headers: authHeaders(), signal: ctl ? ctl.signal : undefined });
+                                 { headers: authHeaders(), signal: ctl ? ctl.signal : undefined }, how);
       if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
       const body = await res.json();
       if (ask) hearHealth(ask, body);
@@ -2678,7 +2679,8 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   function holdGeometry() {
     if (hold.geometryFor !== state.serverUrl) {
       hold.geometryFor = state.serverUrl;
-      hold.geometry = apiGet("/wheels", GEOMETRY_ANSWER_MS).then(function (w) {
+      // 3.399.AE: the press posts nothing until it is in, so it waits for no place.
+      hold.geometry = apiGet("/wheels", GEOMETRY_ANSWER_MS, null, { beside: true }).then(function (w) {
         hold.geometryAnswered = true;
         const r = w && w.wheel_radius_m, tr = w && w.track_width_m;
         if (w && w.usable && r > 0 && tr > 0) return { r: r, track: tr };
@@ -5241,14 +5243,14 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // The autopilot of this moment. 3.399.Q: a start's own stop goes to the one
   // that took the start (`to`), wherever the page has turned since.
   function brainNow() { return { url: state.brainUrl, secret: state.brainSecret }; }
-  // `keep`: a read that no Stop may drop.
-  async function brainApi(method, path, body, signal, to, keep) {
+  // `how`: how a read waits (js/net.js). `keep`: no Stop may drop it.
+  async function brainApi(method, path, body, signal, to, how) {
     const out = net.send((to || brainNow()).url + path, {
       method: method,
       signal: signal,
       headers: brainAuthHeaders(body ? { "content-type": "application/json" } : {}, to),
       body: body ? JSON.stringify(body) : undefined,
-    }, path === "/mission/stop" ? FOR_STOP : { keep: !!keep });
+    }, path === "/mission/stop" ? FOR_STOP : how);
     if (path === "/mission/stop") stopsHanded++;
     const res = await out;
     // 3.399.V: a read whose answer broke off (the brain died sending it) got no
@@ -7351,6 +7353,32 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // for after the telling says that nothing runs.
   let brainLastLook = false;
   let brainStartOut = null;          // this page's Start, posted and not yet answered
+  // 3.399.AE: a watched search has one frame out at a time. A poll that finds one out
+  // wants another, which goes when that one is in. A poll each 700 ms over reads of
+  // 3 s once had 20 out.
+  let watchFrame = null;
+  async function showWatchFrame() {
+    try {
+      const frame = await fetchFrame(DRIVE_FRAME_MS);
+      recordObservation(frame);
+      render(frame);
+    } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+  }
+  function watchFrameOnce() {
+    const from = viewSource(), was = watchFrame;
+    // An iPhone's may never settle, even given up (3.232.B): it holds up none after its limit.
+    if (was && was.from === from && Date.now() - was.at < DRIVE_FRAME_MS + 500) {
+      was.again = true;
+      return was.out;
+    }
+    const mine = watchFrame = { from: from, at: Date.now(), again: false, out: null };
+    mine.out = showWatchFrame().then(function () {
+      if (watchFrame !== mine) return;
+      watchFrame = null;
+      if (mine.again && state.brainPollTimerId && viewSource() === from) watchFrameOnce();
+    });
+    return mine.out;
+  }
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
     // answer from before a Stop or a stop of polling is dropped -- it used
@@ -7361,7 +7389,11 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const gen = brainPollGen, last = brainLastLook;
     let status;
     try {
-      status = await brainApi("GET", "/mission/status");
+      // 3.399.AE: it tells the ending, so it goes though slow reads have their places.
+      // While a press is held it waits for one, before all others: the free one is the press's.
+      const held = hold.driving && !hold.look;
+      status = await brainApi("GET", "/mission/status", undefined, undefined, undefined,
+                              { beside: !held, first: held });
     } catch (e) {
       if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
@@ -7403,11 +7435,11 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // watchdog readout is the one that names this case.
     if (state.connected) {
       const newest = reportToken;
-      try {
-        const frame = await fetchFrame();
-        recordObservation(frame);
-        render(frame);
-      } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
+      // 3.399.AE: a running search waits for no frame. Its ending has a frame of its
+      // own: the one that is out may be from before it.
+      const frame = wasRunning && !status.running ? showWatchFrame() : watchFrameOnce();
+      if (status.running) return;
+      await frame;
       // 3.399.M (review): whether this page's own Start, still out, is taken
       // says which search is the newest. startBrainMissionWith() reads the
       // answer first, so `reportToken` is right below.
@@ -7713,7 +7745,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       const id = ((answer && answer.status) || {}).mission_id;
       const ctl = new AbortController();
       const limit = setTimeout(function () { ctl.abort(); }, LATE_STATUS_WAIT_MS);
-      const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to, true)
+      const now = await brainApi("GET", "/mission/status", undefined, ctl.signal, start.to, { keep: true })
         .catch(function () { return null; });
       clearTimeout(limit);
       if (id && now && now.mission_id && now.mission_id !== id) return true;
