@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.399.AE's counted run: its 29 new cases, and 43 of 3.399.AD's that the change can reach.
+"""3.399.AE's counted run: its 29 new cases, and 44 of 3.399.AD's that the change can reach.
 
     python evaluations/twin-ux-3399/AE/count_bars.py <folder> <the commit with dev's page>
     python evaluations/twin-ux-3399/AE/count_bars.py <folder> <commit> --once     each once, not the count
@@ -35,7 +35,8 @@ L1, F1 = "test_a_held_press_refreshes", "test_a_watched_search_piles_up_no_reads
 F2, P3 = "test_the_ending_of_a_watched_search_is_told_in_time", "test_lost_contact_is_still_said"
 S23 = ("test_a_held_press_in_a_search_ends_at_once", "test_a_press_that_is_not_refreshed_ends_by_the_watchdog")
 S1 = ("test_the_stop_goes_at_once", "test_a_stop_that_never_waited_still_goes_at_once", "test_the_first_stop_over_one_address",
-      "test_the_zero_of_letting_go_waits_for_no_read", "test_a_fault_in_making_room_loses_no_stop", "test_dropped_reads_come_back")
+      "test_the_zero_of_letting_go_waits_for_no_read", "test_a_fault_in_making_room_loses_no_stop", "test_dropped_reads_come_back",
+      "test_a_stop_among_reads_of_two_seconds_loses_no_robot")
 S8 = tuple(f"test_the_stop_goes_at_once[{n}]" for n in ("drive-touch", "drive-mouse", "drive-key", "joystick", "bar"))
 P4 = ("test_a_held_press_is_not_under_the_cap", "test_taps_on_a_bad_day")
 KINDS = ("/frame", "/depth", "/odometry", "/world/pose", "/battery", "/health")
@@ -55,10 +56,10 @@ def cases():
         got = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", file], cwd=ROOT, capture_output=True, text=True)
         return [i.split("::")[1] for i in got.stdout.splitlines() if "::" in i]
     new, old = [t for t in every(NEW) if name_of(t) in (L1, F1, F2, P3, *S23)], every(OLD)
-    s = [t for t in old if name_of(t) in S1 and "post-waits" not in t]
+    s = [t for t in old if name_of(t) in S1 and "places-taken" not in t]
     p = [t for t in old if name_of(t) == P4[0] or t == P4[1] + "[slow-reads]"]
-    if (len(new), len(s), len(p)) != (29, 38, 5) or not set(S8) <= set(s):
-        sys.exit(f"the cases are not the table's: {len(new)}, {len(s)} and {len(p)}, wanted 29, 38 and 5")
+    if (len(new), len(s), len(p)) != (29, 39, 5) or not set(S8) <= set(s):
+        sys.exit(f"the cases are not the table's: {len(new)}, {len(s)} and {len(p)}, wanted 29, 39 and 5")
     return new, [t for t in s if t not in S8], list(S8), p
 
 

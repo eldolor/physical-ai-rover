@@ -657,11 +657,19 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // `how`: how it waits (js/net.js).
   async function apiGet(path, ms, ctl, how) {
     if (ms && !ctl) ctl = new AbortController();
-    const timer = ms ? setTimeout(function () { ctl.abort(); }, ms) : null;
+    let timer = null;
+    // Not while it waits in the page for a place (3.399.AE), and anew as it goes.
+    const limit = function (waits) {
+      clearTimeout(timer);
+      if (ms && !waits) timer = setTimeout(function () { ctl.abort(); }, ms);
+      if (how && how.waits) how.waits(waits);
+    };
+    limit(false);
     const ask = path === "/health" ? askMark() : null;
     try {
       const res = await net.send(state.serverUrl + path,
-                                 { headers: authHeaders(), signal: ctl ? ctl.signal : undefined }, how);
+                                 { headers: authHeaders(), signal: ctl ? ctl.signal : undefined },
+                                 Object.assign({}, how, { waits: limit }));
       if (!res.ok) throw apiError(res, errorDetail(await res.json().catch(() => ({}))));
       const body = await res.json();
       if (ask) hearHealth(ask, body);
@@ -828,13 +836,13 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     showToast(t("tap.noAnswer", {action: action, s: TAP_ANSWER_MS / 1000}), "warn");
   }
   let frameAsked = 0, frameShown = 0;
-  async function fetchFrame(ms) {
+  async function fetchFrame(ms, how) {
     let raw;
     const n = ++frameAsked, from = viewSource();
     // Late: a newer frame is up, or the connection or the house has changed.
     function late() { return n < frameShown || from !== viewSource(); }
     try {
-      raw = await apiGet("/frame", ms);
+      raw = await apiGet("/frame", ms, null, how);
     } catch (e) {
       if (late()) throw e;
       // 3.220.B: no frame, no measured pan to vouch for (a robot whose pan
@@ -4284,7 +4292,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     late.catch(function () {});
     batteryCancel = cancel;
     const req = net.send(url + "/battery",
-      { headers: authHeaders(), signal: ctl.signal, cache: "no-store" }, { waits: limit });
+      { headers: authHeaders(), signal: ctl.signal, cache: "no-store" }, { early: true, waits: limit });
     const settle = function () {
       reqSettled = true;
       if (abandoned) { abandoned = false; batteryAbandoned[url]--; }
@@ -6988,7 +6996,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       let health;
       try {
         const res = await net.send(state.serverUrl + "/health",
-          { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal }, { waits: limit });
+          { headers: tunnelHeaders(state.serverUrl, {}), signal: ctl.signal }, { early: true, waits: limit });
         if (!res.ok) throw new Error("HTTP " + res.status);
         health = await res.json();     // 3.399.AD: a Stop may drop it here, so the limit holds here too
       } finally {
@@ -7357,9 +7365,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // wants another, which goes when that one is in. A poll each 700 ms over reads of
   // 3 s once had 20 out.
   let watchFrame = null;
-  async function showWatchFrame() {
+  async function showWatchFrame(mine) {
     try {
-      const frame = await fetchFrame(DRIVE_FRAME_MS);
+      const frame = await fetchFrame(DRIVE_FRAME_MS, { waits: function () { if (mine) mine.at = Date.now(); } });
       recordObservation(frame);
       render(frame);
     } catch (e) { /* robot unreachable -- renderWatchdog() reports it */ }
@@ -7372,12 +7380,18 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       return was.out;
     }
     const mine = watchFrame = { from: from, at: Date.now(), again: false, out: null };
-    mine.out = showWatchFrame().then(function () {
+    mine.out = showWatchFrame(mine).then(function () {
       if (watchFrame !== mine) return;
       watchFrame = null;
       if (mine.again && state.brainPollTimerId && viewSource() === from) watchFrameOnce();
     });
     return mine.out;
+  }
+  // 3.399.AE: a status tells the ending, so it goes though slow reads have their places.
+  // While a press is held it waits for one, before all others: the free one is the press's.
+  function statusPlace() {
+    const held = hold.driving && !hold.look;
+    return { beside: !held, first: held };
   }
   async function pollBrainOnce() {
     // 3.76: one at a time (a slow brain error stacked requests), and an
@@ -7389,11 +7403,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const gen = brainPollGen, last = brainLastLook;
     let status;
     try {
-      // 3.399.AE: it tells the ending, so it goes though slow reads have their places.
-      // While a press is held it waits for one, before all others: the free one is the press's.
-      const held = hold.driving && !hold.look;
-      status = await brainApi("GET", "/mission/status", undefined, undefined, undefined,
-                              { beside: !held, first: held });
+      status = await brainApi("GET", "/mission/status", undefined, undefined, undefined, statusPlace());
     } catch (e) {
       if (brainPollInFlight === mine) brainPollInFlight = null;
       if (gen !== brainPollGen) return;
@@ -8209,8 +8219,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const ctl = new AbortController();
     const timer = setTimeout(function () { ctl.abort(); }, FIND_PROBE_MS);
     try {
+      // 3.399.AE: its 2 s are not for waiting behind this page's slow reads.
       const res = await net.send(state.serverUrl + "/world/goal",
-                              { headers: authHeaders(), signal: ctl.signal });
+                              { headers: authHeaders(), signal: ctl.signal }, { beside: true });
       return res.status === 501 ? "frontier" : "explore";     // said at the start's toast
     } catch (e) {
       return "explore";
@@ -9645,7 +9656,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // this tick only reads the mission.
     if (base64) await pushTeleopFrame(base64);
     const asked = brainNow().url;
-    const status = await brainApi("GET", "/mission/status");
+    const status = await brainApi("GET", "/mission/status", undefined, undefined, undefined, statusPlace());
     if (state.recordByBrain && status && status.recording) {
       // Images stored so far; rows follow in batches (3.90 E).
       // Frames a replay can use: stored, with a row stored or to come.

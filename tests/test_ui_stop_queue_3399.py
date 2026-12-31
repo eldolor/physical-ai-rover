@@ -176,11 +176,20 @@ def hold(p, slow=True, wait=4.0, on=LEFT):
     p.page.wait_for_timeout(1000 * wait)
 
 
+def full(p):
+    """Until five are open: 3.399.AE's page has no more reads than that out, and often fewer. Else it is void."""
+    try:
+        p.until(lambda: len(p.open_at(now())) >= 5, 12)
+    except AssertionError:
+        pass
+
+
 def watched(p):
     p.page.wait_for_timeout(1500)
     p.s.slow({"GET": 3.0})
     p.slow = True
     p.page.wait_for_timeout(8000)
+    full(p)
 
 
 def worst(p):
@@ -550,8 +559,8 @@ POSTS_WAIT = [("js/net.js", "export const PLACES_FOR_READS = 5;", "export const 
 @pytest.mark.parametrize("load", ["places-taken", "post-waits"])
 @pytest.mark.parametrize("end", ["lift", "joystick", "hidden"])
 def test_the_zero_of_letting_go_waits_for_no_read(scene, end, load):
-    """S5. `places-taken`: the page as it is, with every place for reads taken at the end. `post-waits`: a drive
-    post waits in the browser, on a page without 3.399.AE's two parts, so the room at the end is judged alone."""
+    """S5 is `post-waits`: a drive post waits in the browser, on a page without 3.399.AE's two parts, so the room at
+    the end is judged alone. `places-taken`, outside the count: the page as it is, with every place for reads taken."""
     def run(p):
         hold(p, on="#joystick" if end == "joystick" else LEFT)
         posts = lambda: [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST"]    # noqa: E731
@@ -684,9 +693,14 @@ LOST = re.compile(r"unreachable|lost contact|can't reach|no answer|battery (is )
 
 @pytest.mark.parametrize("stops", ["one", "five", "hangs"])
 def test_dropped_reads_come_back(scene, stops):
-    """R."""
+    """R, behind a watched search's reads: since 3.399.AE the worst load leaves fewer than five open."""
     def run(p):
-        worst(p)
+        search(p)
+        p.ready(LEFT)
+        p.page.wait_for_timeout(1500)
+        p.s.slow(SLOW)
+        p.slow = True
+        full(p)
         if stops == "hangs":
             p.s.slow({**SLOW, "/stop": 25.0})
         p.see(DRIVE)
@@ -696,7 +710,6 @@ def test_dropped_reads_come_back(scene, stops):
         for i in range(4 if stops == "five" else 0):
             p.wait(at + 0.7 * (i + 1))
             p.press(DRIVE)
-        p.up(9)
         p.s.slow({"/stop": 25.0} if stops == "hangs" else {})
         quick = now()
         dropped = {r["p"] for r in p.net.by.values() if r["m"] == "GET" and at <= (r["over"] or 0) <= quick and r.get("failed")}
@@ -712,7 +725,7 @@ def test_dropped_reads_come_back(scene, stops):
         if CAPPED():
             p.until(lambda: p.counted() == [0, 0], 30, "its count of open requests stays up")
         return row
-    scene(run, {})
+    scene(run, {"brain": True})
 
 
 # ---------- W: the words ----------

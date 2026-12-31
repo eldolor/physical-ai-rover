@@ -17,7 +17,7 @@ import pytest
 pytest.importorskip("playwright")
 
 from tests.stop_queue import (BAR, CODE, LEFT, REMAP, ZERO, Heading, most_open, now)  # noqa: E402
-from tests.test_ui_stop_queue_3399 import (Void, chromium, ms, scene, search, the_stop_went)  # noqa: E402,F401
+from tests.test_ui_stop_queue_3399 import (Void, chromium, ms, scene, search, the_stop_went, walk)  # noqa: E402,F401
 
 PAD = "#joystick"
 HOLD_S, WATCH_S, LONG_S, SETTLE_S = 8.0, 15.0, 30.0, 3.0
@@ -336,11 +336,14 @@ MY_NET = ("js/net.js", "  return {\n    send: function (url, opts, how) {", "  r
 @pytest.mark.parametrize("over", ["h1", "h2"])
 @pytest.mark.parametrize("what", ["GET", "POST"])
 def test_five_that_hang_do_not_stop_the_reads(scene, what, over):  # noqa: F811
-    """M186: five requests with no limit of their own hang, as every read does. Reads go again within 6 s, and lost
-    contact is said."""
+    """M186: five requests with no limit of their own hang, as every read does. Reads go again within 6 s, lost
+    contact is said, and a held press's posts still go."""
     def run(p):
         p.ready(LEFT)
         p.page.wait_for_timeout(1500)
+        press_now(p)                             # the wheels' size is in
+        p.page.wait_for_timeout(800)
+        p.up(9)
         slowed(p, 90, **{"/hang": 90.0})
         p.page.evaluate("(m) => { for (let i = 0; i < 5; i++) myNet.send(localStorage.getItem('vp_server_url') + '/hang',"
                         " {method: m, headers: {'x-app-secret': '%s'}}).catch(() => {}); }" % CODE, what)
@@ -349,9 +352,14 @@ def test_five_that_hang_do_not_stop_the_reads(scene, what, over):  # noqa: F811
         p.wait(a + 7)
         went = [ms(r["asked"], a) for r in the_reads(p) if r["asked"] > a and r["p"] != "/hang"
                 and r["at"] == p.s.robot_url.split("//")[1]]
-        row = {"went": went[:5], "lost": [ms(t, a) for t, w, *_ in p.said("line", a) if "Lost contact" in w][0]}
+        b = press_now(p)
+        p.page.wait_for_timeout(3000)
+        p.up(9)
+        drive = wheels(p, b)[0]
+        row = {"went": went[:5], "posts": len(drive), "waited": max([ms(r["left"] or now(), r["asked"]) for r in drive] or [None]), "lost": [ms(t, a) for t, w, *_ in p.said("line", a) if "Lost contact" in w][0]}
         print(json.dumps(row))
         assert went and went[0] <= 6000, row
+        assert row["posts"] >= 9 and row["waited"] <= 200, row
         return row
     scene(run, {"brain": True, **({"over": "h2"} if over == "h2" else {})}, patch=MY_NET)
 
@@ -422,6 +430,48 @@ def test_the_first_press_waits_for_no_slow_read(scene):  # noqa: F811
     scene(run, SEARCH, tab="drive")
 
 
+HANG = ("() => { for (let i = 0; i < 5; i++) myNet.send(localStorage.getItem('vp_server_url') + '/hang',"
+        " {headers: {'x-app-secret': '%s'}}).catch(() => {}); }" % CODE)
+
+
+def test_a_start_asks_for_its_policy_at_once(scene):  # noqa: F811
+    """`findPolicy()`: its 2 s are not for the list. Five hang as it asks."""
+    asks = ("app.js", 'survey ? "explore" : await findPolicy();', 'survey ? "explore" : (window.hangFive(), await findPolicy());')
+
+    def run(p):
+        p.page.wait_for_timeout(3000)            # connected, and its first reads are in
+        slowed(p, 0, **{"/hang": 90.0})
+        p.page.evaluate("() => { window.hangFive = () => { (" + HANG + ")(); window.hung = performance.now(); }; }")
+        p.page.fill("#brain-target", "unicorn")
+        p.page.wait_for_function("() => !document.getElementById('btn-brain-mission').disabled", timeout=20000)
+        p.page.click("#btn-brain-mission")
+        p.page.wait_for_function("() => window.hung", timeout=20000)
+        at = p.origin + p.page.evaluate("window.hung") / 1000
+        p.page.wait_for_timeout(1500)
+        went = [ms(r["asked"], at) for r in p.rows("/world/goal", at - 0.05, "GET")]      # two clocks
+        row = {"open": p.counted()[0], "went": went}
+        print(json.dumps(row))
+        assert went and went[0] <= 300, row
+        return row
+    scene(run, SEARCH, tab="home", patch=[MY_NET, asks])
+
+
+def test_a_walk_reads_its_status_behind_slow_reads(scene):  # noqa: F811
+    """`driveViaBrainStep()`, at one address."""
+    def run(p):
+        walk(p)
+        slowed(p, 0, **{"/hang": 90.0})
+        p.page.evaluate(HANG)
+        a = now()
+        p.wait(a + 4)
+        went = [ms(r["asked"], a) for r in the_reads(p) if r["p"].endswith("/mission/status") and a < r["asked"] < a + 4]
+        row = {"waits": p.counted()[1], "went": went}
+        print(json.dumps(row))
+        assert len(went) >= 2, row
+        return row
+    scene(run, {"brain": True, "over": "h2", "phone": True}, walk=True, patch=MY_NET)
+
+
 def frames(p, since):
     return sorted((r for r in the_reads(p) if r["p"] == "/frame" and r["asked"] >= since), key=lambda r: r["asked"])
 
@@ -463,6 +513,25 @@ def test_a_frame_that_hangs_makes_way(scene, how):  # noqa: F811
         assert len(at) >= 2 and 7500 <= ms(at[1], at[0]) <= 10000, row
         return row
     scene(run, SEARCH, tab="home", init=never)
+
+
+def test_a_frame_waits_with_its_limit_standing(scene):  # noqa: F811
+    """It waits 5 s behind five that hang and then takes 6: its 8 s are for the robot, not for the list."""
+    def run(p):
+        search(p)
+        p.page.wait_for_timeout(1500)
+        slowed(p, 0, **{"/hang": 90.0, "/frame": 6.0})
+        p.page.evaluate(HANG)
+        a = now()
+        p.wait(a + 14)
+        row = {"frames": [(ms(r["asked"], a), ms(r["over"], a), bool(r.get("failed"))) for r in frames(p, a)], "waits": p.counted()[1]}
+        print(json.dumps(row))
+        first = frames(p, a)[0]
+        if first["asked"] < a + 3:
+            raise Void("the first frame did not wait")
+        assert first["over"] and not first.get("failed"), row
+        return row
+    scene(run, SEARCH, tab="home", patch=MY_NET)
 
 
 def test_the_ending_shows_a_frame_from_after_it(scene):  # noqa: F811

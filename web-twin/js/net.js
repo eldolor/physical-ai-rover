@@ -34,9 +34,10 @@ const LIMIT_STANDS_MS = 1000;
 // `send(url, opts, how)` is fetch(). `how.room`: with more than so many requests open
 // to that address, its reads are dropped, once this one has been handed over. `how.keep`:
 // a read that is never dropped and never waits. `how.beside`: a read that goes though the places
-// for reads are taken. `how.first`: one that waits before all others. Neither goes ahead of a Stop's hold.
+// for reads are taken. `how.first`: one that waits before all others. `how.early`: after those, before the rest.
+// None goes ahead of a Stop's hold.
 // `how.waits(yes)`: this read waits here, or no longer does, so that a limit of its caller's can stand still
-// and start anew. It says false after LIMIT_STANDS_MS at the latest.
+// and start anew. It says false after LIMIT_STANDS_MS at the latest, and again as the read goes.
 // `fault(e)`: a fault in the counting. It cannot lose a request: one that is not a
 // read is handed over first, as it is.
 //
@@ -74,18 +75,24 @@ export function createNet(fetcher, here, fault) {
       if (one.drop) safely(one.drop);
     });
   }
-  // `until`: the request that the room is for.
+  // `until`: the request that the room is for. Over once every such request is answered,
+  // or after READ_AGAIN_MS without a new one: a drive post that makes room just after a
+  // Stop, and is answered first, does not end the Stop's (3.399.AE).
   function hold(o, until) {
-    if (o.hold) clearTimeout(o.hold.timer);
-    const mine = o.hold = { timer: null };
+    if (!o.hold) o.hold = { timer: null, left: new Set() };
+    const mine = o.hold;
     const over = function () {
       if (o.hold !== mine) return;
       clearTimeout(mine.timer);
       o.hold = null;
       askWaiting(o);
     };
+    clearTimeout(mine.timer);
     mine.timer = setTimeout(over, READ_AGAIN_MS);
-    if (until) until.then(over, over);
+    if (!until) return;
+    mine.left.add(until);
+    const answered = function () { mine.left.delete(until); if (!mine.left.size) over(); };
+    until.then(answered, answered);
   }
 
   // ---- the reads that wait here: dropped ones, and those with no place (3.399.AE) ----
@@ -127,20 +134,24 @@ export function createNet(fetcher, here, fault) {
     }, READS_STUCK_MS);
   }
   function wait(o, one) {
-    if (one.first || one.beside) o.waiting.unshift(one);
-    else o.waiting.push(one);
+    const turn = function (r) { return r.first || r.beside ? 0 : r.early ? 1 : 2; };
+    const i = o.waiting.findIndex(function (r) { return turn(r) > turn(one); });
+    o.waiting.splice(i < 0 ? o.waiting.length : i, 0, one);
   }
   // The caller's limit: it stands still from here, and starts anew.
   function standsStill(one) {
     if (!one.says) return;
     clearTimeout(one.lapse);
+    one.stood = true;
     one.lapse = setTimeout(function () { one.lapse = null; one.says(false); }, LIMIT_STANDS_MS);
     one.says(true);
   }
+  // It went: the limit is the robot's from here, whole, even if it ran in the list.
   function goesOn(one) {
-    if (!one.says || (!one.lapse && !one.dropped)) return;
+    if (!one.says || !one.stood) return;
     clearTimeout(one.lapse);
     one.lapse = null;
+    one.stood = false;
     one.says(false);
   }
   function makeRoom(url, most, until, but) {
@@ -176,7 +187,7 @@ export function createNet(fetcher, here, fault) {
     const answer = new Promise(function (y, n) { gotHead = y; noHead = n; });
     const body = new Promise(function (y, n) { gotBody = y; noBody = n; });
     body.catch(function () {});        // a caller may want the status alone
-    const one = { says: how && how.waits, beside: !!(how && how.beside), first: !!(how && how.first) };
+    const one = { says: how && how.waits, beside: !!(how && how.beside), first: !!(how && how.first), early: !!(how && how.early) };
     // A fault in the counting must not cost the read either.
     function end() {
       if (over) return;

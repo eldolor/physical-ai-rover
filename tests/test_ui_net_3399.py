@@ -272,7 +272,27 @@ def test_a_limit_stands_still_for_a_second_and_no_longer(net):
     got = net(FIVE + """const f = [], g = []; get("/f", {}, { waits: (w) => f.push(w) }); get("/g", {}, { waits: (w) => g.push(w) });
                  await tick(300); asked[0].answer({}); await tick(20); const soon = [f.slice(), g.slice()];
                  await tick(900); const late = g.slice(); asked[1].answer({}); await tick(20); return [soon, late, g, asked.length];""")
-    assert got == [[[True, False], [True]], [True, False], [True, False], 7]
+    assert got == [[[True, False], [True]], [True, False], [True, False, False], 7], "and whole again as it goes"
+
+
+def test_who_waits_before_whom(net):
+    """The status poll under a press, then /health and /battery as they came, then the rest as they came."""
+    got = net(FIVE + """get("/f"); get("/health", {}, { early: true }); get("/g"); get("/battery", {}, { early: true });
+                 get("/s", {}, { first: true });
+                 for (let i = 0; i < 5; i++) asked[i].answer({}); await tick(20); return asked.slice(5).map((o) => o.path);""")
+    assert got == ["/s", "/health", "/battery", "/f", "/g"]
+
+
+@pytest.mark.parametrize("path", ["/wheels", "/action"])
+def test_a_later_room_does_not_end_a_stops_hold(net, path):
+    """M189: the drive post (or a tap) is handed over just after the Stop, with more than 5 others open, and is
+    answered first."""
+    got = net(f"const PATH = '{path}';" + """["/v", "/w", "/x", "/y", "/z"].forEach((p) => post(p)); get("/a", {}, { beside: true });
+                 post("/stop", { room: 4 }); post(PATH, { room: 5 }); await tick(20); const n = asked.length;
+                 for (let i = 0; i < 5; i++) asked[i].answer({}); asked[7].answer({}); await tick(300);
+                 const held = asked.length; asked[6].answer({}); await tick(20);
+                 return [asked[6].path, asked[7].path === PATH, n, held, asked.length];""")
+    assert got == ["/stop", True, 8, 8, 9]
 
 
 def test_one_that_waits_for_nothing_says_nothing_of_its_limit(net):
