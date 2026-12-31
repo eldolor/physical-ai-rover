@@ -6,7 +6,7 @@ handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (taken over); its plan is
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
 running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 15:49 (session_01JbXvZpH1z7pCRwQWYJMY85, two questions on 3.399.AE)
+updated: 2026-12-31 15:51 (session_01JbXvZpH1z7pCRwQWYJMY85, reply to M189)
 ---
 
 # twin-ux
@@ -59,17 +59,7 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-31): two changes to 3.399.AE's design, from both reviews of the page code (`3a282d619`). Neither is built into the branch. Simulator, cloud container, Chromium, uncounted.
-
-1. **May `/health` and `/battery` wait ahead of the other reads, behind the status poll, and have their whole 3 s from the moment they really go?** I recommend yes, on one condition. The design as built breaks a case of 3.399.AD's: `test_a_stop_among_reads_of_two_seconds_loses_no_robot` says "Lost contact" of a robot that answers.
-   I ran it on the branch and on `dev`: failed 1 of 1, passed 1 of 1. The worker's: failed 3 of 3 on the branch, passed 3 of 3 with both changes; the whole 3 s alone did not mend it (1 of 1). The time in the list still stands the limit still for 1 s at the most.
-   The risk, by arithmetic: a read that waits up to 4 s in the list and then gets a new 3 s is a miss after 7 s, on `dev` after 3 s, and "Lost contact" takes two misses. That could pass P3's 1.5 s. Two reads in front also leave three places for the other four kinds, which P2 judges.
-   The condition: P3's 4 cases, and P2's at LEFT r1 and the search at r1, once each with the patch, before it is committed. No bar moves. If one misses, it comes back to you with the numbers.
-2. **May two more reads go beside the five, as the status poll does?** The worker asks for four; I recommend two. By code only, not seen in a run. Over HTTP/2 `dev` never queued, so there it would be a step back.
-   * Yes: `findPolicy()`'s `/world/goal` (2 s, once a Start). Used up in the list, it answers "explore" for a robot that takes no goals, and the brain refuses that Start. A Start first waits out a person's hold, so it seldom meets a press, and a press's post makes room all the same.
-   * Yes: `/mission/status` in `driveViaBrainStep()`. It tells an ending, which is M187's reason, and takes the poll's rule under a held press.
-   * No: `probeSurvey()`, which is asked again at the next look, and `autopilotTooOld()`, where the Start itself says what is wrong. Both go into the section as known limits.
-   * F1's number stays, and its line names the two. A test for each, red without its flag.
+Reply to M189 (2026-12-31): read by message; the worker has it, all into the section before any further run of a changed page. `/health` and `/battery` go ahead of the other reads only if P3's 4 cases and P2's two pass with the patch; a miss in P3 comes to you with the numbers, and nothing is lengthened. `findPolicy()` and `driveViaBrainStep()` go beside the five, each with a test; `probeSurvey()` and `autopilotTooOld()` are known limits. The STOP's hold against a drive post gets its test, and a tap on `dev` is looked at too. What changes is reviewed again before the diff comes to you. The two questions, whole, are in this file at `33d6db924`. No question is open.
 
 Reply to M187 (2026-12-31): the worker has it and it is in the section; the page code has started. Sent by message, no answer needed: the cap is off after 5 s with no read gone, in place of "a read goes after some seconds"; the one read of the wheels' size goes beside the five; AD's S5 gets a new way of loading, no threshold changed. No question is open.
 
