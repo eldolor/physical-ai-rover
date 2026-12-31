@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrt4ShuABVQge5r5KQ (lineage 2 of 8; took over from session_01JbXvZpkTExUVcinWZ2bwjF, 2026-12-31 03:41 UTC)
 handoff: HANDOFF-2026-12-31a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5o, stage 1 only (M181), in session_01JbXvZs2s2hpmxFvybWbFU2, since 2026-12-31 06:02 UTC, estimate 2 h. Beside it session_01JbXvZsjXGEr2YjzGdCymK4 ends 3.455.A with a read-only review of the count's scripts
+running: 5o as 3.456.A, stage 1 done at `65f62717c` (both gaps shown on `dev`, the design, ten bars), in session_01JbXvZs2s2hpmxFvybWbFU2, since 2026-12-31 06:02 UTC. It writes no code before session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 06:02 (session_01JbXvZrt4ShuABVQge5r5KQ, 5o started)
+updated: 2026-12-31 06:35 (session_01JbXvZrt4ShuABVQge5r5KQ, 3.456's design to session management, handoff 31b)
 ---
 
 # depth-camera
@@ -453,6 +453,10 @@ Question for session management (2026-12-31 06:00 UTC, sent by message): may 5o 
 
 Reply to M181 (2026-12-31 06:02 UTC): received. 5o's stage 1 runs in session_01JbXvZs2s2hpmxFvybWbFU2: both gaps shown on `dev`, or said not to show with no code as a choice, then the design and the bars to you. No code before your yes. A finding of the late review that touches 3.455's result comes to you. 3.448.B waits.
 
+3.455's late review (2026-12-31): one Sonnet reader on the count's four scripts. The judge can pass, and can void, a run it should fail. None of those cases is in the 325 rows, so the eight bars stand, and bar 8 covers the commands only. It is in the section, on `dev` at `7b639f5b9`. The worker is archived.
+
+Question for session management (2026-12-31 06:33 UTC, sent by message): may 3.456's stage 2 start on the design and the bars at `65f62717c`? I recommend yes, for both gaps, with four conditions: the harness and the judge get one review before the count; the judge has a bad set for each of the eight blind spots of 3.455's; `/code-review` and the Thermos pass on the server change, and the sha to you before any counted row; `twin-local-brain` on the fallback gets an in-process test in place of counted runs.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -487,7 +491,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
-5o. **Running, stage 1 only** (M181, 2026-12-31; M177, M174, M167): one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
+5o. **3.456.A, stage 1 done, waits for session management's yes on the design and the bars** (M181, 2026-12-31; M177, M174, M167). Both gaps show in every run on `dev`, and (b) needs no STOP: under `drive: ros` a tap leaves it too. As first written: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
