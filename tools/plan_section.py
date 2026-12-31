@@ -12,6 +12,7 @@ sessions never collide (docs/guides/PARALLEL-SESSIONS.md).
     python tools/plan_section.py index                  regenerate the section index
     python tools/plan_section.py overlap                files this branch shares with other plan/* branches
     python tools/plan_section.py ready [--full]         rebase check + fast tier and timing pass (or the full suite); records a pass
+    python tools/plan_section.py ready --help           print this; any other argument runs nothing (3.457)
     python tools/plan_section.py gate <base> <sha>      the pre-push hook's check: docs only -> spec lint, else fast tier + timing pass
     python tools/plan_section.py reviewed [--thermos] [range]   record that the code commits in range
                                                         (default origin/dev..HEAD) were reviewed
@@ -1856,8 +1857,10 @@ def main(argv):
         cmd_index()
     elif cmd == "overlap":
         cmd_overlap()
-    elif cmd == "ready":
-        cmd_ready(full=args[:1] == ["--full"])
+    elif cmd == "ready" and args in ([], ["--full"]):
+        cmd_ready(full=bool(args))
+    elif cmd == "ready" and args in (["--help"], ["--full", "--help"]):
+        print(__doc__)        # 3.457: asking about `ready` must not start one
     elif cmd == "gate" and len(args) == 2:
         cmd_gate(*args)
     elif cmd == "reviewed":

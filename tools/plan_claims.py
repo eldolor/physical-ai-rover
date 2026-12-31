@@ -2021,6 +2021,8 @@ def main(argv):
         rest = [a for a in args if a not in ("--force", "--unpushed")]
         gone = release(rest[0] if rest else None, force="--force" in args,
                        unpushed="--unpushed" in args)
+        if rest and not gone:          # 3.457: a mistyped step must not read as released
+            raise SystemExit(f"released nothing: {rest[0]} -- no claim on it here or on origin")
         print("released " + (", ".join(gone) if gone else "nothing"))
     elif cmd == "allow" and (len(args) == 1 or (len(args) == 3 and args[1] == "--session")):
         c = allow(args[0], session=args[2] if len(args) == 3 else "")
