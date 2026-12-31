@@ -138,7 +138,8 @@ def a_start(stack, c, mark):
     turned = r.status_code == 200 and run.when(lambda: stack.turned_since(t), gap.MOVES_S) is not None
     if r.status_code == 200:
         stack.end(c)
-    return (r.json().get("refused") or r.status_code) if r.status_code != 200 else 200, turned
+    said = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    return said.get("refused") or r.status_code, turned
 
 
 def after(stack, out):
@@ -158,12 +159,13 @@ def after(stack, out):
             stack.schedule(on=False)
             stack.end(c)
         else:
-            out["schedule_turned"] = stack.turned_since(t - 2.0)
             stack.schedule(on=False)
             time.sleep(1.5)                 # a look that had read it on is over
+            out["schedule_turned"] = stack.turned_since(t - 2.0)
+            assert not gap.old.json_rows(stack.sched / "runs.jsonl"), "the schedule was tried after all"
         out["latch_then"] = stack.latch()
         out["unmarked"], out["unmarked_turned"] = a_start(stack, c, None)
-        if held:
+        if held:                            # none only with a server that has no marks
             out["old_mark"], out["old_mark_turned"] = a_start(stack, c, held)
         # As a page that has read /health since.
         out["person"], out["person_turned"] = a_start(stack, c, stack.mark())
@@ -195,6 +197,7 @@ def start_cell(what, how, pool):
                 gap.until(lambda: stack.asks("/autonomy/void", t), 30, "no void was sent")
                 time.sleep(0.2)
             out["exit_s"] = stack.end_of(["brain"], signal.SIGTERM if end == "term" else signal.SIGKILL)
+            t_dead = time.time()
             out["asked"] = {p: len(stack.asks(p, t)) for p in ("/autonomy/relatch", "/autonomy/void")}
         if getattr(stack, "timer", None) is not None:
             stack.timer.cancel()
@@ -205,6 +208,10 @@ def start_cell(what, how, pool):
         (stack.root / "silent").unlink(missing_ok=True)
         time.sleep(1.0)                     # what was queued is handled
         out["latch_alone"] = stack.latch()  # before the brain is back
+        if kind in ("resume", "void"):      # did it lift the Stop, and before or after the brain's end
+            done = [p for p in gap.old.json_rows(stack.root / "posts") if p["ev"] == "out" and p["t"] >= t
+                    and p["path"] == "/autonomy/resume"]
+            out["resumes"] = [[round(p["t"] - t_dead, 2), json.loads(p["body"]).get("resumed")] for p in done]
         stack.again(["brain"])
         return after(stack, out)
     finally:
@@ -215,6 +222,7 @@ def brainstop_cell(what, how, pool):
     """`/mission/stop` alone: an older page, a script, a page with no robot address."""
     stack = Stack(None, how or "drop")
     try:
+        stack.stop_mark = stack.mark()      # a page's, from before the Stop
         with httpx.Client(base_url=stack.brains[0], timeout=60) as c:
             if what == "brainstop-well":
                 return after(stack, {"stop": c.post("/mission/stop").status_code})
@@ -235,6 +243,7 @@ def brainstop_cell(what, how, pool):
 def hang_cell(what, _how, _pool):
     stack = Stack(None)
     try:
+        stack.stop_mark = stack.mark()      # a page's, from before the Stop
         robot = stack.proc("robot")
         robot.send_signal(signal.SIGSTOP)
         try:
@@ -258,6 +267,7 @@ def restart_cell(what, _how, _pool):
     stack = Stack(None)
     try:
         out = {}
+        stack.stop_mark = stack.mark()      # a Stop below takes a newer one
         if first == ["mission"]:
             stack.person_stop()
             t = time.time()
@@ -328,11 +338,11 @@ def cell_of(what):
 
 
 def code_of():
-    """What the servers ran: git's hashes of the two folders, `+` if edited since."""
+    """What the servers ran: git's hashes of their folders, `+` if edited since."""
     git = lambda *a: subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True,  # noqa: E731
                                     check=True).stdout.strip()
     return {d: git("rev-parse", f"HEAD:{d}")[:12] + ("+" if git("status", "--porcelain", d) else "")
-            for d in ("control", "robot")}
+            for d in ("control", "robot", "brain", "sim", "world", "config")}
 
 
 def main():
