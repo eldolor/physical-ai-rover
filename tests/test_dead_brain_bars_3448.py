@@ -2,10 +2,11 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.448.B's judge, evaluations/stop-resend-3448/dead_brain_bars.py: a made-up set that
 meets every bar, and what each bar says of the same set with one thing wrong. Then the
-counted rows, once there are any, against the servers' code of the day they ran."""
+counted rows, and the results that the section states of them."""
 import copy
 import importlib.util
 import json
+import statistics
 from pathlib import Path
 
 import pytest
@@ -184,7 +185,30 @@ def test_a_count_is_refused_on_other_code():
     bars.check_code("dev", bars.CODE["dev"])
 
 
-@pytest.mark.skipif(not ROWS, reason="not counted yet")
+def _counted():
+    return [json.loads(ln) for path in ROWS for ln in path.read_text().splitlines()]
+
+
 def test_the_counted_rows_meet_every_bar():
-    rows = [json.loads(ln) for path in ROWS for ln in path.read_text().splitlines()]
-    assert bars.judge(rows, NAMES) == []
+    assert [path.name for path in ROWS] == [f"dead-brain-counted-{x}.jsonl" for x in ("branch", "dev", "red")]
+    assert bars.judge(_counted(), NAMES) == []
+
+
+def test_the_results_the_section_states_are_the_rows():
+    """December 31, 2026, the simulator in a cloud container, at 93aae36df (M190)."""
+    rows = [r for r in _counted() if r["cell"] != "red"]
+    of = lambda bar, arm: [r for r in rows if r["arm"] == arm and bars.BAR[r["cell"]] == bar]  # noqa: E731
+    ran = {(bar, arm): sum(not bars.fired(r) for r in of(bar, arm)) for bar in (1, 2, 4, 5) for arm in ("dev", "branch")}
+    assert ran == {(1, "dev"): 40, (1, "branch"): 0, (2, "dev"): 60, (2, "branch"): 0,
+                   (4, "dev"): 0, (4, "branch"): 0, (5, "dev"): 40, (5, "branch"): 40}
+    assert [max(r["schedule_turn_s"] for r in of(5, arm)) for arm in ("dev", "branch")] == [2.02, 1.97]
+    assert sum(bars.BAR[r["cell"]] <= 5 and r["person_turned"] for r in rows) == 360
+    pairs = [r for r in rows if r["cell"] == "stop-pair"]
+    dev, ours = [r["dev_ms"] for r in pairs], [r["branch_ms"] for r in pairs]
+    assert [round(statistics.median(x), 2) for x in (dev, ours)] == [2.66, 2.68]
+    assert round(statistics.median(b - a for a, b in zip(dev, ours)), 2) == 0.03
+    assert [bars.p99(dev), bars.p99(ours)] == [4.635, 4.547]
+    assert max(r["ms"] for r in rows if r["cell"] == "stop-stuck") == 3.572
+    late = {(cell, arm): sum(r["schedule_fire_s"] > 0.5 for r in of(5, arm) if r["cell"] == cell)
+            for cell in ("nostop-both-kill", "mission-both-kill", "mission-brain-kill") for arm in ("dev", "branch")}
+    assert list(late.values()) == [3, 2, 2, 1, 0, 0]
