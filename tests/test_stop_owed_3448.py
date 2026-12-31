@@ -253,8 +253,13 @@ def test_a_file_that_does_not_say_so_is_a_stop_owed_and_a_search_mends_it(path, 
 def test_an_unreadable_file_is_a_stop_owed(clear, monkeypatch):
     def no(*_a, **_k):
         raise PermissionError("no")
-    monkeypatch.setattr("builtins.open", no)
-    assert StopOwed(clear).owed is True
+    with monkeypatch.context() as m:
+        m.setattr("builtins.open", no)
+        k = StopOwed(clear)
+    assert k.owed is True and clear.exists()
+    k.start()                       # the disk is well again, and the old file is not left to be believed
+    wait(lambda: not clear.exists())
+    k.close()
 
 
 def kept(path):
@@ -347,6 +352,48 @@ def test_a_stop_after_a_write_that_failed_ends_the_failure(path, monkeypatch):
     wait(lambda: k.status()["stop_file"] == "failed")
     k.set()
     wait(lambda: k.status() == {"stop_owed": True, "stop_file": "ok"})
+    k.close()
+
+
+def test_a_stop_does_not_wait_for_the_next_try(path, monkeypatch):
+    """The rename was made and its fsync failed: the file is there, and a Stop comes."""
+    monkeypatch.setattr(stop_owed, "RETRY_S", 30)
+    k, sync, broken = kept(path), StopOwed._sync_folder, [True]
+
+    def fails(self):
+        if broken[0]:
+            raise OSError("the disk is away")
+        sync(self)
+    monkeypatch.setattr(StopOwed, "_sync_folder", fails)
+    k.clear()
+    wait(lambda: k.status()["stop_file"] == "failed" and path.exists())
+    broken[0] = False
+    k.set()
+    wait(lambda: not path.exists(), 5)
+    k.close()
+
+
+@pytest.mark.parametrize("closing", [False, True])
+def test_a_stop_as_the_mending_ends_takes_the_file_away(path, monkeypatch, closing):
+    """The first write fails, the second works, and a Stop lands in its last fsync."""
+    monkeypatch.setattr(stop_owed, "RETRY_S", 0.02)
+    k, sync, tries = kept(path), StopOwed._sync_folder, []
+
+    def folder(self):
+        tries.append(1)
+        if len(tries) == 1:
+            raise OSError("the disk is away")
+        sync(self)
+        if len(tries) == 2:
+            monkeypatch.setattr(stop_owed, "RETRY_S", 30)
+            k.set()
+            if closing:
+                k._closing.set()
+    monkeypatch.setattr(StopOwed, "_sync_folder", folder)
+    k.clear()
+    wait(lambda: len(tries) >= 2)
+    wait(lambda: not path.exists(), 5)
+    wait(lambda: k.status()["stop_file"] == "ok")
     k.close()
 
 

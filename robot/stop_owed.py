@@ -45,9 +45,11 @@ class StopOwed:
 
     def __init__(self, path: Optional[Path]):
         self.path = path
-        self.owed = path is not None and not self._says_nothing_owed()
-        # What the file is known to say; None: a change of it was begun and not made safe.
-        self._on_disk: Optional[bool] = self.owed
+        said = path and self._read()
+        self.owed = path is not None and said is not True
+        # Whether the file is known to say a Stop is owed; None: it could not be read, or
+        # a change of it was begun and not made safe.
+        self._on_disk: Optional[bool] = None if path is not None and said is None else self.owed
         self._failed = False
         self._changed = threading.Event()
         self._closing = threading.Event()
@@ -58,7 +60,8 @@ class StopOwed:
             logger.warning("a person's Stop is owed at the start (%s says no other): "
                            "schedules wait for a person's Start that drives", path)
 
-    def _says_nothing_owed(self) -> bool:
+    def _read(self) -> Optional[bool]:
+        """Whether it says that nothing is owed; None: it cannot be read."""
         try:
             if not self.path.is_file():         # a pipe would hold the start
                 return False
@@ -66,7 +69,7 @@ class StopOwed:
                 return f.read(len(NOTHING_OWED) + 1) == NOTHING_OWED
         except OSError as e:
             logger.error("%s unreadable (%s): read as a Stop owed", self.path, e)
-            return False
+            return None
 
     # ---------- under the caller's lock ----------
 
@@ -91,6 +94,8 @@ class StopOwed:
         if self.path is None or self._thread is not None:
             return
         self._closing.clear()
+        if self._on_disk is None:
+            self._changed.set()             # it may say anything: made to say what memory says
         self._thread = threading.Thread(target=self._keep, daemon=True, name="stop-owed")
         self._thread.start()
 
@@ -112,6 +117,7 @@ class StopOwed:
             if self.owed != self._on_disk:
                 try:
                     self._remove() if self.owed else self._write()
+                    self._failed = False
                 except Exception as e:  # noqa: BLE001 -- the thread outlives a bad disk
                     if not self._failed:
                         logger.error("%s cannot be brought up to date (%s): tried again every %g s",
@@ -124,7 +130,7 @@ class StopOwed:
             elif self._closing.is_set() and self._failed:
                 return
             elif self._failed:
-                self._closing.wait(RETRY_S)
+                self._changed.wait(RETRY_S)     # a Stop does not wait for the next try
                 self._changed.set()
             # Else it changed while the disk was being written, and that woke this again.
 

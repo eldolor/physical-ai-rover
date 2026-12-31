@@ -543,9 +543,11 @@ def code_of(tree):
 
 
 def harness():
-    """The harness's own files, so that a count made with two of them shows."""
+    """The harness's own files, and the older ones it runs, so that a count made with two of them shows."""
     got = hashlib.sha256()
-    for path in sorted(HERE.glob("dead_brain*.py")):
+    for path in (*sorted(HERE.glob("dead_brain*.py")), HERE / "run.py", HERE / "stamped_brain.py",
+                 *(p for f in (run.reads.HERE, gap.HERE, gap.OLD) for p in sorted(Path(f).glob("*.py"))),
+                 REPO / "tests/ports.py"):
         got.update(path.read_bytes())
     return got.hexdigest()[:12]
 
@@ -560,9 +562,10 @@ def main():
     ap.add_argument("--count", action="store_true")
     ap.add_argument("--n", type=int, default=1)
     ap.add_argument("--cells")
-    ap.add_argument("--lanes", type=int, default=4)
+    ap.add_argument("--lanes", type=int, help="the part's own, if not given")
     ap.add_argument("--times", action="store_true")
     a = ap.parse_args()
+    a.lanes = a.lanes or bars.LANES[a.part]
     code, lock, out = code_of(a.repo), threading.Lock(), Path(a.out)
     if a.times:
         with open(out, "a") as f:
@@ -590,9 +593,24 @@ def main():
         with lock, open(out, "a") as f:
             f.write(json.dumps({**base, **row}) + "\n")
 
+    # A run is on record before it begins: one that this process did not live to end is
+    # a broken run, and is not made again.
+    begun = out.with_suffix(".begun")
+
+    def begin(cell, i):
+        with lock, open(begun, "a") as f:
+            f.write(json.dumps([a.arm, cell, i]) + "\n")
+
+    if a.count:
+        for arm, cell, i in gap.old.json_rows(begun):
+            if arm == a.arm and cell in want and (arm, cell, i) not in done:
+                keep({"cell": cell, "i": i, "error": "begun, and cut off"})
+                done[(arm, cell, i)] += 1
+
     if a.part in ("time", "stuck"):
         assert not any((a.arm, c, i) in done for c in want for i in range(want[c])), "it has rows: these are made in one go"
         (cell, n), = want.items()
+        begin(cell, 0)
         try:
             for row in (time_rows(a.dev, a.repo, n) if a.part == "time" else stuck_rows(a.repo, n)):
                 keep(row)
@@ -605,6 +623,7 @@ def main():
         i, cell = job
         what, _, how = cell.partition("/")
         t = time.time()
+        begin(cell, i)
         with concurrent.futures.ThreadPoolExecutor(1) as pool:
             try:
                 row = cell_of(what)(a.repo, what, how, pool)

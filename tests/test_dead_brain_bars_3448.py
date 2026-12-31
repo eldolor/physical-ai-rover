@@ -29,7 +29,7 @@ def _case(arm, cell):
     """One run as it should be."""
     bar, kind = bars.BAR[cell], cell.split("-")[0]
     if cell == "stop-pair":
-        return {"dev_code": bars.CODE["dev"], "dev_ms": 2.0, "branch_ms": 2.1, "stands": True, "file": True}
+        return {"dev_code": bars.CODE["dev"], "dev_ms": 2.0, "branch_ms": 2.1, "stands": True, "file": True, "gone": True}
     if cell == "stop-stuck":
         return {"ms": 2.0, "stands": True, "stuck": True, "owed": True}
     runs = bar == 5 or (arm == "dev" and bar in (1, 2))
@@ -37,7 +37,7 @@ def _case(arm, cell):
            "lifted": True, "resumes": [[-1.0, True]], "asked": {"/autonomy/void": 0 if kind == "resume" else 1},
            "latch_before": "twin-dpad", "waited_on": "person_stop_latched",
            "stop": 200 if kind == "window" else "no answer", "killed_ms": 50.2, "file_before": True,
-           "unmarked": "no_mark" if bar == 4 else 200, "old_mark": "restarted" if bar == 1 else 200,
+           "unmarked": "no_mark" if bar == 4 else 200, "unmarked_turned": bar != 4, "old_mark": "restarted" if bar == 1 else 200,
            "person": 200, "person_turned": True, "stop_file": "ok"}
     row |= ({"schedule": "fired", "schedule_why": None, "schedule_turned": True, "schedule_turn_s": 1.0} if runs else
             {"schedule": "held" if bar == 4 else "skipped", "schedule_why": "person_stop_latched",
@@ -111,6 +111,7 @@ BAD = [
     (4, "fired on dev", one("hang-on", "dev", **FIRED)),
     (4, "fired on the branch", one("brain-kill", **FIRED)),
     (4, "a start with no mark went through", one("brain-term", unmarked=200)),
+    (4, "a refused start turned the wheels", one("brain-term", unmarked_turned=True)),
     (4, "the robot server was not frozen", one("hang-on", stop="answered")),
     (5, "held on the branch", one("nostop-both-term", **HELD)),
     (5, "held on dev", one("mission-brain-kill", "dev", **HELD)),
@@ -135,6 +136,7 @@ BAD = [
     (9, "slow ends", one("stop-pair", n=5, branch_ms=12.1)),
     (9, "the wheels turned on", one("stop-pair", stands=False)),
     (9, "no file to remove", one("stop-pair", file=False)),
+    (9, "the file stayed", one("stop-pair", gone=False)),
     (9, "dev's server of another code", one("stop-pair", dev_code={})),
     (9, "a Stop waited for the disk", one("stop-stuck", ms=50.1)),
     (9, "the thread was not stuck", one("stop-stuck", stuck=False)),

@@ -1220,7 +1220,7 @@ Not covered:
 * A tool that sends `/autonomy/resume` as `brain` and then drives
   (`tools/rover/contact_runs.py`, on the user's typed yes) ends it as a search does.
 * Two robot servers of one checkout on two ports write one file, unless
-  `ROBOT_STOP_FILE` names one for each. The later writer's word stands after a restart.
+  `ROBOT_STOP_FILE` names one for each. A file that one of them wrote can hide the other's Stop after a restart.
 * A Stop the robot never got. A start delayed past it is accepted if that Stop was
   tapped on another phone, or if the start's answer is lost too. (The phone that
   tapped both, and hears the answer, stops the search again.) The page of the Stop

@@ -12,7 +12,7 @@ import sys
 # The counted code: git's hashes of the folders the servers run, on each arm. Set before the count.
 CODE = {"dev": {"control": "133bf473d746", "robot": "716aee29a93b", "brain": "caebca3eed06",
                 "sim": "128efb459a85", "world": "852c4b347886", "config": "501b252defd7"},
-        "branch": {"control": "133bf473d746", "robot": "not set", "brain": "caebca3eed06",
+        "branch": {"control": "133bf473d746", "robot": "6e59fadf61fc", "brain": "caebca3eed06",
                    "sim": "128efb459a85", "world": "852c4b347886", "config": "501b252defd7"}}
 WRONG_FILES = ("missing", "empty", "cut", "other", "folder", "temporary")
 BARS = {1: ("robot-kill", "robot-term", "both-kill", "both-term"),
@@ -92,7 +92,7 @@ def timing(rows):
     out = []
     pairs, stuck = ([r for r in rows if r["cell"] == cell] for cell in BARS[9])
     for r in pairs:
-        out += [f"pair {r['i']}: {m}" for m in expect(r, stands=True, file=True)]
+        out += [f"pair {r['i']}: {m}" for m in expect(r, stands=True, file=True, gone=True)]
     if pairs:
         dev, ours = [r["dev_ms"] for r in pairs], [r["branch_ms"] for r in pairs]
         median = statistics.median(b - a for a, b in zip(dev, ours))
@@ -149,7 +149,7 @@ def judge(rows, breaks=()):
             else:
                 tell(bar, held(r))
             if bar == 4:
-                tell(4, expect(r, unmarked=NO_MARK))
+                tell(4, expect(r, unmarked=NO_MARK, unmarked_turned=False))
             tell(7 if bar == 7 else 6, expect(r, person=200, person_turned=True))
             if cell == "file-folder":
                 tell(7, held(r, "next") + expect(r, stop_file="failed"))
