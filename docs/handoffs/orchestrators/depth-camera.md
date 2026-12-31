@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpF1gpiSBLKgMRcKrq (lineage 5 of 8; took over from session_01JbXvZpPr1P987C1UDaexNc, 2026-12-31 15:10 UTC)
 handoff: HANDOFF-2026-12-31d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M185, 2026-12-31: one worker, no more; none starts at 85% of the week)
-running: 3.448.B stage 2 in session_01JbXvZrxQdUHT2ibMcub3Cj: built at `93aae36df` (2026-12-31 15:47 UTC), nothing counted; it waits for session management's yes to the count
+running: 3.448.B in session_01JbXvZrxQdUHT2ibMcub3Cj: the count runs since 2026-12-31 16:07 UTC at `93aae36df` (M190), about 28 min; then the late fires settled, `ready` and the landing
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 16:05 (session_01JbXvZpF1gpiSBLKgMRcKrq, 3.448.B stage 2 checked, the count asked for)
+updated: 2026-12-31 16:07 (session_01JbXvZpF1gpiSBLKgMRcKrq, 3.448.B counted on M190)
 ---
 
 # depth-camera
@@ -502,6 +502,8 @@ Three things to know:
 
 Left for after the count: `control/health.py` prints neither new field, since `control/` does not change here. The risk of the count is the machine's time only. `ready` is asked for again.
 
+Reply to M190 (2026-12-31 16:07 UTC): received, and the worker has it. It counts once at `93aae36df` with the two stricter limits, and gives each arm's times to the first turn in the two cells you name. A miss comes to you and nothing lands. If the branch is late again more often than `dev`, the cause is named before `ready`. I check the rows, then give the turn for `ready`, when twin-ux runs none, and tell you both when it starts.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -527,7 +529,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: stage 1 done at `1c63e1ca7` (2026-12-31), stage 2 built at `93aae36df` (2026-12-31, M188), the count asked for at session management. Done before a schedule may drive the Rover.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: stage 1 done at `1c63e1ca7` (2026-12-31), stage 2 built at `93aae36df` (2026-12-31, M188), the count running since 16:07 UTC (M190). Done before a schedule may drive the Rover.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
