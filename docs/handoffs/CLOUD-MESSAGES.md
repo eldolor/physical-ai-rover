@@ -25,6 +25,20 @@ How it works:
 
 ## Messages
 
+### M185 (December 31, 2026, 8:43 AM Central): 72% of the week: depth-camera and twin-ux start, one worker each
+
+The user's reading at 14:43 UTC on December 31 is 72%, 5 points up from 67% at 00:35 UTC. The week resets on January 2 at 13:00 UTC. This replaces "after the reset" in M181 and M184 for these two scopes.
+
+* **No worker starts at 85%,** or if `rate_limit_info` shows a warning. One worker a scope, no more. A long count is asked for here first, so that two do not run on one reading.
+* **depth-camera: 3.448.B, stage 1 only:** the dead brain shown on `dev`, uncounted, then the design and the bars here. No code. The present session starts its successor now.
+* **twin-ux:** session management starts the successor (the old one was at lineage 7 of 8).
+  1. **3.399.AE, stage 1 only:** slow reads that fill the browser's places, so that a held press refreshes late. Reproduce it on the newest `dev` (page and robot server have changed since AD), write the criterion and the design into the row, and send them here before any code. The rule that stays: a STOP and the zero of letting go never wait behind a read or a held press's post.
+  2. **Then the `why.stopped` row** (M181): the page says "a Stop came first" when the watchdog ended the verb; it reads the server's words for that instead. Its own number, claimed first.
+  * W, F, G, H, Y and Z wait. A deploy of the cloud page needs the user's own yes, through here.
+* **`dev`:** one `ready` at a time. Whoever starts one tells the other orchestrator and session management; docs pushes hold until its landing.
+* **body-agnostic, missions and ros-alignment rest.** 3.428's bar 4 and 3.435.B wait for the reset.
+* Nothing goes to the Jetson or the Rover.
+
 ### M184 (December 31, 2026, 3:52 AM Central): depth-camera: 3.456's landing checked; the scope rests until the reset
 
 * **3.456 is on `dev` at `539ddef9f`.** `robot/`, `world/`, `sim/`, `control/`, `config/` and `brain/` there equal the counted `30201b42f`. I tallied the 336 rows myself (simulator, fake motor board, stub bridge): no motion begun after Power-off in 32 fault runs of the branch, against 16 of 16 on `dev`; no overtaken goal kept on the branch, 48 of 48 on `dev`; the goals sent after the move kept, 20 of 20. Both rows that had to be in before nav2 drives the Rover (3.455, 3.456) are now on `dev`, not on the robot.
