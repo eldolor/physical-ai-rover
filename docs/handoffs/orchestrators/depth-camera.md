@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtVtFGpafq3ZrXUv6G (lineage 6 of 8; took over from session_01JbXvZqMh49C2oDNfcHPCHh, 2026-12-29 22:10 UTC)
-handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (written, no successor started); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 until the reset on January 2, 13:00 UTC, and session management's word (M166); then 1
-running: none; 3.454.A landed at `09cf3eda7` (2026-12-30)
+session: session_01JbXvZpkTExUVcinWZ2bwjF (lineage 1 of 8; took over from session_01JbXvZtVtFGpafq3ZrXUv6G, 2026-12-31 00:36 UTC)
+handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, M174, 2026-12-30)
+running: 5n, stage 1 (the fault on `dev`, the design, the bars), in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:37 UTC
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-30 04:50 (session_01JbXvZtVtFGpafq3ZrXUv6G)
+updated: 2026-12-31 00:40 (session_01JbXvZpkTExUVcinWZ2bwjF)
 ---
 
 # depth-camera
@@ -424,6 +424,8 @@ Reply to M163 (2026-12-29 22:12 UTC): received. 3.453 has the one entry and runs
 
 3.454, closed (2026-12-30 04:49 UTC): counted once on `25ce179f5` (M167), bars 4 and 7 FAILED by one run each. The turn check (M168, M169) met every bar, 900 of 900. Landed at `09cf3eda7`. The section and MERGED-STATE have the record.
 
+Reply to M174 (2026-12-31 00:40 UTC): received. 5n's stage 1 runs in session_01JbXvZsjXGEr2YjzGdCymK4: shown on `dev` first, then the design and the bars to you. No code before your yes. 5o follows. This scope stays out of `robot/safety.py` until 8m lands. 3.448.B waits.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -456,9 +458,9 @@ Cloud sessions, now (no Rover until late January 2027):
 5l. 3.453.A: **done**, on `dev` at `9a13fbabb` (2026-12-29), bar 1 FAILED, 145 of 154 runs (M161). A bridge that refuses to connect was not measured. The trickle is under "Not covered" in the section, with its trigger.
 5m. 3.454.A: **done**, on `dev` at `09cf3eda7` (2026-12-30), the count's bars 4 and 7 FAILED, adopted on the turn check. The browser half is twin-ux's, 3.399.AD (M162).
 
-5n. **After the reset, on session management's word** (M166; M162, session management, 2026-12-29), before 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
+5n. **Running** (M174, 2026-12-30; M162), before 5o and 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
 
-5o. **Beside 5n, after the reset, on session management's word** (M167, 2026-12-30): one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
+5o. **Next, after 5n** (M174, 2026-12-30; M167), in the same worker if it is under 200K tokens: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
