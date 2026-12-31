@@ -4,17 +4,17 @@ From session_01JbXvZpkTExUVcinWZ2bwjF (lineage depth 1 of 8), at about 245K toke
 
 ## Standing orders
 
-* M174 and M177: count 1. 3.455 (5n) to its landing, then 5o on session management's word, then 3.448.B. At 85% of the week no worker starts.
-* M179 with M177: every bar was met, so 3.455 lands with no further word, if on the merge `robot/server.py` and `robot/ros_drive.py` equal `95377c129`, the count's tests and 3.447.C's pass, and `ready` passes whole. The section says that the count does not cover the two sections together.
-* One `ready` at a time in the project. Tell session management and body-agnostic (session_01JbXvZpfXpiQR6Xsnjng1ex) when it starts, and when `dev` is free.
-* A new row's design and bars go to session management before any code, its sha before a count. No bar, limit or script changes after the first counted row (M131). A miss goes to session management.
-* Reviews once per change, on Sonnet. A fix made after the reviews gets its own reader before a count.
-* M113, M118, M173: `dev` only, nothing on the Jetson or the Rover, no force push, nobody touches `main`, `VERSION` or tags.
+* M174, M177: count 1. 3.455 (5n) to its landing, then 5o on session management's word, then 3.448.B. At 85% of the week no worker starts.
+* M180 (2026-12-31 03:39 UTC, by message; on `dev` after the landings): 3.455's `ready` runs now on a merge of `80368e903`, 3.447.C's commit. Nothing goes to `dev`, docs included, until body-agnostic (session_01JbXvZpfXpiQR6Xsnjng1ex) says that `80368e903` is on it. Then the worker pushes exactly the tested commit, a fast-forward. Tell body-agnostic and session management. If 3.447.C fails, or anything but `80368e903` is on `dev`, stop and write to session management. A refused push is reported, never worked around.
+* Your own pushes wait too, or the worker's is no fast-forward. After 3.455 is on `dev`, one docs push: this file from `claude/depth-camera-handoff-2026-12-31a`, the scope file (session, handoff, running, queue rows 5n and 5o, replies to M179 and M180, 325 runs and not 315), and `scopes`.
+* A new row's design and bars go to session management before any code, its sha before a count. No bar, limit or script changes after the first counted row (M131). A miss goes there.
+* Reviews once per change, on Sonnet. A fix made after them gets its own reader before a count.
+* M113, M118, M173: `dev` only, no Jetson, no Rover, no force push, not `main`, `VERSION` or tags.
 
 ## Workers
 
-* session_01JbXvZsjXGEr2YjzGdCymK4: 3.455.A, branch `plan/3.455-watchdog-cuts-waiting-verb` at `9c81f0ee9`, counted code `95377c129`. The count ran once, 325 runs, eight bars met; I judged the rows again and they agree. Left: merge `dev`, both sections' tests, `ready`, landing.
-* After it lands: MERGED-STATE's line, the Steps row, the queue, the branch in DESKTOP-QUEUE.md. Tell session management; it tells twin-ux of the `why.stopped` row.
+* session_01JbXvZsjXGEr2YjzGdCymK4: 3.455.A, branch `plan/3.455-watchdog-cuts-waiting-verb`, counted code `95377c129`, eight bars met in 325 runs (judged again by me and by session management). It merges, writes the section's records and the MERGED-STATE line, runs `ready` detached, reports the sha and waits for your word. Estimate: 3 hours from 03:45 UTC.
+* After the landing: both spare branches into DESKTOP-QUEUE.md. Session management tells twin-ux of the `why.stopped` row.
 
 ## Questions open
 
