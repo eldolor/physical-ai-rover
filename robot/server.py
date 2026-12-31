@@ -1390,7 +1390,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def hold_clearance(v: float):
         return safety.forward_clearance() if v > 0 else safety.reverse_clearance()
 
-    def refuse(reason: str, detail: str, driver: str, halted: bool = True):
+    def refuse(reason: str, detail: str, driver: str, halted: bool = True,
+               stopped_it: bool = True):
         """Record a refusal and answer with it.
 
         Every refusal carries a machine-readable `reason` as well as
@@ -1400,6 +1401,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         what a client can branch on -- `RemoteRobot` has to tell a safety
         veto (retry later) from a preemption (stop, you are not driving)
         and cannot do that by reading a sentence.
+
+        `stopped_it=False` (3.455): something else stopped the robot, and
+        `last_stop_reason` is that stop's to write, not this answer's.
         """
         state["last_refusal"] = {
             "reason": reason,
@@ -1407,7 +1411,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             "driver": driver,
             "at": time.monotonic(),
         }
-        state["last_stop_reason"] = state["last_refusal"]    # 3.164
+        if stopped_it:
+            state["last_stop_reason"] = state["last_refusal"]    # 3.164
         # R6's criterion 6: how often each collar acted, not only the last time.
         state["refusal_counts"][reason] = state["refusal_counts"].get(reason, 0) + 1
         if driver == DRIVER_ROS and reason == "safety_distance":
@@ -2966,13 +2971,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if lifted["count"] == 0 and goal_stop["gen"] in (goal_stop["ending"], lease["post_hold"]):
                 hold_nav2()
 
-    def ended_unmoved(action: str, driver: str, result, stops0: int, drives0: int, why0):
+    def ended_unmoved(action: str, driver: str, result, stops0: int, drives0: int):
         """3.455: the refusal of a `drive: ros` verb that a stop ended before
         any wheel command but zero ran, else None: it did not run, so it does
         not say so. `stops0`, `drives0`: the robot's `stop_count` and
-        `wheel_drives` as the verb began; `why0`: `last_stop_reason` then. What
-        made the stop may have written its own reason since (`driver_gone`, the
-        battery's, `person_stop`), and that one is kept. `wheel_drives` is the server's, not
+        `wheel_drives` as the verb began. `wheel_drives` is the server's, not
         this verb's: another writer's command leaves the answer as it was, and
         a verb that drove is never told that it did not (after a stop a twist
         still on its way is held at zero). A verb that a newer one replaced had
@@ -2987,14 +2990,13 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                    or battery_refusal(driver, action=action))
         if refused:
             return refused
-        # Not `refuse("watchdog")`: `last_stop_reason` is never the watchdog's (3.164).
-        by = ("the watchdog stopped" if state["watchdog_stop_from"] >= stops0
-              else "a stop ended")
-        why = state["last_stop_reason"]
-        refused = refuse(STOPPED, f"{by} this {action} before it moved the robot", driver)
-        if why is not why0:
-            state["last_stop_reason"] = why
-        return refused
+        # Not `refuse("watchdog")`: `last_stop_reason` is never the watchdog's
+        # (3.164). It records no reason, so this answer is one. Any other stop
+        # (a person's, `driver_gone`) keeps its own.
+        watchdog = state["watchdog_stop_from"] >= stops0
+        return refuse(STOPPED, f"{'the watchdog stopped' if watchdog else 'a stop ended'} "
+                               f"this {action} before it moved the robot", driver,
+                      stopped_it=watchdog)
 
     def line_up_for(action: str, driver: str) -> bool:
         """3.248 (option A, the user's choice): a REVERSE short of room astern
@@ -3064,7 +3066,6 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # length only (3.84). The ending loop keeps cancelling.
                 # The stop count first, as for a direct verb below (3.84).
                 stops0, drives0 = getattr(robot, "stop_count", 0), robot.wheel_drives
-                why0 = state["last_stop_reason"]
                 baseline = VERB_STOP_BASELINE.set(stops0)
                 # 3.137: read again at execution, after the baseline: a level
                 # latched after this stops the robot, which ends the verb.
@@ -3102,7 +3103,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         return refuse("preempted",
                                       f"{state['driver']} took over -- {driver}'s "
                                       f"{req.action} was cut off", driver)
-                    unmoved = ended_unmoved(req.action, driver, result, stops0, drives0, why0)
+                    unmoved = ended_unmoved(req.action, driver, result, stops0, drives0)
                     if unmoved:
                         return unmoved
                 except WheelFeedbackLost:

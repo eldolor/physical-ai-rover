@@ -184,6 +184,19 @@ def test_the_reason_that_the_stop_wrote_is_kept(ros):
     assert r.client.get("/health").json()["last_stop_reason"]["reason"] == "person_stop"
 
 
+def test_a_refusal_during_the_verb_is_not_why_the_watchdog_stopped_it(ros):
+    """The brain is refused while a person's verb stands still, then the watchdog ends the verb."""
+    r = ros()
+    start = begun(r)
+    pause(r)
+    asked = verb(r)
+    start()
+    assert r.client.post("/action", json=LEFT, headers=BRAIN).json()["reason"] == "preempted"
+    answer = asked.answer()
+    why = r.client.get("/health").json()["last_stop_reason"]
+    assert (why["reason"], why["driver"], why["detail"]) == ("stopped", ME["x-driver"], answer["detail"])
+
+
 def test_under_a_persons_stop_the_brain_hears_person_stop_once(ros):
     r = ros()
     answer = early(r, r.stop, **BRAIN)

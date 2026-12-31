@@ -1059,9 +1059,10 @@ Stop, the battery ladder's own while it refuses the driver, else `stopped`, whos
 says "the watchdog stopped this ..." (`state["watchdog_stop_from"]`) or "a stop ended
 this ...". "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
 writer's command raises it too, so the answer can only err toward what it said before,
-`executed: true` with `superseded`. `last_stop_reason` keeps what the stop itself
-wrote during the verb (`person_stop`, `driver_gone`, the battery's); a watchdog's stop
-writes none there, so the verb's `stopped` names it.
+`executed: true` with `superseded`. `last_stop_reason` is this `stopped` only after a
+watchdog's stop, which writes none itself. After any other stop the answer leaves the
+field to that stop (`person_stop`, `driver_gone`); one that records no reason (the
+brain's own Stop, the battery's check at rest) leaves the older one there.
 
 Not covered:
 
@@ -1345,7 +1346,8 @@ recorded or counted.
 replaced by the watchdog's record about a second after whatever stopped the
 robot, so `/health` also carries:
 
-* `last_stop_reason`: the last refusal that was not the watchdog, or a
+* `last_stop_reason`: the last refusal that was not the watchdog (nor 3.455's
+  `stopped` after another stop), or a
   person's Stop (`person_stop`), or a verb ended because its caller hung up
   (`driver_gone`, 3.147). Same fields as `last_refusal`.
 * `watchdog`: `mission_live`, `last_fired` (`during`: `goal`, `mission` or
