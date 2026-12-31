@@ -224,9 +224,11 @@ def bad_rows(done, every, once):
     out = []
     for case in ("left-r3", "joy-r3", "left-h1-r3"):
         t = f"{L1}[{case}]"
-        theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t and r["word"] == "FAILED" and r["row"])
-        n = sum(r["page"] == "branch" and r["test"] == t for r in done)
-        out.append(("dev's own run", t, f" {n} failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
+        theirs = next((r for r in done if r["page"] == "dev" and r["test"] == t and r["word"] == "FAILED" and r["row"]), None)
+        if not theirs:
+            print("NO TEST (dev's own run): none that failed, with its numbers:", t)
+            continue
+        out.append(("dev's own run", t, "P1: way", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
     all_of = lambda t: f" {sum(r['page'] == 'branch' and r['test'] == t for r in done)} failed"        # noqa: E731
     left, search = f"{L1}[left-r1]", f"{F1}[h1-r3]"
     pose = statistics.median(r["row"]["came"][KNOWN_KIND][1] for r in done if r["page"] == "dev" and r["test"] == KNOWN and r["row"])
@@ -340,17 +342,26 @@ def main():
             again = [] if once else [(p, t, n + 100, f) for p, t, n, f in jobs if word.get((p, t, n)) == "void"]
             return [j for j in jobs + again if j[:3] not in word]
         with concurrent.futures.ThreadPoolExecutor(wide) as pool:
+            under_way = {}
             try:
                 while left():
-                    for got in concurrent.futures.as_completed([pool.submit(one, j) for j in left()]):
+                    under_way = {pool.submit(one, j): j[:3] for j in left()}
+                    for got in concurrent.futures.as_completed(under_way):
                         r = got.result()         # each as it ends: a slow one hides no other
                         print(json.dumps(r), file=log, flush=True)
                         done.append(r)
             except BaseException:                # stopped: no more is begun, and what is under way ends unrecorded
+                for what in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+                    signal.signal(what, signal.SIG_IGN)
                 pool.shutdown(wait=False, cancel_futures=True)
+                # What had ended is kept, or a run that failed would be made again.
+                have = {(r["page"], r["test"], r["n"]) for r in done}
+                for f, key in under_way.items():
+                    if f.done() and not f.cancelled() and not f.exception() and key not in have:
+                        print(json.dumps(f.result()), file=log, flush=True)
                 with LOCK:
                     STOPPED.set()
-                    for pid in LIVE:
+                    for pid in list(LIVE):
                         with contextlib.suppress(ProcessLookupError):
                             os.killpg(pid, signal.SIGKILL)
                 raise
