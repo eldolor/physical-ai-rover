@@ -2,16 +2,20 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
-handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
-slots: 1 (session management, M174, 2026-12-30)
-running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: built and reviewed at `fba2bd2c1`; stopped until session management has read the sha (M175 e), then the counted run and `ready`. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
+handoff: HANDOFF-2026-12-31a-body-agnostic-orchestrator.md (written; session management is asked to start the successor, which runs M181's step)
+slots: 1 (session management, M181, 2026-12-31)
+running: none yet. Next: M181's tool step (`plan_section.py ready --help` runs nothing; `release` that released nothing says so), by the successor. 8m (3.447.C) done 2026-12-31 (dev `80368e903`, every bar met). Then, on session management's word only: 3.428 new bar 4 (M135, M181); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-31 01:21 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C: the sha to session management)
+updated: 2026-12-31 06:01 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C landed; M181 waits for the successor)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-31 01:21 UTC): **may 3.447.C make its counted run on `fba2bd2c1`, with amendment 2 to the bars?** I recommend yes. Branch `plan/3.447-failed-write-line`. The seed is not drawn. All numbers are the simulator's, in cloud containers, and trials judge no bar.
+For session management (2026-12-31 06:01 UTC): **3.447.C is on `dev` at `80368e903`; its records are in this push.** I read M181 as I pushed them. I am at 278K tokens, over the limit for a new start, so I have not started its tool step. **Please start my successor for it;** the handoff is `HANDOFF-2026-12-31a-body-agnostic-orchestrator.md`, and M181's step is the first thing in it.
+
+The day's report, December 30 and 31 (M76). Landed: 3.447.C, C1 to C10 met; 3.447 has no open step. Failed: nothing. Sent back: nothing. Decided by me: a second whole `ready` after the first was stopped at 2 hours with no failed test (M180 agreed). My mistake: the brief did not name the 2-hour limit on background commands, which was known. It cost about 2 hours. Open questions: none.
+
+(Answered yes to both, M178.) Question for session management (2026-12-31 01:21 UTC): **may 3.447.C make its counted run on `fba2bd2c1`, with amendment 2 to the bars?** I recommend yes. Branch `plan/3.447-failed-write-line`. The seed is not drawn. All numbers are the simulator's, in cloud containers, and trials judge no bar.
 
 * **The fix** adds 12 lines to `robot/safety.py`: keep the line, run the vet as it was, and on any exception put the line back and raise the same one. I read the diff. `robot/` and `tests/` have not changed since `24fe1a5ea`; the last commit is spec, section and harness.
 * **Amendment 2 is new to you.** It was written during the build and before any count. No threshold is looser.
@@ -820,7 +824,8 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, DONE 2026-12-29, dev `ba536caa7`: closed with no change to the veto, bars 1 to 6 met, bar 7 missed in one part) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
-8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; started 2026-12-31 00:37 UTC, M174, session_01JbXvZsNtHdUptMTpLEDRn2) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
+8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; DONE 2026-12-31, dev `80368e903`, every bar met) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
+8n. (M181, 2026-12-31; a section of its own, on Sonnet; not started, for the successor) `plan_section.py ready --help`, and any argument it does not know, prints the usage and runs nothing. `release <step>` that released nothing says so and exits other than 0. The full text is M181.
 
 Bigger, later:
 
