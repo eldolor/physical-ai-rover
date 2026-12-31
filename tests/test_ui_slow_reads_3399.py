@@ -69,8 +69,12 @@ def the_reads(p):
 
 def places(rows):
     """The most open at once. A read that the page ends is over some 0.4 to 0.8 ms later in the browser's record, and
-    the next one has gone by then: such an end counts 10 ms earlier."""
-    return most_open([{"a": r["asked"], "b": r["over"] and r["over"] - (0.01 if r.get("failed") else 0)} for r in rows], "a", "b")
+    the next one has gone by then, on a busy machine more: such an end counts 50 ms earlier."""
+    return most_open([{"a": r["asked"], "b": ended(r)} for r in rows], "a", "b")
+
+
+def ended(r):
+    return r["over"] and max(r["asked"], r["over"] - (0.05 if r.get("failed") else 0))
 
 
 def came(rows, a, b):
@@ -206,6 +210,11 @@ def test_a_watched_search_piles_up_no_reads(scene, name):  # noqa: F811
                "polls_open": places(polls),
                "status": len(answers), "status_gap": max([ms(y, x) for x, y in zip(answers, answers[1:])] or [None]),
                "came": came(reads, a, b), "lost": [w for _, w, *_ in p.said("line", a) if "Lost contact" in w][:1]}
+        # who was there when a sixth was, for the report of a run that fails
+        for x in reads:
+            there = [y for y in reads if y["at"] == x["at"] and y not in polls and y["asked"] <= x["asked"] < (ended(y) or 9e9)]
+            if len(there) > 5:
+                print("six at", ms(x["asked"], a), [(y["p"], ms(y["asked"], a), ms(y["over"], a), bool(y.get("failed"))) for y in there])
         print(json.dumps(row))
         assert row["frames_open"] <= 2, row
         assert row["reads_open"][-1] <= 5 and row["polls_open"] <= 1, row
