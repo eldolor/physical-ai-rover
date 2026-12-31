@@ -43,7 +43,7 @@ S1 = ("test_the_stop_goes_at_once", "test_a_stop_that_never_waited_still_goes_at
 S8 = tuple(f"test_the_stop_goes_at_once[{n}]" for n in ("drive-touch", "drive-mouse", "drive-key", "joystick", "bar"))
 P4 = ("test_a_held_press_is_not_under_the_cap", "test_taps_on_a_bad_day")
 LONGEST_S = 300                                  # the longest run of the trial took 62 s
-LIVE = set()                                     # the runs that are under way, each the head of its own group
+LIVE, LOCK, STOPPED = set(), threading.Lock(), threading.Event()       # the runs under way, each the head of its own group
 KINDS = ("/frame", "/depth", "/odometry", "/world/pose", "/battery", "/health")
 
 # All six uncounted runs miss it: the first pose is 4,291 to 4,379 ms later than on `dev`, and 4,000 are allowed. Up to
@@ -84,10 +84,13 @@ def one(job):
     page, test, n, folder = job
     file = NEW if name_of(test) in (L1, F1, F2, P3, *S23) else OLD
     began = time.time()
-    r = subprocess.Popen([sys.executable, "-m", "pytest", f"{file}::{test}", "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
-                         cwd=folder / "dev" if page == "dev" else ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                         env={k: v for k, v in os.environ.items() if k != "PICAR_AD_ROWS"}, start_new_session=True)
-    LIVE.add(r.pid)
+    with LOCK:                                   # begun and known, or not begun at all
+        if STOPPED.is_set():
+            raise RuntimeError("the driver was stopped")
+        r = subprocess.Popen([sys.executable, "-m", "pytest", f"{file}::{test}", "-q", "-rA", "-p", "no:cacheprovider", "--tracing", "off"],
+                             cwd=folder / "dev" if page == "dev" else ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             env={k: v for k, v in os.environ.items() if k != "PICAR_AD_ROWS"}, start_new_session=True)
+        LIVE.add(r.pid)
     try:
         text = r.communicate(timeout=LONGEST_S)[0]
     except subprocess.TimeoutExpired:
@@ -221,7 +224,7 @@ def bad_rows(done, every, once):
     out = []
     for case in ("left-r3", "joy-r3", "left-h1-r3"):
         t = f"{L1}[{case}]"
-        theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t)
+        theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t and r["word"] == "FAILED" and r["row"])
         n = sum(r["page"] == "branch" and r["test"] == t for r in done)
         out.append(("dev's own run", t, f" {n} failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
     all_of = lambda t: f" {sum(r['page'] == 'branch' and r['test'] == t for r in done)} failed"        # noqa: E731
@@ -251,7 +254,7 @@ def bad_rows(done, every, once):
     quick = quick_of(left)
     out.append(("no quick press", left, "rows of the quick press", says([r for r in done if (r["page"], r["test"]) != ("branch", quick)], left)))
     if not once:
-        three = [{**r, "voids": ["planted"]} if r["page"] == "branch" and r["test"] == S8[0] and r["n"] <= 3 else r for r in done]
+        three = [{**r, "voids": ["planted"] if r["n"] <= 3 else []} if r["page"] == "branch" and r["test"] == S8[0] else r for r in done]
         out.append(("three voids of 20", S8[0], " 3 void", says(three, S8[0])))
     wrong = 0
     for what, test, name, line in out:
@@ -278,7 +281,7 @@ def trees(record):
     """What the runs on record ran on, and each time the machine stood still."""
     heads, gaps = [r for r in record if "commit" in r], [r["gap_s"] for r in record if "gap_s" in r]
     on = sorted({(r["commit"], r["dev_page"], r["once"], r["dirty"]) for r in heads})
-    return [f"on {c[:9]}, dev's page {d}{', each once' if o else ''}{', NOT CLEAN' if x else ''}" for c, d, o, x in on] + [
+    return [f"the driver was started {len(heads)} times"] + [f"on {c[:9]}, dev's page {d}{', each once' if o else ''}{', NOT CLEAN' if x else ''}" for c, d, o, x in on] + [
         f"the machine stood still {len(gaps)} times, s: {gaps}"]
 
 
@@ -322,7 +325,9 @@ def main():
     log = book.open("a")
     print(json.dumps({"commit": head, "dirty": dirty, "dev_page": commit,
                       "once": once, "at": round(time.time()), "on_record": len(done)}), file=log, flush=True)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit("stopped"))
+    for what in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(what) is not signal.SIG_IGN:                 # `nohup` keeps its meaning
+            signal.signal(what, lambda *_: sys.exit("stopped"))
     threading.Thread(target=watch_the_clock, args=(log,), daemon=True).start()
 
     def times(n, page, tests):
@@ -343,9 +348,11 @@ def main():
                         done.append(r)
             except BaseException:                # stopped: no more is begun, and what is under way ends unrecorded
                 pool.shutdown(wait=False, cancel_futures=True)
-                for pid in list(LIVE):
-                    with contextlib.suppress(ProcessLookupError):
-                        os.killpg(pid, signal.SIGKILL)
+                with LOCK:
+                    STOPPED.set()
+                    for pid in LIVE:
+                        with contextlib.suppress(ProcessLookupError):
+                            os.killpg(pid, signal.SIGKILL)
                 raise
     say, bad = judge(done, every, once)
     log.flush()
