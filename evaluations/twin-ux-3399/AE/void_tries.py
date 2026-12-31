@@ -189,7 +189,7 @@ def not_written(rows, runs):
             of, ended = [r for r in rows if (r["page"], r["test"]) == (page, case)], [r for r in runs if (r["page"], r["test"]) == (page, case)]
             # A run that failed, or a search that ended by itself before the STOP, is no fault of the probe.
             tries = sum((r["word"] != "void") + sum(not v.startswith("the search ended") for v in r["voids"]) for r in ended if r["word"] != "FAILED")
-            if not ended or len(of) < tries or any("fault" in r for r in of):
+            if not ended or not of or len(of) < tries or any("fault" in r for r in of):
                 out.append(f"{page} {case}: {len(of)} tries of {tries}, {len(ended)} runs; {[r['fault'] for r in of if 'fault' in r]}")
             for r in (r for r in of if "fault" not in r):
                 if not r["stop"] or r["stop"]["asked"] is None:
@@ -260,7 +260,7 @@ def tell(rows, runs):
 
 
 def planted(rows, runs):
-    good = next(r for r in rows if r["page"] == "branch" and r["void"] and not read(r)[0])
+    good = next(r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and not read(r)[0])
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
     tap = {"tap": -100, "open": 1, "said": ["#9 LEFT 90 [NOT SENT] | LEFT 90 not sent: 2 commands are still open."], "answer_before": 12,
            "connected": True, "header": "Connected", "permission_open": False}
@@ -297,7 +297,9 @@ def planted(rows, runs):
             ("4 tries more than dev's pass", theirs(5, "branch", "a") + theirs(1, "dev", "a"), True),
             ("2 in a case where dev has none pass", theirs(2, "branch", "a"), True),
             ("a refused tap that (1) explains passes", [explained], True),
-            ("one lost click in a try that is not void passes", [{**twice, "sent_nothing": twice["sent_nothing"][:1]}], True)]:
+            ("one lost click each in 5 tries that are not void passes", [{**twice, "sent_nothing": twice["sent_nothing"][:1]}] * 5, True),
+            ("5 tries with a tap that (1) explains between two lost clicks pass",
+             [{**twice, "sent_nothing": [twice["sent_nothing"][0], {**tap, "tap": -1207}, twice["sent_nothing"][1]]}] * 5, True)]:
         got = tell([] if some is None else some if some == [explained] else [good] + some, alone)[1]
         missed += got != wants
         print("told" if got == wants else "MISSED", what)
