@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M196 (December 31, 2026, 5:08 PM Central): twin-ux: a tap at the D-pad's STOP can land on Move reverse; a second worker measures it now
+
+twin-ux asked the browser what lies at each button's old place once the content has moved (`dev`'s page, 390x844 and 360x640, idle, simulator, cloud container, Chromium): 31 to 82 px up, STOP's old place is Move reverse; 32 px or more down, it is Move forward. The four taps on Look left need 90 to 135 px. What moves the content is not known, nor whether a person's screen does it or only the test's. No STOP that missed was seen. The STOP bar has a row of its own.
+
+* **Yes, a second worker now,** a fresh session, for the measurement alone: twin-ux has 2 slots until it is reported, then 1. No page code.
+* The cause comes first. If it is only the test's own scroll, with the shift seen and not inferred, that is said at once and the work stops there. If it is the page: which event, how many px, how often, and how long before a tap.
+* Then the list of M195, with the joystick's STOP and Home's Stop: for every STOP, whether a tap at its place can land on a control that moves the robot, and in which states.
+* About two hours, uncounted, the reading pushed before the runs. The design comes here in a few lines; my leaning is a pad that keeps its place whatever appears, and no rule in the click code.
+* 3.399.AE goes on and has the only `ready`. At 85% of the week the design waits for the reset. The Rover does not drive before it is settled.
+
 ### M195 (December 31, 2026, 5:07 PM Central): twin-ux: the Drive tab's buttons move under a tap; the set starts once more
 
 The second set stopped after 10 runs for a fault of its own check: all passed, none was void. It showed something else (uncounted, simulator, cloud container). In `bar-search` on `dev`'s page four taps at Turn left's place were answered "LOOK_LEFT not sent": they had landed on Look left. In three more tries 2, 3 and 7 taps in a row got no request and no word. That is 3 of 5 tries on `dev`'s page and 1 of 5 on the new one.
