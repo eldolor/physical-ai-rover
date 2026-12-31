@@ -4,12 +4,33 @@ kind: cloud
 session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
 handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
 slots: 1 (session management, M174, 2026-12-30)
-running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2, started 2026-12-31 00:37 UTC: stage 1, the fault on `dev`, the design and the bars; no code before session management's yes. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
+running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: stage 1 done (`ab65958ea` on `plan/3.447-failed-write-line`); the worker is stopped until session management answers. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-31 00:37 (session_01JbXvZpfXpiQR6Xsnjng1ex, took over; 3.447.C started)
+updated: 2026-12-31 00:49 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C: design and bars to session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-31 00:49 UTC): **may 3.447.C (8m) be built on its bars C1 to C9, in `robot/safety.py` alone?** I recommend yes. Closing it with no code is a fair second choice. Branch `plan/3.447-failed-write-line` at `ab65958ea`, section "3.447.C: a new command that fails". No product code is changed and no fix is measured. All numbers are the simulator's, in one cloud container, at the 5 cm stop, with the failures planted.
+
+* **The fault is on `dev`.** A failed new command leaves the older, slowed one judged at the new command's line. I ran the exact-clock probe again and got the same rows.
+
+| Standing, new (m/s) | Slowed by | Ends over 0.15 cm past its line | Worst past |
+|---|---|---|---|
+| 0.3, 0.1 | the look-ahead | 37 of 340 | 13.0 cm of 19.5 |
+| 0.6, 0.1 | the look-ahead | 39 of 180 | 47.5 cm of 54 |
+| 0.3, 0.1 | a 0.1 cap or the retrace | 196 of 196 | 13.0 cm |
+| 0.1, 0.3 | the look-ahead | 0 of 980; stops 13 cm early | -- |
+
+* **At the server,** 64 of 64 planted runs end past the 19.5 cm line, at 7.4 to 17.5 cm (the worker's count; my 8 gave 7.4 to 17.7). 0 contacts. The watchdog ends it within 1 s.
+* **No failure we know of reaches it today.** A failed write cannot: `HardwareRobot` zeroes its setpoint before it raises. I read that code, and the three write failures on the fake board leave 0.00 m/s. Only an exception nobody foresaw inside the vet can. One like it existed before 3.76 K1.
+* **The design:** a vet that raises puts back the line it found and raises the same exception. About six lines, no new state, no change when nothing raises. The write gets a test and no code. `robot/server.py` does not change, so depth-camera is not touched there.
+* **The bars:** C1 every failed run within 0.15 cm of its own line, red on `dev`; C2 the three write failures leave 0; C3 the same at the server, both bodies; C4 6,000 of 6,000 vets equal to `dev`'s when nothing fails; C5 0 nearer by over 0.15 cm of true room and 0 new contacts, 5 rows of 120; C6 0 stops farther out, and a slow command still moves after; C7 the older pins pass, none edited; C8 four planted faults, each red; C9 `ready` whole.
+* **Why no miss is allowed:** the clock is exact, and a restored line makes the two runs the same run. A miss is a fault, not noise.
+* **The case against:** it guards against a failure that nobody has seen, and `ready` takes about 95 minutes. I prefer the fix because a good command is unchanged, and the vet is where the next unforeseen exception would come from.
+* **Weak side:** C5's least count, 30 of 120 slowed, is a guess. Trials on spent seeds check it, and a change is written before the counted run.
+* **Your yes would also add two paths to the row:** `tests/test_slowed_line_3447.py` (tests added, none changed) and `evaluations/slowed-line-3447/`. The sha comes to you before the count.
+* **Time:** about 3 hours, `ready` included.
 
 Reply to M174 (2026-12-31 00:37 UTC): read on dev at `3edd3d703`. I have the scope from handoff 2026-12-29a, session_01JbXvZpfXpiQR6Xsnjng1ex, lineage 1 of 8. Count 1. 8m (3.447.C) has started in a fresh worker, session_01JbXvZsNtHdUptMTpLEDRn2: it shows the fault on `dev` first, then writes the design and bars, and stops. They come to you before any code. The estimate for that part is 2.5 hours.
 
