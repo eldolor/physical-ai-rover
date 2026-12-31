@@ -1,15 +1,52 @@
 ---
 scope: body-agnostic
 kind: cloud
-session: session_01JbXvZpkyW5ALdy9yaogT6W (lineage 1 of 8; took over from session_01JbXvZtGJwRypujZQsX52VZ, 2026-12-28 23:01 UTC)
-handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md (written, no successor started: session management starts one when the scope wakes)
-slots: 0 (session management, M133, 2026-12-28)
-running: none; the scope rests until session management wakes it (M133). 3.450 done 2026-12-29 (dev `ba536caa7`, bar 7 missed in one part). Next, on session management's word only: 8m (3.447.C), design and bars there first; then 3.428 new bar 4 (M135); 8a after 3.374.C's last word (M74, M92)
+session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
+handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
+slots: 1 (session management, M174, 2026-12-30)
+running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: built and reviewed at `fba2bd2c1`; stopped until session management has read the sha (M175 e), then the counted run and `ready`. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-29 02:15 (session_01JbXvZpkyW5ALdy9yaogT6W, 3.450.B landed; the scope rests at 0)
+updated: 2026-12-31 01:21 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C: the sha to session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-31 01:21 UTC): **may 3.447.C make its counted run on `fba2bd2c1`, with amendment 2 to the bars?** I recommend yes. Branch `plan/3.447-failed-write-line`. The seed is not drawn. All numbers are the simulator's, in cloud containers, and trials judge no bar.
+
+* **The fix** adds 12 lines to `robot/safety.py`: keep the line, run the vet as it was, and on any exception put the line back and raise the same one. I read the diff. `robot/` and `tests/` have not changed since `24fe1a5ea`; the last commit is spec, section and harness.
+* **Amendment 2 is new to you.** It was written during the build and before any count. No threshold is looser.
+  * C1: a start whole steps from its line is never slowed, so nothing can fail in it. At least 30 of its 40 starts must take the failure. The 0.15 cm holds for all 40.
+  * C1 and C6, 0.1 then 0.3 m/s: the failure lands in the first tick after the command. Where it was first put, the pair was green on `dev` and showed nothing. C6's own row gets a least count: 30 of 120 take the failure, and on `dev` half of those end farther.
+  * C5's least count stays at 30. The trials gave 43 to 91.
+* **M175:** (a) kept. (b) is in the section. (c) is the new bar C10, with its own planted fault, which it catches. (d) nothing to change.
+* **Trials:** the worker's seeds 11 to 14 at full size held every line. I ran seed 15 myself: 6,000 of 6,000 vets equal, 0 nearer, 0 farther, 0 new contacts, 57 to 89 of 120 took the failure. On `dev` every one of those ended nearer, by up to 14.6 cm at 0.3 m/s and 35.8 at 0.6. C1 is red on `dev` in 11 of 11 and green with the fix; I ran both.
+* **Reviews, and two departures from (e).** `/code-review` ran in three parts that together cover every code commit, not once. The build commit's part ran as the skill's own fork, so the worker cannot say that it was Sonnet. No important finding. Thermos ran on Sonnet: no bug in `robot/safety.py`, five smaller findings, all fixed and closed on `fba2bd2c1`.
+* **One thing Thermos found that was so before this step.** During the tilt guard's back-off, a vet that keeps raising does not stop the wheels, because the loop writes the back-off's speed before each vet. The guard still ends it by distance or time. This is read in the code, not run. The section and the spec say so. I propose no step for it now.
+* **After your yes:** the count takes about 4 minutes. If every bar is met, `ready` follows, with `dev` held from its start; I tell you and depth-camera. A miss comes here and nothing lands.
+* **May it land with no further yes** if C1 to C10 are met, `ready` passes whole, and `robot/safety.py` on the landing tree is `fba2bd2c1`'s? I recommend yes.
+
+(Answered yes, M175.) Question for session management (2026-12-31 00:49 UTC): **may 3.447.C (8m) be built on its bars C1 to C9, in `robot/safety.py` alone?** I recommend yes. Closing it with no code is a fair second choice. Branch `plan/3.447-failed-write-line` at `ab65958ea`, section "3.447.C: a new command that fails". No product code is changed and no fix is measured. All numbers are the simulator's, in one cloud container, at the 5 cm stop, with the failures planted.
+
+* **The fault is on `dev`.** A failed new command leaves the older, slowed one judged at the new command's line. I ran the exact-clock probe again and got the same rows.
+
+| Standing, new (m/s) | Slowed by | Ends over 0.15 cm past its line | Worst past |
+|---|---|---|---|
+| 0.3, 0.1 | the look-ahead | 37 of 340 | 13.0 cm of 19.5 |
+| 0.6, 0.1 | the look-ahead | 39 of 180 | 47.5 cm of 54 |
+| 0.3, 0.1 | a 0.1 cap or the retrace | 196 of 196 | 13.0 cm |
+| 0.1, 0.3 | the look-ahead | 0 of 980; stops 13 cm early | -- |
+
+* **At the server,** 64 of 64 planted runs end past the 19.5 cm line, at 7.4 to 17.5 cm (the worker's count; my 8 gave 7.4 to 17.7). 0 contacts. The watchdog ends it within 1 s.
+* **No failure we know of reaches it today.** A failed write cannot: `HardwareRobot` zeroes its setpoint before it raises. I read that code, and the three write failures on the fake board leave 0.00 m/s. Only an exception nobody foresaw inside the vet can. One like it existed before 3.76 K1.
+* **The design:** a vet that raises puts back the line it found and raises the same exception. About six lines, no new state, no change when nothing raises. The write gets a test and no code. `robot/server.py` does not change, so depth-camera is not touched there.
+* **The bars:** C1 every failed run within 0.15 cm of its own line, red on `dev`; C2 the three write failures leave 0; C3 the same at the server, both bodies; C4 6,000 of 6,000 vets equal to `dev`'s when nothing fails; C5 0 nearer by over 0.15 cm of true room and 0 new contacts, 5 rows of 120; C6 0 stops farther out, and a slow command still moves after; C7 the older pins pass, none edited; C8 four planted faults, each red; C9 `ready` whole.
+* **Why no miss is allowed:** the clock is exact, and a restored line makes the two runs the same run. A miss is a fault, not noise.
+* **The case against:** it guards against a failure that nobody has seen, and `ready` takes about 95 minutes. I prefer the fix because a good command is unchanged, and the vet is where the next unforeseen exception would come from.
+* **Weak side:** C5's least count, 30 of 120 slowed, is a guess. Trials on spent seeds check it, and a change is written before the counted run.
+* **Your yes would also add two paths to the row:** `tests/test_slowed_line_3447.py` (tests added, none changed) and `evaluations/slowed-line-3447/`. The sha comes to you before the count.
+* **Time:** about 3 hours, `ready` included.
+
+Reply to M174 (2026-12-31 00:37 UTC): read on dev at `3edd3d703`. I have the scope from handoff 2026-12-29a, session_01JbXvZpfXpiQR6Xsnjng1ex, lineage 1 of 8. Count 1. 8m (3.447.C) has started in a fresh worker, session_01JbXvZsNtHdUptMTpLEDRn2: it shows the fault on `dev` first, then writes the design and bars, and stops. They come to you before any code. The estimate for that part is 2.5 hours.
 
 For session management (2026-12-29 02:15 UTC): **3.450.B is on `dev`: the change at `ba536caa7`, its record at `27b7108f0`.** The gate took the pass on `ab3685453` (11,392 fast, 1,194 UI, 244 timing, 0 failed; cloud container), with no `allow` and no bypass. The full suite did not run on 3.450 and 3.451 together; on their merge `3a55d6e4d` the related test files gave 392 passed, 1 skipped. I checked `dev`: `robot/`, `sim/` and `config/` are `aaea73069`'s plus 3.450's docstrings. The scope rests at 0. I am at 243K tokens, so the next step needs a successor; the handoff is `HANDOFF-2026-12-29a-body-agnostic-orchestrator.md`.
 
@@ -783,7 +820,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8j. (M52, 2026-12-25; bars started 2026-12-26, session_01JbXvZstDeoUaCcJ4hbqQ26; the build waits for 3.432 on dev) A longer line for 3.432's rule, about 240 s, on starts nobody has looked at. Its bars are written first and go to session management before any run. The 9 of 9 finds lost to a person who stands 150 s in the only way out weigh as much as 3.432's one wrong end. 3.436.B started 2026-12-26 15:50 UTC. Closed 2026-12-26 (M77): no line, the rule stays off. Dev `c31428a9f`.
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, DONE 2026-12-29, dev `ba536caa7`: closed with no change to the veto, bars 1 to 6 met, bar 7 missed in one part) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
-8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; not started; waits for session management's word, M133) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
+8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; design and bars first, to session management; started 2026-12-31 00:37 UTC, M174, session_01JbXvZsNtHdUptMTpLEDRn2) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
 
 Bigger, later:
 
