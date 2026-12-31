@@ -46,6 +46,9 @@ from plan_section import repo_local_git_vars  # noqa: E402
 
 for _var in repo_local_git_vars():
     os.environ.pop(_var, None)
+# 3.448.B: no robot server the suite makes keeps a Stop on disk, `robot.server`'s
+# own app at its import included; test_stop_owed_3448.py names files of its own.
+os.environ["ROBOT_STOP_FILE"] = "off"
 SERVER_START_TIMEOUT_S = 30.0
 
 # A finger's target is 44 px, and the CSS asks for exactly that. The browser

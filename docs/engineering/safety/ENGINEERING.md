@@ -1149,7 +1149,7 @@ and a start says which ones its page knew of.
 | `refused` | When |
 |---|---|
 | `voided` | This `start_id` was undone before |
-| `person_stop` | A schedule's start (`lift: false`), with autonomy latched |
+| `person_stop` | A schedule's start (`lift: false`), with autonomy latched, or a person's Stop still owed (3.448.B, below) |
 | `restarted` | The mark is of another run, or counts more than this one has |
 | `stopped_since` | A Stop counted since the mark is not in `stops`, whether or not its latch still stands. Every one is read. One older than the last `STOPS_KEPT` (1,000) is one not listed |
 | `no_mark` | No mark, and a person's Stop is latched. A lapsed lease is no person's Stop |
@@ -1165,15 +1165,55 @@ and a start says which ones its page knew of.
 * After a tap on Home's Stop, or on a walk that the autopilot drives or is about to
   on Record's Stop, or on Close with its search running or starting, autonomy is
   latched as after the STOP bar. Schedules stay held until
-  the next Start.
+  the next Start that drives.
+
+**A person's Stop is owed until a person's search has begun** (3.448.B). The latch
+is in the memory of the robot server, and a start lifts it before its search runs.
+So a restart, or a brain that died with its start half made, lost the Stop, and the
+next schedule drove. `StopOwed` (`robot/stop_owed.py`) keeps one fact beside the latch.
+
+* `owed` is set in `stop()`, in the hold of `goal_gen_lock` that sets the latch, by
+  every person's Stop but two: `x-stop-tap: none`, and the Stop inside a person's Shut
+  down (`SHUT_DOWN_TAP`), which is counted as before. The brain's `/stop` does not set it.
+* `mission_moved()` clears it: a mission that a start opened, still open, had a command
+  accepted. A Stop, a void, a relatch and a close all shut the mission, so a start that
+  was undone, or whose brain died in the build, clears nothing.
+* A schedule's start is refused `person_stop` while it is set, latched or not. With no
+  latch `stopped_by` reads "an earlier Stop". The brain writes that due time off as
+  `skipped`, `person_stop_latched`, at once: under a latch it waits up to 600 s.
+* Nothing else reads it. A person's start, with any mark or none, is answered as before.
+* On disk it is `no_stop_owed.json` in recordings/robot, beside the schedules' recordings/schedules, so
+  a release that keeps the schedules keeps it. The file is there, with one fixed line,
+  only while nothing is owed. Missing, empty, cut off, other bytes or unreadable all read
+  as a Stop owed. After the first start of this code schedules wait for one Start that drives.
+* `set()` and `clear()` set a flag and an event. One thread does the disk, with no lock
+  held: `/stop` never waits for it. The thread looks at the flag again before the rename
+  and after it, so a Stop in between takes the file away. A failure is logged, tried
+  again every `RETRY_S` (1 s), and reads `stop_file: failed` on `/health`. A file that
+  cannot be removed is emptied. The server's end waits up to `CLOSE_WAIT_S` (1 s) for it.
+* `ROBOT_STOP_FILE` names another file. `off` keeps none and is for tests: `/health`
+  then says `stop_file: off`, and a restart forgets.
 
 Not covered:
 
-* A robot server that hung, a brain that died, and a schedule after its restart
-  may start over an earlier Stop.
-* A brain that ended (a deploy, a reboot, a crash) while its void or its put-back
-  had no answer. The start had lifted the Stop and nothing puts it back. No search
-  of that start runs, but the next start with no mark, a schedule's too, meets no Stop.
+* **A start with no mark after a restart of the robot server, over an earlier Stop. It
+  is still accepted:** `owed` holds schedules only. So is one after a brain that ended (a
+  deploy, a reboot, a crash) while its void or its put-back had no answer.
+* A robot server that hung and was then killed: a `/stop` it never handled is in no file.
+  The page says that the robot has not answered.
+* A process killed, or a power cut, between a Stop and its file's removal: the Stop is
+  lost for schedules. In the simulator's cloud container the file was gone 0.44 ms after the
+  Stop (median of 300; the longest 2.4 ms). A kill between the thread's look at the
+  flag and its rename, with a Stop in that gap, is the same: 0.03 ms (the longest
+  0.12 ms). The Jetson's disk is not measured.
+* A Stop taken by a robot server older than 3.448.B, which leaves the file as it was:
+  after a rollback the file has to be removed (`RELEASES.md`).
+* A Stop sent to the brain alone (`/mission/stop`: a script, a page with no robot
+  address). It ends the search and has never latched. Later schedules run.
+* A lapsed goal lease (3.145) holds schedules until the next start, and a restart
+  forgets it. It is no person's Stop.
+* A person's Start whose search ends before any command of it was accepted leaves the
+  Stop owed: later schedules are skipped until a Start that drives.
 * A Stop the robot never got. A start delayed past it is accepted if that Stop was
   tapped on another phone, or if the start's answer is lost too. (The phone that
   tapped both, and hears the answer, stops the search again.) The page of the Stop
@@ -1186,8 +1226,6 @@ Not covered:
   another page's search drives the robot. They end the phone's own walk and send
   the robot nothing. The STOP bar is up then, over the full screen too, if the page is
   connected to the brain or the robot, and its tap reaches the robot (session management, M104).
-* A second brain's schedule over a Stop whose put-back has no answer yet. It counts
-  as a later start, so the void then latches nothing (3.448).
 
 **The brain's goal lease** (3.145; 3.135.B's F6g/F7g). Under `drive: ros`
 nav2's wheel posts feed the watchdog, so a goal the brain sent drove on to
@@ -1579,6 +1617,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_goal_lease_end_3452.py` | 3.452: a release ends the goal in its own request with the bridge failing, is answered with `goal_stop_lock` held, and ends nothing the second time; a goal in flight is ended as it lands, one of a retired id refused; a late beat revives nothing; a person's goal, claim, Stop latch and count survive a release; a silent brain's goal is a lapse before the bridge and as it lands; a release with the first goal's post still out holds nav2 at once, and M146's cases of how that hold ends; a late event loop is no silence; a dead brain's late goal never latches the next mission out; a restarted server leaves the cancel to the brain; 3.452.B: a goal whose post got no clear answer is ended with no release, also when it lands late, and a person's known goal is spared; each row of the refusal table; a Stop, a person's goal, a D-pad, a verb and a shutdown during that loop; a leased goal keeps its lease; an ended goal is never spared; `/health` `nav2_hold` under a hold with no end; the brain releases first, repeats an unanswered release, logs one that got no answer, and sends no cancel once retired, an older server's still |
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
 | `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
+| `tests/test_stop_owed_3448.py` | 3.448.B, in process: whose Stop is owed and what ends it, over a restart of the server; a schedule refused with nothing latched; each wrong file read as owed; a Stop between the thread's look and its rename leaves no file; a stuck disk holds no Stop. The count over real processes is `evaluations/stop-resend-3448/dead_brain.py` |
 | `tests/test_stop_outlives.py` | 3.454: a person's command held at each place it can wait (its pool thread, the goal read, after arbitration, `motion_lock`) while a STOP runs does not move the robot, through ROS, direct and on the fallback, for `/action`, `/wheels` and a goal; one after the STOP drives; every way to stop writes its number and nothing else does; the number over a real socket |
 | `tests/test_fallback_battery_goal.py` | 3.456: a goal held in its thread, at `goal_stop_lock`, or at the bridge before or after nav2 has it does not outlive a person's tap or press, direct, through ROS and on the fallback, also as a Stop's loop ends an older goal or while the tap still turns; a zero, a camera step, the brain and `ros` leave it; one sent after the move is kept; the brain's lease stays clean; a tap that waited on the fallback or direct is refused at Power-off, and `twin-local-brain`'s at Reserve and in a check too |
 | `tests/test_watchdog_waiting_verb.py` | 3.455: under `drive: ros` a person's and the brain's verb held past the watchdog's second is not cut as the plugin pauses, and the stamp never goes back; `/wheels` keeps its arrival stamp; a verb ended unmoved says `stopped`, naming the watchdog or a stop, or the latch's or the ladder's own reason; one that drove, or that a newer tap replaced, is answered as before; the brain's claim lapses and its next verb moves |
