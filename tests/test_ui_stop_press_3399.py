@@ -478,7 +478,7 @@ def test_a_click_with_no_press_after_a_tap_stops_too(home, servers, how):  # noq
 # ---------- 3.399.AC: a start that waits, and another phone's search ----------
 
 # Which reads of the robot's /health are the waiting start's own, not the page's every 2 s.
-HOLDER = """() => { window.holder = 0; const real = window.fetch;
+HOLDER = """() => { window.holder = 0; Error.stackTraceLimit = 50; const real = window.fetch;
   window.fetch = (url, o) => { if (String(url).endsWith('/health') && /personHolder/.test(new Error().stack)) window.holder++;
     return real(url, o); }; }"""
 LOOK = "() => document.getElementById('btn-brain-mission').textContent"

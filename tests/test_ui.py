@@ -2942,7 +2942,7 @@ def test_a_resume_made_stale_by_a_reconnect_owes_nothing_later(browser, twin_ser
     # 3.399.Q: each status read says if the start's own code asked it: the
     # resume does, the panel's polls and the liveness ping do not.
     context.add_init_script(
-        "(() => { const real = window.fetch.bind(window);"
+        "(() => { Error.stackTraceLimit = 50; const real = window.fetch.bind(window);"
         " window.fetch = (url, init) => {"
         "  if (String(url).endsWith('/mission/status')) init = {...init, headers: {...(init || {}).headers,"
         "   'x-asked-by': /startGuidanceInner/.test(new Error().stack) ? 'start' : 'panel'}};"
