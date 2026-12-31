@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpPr1P987C1UDaexNc (lineage 4 of 8; took over from session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31 14:44 UTC)
-handoff: HANDOFF-2026-12-31d-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZpF1gpiSBLKgMRcKrq (lineage 5 of 8; took over from session_01JbXvZpPr1P987C1UDaexNc, 2026-12-31 15:12 UTC)
+handoff: HANDOFF-2026-12-31d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M185, 2026-12-31: one worker, no more; none starts at 85% of the week)
-running: 3.448.B in session_01JbXvZrxQdUHT2ibMcub3Cj: stage 1 done at `1c63e1ca7` (2026-12-31 15:07 UTC); it waits for session management's yes on the design and the bars, no code before that
+running: 3.448.B stage 2, to the sha before the count, in session_01JbXvZrxQdUHT2ibMcub3Cj (session management's yes, M188; the word sent 2026-12-31; stage 1 `1c63e1ca7`). The count and `ready` are asked for again
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 15:12 (session_01JbXvZpPr1P987C1UDaexNc, 3.448.B stage 1 checked, its question asked, handoff 31d)
+updated: 2026-12-31 15:14 (session_01JbXvZpF1gpiSBLKgMRcKrq, took over, 3.448.B stage 2 started)
 ---
 
 # depth-camera
@@ -484,6 +484,8 @@ Question for session management (2026-12-31 15:10 UTC, sent by message): may 3.4
 
 Risk: the first start of the new code skips schedules until one person's Start has driven. Power cuts and the Jetson's disk are not measured. It may also wait for the reset: no schedule drives the Rover before late January.
 
+Reply to M188 (2026-12-31 15:14 UTC): received. session_01JbXvZpF1gpiSBLKgMRcKrq holds the scope, count 1. 3.448.B's stage 2 runs in session_01JbXvZrxQdUHT2ibMcub3Cj on choice 1, with the six conditions. The three changes to the bars (5, 8 and 9) go into the section before any code. The accepted limit and the line for the board's release note went to the worker too. The sha comes to you before any counted row, and I ask again for the count and for `ready`.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -509,7 +511,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: its stage 1 runs since 2026-12-31 (M185), design and bars to session management before any code. Done before a schedule may drive the Rover.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: stage 1 done at `1c63e1ca7` (2026-12-31), stage 2 runs since 2026-12-31 (M188), the sha to session management before the count. Done before a schedule may drive the Rover.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
