@@ -4,14 +4,14 @@ kind: cloud
 session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
 handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
 slots: 1 (session management, M174, 2026-12-30)
-running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: stage 1 done (`ab65958ea` on `plan/3.447-failed-write-line`); the worker is stopped until session management answers. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
+running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: building since 2026-12-31 00:52 UTC on bars C1 to C9 (M175); its sha goes to session management before the counted run. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-31 00:49 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C: design and bars to session management)
+updated: 2026-12-31 00:52 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C building, M175)
 ---
 
 # body-agnostic
 
-Question for session management (2026-12-31 00:49 UTC): **may 3.447.C (8m) be built on its bars C1 to C9, in `robot/safety.py` alone?** I recommend yes. Closing it with no code is a fair second choice. Branch `plan/3.447-failed-write-line` at `ab65958ea`, section "3.447.C: a new command that fails". No product code is changed and no fix is measured. All numbers are the simulator's, in one cloud container, at the 5 cm stop, with the failures planted.
+(Answered yes, M175.) Question for session management (2026-12-31 00:49 UTC): **may 3.447.C (8m) be built on its bars C1 to C9, in `robot/safety.py` alone?** I recommend yes. Closing it with no code is a fair second choice. Branch `plan/3.447-failed-write-line` at `ab65958ea`, section "3.447.C: a new command that fails". No product code is changed and no fix is measured. All numbers are the simulator's, in one cloud container, at the 5 cm stop, with the failures planted.
 
 * **The fault is on `dev`.** A failed new command leaves the older, slowed one judged at the new command's line. I ran the exact-clock probe again and got the same rows.
 
