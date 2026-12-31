@@ -172,7 +172,9 @@ def lost(row):
 def read(row):
     """[what is not as (a) and (b) say] of a void try; and its widest times."""
     # By its tap too: one that was tapped before the press and asked after it is a turn that went late.
-    before, bad = [t for t in row["turns"] if t["asked"] < 0 or (t["tap"] is not None and t["tap"] < 0)], []
+    # Not a request of another control, that a click which missed has sent.
+    off = {tap for tap, *_ in missed(row)}
+    before, bad = [t for t in row["turns"] if (t["asked"] < 0 or (t["tap"] is not None and t["tap"] < 0)) and (t["tap"] is None or t["tap"] not in off)], []
     if not re.fullmatch(r"\d+ taps were open", row["void"] or "") or row["pressed"] < 8:
         bad.append(f"void for another reason: {row['void']}, {row['pressed']} clicks")
     two, stop = before[-2:], row["stop"] or {}
@@ -284,7 +286,7 @@ def tell(rows, runs):
 
 
 def planted(rows, runs):
-    good = next(r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and not read(r)[0])
+    good = next(r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and "[goals]" not in r["test"] and not read(r)[0])
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
     tap = {"tap": -100, "open": 1, "said": ["#9 LEFT 90 [NOT SENT] | LEFT 90 not sent: 2 commands are still open."], "answer_before": 12,
            "connected": True, "header": "Connected", "permission_open": False, "hit": "btn-left"}
@@ -295,6 +297,7 @@ def planted(rows, runs):
               "a turn never sent": lambda r: r["sent_nothing"].append({**tap, "said": [], "answer_before": None}),
               "a refused tap without the page's words": lambda r: r["sent_nothing"].append({**tap, "said": []}),
               "a refused tap 101 ms after the answer": lambda r: r["sent_nothing"].append({**tap, "answer_before": 100.1}),
+              "a look in the missing turn's place": lambda r: gone(r).update(hit="btn-look-left"),
               "a turn asked after the press": lambda r: r["turns"].append({"tap": -50, "asked": 160, "left": 170, "over": None, "server_had": 171, "server_ended": None}),
               "a void for another reason": lambda r: r.update(void="the page had 7 of 8 presses"),
               "a click that never came": lambda r: r.update(pressed=7),
