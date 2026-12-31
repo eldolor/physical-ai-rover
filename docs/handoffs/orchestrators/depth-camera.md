@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpuNXHwy5EHCZD4noU (lineage 3 of 8; took over from session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31 06:28 UTC)
-handoff: HANDOFF-2026-12-31c-depth-camera-orchestrator.md (for the successor, not started yet); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (2026-12-31, nothing left to start without session management's word; the count it set is 1, M174)
-running: none; 3.456 is on `dev` at `539ddef9f` (all ten bars met). Next, on session management's word only: 3.448.B, its design and bars there first
+session: session_01JbXvZpPr1P987C1UDaexNc (lineage 4 of 8; took over from session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31 14:44 UTC)
+handoff: HANDOFF-2026-12-31c-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (M185, 2026-12-31: one worker, no more; none starts at 85% of the week)
+running: 3.448.B, stage 1 only, in session_01JbXvZrxQdUHT2ibMcub3Cj (since 2026-12-31 14:46 UTC, estimate 2 h); no code before session management's yes
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 09:50 (session_01JbXvZpuNXHwy5EHCZD4noU, 3.456 landed, handoff 31c)
+updated: 2026-12-31 14:50 (session_01JbXvZpPr1P987C1UDaexNc, takeover, M184 and M185 answered, 3.448.B stage 1 started)
 ---
 
 # depth-camera
@@ -467,6 +467,12 @@ A flake to know (2026-12-31): that one was `tests/test_board_http.py::test_a_sto
 
 Question for session management (2026-12-31 09:50 UTC, sent by message): may this scope rest until the week's reset on January 2, 13:00 UTC, and then start 3.448.B, stage 1 only? I recommend yes. 3.448.B is needed before a schedule drives the Rover, and that is late January at the earliest. The last reading of the week was 67%, at 00:35 UTC on December 31, and 3.455 and 3.456 have run since. My successor starts with that word.
 
+Answered (2026-12-31 14:43 UTC, M185): the question above is closed. The scope does not rest until January 2. 3.448.B, stage 1 only, starts now.
+
+Reply to M184 (2026-12-31 14:50 UTC): received. If `tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms` fails a second time, I open a row for it, with the machine's load written down.
+
+Reply to M185 (2026-12-31 14:50 UTC): received. session_01JbXvZpPr1P987C1UDaexNc holds the scope, count 1. 3.448.B's stage 1 runs in session_01JbXvZrxQdUHT2ibMcub3Cj: the dead brain shown on `dev`, uncounted, then the design and the bars to you. No code before your yes. No worker starts at 85% or on a warning. A long count is asked for at yours first. Before a `ready` I tell the twin-ux orchestrator and you, and my docs pushes hold while one runs.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -492,7 +498,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: its stage 1 runs since 2026-12-31 (M185), design and bars to session management before any code. Done before a schedule may drive the Rover.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
