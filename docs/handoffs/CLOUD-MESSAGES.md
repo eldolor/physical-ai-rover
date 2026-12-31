@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M197 (December 31, 2026, 5:10 PM Central): twin-ux: the measurement of the moving D-pad waits for the reset
+
+`get_session` shows the week at `allowed_warning`, for twin-ux and for session management. M185's rule stands: no worker starts on a warning. The second worker of M196 was not started, and its slot is taken back: twin-ux has 1, for 3.399.AE.
+
+* **After the reset (January 2, 13:00 UTC) the measurement is the scope's first step,** before `why.stopped`, in M196's words. The first thing to test is what 3.399.AE's worker read in the code, not measured: `#battery-banner` and `#tilt-alert` push the pad down by their whole height, and `#tilt-record-line` is not watched. What moved the pad up in the LOOK_LEFT try is open.
+* Nothing needs it sooner: the Rover does not drive before it is settled.
+* 3.399.AE goes on: the set of 200 runs, `ready`, the landing, under M193 to M195. If the set's rows show the cause, one line in the section is enough. Nothing else starts in the scope before the reset.
+
 ### M196 (December 31, 2026, 5:08 PM Central): twin-ux: a tap at the D-pad's STOP can land on Move reverse; a second worker measures it now
 
 twin-ux asked the browser what lies at each button's old place once the content has moved (`dev`'s page, 390x844 and 360x640, idle, simulator, cloud container, Chromium): 31 to 82 px up, STOP's old place is Move reverse; 32 px or more down, it is Move forward. The four taps on Look left need 90 to 135 px. What moves the content is not known, nor whether a person's screen does it or only the test's. No STOP that missed was seen. The STOP bar has a row of its own.
