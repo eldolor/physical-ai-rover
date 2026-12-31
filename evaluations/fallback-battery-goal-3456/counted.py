@@ -63,7 +63,7 @@ class Stack(gaps.Stack):
 
     def _actuator(self, r, track):
         """3.454's stand-in for ROS's wheel plugin, which keeps what became of each post."""
-        c = httpx.Client(base_url=self.url, timeout=5, headers={"x-driver": "ros"})
+        c = httpx.Client(base_url=self.url, timeout=bars.ANSWER_MS / 1000, headers={"x-driver": "ros"})
         while not self.done.wait(0.05):
             v, w, at = self.bridge.twist
             if now() - at < 0.25:
@@ -95,7 +95,19 @@ def wait(threads):
         t.join(35)
 
 
-def facts(stack, reqs, zero, seq):
+def joined(parts):
+    """Spans with nothing at all between them are one motion. `count.merged()` also joins two that are 5 ms
+    apart, which would hide a waiting tap that begins as the turning one ends."""
+    out = []
+    for a, b in parts:
+        if out and out[-1][1] == a:
+            out[-1][1] = b
+        else:
+            out.append([a, b])
+    return out
+
+
+def facts(stack, reqs, zero, seq, join=count.merged):
     """What both kinds of run tell: the commands and their answers, and the board's motion either way."""
     def ms(t):
         return None if t is None else round(1000 * (t - zero), 1)
@@ -108,7 +120,7 @@ def facts(stack, reqs, zero, seq):
         cmds.append({"what": what, "t": ms(r["t"]), "end": ms(r["end"]), "status": r["status"],
                      "ok": ans.get("executed", ans.get("accepted")), "reason": ans.get("reason"),
                      "detail": ans.get("detail"), "via": got.get("via")})
-    left, right = (count.merged([[ms(a), ms(b)] for a, b, _ in count.spans(log, side)]) for side in (-1, 1))
+    left, right = (join([[ms(a), ms(b)] for a, b, _ in count.spans(log, side)]) for side in (-1, 1))
     return {"cmds": cmds, "left": left, "right": right, "read_ms": ms(read), "lost": [*stack.lost, *["a twist cut off"] * stack.bridge.cut],
             "ill": [f"{r['p']} {r.get('raised') or r['status']}" for r in reqs if count.ill(r)],
             "plugin": stack.plugin and json.loads(json.dumps(stack.plugin))}
@@ -116,12 +128,13 @@ def facts(stack, reqs, zero, seq):
 
 def battery(stack, cell, i, began):
     c, taps = CELLS[cell], []
+    lead = 0.8 if c["taps"] == 8 else 0.55      # the last tap is there before Power-off, the first still turns
     if not c.get("well"):
         end = now() + 25
         while not stack.latched:
             assert now() < end, "Reserve never latched"
             time.sleep(0.01)
-        time.sleep(max(0.0, stack.latched[0]["at"] + gaps.RESERVE_S - 0.55 + 0.03 * (i % 8) - now()))
+        time.sleep(max(0.0, stack.latched[0]["at"] + gaps.RESERVE_S - lead + 0.03 * (i % 8) - now()))
     n, seq = len(stack.rows), (stack.setpoints() or [{"seq": 0}])[-1]["seq"]
     truth, t0 = gaps.Truth(stack), now()
     began.set()
@@ -133,7 +146,7 @@ def battery(stack, cell, i, began):
     seen = truth.done()
     fired = next((x for x in stack.latched if x["latched"] == "poweroff"), None)
     zero = fired["at"] if fired else t0
-    row = facts(stack, stack.rows[n:], zero, seq)
+    row = facts(stack, stack.rows[n:], zero, seq, joined)
     return {**row, "watching": stack.watching, "fired": fired and fired["how"], "turned_deg": gaps.turned(seen, zero)[0],
             "waited": len(bars.waiters(row)) if fired else 0,
             "turning": any(a <= 0 and (b is None or b >= 0) for a, b in row["left"])}
@@ -143,7 +156,10 @@ def goal(stack, cell, i, began):
     c, b = CELLS[cell], stack.bridge
     stack.nav2_side = 1
     if c.get("stop"):
-        stack.http.post(stack.url + "/world/goal", json={"x_m": 1.0, "y_m": 1.0}, headers=ME)
+        got = stack.http.post(stack.url + "/world/goal", json={"x_m": 1.0, "y_m": 1.0}, headers=ME)
+        if got.status_code != 200:
+            began.set()                         # the server's failure, so the row counts
+            raise RuntimeError(f"the older goal was answered {got.status_code}")
         time.sleep(0.8)
     older, landed = b.live(), len(b.landed)
     n, seq = len(stack.rows), (stack.setpoints() or [{"seq": 0}])[-1]["seq"]
@@ -211,14 +227,15 @@ def run(out, plan, lanes, repos, counted):
     jobs = []
     for (arm, cell), n in plan.items():
         size = 1 if cell.startswith("a-") or CELLS[cell].get("by") == "brain" else BLOCK
-        jobs += [((at + size / 2) / n, cell, arm, range(at, min(at + size, n))) for at in range(0, n, size)]
+        ids = [range(at, min(at + size, n)) for at in range(0, n, size)]
+        jobs += [((i[0] + len(i) / 2) / n, cell, arm, i) for i in ids]
 
     def lane(cell, arm, ids):
         tries = dict.fromkeys(ids, 0)
         while ids:
             again = []
             for r in job(arm, cell, ids, repos[arm], tries):
-                r = {**r, "counted": counted, "form": 7, "sha": shas[arm]}
+                r = {**r, "counted": counted, "form": 8, "sha": shas[arm]}
                 r["voided"] = bars.why_void(r)
                 with lock, open(out, "a") as f:
                     f.write(json.dumps(r) + "\n")

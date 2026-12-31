@@ -241,6 +241,8 @@ def judge(rows):
                 say(8, r, f"the goal was not kept: {g and (g[0]['ok'], g[0]['reason'])}, live {r['live']}")
             elif nav2_after(r) <= NAV2_DROVE_MS:
                 say(8, r, f"nav2 drove {nav2_after(r):.0f} ms")
+            if any(c["ok"] is not True for c in moves(r)) or not r["left"]:
+                say(8, r, f"the move before it: {[(c['what'], c['ok'], c['reason']) for c in moves(r)]}, motion {r['left']}")
             if not stop_ends(r):
                 say(8, r, f"after the STOP: goal over in {r['over_ms']} ms, motion {r['right'][-1:]}")
     # 9: a move drives at once
