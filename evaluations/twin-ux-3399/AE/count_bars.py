@@ -44,8 +44,9 @@ P4 = ("test_a_held_press_is_not_under_the_cap", "test_taps_on_a_bad_day")
 LONGEST_S = 300                                  # the longest run of the trial took 62 s
 KINDS = ("/frame", "/depth", "/odometry", "/world/pose", "/battery", "/health")
 
-# 5 of 5 uncounted runs miss it: the first pose is some 4.3 s later than on `dev`, and 4 are allowed.
-KNOWN = (f"{L1}[turn-remap-r3]", "P2: first /world/pose ")
+# All six uncounted runs miss it: the first pose is 4,291 to 4,379 ms later than on `dev`, and 4,000 are allowed. Up to
+# KNOWN_MS it is the known miss; later than that it is a miss like any other.
+KNOWN, KNOWN_KIND, KNOWN_MS = f"{L1}[turn-remap-r3]", "/world/pose", 5000
 
 
 def name_of(test):
@@ -137,7 +138,7 @@ def missed(test, row, dev, quick):
                 out.append(f"P2: no {k}, dev {n}")
             if r == 3 and k in here and n >= 1:
                 first = mid([x for x in dev if k in kinds(x)], lambda x: kinds(x)[k][1])
-                if here[k][1] > first + 4000:
+                if here[k][1] > first + (KNOWN_MS if (test, k) == (KNOWN, KNOWN_KIND) else 4000):
                     out.append(f"P2: first {k} at {here[k][1]}, dev {first}")
         total = lambda x: sum(v[0] for v in kinds(x).values())        # noqa: E731
         if total(row) < math.floor(0.75 * mid(dev, total)):
@@ -182,21 +183,23 @@ def judge(done, every, once):
                      (("dev's page", dev, least), ("the quick press", quick, n if name_of(t) == L1 else 1)) if len(have or []) < n_]
             far = [m for r in mine if r["row"] for m in missed(t, r["row"], dev, quick)] if dev and quick else []
             far = [*short, *far]
-        if t == KNOWN[0]:
-            known, far = [m for m in far if m.startswith(KNOWN[1])], [m for m in far if not m.startswith(KNOWN[1])]
         good = ok == n and not failed and (once or voids <= n // 10) and not far
-        if t == KNOWN[0]:
+        if t == KNOWN:
             more = not good
-            own = [f"FAILED, the known one: P2, {len(known)} of {len(mine)} runs miss it: {t}; {known}"]
+            firsts = lambda page: [kinds(x)[KNOWN_KIND][1] for x in rows.get((page, t), []) if KNOWN_KIND in kinds(x)]        # noqa: E731
+            here, there = firsts("branch"), firsts("dev")
+            over = sum(x > statistics.median(there) + 4000 for x in here) if there else "?"
+            own = [f"FAILED (M191), whatever the runs say: P2 of {t}, the first {KNOWN_KIND}: {over} of {len(here)} runs more than 4000 later "
+                   f"than dev's median of {statistics.median(there) if there else 'none'}; all of them: {here}"]
         else:
             bad += not good
-        say.append(f"{'met' if good else 'NOT MET'}{' (its other bars)' if t == KNOWN[0] else ''} {ok} of {n}, {failed} failed, {voids} void: {t}" + (f"; {far[:5]}" if far else ""))
+        say.append(f"{'met' if good else 'NOT MET'}{' (its other bars)' if t == KNOWN else ''} {ok} of {n}, {failed} failed, {voids} void: {t}" + (f"; {far[:5]}" if far else ""))
         on = of["dev", t]
         if on:
             say.append(f"    dev's page: {sum(r['word'] == 'ok' for r in on)} of {len(on)} passed, {len(rows.get(('dev', t), []))} with numbers, "
                        f"{sum(len(r['voids']) for r in on)} void")
     total = f"{bad} of the other {len(every) - 1} cases miss a bar"
-    return [*say, *own, total + (f"; and {KNOWN[0]} misses another bar too" if more else "")], bad + more
+    return [*say, *own, total + (f"; and {KNOWN} misses another bar too" if more else "")], bad + more
 
 
 def bad_rows(done, every, once):
@@ -216,6 +219,7 @@ def bad_rows(done, every, once):
         theirs = next(r for r in done if r["page"] == "dev" and r["test"] == t)
         out.append(("dev's own run", t, " failed", says([{**theirs, "page": "branch"} if r["page"] == "branch" and r["test"] == t else r for r in done], t)))
     left, search = f"{L1}[left-r1]", f"{F1}[h1-r3]"
+    pose = statistics.median(r["row"]["came"][KNOWN_KIND][1] for r in done if r["page"] == "dev" and r["test"] == KNOWN and r["row"])
     p3, p4 = f"{P3}[press-h1]", f"{P4[0]}[alone]"
     for what, test, name, change in [
             ("P1, the way", left, "P1: way", lambda r: r.update(way=0.96 * r["way"] - 1)),
@@ -226,8 +230,9 @@ def bad_rows(done, every, once):
             ("P2, lost contact", left, "P2: lost contact", lambda r: r.update(lost=["Lost contact"])),
             ("F1, statuses", search, " statuses, dev", lambda r: r.update(status=5)), ("F1, the gap", search, "between two statuses", lambda r: r.update(status_gap=3701)),
             ("P2, the known miss at another case", f"{L1}[left-r3]", "P2: first /world/pose", lambda r: r["came"]["/world/pose"].__setitem__(1, 30000)),
-            ("P1, at the known case", KNOWN[0], "P1: way", lambda r: r.update(way=0.9 * r["way"])),
-            ("P2, another kind at the known case", KNOWN[0], "P2: first /depth", lambda r: r["came"]["/depth"].__setitem__(1, 30000)),
+            ("P2, the known miss 1 ms too late", KNOWN, "P2: first /world/pose", lambda r: r["came"][KNOWN_KIND].__setitem__(1, pose + 5001)),
+            ("P1, at the known case", KNOWN, "P1: way", lambda r: r.update(way=0.9 * r["way"])),
+            ("P2, another kind at the known case", KNOWN, "P2: first /depth", lambda r: r["came"]["/depth"].__setitem__(1, 30000)),
             ("P3", p3, "P3: lost", lambda r: r.update(lost_after=r["lost_after"] + 3000)),
             ("P4", p4, "P4: first_post", lambda r: r.update(first_post_ms=r["first_post_ms"] + 200))]:
         out.append((what, test, name, says(with_row(test, change), test)))
