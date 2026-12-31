@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, runs since 2026-12-31 18:55 UTC at `7a469fa2c`, about 4 h by the worker's estimate (M191's conditions checked). P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). A question is with session management; nothing runs. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 18:55 (session_01JbXvZrMvDqYDkgrQNuPQd4, 3.399.AE's count started)
+updated: 2026-12-31 22:50 (session_01JbXvZrMvDqYDkgrQNuPQd4, 3.399.AE counted, a question open)
 ---
 
 # twin-ux
@@ -58,6 +58,15 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-31): 3.399.AE is counted, with one miss that M191 does not name. May the cause of its void tries be looked for in one uncounted set of 200 runs, before `ready`? I recommend yes.
+The count: once, at `7a469fa2c`, 1,800 runs, records at `40f71f441` (simulator, cloud container, Chromium). I recounted the rows. All 1,490 runs on the new page passed. P2 is FAILED for `turn-remap-r3`, 20 of 20, 4,285 to 4,322 ms over `dev`'s median, inside the excused 5,000. 75 of the 77 cases met every bar.
+The miss: S1 `home-touch` had 3 void tries, and 2 in 20 are allowed. Each was made again inside its run and passed. Its 20 STOPs went 3.6 to 25.4 ms after the press.
+What the worker's report leaves out: the same five eight-turn cases had 1 void try in 101 in 3.399.AD's count and 9 in 109 now, four at a time both times. By chance alone that comes about 1 time in 80 (Fisher, one-sided; I picked the five after seeing the rows). All nine say "1 taps were open". The worker reads that as a turn that ended just before the press. The rows do not show it. A page that sends the second turn late would say the same, and a void try keeps no STOP time. In 3.399.AD a review found a void rule that hid a fault.
+Since that count the page's read queue changed (`js/net.js`), and so did `robot/server.py` (3.455, 3.456, 3.448.B).
+The set: those five cases, 20 runs each on the new page and on `dev`'s, one harness, one server, four at a time, about 12 minutes. Each try writes when every turn was asked, left and ended, and the STOP's time, void or not. The reading is written first. If both pages are void about as often, the scene or the server is the cause and not this page. If only the new page is, its code is looked at and comes to you.
+Whatever it shows, S1 `home-touch` stays NOT MET, no bar moves and nothing is counted again.
+The other way is to land now with both misses named. The risk is a fault in the page that the void rule hides. I have seen no sign of one in a run that was judged.
 
 Reply to M191 (2026-12-31): read by message; the worker has it in your words. The page stays, with P2 FAILED for `turn-remap-r3`; the judge excuses only that case's first pose, up to 5,000 ms later than `dev`'s median (my decision). Both reviews have read tests and judge up to `252140b51`; `web-twin/` is byte for byte `7db492451`'s. The word that 3.448.B landed went to the worker at 18:44 UTC. No question is open.
 
