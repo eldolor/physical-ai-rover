@@ -49,7 +49,8 @@ gaps.Bridge = Bridge        # gaps.Stack hands it on
 class Stack(gaps.Stack):
     def __init__(self, cell, repo):
         self.watching, self.lost = False, []
-        self.plugin = None if CELLS[cell]["drive"] == "fallback" or cell.startswith("a-") else {"n": 0, "status": {}, "failed": []}
+        self.plugin = None if CELLS[cell]["drive"] == "fallback" or cell.startswith("a-") else {"n": 0, "status": {}, "failed": [], "slowest_ms": 0}
+        self.posting = threading.Lock()         # held while a post of the plugin is out
         super().__init__(cell, repo)
 
     def _read(self, lines):
@@ -71,9 +72,12 @@ class Stack(gaps.Stack):
             else:
                 side = 0 if self.bridge.goal is None else self.nav2_side
                 left, right = side * count.NAV2, -side * count.NAV2
+            at = now()
             try:
-                code = str(c.post("/wheels", json={"left_rad_s": left, "right_rad_s": right}).status_code)
+                with self.posting:
+                    code = str(c.post("/wheels", json={"left_rad_s": left, "right_rad_s": right}).status_code)
                 self.plugin["n"] += 1
+                self.plugin["slowest_ms"] = max(self.plugin["slowest_ms"], round(1000 * (now() - at)))
                 self.plugin["status"][code] = self.plugin["status"].get(code, 0) + 1
             except httpx.HTTPError as e:
                 if not self.done.is_set():      # the stack was not being closed
@@ -88,6 +92,16 @@ class Stack(gaps.Stack):
         t = threading.Thread(target=go, daemon=True)
         t.start()
         return t
+
+
+    def posts(self):
+        """The plugin's record, with the post that is out now: a hung one is waited for, and is a failure."""
+        if self.plugin is None:
+            return None
+        if self.posting.acquire(timeout=bars.ANSWER_MS / 1000):
+            self.posting.release()
+            return json.loads(json.dumps(self.plugin))
+        return {**json.loads(json.dumps(self.plugin)), "failed": [*self.plugin["failed"], "no answer as the run ended"]}
 
 
 def wait(threads):
@@ -123,7 +137,7 @@ def facts(stack, reqs, zero, seq, join=count.merged):
     left, right = (join([[ms(a), ms(b)] for a, b, _ in count.spans(log, side)]) for side in (-1, 1))
     return {"cmds": cmds, "left": left, "right": right, "read_ms": ms(read), "lost": [*stack.lost, *["a twist cut off"] * stack.bridge.cut],
             "ill": [f"{r['p']} {r.get('raised') or r['status']}" for r in reqs if count.ill(r)],
-            "plugin": stack.plugin and json.loads(json.dumps(stack.plugin))}
+            "plugin": stack.posts()}
 
 
 def battery(stack, cell, i, began):
@@ -235,7 +249,7 @@ def run(out, plan, lanes, repos, counted):
         while ids:
             again = []
             for r in job(arm, cell, ids, repos[arm], tries):
-                r = {**r, "counted": counted, "form": 8, "sha": shas[arm]}
+                r = {**r, "counted": counted, "form": 9, "sha": shas[arm]}
                 r["voided"] = bars.why_void(r)
                 with lock, open(out, "a") as f:
                     f.write(json.dumps(r) + "\n")

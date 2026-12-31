@@ -287,6 +287,7 @@ def judge(rows):
             say(10, r, f"the plugin's posts: {r['plugin']}")
         if r["cell"].startswith("b-") and r["rested"] is not True:
             say(10, r, "no rest, or nav2's hold not let go, within 15 s")
+    found["slowest post of the plugin, ms"] = max((r["plugin"].get("slowest_ms", 0) for r in rows if r.get("plugin")), default=None)
     found["void"] = [f"{r['arm']} {r['cell']} {r['run']}: {r['voided']}" for r in rows if r["voided"]]
     found["degrees after Power-off, dev and branch"] = [
         max((r["turned_deg"] for c in A_FAULT for r in whole[arm, c]), default=None) for arm in ("dev", "branch")]
