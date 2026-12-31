@@ -119,7 +119,14 @@ def facts(p, c, a, b, fired, turned):
         "frames_in": [ms(r["over"]) for r in mine if r["p"] == "/frame" and r["over"] and not r.get("failed") and a <= r["over"] <= b],
         "said_lost": [x[1] for x in p.said("line", a) if "contact" in x[1].lower() or "reach" in x[1].lower()]}
     if c["kind"] == "search":
-        out["status_in"] = sum(r["p"].endswith("/mission/status") and r["over"] is not None and a <= r["over"] <= b for r in p.net.by.values())
+        asks = [r for r in p.net.by.values() if r["p"].endswith("/mission/status")]
+        polls = sorted((r for r in asks if r["m"] == "GET" and r["over"] is not None and not r.get("failed") and a <= r["over"] <= b),
+                       key=lambda r: r["over"])
+        came = [ms(r["over"]) for r in polls]
+        out["status_in"] = len(polls)                  # the poll's own GETs; no permission asked for (OPTIONS)
+        out["status_any_method"] = dict(collections.Counter(r["m"] for r in asks if r["over"] is not None and a <= r["over"] <= b))
+        out["status_polls"] = [[ms(r["asked"]), ms(r["left"]), ms(r["over"])] for r in polls]
+        out["status_longest_gap"] = round(max([y - x for x, y in zip(came, came[1:])] or [0]), 1)
         return out
     posts = sorted((r for r in p.net.by.values() if r["m"] == "POST" and r["p"] == "/wheels" and r["asked"] >= a), key=lambda r: r["asked"])
     had = [r for r in p.s.rows["robot"] if r["m"] == "POST" and r["p"] == "/wheels" and r["driver"] == "twin-dpad" and r["t"] >= a]
