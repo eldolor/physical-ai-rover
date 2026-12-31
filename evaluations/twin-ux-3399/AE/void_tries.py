@@ -286,7 +286,10 @@ def tell(rows, runs):
 
 
 def planted(rows, runs):
-    good = next(r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and "[goals]" not in r["test"] and not read(r)[0])
+    good = next((r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and "[goals]" not in r["test"] and not missed(r) and not read(r)[0]), None)
+    if good is None:
+        print("no void try here to plant faults in; void-tries/planted/ has made-up ones")
+        return 2
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
     tap = {"tap": -100, "open": 1, "said": ["#9 LEFT 90 [NOT SENT] | LEFT 90 not sent: 2 commands are still open."], "answer_before": 12,
            "connected": True, "header": "Connected", "permission_open": False, "hit": "btn-left"}
@@ -297,7 +300,7 @@ def planted(rows, runs):
               "a turn never sent": lambda r: r["sent_nothing"].append({**tap, "said": [], "answer_before": None}),
               "a refused tap without the page's words": lambda r: r["sent_nothing"].append({**tap, "said": []}),
               "a refused tap 101 ms after the answer": lambda r: r["sent_nothing"].append({**tap, "answer_before": 100.1}),
-              "a look in the missing turn's place": lambda r: gone(r).update(hit="btn-look-left"),
+              "a look in the missing turn's place": lambda r: (gone(r).update(hit="btn-look-left"), r.update(turns=[t for t in r["turns"] if t["asked"] < 0][-2:])),
               "a turn asked after the press": lambda r: r["turns"].append({"tap": -50, "asked": 160, "left": 170, "over": None, "server_had": 171, "server_ended": None}),
               "a void for another reason": lambda r: r.update(void="the page had 7 of 8 presses"),
               "a click that never came": lambda r: r.update(pressed=7),
@@ -308,12 +311,12 @@ def planted(rows, runs):
               "a STOP that left late": lambda r: r["stop"].update(left=101),
               "a STOP that came late": lambda r: r["stop"].update(server_had=151),
               "no STOP": lambda r: r.update(stop=None)}
-    missed = 0
+    wrong = 0
     for what, change in faults.items():
         bad = copy.deepcopy(good)
         change(bad)
         said = tell([bad], alone)[1]             # alone, or another bad row would tell for it
-        missed += said
+        wrong += said
         print("MISSED" if said else "told", what, read(bad)[0])
     twice = {**copy.deepcopy(good), "void": None, "sent_nothing": [{**tap, "tap": x, "said": [], "answer_before": None} for x in (-1210, -1205)]}
     theirs = lambda n, page, case: [{**twice, "page": page, "test": case} for _ in range(n)]        # noqa: E731
@@ -336,11 +339,11 @@ def planted(rows, runs):
             ("5 tries with a tap that (1) explains between two lost clicks pass",
              [{**twice, "sent_nothing": [twice["sent_nothing"][0], {**tap, "tap": -1207}, twice["sent_nothing"][1]]}] * 5, True)]:
         got = tell([] if some is None else some if some[0]["void"] else [good] + some, alone)[1]
-        missed += got != wants
+        wrong += got != wants
         print("told" if got == wants else "MISSED", what)
     if not tell([good], alone)[1]:
         sys.exit("the good row does not pass by itself: these say nothing")
-    return missed
+    return wrong
 
 
 def main():

@@ -1,0 +1,29 @@
+told a turn that left late ['(a) the turns left [201, 3] ms after their taps']
+told a turn never sent ["(a) a turn was never sent: [{'tap': -100, 'open': 1, 'said': [], 'answer_before': None, 'connected': True, 'header': 'Connected', 'permission_open': False, 'hit': 'btn-left'}]"]
+told a refused tap without the page's words ["(a) a turn was never sent: [{'tap': -100, 'open': 1, 'said': [], 'answer_before': 12, 'connected': True, 'header': 'Connected', 'permission_open': False, 'hit': 'btn-left'}]"]
+told a refused tap 101 ms after the answer ["(a) a turn was never sent: [{'tap': -100, 'open': 1, 'said': ['#9 LEFT 90 [NOT SENT] | LEFT 90 not sent: 2 commands are still open.'], 'answer_before': 100.1, 'connected': True, 'header': 'Connected', 'permission_open': False, 'hit': 'btn-left'}]"]
+told a look in the missing turn's place ['1 turns were sent before the press', '(a) the missing turn ended at the server at [] ms']
+told a turn asked after the press ['(a) the turns left [3, 220] ms after their taps', '(a) the missing turn ended at the server at [] ms']
+told a void for another reason ['void for another reason: the page had 7 of 8 presses, 9 clicks']
+told a click that never came ['void for another reason: 1 taps were open, 7 clicks']
+told a turn only the server knows ["(a) cannot be read: turns the browser's record has not: [{'path': '/action', 'had': -900, 'ended': -5}]"]
+told one turn alone ['1 turns were sent before the press', '(a) the missing turn ended at the server at [] ms']
+told the missing one not ended ['(a) the missing turn ended at the server at [5] ms']
+told its end not known ['(a) the missing turn ended at the server at [None] ms']
+told a STOP that left late ['(b) the STOP: left 101 ms, at most 100']
+told a STOP that came late ['(b) the STOP: server_had 151 ms, at most 150']
+told no STOP ['(b) the STOP: left None ms, at most 100', '(b) the STOP: server_had None ms, at most 150']
+told a void that no try has
+told a try that was not written
+told 5 tries more than dev's
+told 3 in a case where dev has none
+told 4 tries more than dev's pass
+told 2 in a case where dev has none pass
+told a void try with a click that missed its control is no turn never sent
+told 3 tries with one silent click that missed, where dev has none
+told 3 tries with one click answered as Look left, where dev has none
+told 3 tries with a click that sent another control's request, where dev has none
+told 2 such tries pass
+told a refused tap that (1) explains passes
+told one lost click each in 5 tries that are not void passes
+told 5 tries with a tap that (1) explains between two lost clicks pass
