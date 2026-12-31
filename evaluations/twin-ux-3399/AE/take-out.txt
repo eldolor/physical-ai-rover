@@ -1,0 +1,39 @@
+/health and /battery before the rest: 1 failed in 2.38s; test_who_waits_before_whom[chromium]
+S5: the room as the finger lifts: 3 failed in 18.68s; test_the_zero_of_letting_go_waits_for_no_read[hidden-post-waits], test_the_zero_of_letting_go_waits_for_no_read[joystick-post-waits], test_the_zero_of_letting_go_waits_for_no_read[lift-post-waits]
+a fetch that throws: 1 failed in 2.73s; test_a_read_whose_fetch_throws_fails[chromium]
+a later room does not end the hold: 2 failed in 7.84s; test_a_later_room_does_not_end_a_stops_hold[chromium-/action], test_a_later_room_does_not_end_a_stops_hold[chromium-/wheels]
+a limit stands still: 1 failed in 3.54s; test_a_limit_stands_still_for_a_second_and_no_longer[chromium]
+a walk's status beside: 1 failed, 1 passed in 15.56s; test_a_status_is_read_behind_slow_reads[walk]
+findPolicy() beside: 1 failed in 11.01s; test_a_start_asks_for_its_policy_at_once
+its 8 s: 1 failed, 1 passed in 30.96s; test_a_frame_that_hangs_makes_way[no-answer]
+its place at the front: 2 failed in 2.79s; test_a_poll_that_waited_through_a_press_goes_at_the_lift[chromium], test_a_poll_under_a_press_waits_before_all_others[chromium]
+keep: 1 failed in 2.15s; test_a_kept_read_waits_for_no_place[chromium]
+one given up before it was sent: 1 failed in 2.59s; test_a_read_whose_signal_ended_already_waits_for_no_place[chromium]
+one that never settles: 1 failed, 1 passed in 28.98s; test_a_frame_that_hangs_makes_way[never-settles]
+the 1 s of the limits: 1 failed in 3.35s; test_a_limit_stands_still_for_a_second_and_no_longer[chromium]
+the 5 s run on: 2 failed in 7.87s; test_five_that_hang_do_not_stop_the_reads_for_good[chromium-get], test_five_that_hang_do_not_stop_the_reads_for_good[chromium-post]
+the 5 s: 2 failed in 7.73s; test_five_that_hang_do_not_stop_the_reads_for_good[chromium-get], test_five_that_hang_do_not_stop_the_reads_for_good[chromium-post]
+the STOP's hold, as a place closes: 1 failed in 2.67s; test_a_place_that_closes_in_the_hold_lets_none_go[chromium]
+the STOP's hold, over one that waits and a new one: 1 failed in 5.07s; test_no_read_goes_while_the_room_for_a_stop_is_held[chromium]
+the STOP's hold, over the 5 s: 1 failed in 7.76s; test_the_five_seconds_end_no_hold[chromium]
+the cap comes back: 2 failed in 8.26s; test_five_that_hang_do_not_stop_the_reads_for_good[chromium-get], test_five_that_hang_do_not_stop_the_reads_for_good[chromium-post]
+the ending's own frame: 1 failed in 20.17s; test_the_ending_shows_a_frame_from_after_it
+the flag of the press: 1 failed in 26.93s; test_a_press_in_a_search_at_one_address
+the frame that is asked again: 1 failed in 22.91s; test_the_next_frame_goes_as_one_is_in
+the frame's limit stands still: 1 failed in 28.14s; test_a_frame_waits_with_its_limit_standing
+the free place: 1 failed in 4.67s; test_a_sixth_read_waits_and_a_post_does_not[chromium]
+the front is asked for: 1 failed in 26.41s; test_a_press_in_a_search_at_one_address
+the one frame: 1 failed in 50.64s; test_a_watched_search_piles_up_no_reads[r3]
+the order of the list: 1 failed in 2.13s; test_a_sixth_read_waits_and_a_post_does_not[chromium]
+the poll asks for it: 1 failed, 1 passed in 23.50s; test_a_status_is_read_behind_slow_reads[search]
+the poll beside the five: 1 failed in 2.47s; test_the_status_poll_goes_beside_the_five_and_counts_for_the_others[chromium]
+the poll is no sign of a place: 2 failed in 7.60s; test_five_that_hang_do_not_stop_the_reads_for_good[chromium-get], test_five_that_hang_do_not_stop_the_reads_for_good[chromium-post]
+the posts in its count: 1 failed in 3.06s; test_a_post_counts_among_the_five[chromium]
+the room at a drive post: 1 failed in 28.43s; test_a_press_in_a_search_at_one_address
+the same, on the page: 1 failed in 39.61s; test_a_stop_among_reads_of_two_seconds_loses_no_robot
+the wheels' size: 1 failed in 18.52s; test_the_first_press_waits_for_no_slow_read
+whole as they go: 1 failed in 5.28s; test_a_limit_stands_still_for_a_second_and_no_longer[chromium]
+
+35 parts, each held by a test (December 31, 2026, simulator, cloud container; the parts at 48784a00d, the four that changed after it at cc3a2959f).
+A 36th, "a running search's poll waits for no frame", was held by none and went.
+"S5: the room as the finger lifts" once more, for its numbers: the zero was at the server 1,997, 2,135 and 2,173 ms after the end (bar 150), one of each case, with a drive post seen waiting.
