@@ -33,6 +33,8 @@ least count takes "met" from every line judged on it.
 | C1, C2, C3, C8, C10 | `mutations_c.py` | `python evaluations/slowed-line-3447/mutations_c.py <out.json> clock` (about 30 s on 4 cores), then `... wall` (about 150 s, alone on the machine) |
 | C4, C5, C6 | `failed.py` | `python evaluations/slowed-line-3447/failed.py <seed> <rows>` (about 30 s on 4 cores) |
 
+`rows-3449/` holds C's counted rows and outputs (seed 3449, December 30, 2026, Central, fix `fba2bd2c1`).
+
 `mutations.py` is B's record. Run now, it would name C's tests as guarded by nothing, because C's faults are in `mutations_c.py`.
 
 `rows-3447/` holds the counted rows and outputs (December 28, 2026, fix `dd40da741`). `trips_home.py` counts bar 10's trips home by start (M106, term 3).

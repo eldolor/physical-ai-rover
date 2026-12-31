@@ -106,6 +106,122 @@
     ],
     "green": []
    }
+  },
+  "wall": {
+   "fix": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "fix-2": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "fix-3": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "dev-1": {
+    "fault": "dev's safety.py",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "restore-out": {
+    "fault": "a vet that raises leaves the line it wrote",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "restore-clears": {
+    "fault": "a vet that raises forgets the line",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert None == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert None == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "failed-send-stands": {
+    "fault": "a send that failed leaves the setpoint",
+    "red": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "stale-stands": {
+    "fault": "a write on stale feedback leaves the older setpoint",
+    "red": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board] - assert [(7.5, 7.5)] == [(0.0, 0.0)]"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "advance-after-a-raise": {
+    "fault": "the loop feeds the board after a tick that raised",
+    "red": [
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board] - AssertionError: the wheels turned for 1.50 s"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]"
+    ]
+   }
   }
  }
 }
