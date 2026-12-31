@@ -1451,6 +1451,20 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         return refuse(STOPPED, f"a stop was pressed after this {what} was sent; "
                       "it was not carried out", driver)
 
+    def person_moved() -> None:
+        """3.456, under goal_gen_lock: a person's move, in its own request,
+        leaves its number, so that a goal still on its way to the bridge, which
+        no read shows, does not outlive it. Written before the move's own read:
+        a goal that lands is ended by the number or found by the read. No stop
+        is counted, so a goal sent after the move is kept."""
+        goal_stop["moved"] = max(goal_stop["moved"], REQUEST_NO.get() or 0)
+
+    def move_overtook_goal() -> bool:
+        """3.456, under goal_gen_lock, in a goal's own request: has a person
+        moved since the server had it? Never of a request with no number."""
+        number = REQUEST_NO.get()
+        return number is not None and number < goal_stop["moved"]
+
     def mission_live() -> bool:
         """3.164, under goal_gen_lock: is the brain mid-mission? Opened by
         its Start (`/autonomy/resume`), and live once it has moved since its
@@ -1749,6 +1763,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                  # The number of the newest goal request that the bridge took,
                  # or has now. Written under goal_stop_lock too.
                  "goal_no": 0,
+                 # 3.456: the number of a person's newest move. It only rises.
+                 "moved": 0,
                  "ending": None, "lifted": {"stops": 0, "count": 0}, "resumed_from": None,
                  "over": None, "counted": None,
                  # Why nav2 is held (one word) and since when, for /health.
@@ -3039,7 +3055,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     # 3.454: as the direct verb below, of the body this drives.
                     baseline = VERB_STOP_BASELINE.set(getattr(robot.inner, "stop_count", 0))
                     try:
-                        refused = overtaken_refusal(driver, req.action)
+                        # 3.456: and as there, a level latched while this waited.
+                        refused = (battery_refusal(driver, action=req.action)
+                                   or overtaken_refusal(driver, req.action))
                         if refused:
                             return refused
                         result = fallback_safety.check_and_execute(
@@ -3640,7 +3658,11 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         press is the take-over. Returns the loop's generation, None when no
         loop was started (3.324: a shutdown waits for it). 3.454: nor does a
         `driver`'s move that a STOP overtook during the read, or it would end
-        a goal sent after that STOP."""
+        a goal sent after that STOP. 3.456: a `driver`'s move leaves its number
+        first, ROS up or down, for a goal that no read shows yet."""
+        if driver is not None:
+            with goal_gen_lock:
+                person_moved()
         if not hasattr(world_model, "cancel_goal") or (by_velocity and not ros_up(now)):
             return None
         if goal_in_progress() is None:
@@ -3704,7 +3726,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         flight, 3.97). With a goal found the stream's mark is the counters as
         they stand; with none it stays the one taken BEFORE the read, so a
         goal accepted during the read is read again by the next post. A world without
-        `cancel_goal` is never read. As with `/action`, under `drive: direct`
+        `cancel_goal` is never read. Every post leaves its number (3.456), for
+        a goal that has not landed and that no read shows. As with `/action`, under `drive: direct`
         a hung bridge holds the post that reads for the client's timeout
         (the watchdog stops the wheels meanwhile).
 
@@ -3714,6 +3737,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if not hasattr(world_model, "cancel_goal"):
             return False
         with goal_gen_lock:
+            person_moved()
             mark = (goal_stop["stops"], goal_stop["gen"])
             entry = person_wheels.get(driver)
             fresh = (entry is None or entry["ended"]
@@ -4365,6 +4389,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                               "the goal was not passed to nav2"}
         if late:
             return overtook
+        drove = {"accepted": False, "reason": "stopped",     # 3.456
+                 "detail": "a person drove after this goal was sent; it was not kept"}
         # 3.161 D5: a PERSON's goal inside a no-go zone (since 3.199, or within
         # nogo.GOAL_CLEAR_M of one) is refused, before it
         # takes the robot from anyone. Autonomy keeps out of zones by its own
@@ -4418,6 +4444,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 with goal_stop_lock:
                     with goal_gen_lock:
                         stale = goal_stop["stops"] != stops
+                        moved = move_overtook_goal()
                         latch = goal_stop["autonomy_stopped"]
                     if autonomy and latch is not None:
                         # Stale or not (3.76 K1): a brain goal under a
@@ -4430,6 +4457,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                     if stale:
                         # A stop was pressed while this waited: never sent.
                         return overtook
+                    if moved:
+                        return drove        # 3.456: nor is this one
                     if autonomy:
                         with goal_gen_lock:
                             over = (person, lid) in lease["retired"]
@@ -4508,6 +4537,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                             if over:
                                 accepted = False
                                 gen = _end_goal_unstopped("release")
+                            # 3.456: a person moved while the bridge took it, and
+                            # their read may have come before nav2 had it. Ended
+                            # here unless a Stop's loop does it. A tap that is
+                            # still turning turns on.
+                            moved = not over and goal_stop["stops"] == stops and move_overtook_goal()
+                            if moved:
+                                accepted = False
+                                gen = _end_goal_unstopped("move", verbs_too=False)
                             if accepted:
                                 goal_stop["gen"] += 1
                                 goal_stop["hold"] = False
@@ -4529,11 +4566,14 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                 # mission's last stop is not a move after it.
                                 mission_moved(person, now)
                                 mission_heard(person, time.monotonic())
-                        if over:
+                        if over or moved:
                             _start_goal_end(gen)
+                        if over:
                             return lease_over(person, "ended as the bridge took it")
                         if autonomy and latch is not None:
                             return {"accepted": False, **person_stop_refusal(person, latch)}
+                        if moved:
+                            return drove
                         if not accepted:
                             # Said so, and the claim given back: the stop's
                             # loop ends this goal.

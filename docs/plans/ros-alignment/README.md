@@ -458,7 +458,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
 | [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
 | [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge (2026-12-31): on `dev`; counted once, all eight bars met |
-| [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: stage 1, both shown on `dev`; the design and the bars wait for session management |
+| [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: both shown on `dev`; stage 2 is under way, nothing counted yet |
 <!-- /sections -->
 
 ## By category
@@ -532,7 +532,7 @@ board --category <name>` lists one category's open steps.
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
 | [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
 | [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge (2026-12-31): on `dev`; counted once, all eight bars met |
-| [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: stage 1, both shown on `dev`; the design and the bars wait for session management |
+| [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: both shown on `dev`; stage 2 is under way, nothing counted yet |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 

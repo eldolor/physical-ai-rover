@@ -282,7 +282,8 @@ shutdown at the signal, minus the power-off. `batt["requested"]` is set (by
   [control-api engineering](../control-api/ENGINEERING.md), "Shutdown".
 
 `battery_refusal()` is checked where `person_stop_refusal()` is: before
-arbitration, and again at execution after the verb's stop baseline is set,
+arbitration, and again at execution after the verb's stop baseline is set
+(on the `drive: ros` fallback too since 3.456),
 so a level latched in between stops the robot and ends the verb. On `/wheels`
 a non-zero command from any driver but ROS asks it at both points (3.171; ROS's
 posts are zeroed instead, and a zero command is never refused). The brain
@@ -836,7 +837,8 @@ unnamed caller ranks as a person, so a script's `/action` move ends one too. Cou
 own count is read, so its own loop never reads as a stop that overtook it.
 A move that a STOP overtook during that read counts nothing (3.454, below).
 Under `drive: ros` the bridge's cancel on a `twin-dpad` twist (3.15) is
-kept; the two cancels are harmless together.
+kept; the two cancels are harmless together. A goal that has not landed is in no
+read; 3.456 (below) ends it.
 
 **...and so does a person's `/wheels`** (3.335.C; the route had the gap
 since 3.219's held press). `set_wheels` (not under `drive: ros`, where a
@@ -1048,6 +1050,30 @@ Not covered:
 * The page's second stop of one tap writes its number too, up to about 2 s after the
   tap with a hung bridge. A press between the two that still waits is dropped.
 * A camera step that passed the check just before the STOP finishes.
+
+**A goal that the server had before a person's move** (3.456) does not outlive the
+move, also when its post is still on its way to the bridge, where no read shows it.
+
+* `person_moved()` raises `goal_stop["moved"]` to the move's own `REQUEST_NO`, under
+  `goal_gen_lock` and before the move's goal read: in `begin_goal_end()` for a
+  driver, ROS up or down, and in `person_wheels_take_over()` for every post. So a
+  zero, a camera step, the brain, `ros` and the shutdown's own goal end never write
+  it, and a move that the safety layer then refuses does. It only rises.
+* `world_goal_set()` asks `move_overtook_goal()`: is its own number lower? Before the
+  post, inside `goal_stop_lock`, such a goal is not sent. Once the bridge has taken
+  it, in the lock hold that would accept it, it is ended by
+  `_end_goal_unstopped("move", verbs_too=False)` and a loop of its own. A Stop counted
+  since, or the lease of a mission that is over, goes first. A tap that still turns
+  under `drive: ros` turns on, and the hold is set as it ends. A goal with no number
+  is never ended so.
+* The answer is `accepted: false`, `reason: stopped`, "a person drove after this goal
+  was sent; it was not kept". No stop is counted, so a goal sent after the move is
+  kept, and the brain's lease is not touched.
+
+The move writes and then reads the bridge. The goal lands and then compares. So the
+goal is ended by the number, or the read finds it. Not covered: a move whose own read is
+still out ends a goal sent after it, if that read finds it (as before 3.456); and the
+brain may send its next goal once the person's claim lapses, as a move latches nothing.
 * A brain verb that waits while a person's Stop is latched and a new search lifts it.
 
 **A verb that waited on the bridge, under `drive: ros`** (3.455). A person's verb
@@ -1539,6 +1565,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
 | `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
 | `tests/test_stop_outlives.py` | 3.454: a person's command held at each place it can wait (its pool thread, the goal read, after arbitration, `motion_lock`) while a STOP runs does not move the robot, through ROS, direct and on the fallback, for `/action`, `/wheels` and a goal; one after the STOP drives; every way to stop writes its number and nothing else does; the number over a real socket |
+| `tests/test_fallback_battery_goal.py` | 3.456: a goal held in its thread, at `goal_stop_lock`, or at the bridge before or after nav2 has it does not outlive a person's tap or press, direct, through ROS and on the fallback, also as a Stop's loop ends an older goal or while the tap still turns; a zero, a camera step, the brain and `ros` leave it; one sent after the move is kept; the brain's lease stays clean; a tap that waited on the fallback or direct is refused at Power-off, and `twin-local-brain`'s at Reserve and in a check too |
 | `tests/test_watchdog_waiting_verb.py` | 3.455: under `drive: ros` a person's and the brain's verb held past the watchdog's second is not cut as the plugin pauses, and the stamp never goes back; `/wheels` keeps its arrival stamp; a verb ended unmoved says `stopped`, naming the watchdog or a stop, or the latch's or the ladder's own reason; one that drove, or that a newer tap replaced, is answered as before; the brain's claim lapses and its next verb moves |
 | `tests/test_person_stop.py` | 3.84: a person's Stop (`twin-dpad`, unnamed, `teleop-operator`) during explore: nav2 at 0.0 rad/s for 3 s, explore's next goal never reaches the bridge, the mission ends `cancelled`/`stop`; under `drive: ros` a verb arbitrated before a Stop (held between arbitration and the hold lift) leaves its hold set, and a person's verb during the Stop's loop turns > 30 deg, then nav2 is held at 0.0 until the loop ends the goal and lifts it; a brain verb or `brain`-named goal after it is refused `person_stop`; a mission over `RemoteRobot` ends `cancelled`/`stop`; a `brain` or `ros` stop latches nothing; a person's verb and goal, and an unnamed goal, still drive; `/autonomy/resume` and a new mission lift it |
 | `tests/test_goal_arbitration.py` (12) | 3.23: a goal is an autonomous driver |
