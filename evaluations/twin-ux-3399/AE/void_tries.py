@@ -6,6 +6,8 @@
     python evaluations/twin-ux-3399/AE/void_tries.py <folder> --read       the reading again, from the rows
     python evaluations/twin-ux-3399/AE/void_tries.py <folder> --bad        planted faults, each must be told
 
+After one run of each case on each page the set stops by itself if the probe did not write what it should.
+
 The tests are the counted ones, run by `count_bars.py`'s own `one()`, four at a time. In pytest this file is a plugin
 (`PYTEST_PLUGINS`): before a try's page closes it writes that try to `VOID_TRIES`, void or not. It does nothing before
 the STOP's press. It waits after a void one, so that its STOP and its turns are over and have their times.
@@ -118,6 +120,24 @@ def read(row):
     return bad, {"late": late, "ended": ends, "stop_left": stop.get("left"), "stop_had": stop.get("server_had")}
 
 
+def not_written(rows, runs):
+    """Of the first runs, one of each case on each page: what the probe did not write. It says nothing of what was measured."""
+    out = []
+    for page in ("branch", "dev"):
+        for case in CASES:
+            of, ended = [r for r in rows if (r["page"], r["test"]) == (page, case)], [r for r in runs if (r["page"], r["test"]) == (page, case)]
+            if not ended or len(of) != sum(1 + len(r["voids"]) for r in ended if r["word"] != "void") + sum(len(r["voids"]) for r in ended if r["word"] == "void"):
+                out.append(f"{page} {case}: {len(of)} tries, and {len(ended)} runs with {sum(len(r['voids']) for r in ended)} voids")
+            for r in of:
+                if not r["stop"] or None in r["stop"].values():
+                    out.append(f"{page} {case}: a time of the STOP is missing: {r['stop']}")
+                if not r["turns"] or not r["page_said"]:
+                    out.append(f"{page} {case}: {len(r['turns'])} turns, {len(r['page_said'])} words of the page")
+                if "h1-turns" in case and not r["permissions"]:
+                    out.append(f"{page} {case}: no permission request")
+    return out
+
+
 def tell(rows, runs):
     out, held = [], True
     for page in ("branch", "dev"):
@@ -201,7 +221,6 @@ def main():
         git("rm", "-rq", "web-twin", "service/static", cwd=folder / "dev")
         git("checkout", sys.argv[2], "--", "web-twin", "service/static", cwd=folder / "dev")
         os.environ.update(PYTEST_PLUGINS="void_tries", PYTHONPATH=str(pathlib.Path(__file__).resolve().parent), VOID_TRIES=str(tries))
-        n = int(sys.argv[3]) if len(sys.argv) > 3 else 20
 
         def stopped(*_):                         # its servers and browsers too; the rows that ended are kept
             c.STOPPED.set()
@@ -213,9 +232,14 @@ def main():
             if signal.getsignal(what) is not signal.SIG_IGN:
                 signal.signal(what, stopped)
         with book.open("a") as log, concurrent.futures.ThreadPoolExecutor(4) as pool:
-            jobs = [(page, t, i, folder) for i in range(1, n + 1) for t in CASES for page in ("branch", "dev")]
-            for got in concurrent.futures.as_completed([pool.submit(c.one, j) for j in jobs]):
-                print(json.dumps(got.result()), file=log, flush=True)
+            for some in (range(1, 2), range(2, 21)):
+                jobs = [(page, t, i, folder) for i in some for t in CASES for page in ("branch", "dev")]
+                for got in concurrent.futures.as_completed([pool.submit(c.one, j) for j in jobs]):
+                    print(json.dumps(got.result()), file=log, flush=True)
+                gone = not_written(load(tries), load(book)) if 1 in some else []
+                if gone:
+                    sys.exit("stopped after the first 10 runs, the probe did not write:\n" + "\n".join(gone))
+                print("the first 10 runs are written as they should be" if 1 in some else "the 200 runs are over", flush=True)
     out, held = tell(load(tries), load(book))
     if sys.argv[2] != "--read":
         (folder / "summary.txt").write_text(f"at {git('rev-parse', '--short=9', 'HEAD')}, dev's page {sys.argv[2]}\n" + "\n".join(out) + "\n")
