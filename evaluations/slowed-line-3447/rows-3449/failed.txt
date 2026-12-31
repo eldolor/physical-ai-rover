@@ -1,0 +1,12 @@
+bar C4 met    nothing moves when nothing fails: 6000 of 6000 identical (2683 new commands, 3317 re-vets); first difference None
+bar C5 met    0.3-0.1: fix nearer 0, new contacts 0; 88 of 120 took the failure, least 30; dev off by over 0.15 cm in 88, worst 13.1 cm
+bar C6 met    0.3-0.1: fix farther 0, a slow command refused after 0
+bar C5 met    0.3-0.05: fix nearer 0, new contacts 0; 88 of 120 took the failure, least 30; dev off by over 0.15 cm in 88, worst 14.6 cm
+bar C6 met    0.3-0.05: fix farther 0, a slow command refused after 0
+bar C5 met    0.6-0.3: fix nearer 0, new contacts 0; 53 of 120 took the failure, least 30; dev off by over 0.15 cm in 53, worst 38.0 cm
+bar C6 met    0.6-0.3: fix farther 0, a slow command refused after 0
+bar C5 met    0.3-turn: fix nearer 0, new contacts 0; 88 of 120 took the failure, least 30; dev off by over 0.15 cm in 88, worst 14.6 cm
+bar C6 met    0.3-turn: fix farther 0, a slow command refused after 0
+bar C5 met    0.3-0.1-cap: fix nearer 0, new contacts 0; 89 of 120 took the failure, least 30; dev off by over 0.15 cm in 89, worst 13.1 cm
+bar C6 met    0.3-0.1-cap: fix farther 0, a slow command refused after 0
+bar C6 met    0.1-0.3: fix farther 0, a slow command refused after 0; 107 of 120 took the failure, least 30; dev off by over 0.15 cm in 107, worst 11.2 cm
