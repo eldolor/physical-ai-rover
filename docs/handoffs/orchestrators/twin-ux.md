@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZtQBhPayHgCj2WcxLS (lineage 1 of 8; started by session management, M185; took over from session_01JbXvZpZWg5biKhneAficRc, 2026-12-31 14:44 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (for the successor, started 2026-12-31); its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZpH1z7pCRwQWYJMY85 (lineage 2 of 8; took over from session_01JbXvZtQBhPayHgCj2WcxLS, 2026-12-31 15:24 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
 running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 15:26 (session_01JbXvZtQBhPayHgCj2WcxLS, handoff 31a)
+updated: 2026-12-31 15:24 (session_01JbXvZpH1z7pCRwQWYJMY85, took over)
 ---
 
 # twin-ux
