@@ -12,6 +12,7 @@ post is at the bridge and nav2 has no goal yet) and `after` (nav2 has it, the se
 """
 
 import inspect
+import json
 import math
 import subprocess
 import sys
@@ -417,3 +418,26 @@ ROWS = Path(__file__).resolve().parents[1] / "evaluations" / "fallback-battery-g
 def test_the_judge_sees_what_each_bar_is_for():
     p = subprocess.run([sys.executable, str(ROWS / "bars_check.py")], capture_output=True, text=True, timeout=60)
     assert p.returncode == 0 and " 0 wrong" in p.stdout, p.stdout + p.stderr
+
+
+def test_the_counted_rows_meet_all_ten_bars():
+    """December 31, 2026: simulator, fake motor board, stub bridge, cloud container. 327 runs, 9 void."""
+    p = subprocess.run([sys.executable, str(ROWS / "counted.py"), "judge", str(ROWS / "counted.jsonl")],
+                       capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0 and p.stdout.count(": PASS\n") == 10, p.stdout + p.stderr
+    rows = [json.loads(x) for x in (ROWS / "counted.jsonl").read_text().splitlines()]
+    runs = [r for r in rows if not r["voided"]]
+    assert (len(rows), len(runs)) == (336, 327)
+
+    def of(arm, *cells):
+        return [r for r in runs if r["arm"] == arm and r["cell"] in cells]
+
+    def last(r):        # ms after Power-off latched
+        return max(b for _, b in [*r["left"], *r["right"]])
+    queues = ("a-queue2", "a-queue8")
+    assert sum(last(r) > 5 for r in of("dev", *queues)) == 15 and len(of("dev", *queues)) == 16
+    assert max(last(r) for r in of("branch", *queues)) == 1.0 and len(of("branch", *queues)) == 32
+    on_its_way = ("b-wheels-stop", "b-wheels", "b-tap", "b-tap-direct", "b-brain-tap", "b-mid-direct")
+    assert [r["live"] is not None for r in of("dev", *on_its_way)] == [True] * 48
+    assert [r["live"] is not None for r in of("branch", *on_its_way)] == [False] * 96
+    assert [r["live"] is not None for r in of("branch", "b-after-wheels", "b-after-tap")] == [True] * 20
