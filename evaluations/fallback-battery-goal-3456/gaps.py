@@ -12,7 +12,7 @@ log of its setpoints. No server code is changed.
 
 (a) `a-*`: the pack is at Reserve, whose timer runs out while one tap turns and others wait behind it.
 (b) `b-*`: a goal's post takes POST_S to reach nav2, and a person's move begins and ends in that time.
-    A person's move is to the LEFT and nav2 pivots RIGHT for the goal, so the board's log tells them apart.
+    nav2 pivots RIGHT for the goal and a person's move is a pivot LEFT, so the board's log tells them apart.
 """
 import argparse
 import concurrent.futures
@@ -38,7 +38,8 @@ CHECKED = {"SIM_BATTERY_V": "10.6", "SIM_BATTERY_DRAIN_V_PER_S": "0.05"}
 # drive: `direct`, `ros` or `fallback` (`drive: ros`, the plugin silent). taps: how many LEFTs of 90 degrees.
 # check: the driver is `twin-local-brain` and the pack crosses Reserve's line as it turns, so the ladder stops
 # the robot to read the pack at rest and refuses autonomy meanwhile. stop: a first goal is live and a STOP is ending it as the goal is posted. move: `wheels` (a held press, 2 posts
-# and its zero), `long` (the same, held until after the goal's answer), `tap` (one LEFT of 10 degrees). first:
+# and its zero), `long` (the same, held until after the goal's answer), `tap` (one
+# LEFT of 10 degrees. A FORWARD takes 2.4 s through the stub, longer than any goal post the server waits for). first:
 # the move is over before the goal is sent. by: who sends the goal (None: there is none).
 CELLS = {
     "a-queue2": dict(drive="fallback", taps=2),
@@ -63,13 +64,27 @@ CELLS = {
 
 
 class Bridge(show.Bridge):
-    """The stub, whose nav2 takes CANCEL_S to end a cancelled goal."""
-    ends_at = None
+    """The stub, whose nav2 takes CANCEL_S to end a cancelled goal. As in the real bridge (`cmd_vel()`), a
+    person's twist that is not zero cancels a goal that nav2 has."""
+    ends_at = held = None
+
+    @property
+    def goal(self):
+        if self.ends_at is not None and now() >= self.ends_at:
+            self.held = self.ends_at = None
+        return self.held
+
+    @goal.setter
+    def goal(self, g):
+        self.held = g
 
     def act(self, route, body):
         with self.lock:
-            if self.ends_at is not None and now() >= self.ends_at:
-                self.goal = self.ends_at = None
+            if route == "POST /cmd_vel":
+                t = json.loads(body)
+                if (t.get("driver") == "twin-dpad" and (t.get("linear_m_s") or t.get("angular_rad_s"))
+                        and self.goal is not None and self.ends_at is None):
+                    self.ends_at = now() + CANCEL_S
             if route == "DELETE /goal":
                 if self.goal is not None and self.ends_at is None:
                     self.ends_at = now() + CANCEL_S
@@ -79,8 +94,8 @@ class Bridge(show.Bridge):
         return super().act(route, body)
 
     def live(self):
-        self.act("GET /goal", b"")
-        return self.goal and self.goal["goal_id"]
+        g = self.goal
+        return g and g["goal_id"]
 
 
 class Stack(count.Stack):
@@ -174,7 +189,7 @@ def battery(stack, c, i):
     left = merged([[round(1000 * (a - zero), 1), None if b is None else round(1000 * (b - zero), 1)] for a, b, _ in spans(log, -1)])
     after = [(max(a, 0.0), b) for a, b in left if b is not None and b > 0]
     return {"level": level, "cmds": answers(rows, zero), "left": left,
-            "waited": sum(1 for r in rows if r["t"] < zero and (r["end"] or 1e18) > zero) - 1,
+            "waited": sum(1 for r in rows if r["t"] < zero and (r["end"] or 1e18) > zero) - 1 if not c.get("well") else None,
             "drove_after_ms": round(sum(b - a for a, b in after), 1), "still_turning": any(b is None for _, b in left),
             "last_motion_ms": max((b for _, b in left if b is not None), default=None),
             "turned_deg": turned(seen, zero)[0]}
@@ -237,8 +252,10 @@ def goal(stack, c, i):
     left = merged([[round(1000 * (x - zero)), round(1000 * ((y or seen) - zero))] for x, y, _ in spans(log, -1)])
     cmds = answers(rows, zero)
     mine = [x for x in cmds if x["what"] in ("LEFT", "WHEELS", "ZERO")]
+    end = next((x["end"] for x in cmds if x["what"] == "GOAL"), 0)     # before it, RIGHT is the verb's own correction
     return {"cmds": cmds, "goal_lived": lived, "nav2_drove_ms": sum(y - x for x, y in right),
-            "left_ms": sum(y - x for x, y in left), "right": right, "left": left,
+            "nav2_after_answer_ms": sum(y - max(x, end) for x, y in right if y > end),
+            "moved_ms": sum(y - x for x, y in left), "right": right, "person": left,
             "first_motion_ms": min((x for x, _ in left), default=9e9) - mine[0]["t"] if mine else None,
             "move_over_before_answer": bool(mine and by) and max(x["end"] for x in mine) < next(x["end"] for x in cmds if x["what"] == "GOAL"),
             "later_stop_ended_goal_ms": ended if lived else None, "drove_after_later_stop": bool(late)}
@@ -249,7 +266,7 @@ def job(cell, ids, repo, sha):
     stack = None
     try:
         for i in ids:
-            row = {"cell": cell, "run": i, "counted": False, "sha": sha}
+            row = {"cell": cell, "run": i, "stub": 5, "counted": False, "sha": sha}
             try:
                 if stack is None:
                     stack = Stack(cell, repo)
@@ -276,11 +293,12 @@ if __name__ == "__main__":
     a = ap.parse_args()
     sha = count.sha(a.repo)
     lock, cells = threading.Lock(), a.only.split(",")
-    block = {c: 1 if c.startswith("a-") else 4 for c in cells}
+    # a stack of its own for a brain's goal too: the STOP that ends a run latches autonomy out
+    block = {c: 1 if c.startswith("a-") or CELLS[c].get("by") == "brain" else 4 for c in cells}
 
     def lane(cell, ids):
         for r in job(cell, ids, a.repo, sha):
-            keys = ("level", "waited", "drove_after_ms", "turned_deg", "goal_lived", "nav2_drove_ms", "left_ms", "first_motion_ms",
+            keys = ("level", "waited", "drove_after_ms", "turned_deg", "goal_lived", "nav2_drove_ms", "moved_ms", "first_motion_ms",
                     "move_over_before_answer", "later_stop_ended_goal_ms", "drove_after_later_stop", "void")
             with lock, open(a.rows, "a") as f:
                 f.write(json.dumps(r) + "\n")
