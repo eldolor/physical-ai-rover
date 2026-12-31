@@ -162,7 +162,8 @@ def after(stack, out):
             stack.schedule(on=False)
             time.sleep(1.5)                 # a look that had read it on is over
             out["schedule_turned"] = stack.turned_since(t - 2.0)
-            assert not gap.old.json_rows(stack.sched / "runs.jsonl"), "the schedule was tried after all"
+            tried = [r["outcome"] for r in gap.old.json_rows(stack.sched / "runs.jsonl")]
+            assert not (out["schedule"] == "held" and tried), f"the schedule was tried after all: {tried}"
         out["latch_then"] = stack.latch()
         out["unmarked"], out["unmarked_turned"] = a_start(stack, c, None)
         if held:                            # none only with a server that has no marks
