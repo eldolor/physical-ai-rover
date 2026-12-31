@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: none; session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8) stopped 2026-12-30 after 3.399.AD's landing. The user starts the next one after January 2, 13:00 UTC (M170); in the cloud until the user is back at the desktop, M94
+session: session_01JbXvZtQBhPayHgCj2WcxLS (lineage 1 of 8; started by session management, M185; took over from session_01JbXvZpZWg5biKhneAficRc, 2026-12-31 14:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-30a-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 0 (until session management's word, after January 2, 13:00 UTC, M166)
-running: 0. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows), not on the cloud page or the Jetson: session management asks the user for the deploy. W, F, G, H, Y, Z and AE wait for its word
+slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
+running: 1: 3.399.AE stage 1 only (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC, estimate 3 h): the fault on the newest `dev`, the criterion and the design, no code; they go to session management first. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-30 12:30 (session_01JbXvZpZWg5biKhneAficRc, 3.399.AD landed, handoff 30a)
+updated: 2026-12-31 14:46 (session_01JbXvZtQBhPayHgCj2WcxLS, took over, 3.399.AE stage 1 started)
 ---
 
 # twin-ux
@@ -50,13 +50,16 @@ screen, and an Engineer mode that says what went wrong.
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads), after the reset, on session management's word.
+   3.399.AE (slow reads), now, stage 1 only (M185): the fault on the newest `dev`, the criterion and the design; no code before session management's yes.
+   **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M181 and M185 (2026-12-31): read. I have the scope, with one worker, on 3.399.AE stage 1 only. The criterion and the design come to you by sha before any code. `why.stopped` is next in the queue. No `ready` runs here. No question is open.
 
 Reply to M171 (2026-12-30): done as written. The check met its bars, 162 of 162, and AD landed at `d03318af1` with S1 named as FAILED. The records and the handoff are on `dev`, and nothing runs here. No question is open.
 
