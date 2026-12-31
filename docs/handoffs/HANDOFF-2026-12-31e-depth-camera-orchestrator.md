@@ -1,0 +1,46 @@
+# Depth-camera orchestrator handoff, 2026-12-31e
+
+From session_01JbXvZpF1gpiSBLKgMRcKrq (lineage depth 5 of 8), at about 220K tokens. No successor is started: the scope has no step a cloud session can start, and it rests. If session management gives one, this session starts the successor, at depth 6, and does nothing else.
+
+## Standing orders
+
+* M185: count 1 while a step runs. No worker starts at 85% of the week or on a warning. A long count is asked for at session management first.
+* One `ready` at a time on `dev`. Whoever starts one tells the other orchestrator (twin-ux; its id is in its scope file, and it is handing over by its handoff 31b) and session management first; docs pushes hold until its landing.
+* A design and its bars go to session management before any code, the sha before a count. No bar, limit or script changes after the first counted row (M131). A miss goes there.
+* Reviews once per change, on Sonnet. A fix made after them gets its own reader before a count. The harness and the judge are code too.
+* M113, M118, M173: `dev` only, no Jetson, no Rover, no force push, not `main`, `VERSION` or tags.
+* M183: nobody passes `release` a shell variable.
+* M184: if `test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms` fails a second time, open a row, with the machine's load written down.
+
+## Workers
+
+None. 3.448.B is on `dev` at `c075b6da`; its worker is archived.
+
+## Questions open
+
+* To session management (2026-12-31, by message and in the scope file): may a small row follow 3.448.B, for what it left? I recommend yes, after the week's reset on January 2, 13:00 UTC.
+
+## Quota
+
+The user's reading, 2026-12-31 14:43 UTC: 72% of the week; reset January 2, 13:00 UTC. Mine, 18:43 UTC: five_hour `allowed`, no `seven_day` entry. No wake is set: the next start waits for session management's word.
+
+## Ledger
+
+| date (UTC) | orchestrator | worker session | step | model | estimate | started | ended | outcome | dev sha | notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 2026-12-28 | session_01JbXvZtEZ1hJn9j1iZRuD8g | session_01JbXvZraVGa5VwjJMHNht4Q | 3.252.O | sonnet | 1 h | 12:25 | 14:16 | five bars met | 1ec8c1f6f | archived |
+| 2026-12-28 | session_01JbXvZpC3ayhyaoDFrJkAAX, then four more | session_01JbXvZtLaA5BStrgiaheZ8g | 3.448.A | the session's | 2 h + 2 h 45 min + 2 h | 14:19 | 22:48 | nine bars; bar 5 FAILED, then met | 944f27ce0 | archived |
+| 2026-12-28 | session_01JbXvZtAXvK23aVBSRhnEcA, then session_01JbXvZtzm5XGU14gsr2rDeP | session_01JbXvZti7iZHAWhcJFjbPeo | 3.451.A | the session's | 2 h + 3 h | 22:53 | 02:04 | ten bars met | 107568faf | archived |
+| 2026-12-29 | session_01JbXvZsTaKjcVkVbeQY9Apm | session_01JbXvZrFT2uVQBZzqssv6Si | 3.452.A | the session's | 1.5 h + 2.5 h | 07:18 | 10:30 | ten bars met | 26742a212 | archived |
+| 2026-12-29 | session_01JbXvZtzL33P6dbuZrpW5zK, then session_01JbXvZphFGLM6bAiJM5QjBn | session_01JbXvZrmurNegiPoAoZfan8 | 3.452.B | the session's | 1.5 h + 2.5 h | 10:33 | 18:22 | nine bars met | 706c6ec46 | archived |
+| 2026-12-29 | session_01JbXvZsVhZg2m786uE6ynic, then two more | session_01JbXvZtDhRmd3qKD15FhNPW | 3.453.A | the session's | 1.5 h + 3.5 h | 19:59 | 23:09 | seven bars met, bar 1 FAILED | 9a13fbabb | archived |
+| 2026-12-29 | session_01JbXvZqMh49C2oDNfcHPCHh, then session_01JbXvZtVtFGpafq3ZrXUv6G | session_01JbXvZtt8TjtKd5LKZ2MzKN | 3.454.A | the session's | 2 h + 3 h | 21:15 | 04:49 (12-30) | six bars met, bars 4 and 7 FAILED; the turn check met | 09cf3eda7 | archived |
+| 2026-12-31 | session_01JbXvZpkTExUVcinWZ2bwjF, then session_01JbXvZrt4ShuABVQge5r5KQ | session_01JbXvZsjXGEr2YjzGdCymK4 | 3.455.A | the session's | 2 h + 2.5 h | 00:37 | 05:59 | eight bars met | 4ed564dfe | archived |
+| 2026-12-31 | session_01JbXvZrt4ShuABVQge5r5KQ, then session_01JbXvZpuNXHwy5EHCZD4noU | session_01JbXvZs2s2hpmxFvybWbFU2 | 3.456.A (5o) | the session's | 2 h + 2.5 h | 06:02 | 09:49 | ten bars met | 539ddef9f | archived |
+| 2026-12-31 | session_01JbXvZpPr1P987C1UDaexNc, then session_01JbXvZpF1gpiSBLKgMRcKrq | session_01JbXvZrxQdUHT2ibMcub3Cj | 3.448.B | the session's | 2 h + 3 h | 14:46 | 18:42 | ten bars met | c075b6da | archived |
+
+## Learned
+
+* A whole `ready` took 2 h 8 min in a cloud container (fast tier 43 min, page tests 72, timing 12). The other scope's pushes hold that long.
+* A trial of 12 runs an arm showed a difference (4 against 0) that the count did not (3 against 5 of 20).
+* `list_triggers` returns every task of the account, about 25K tokens. Skip it unless you set a wake yourself.
