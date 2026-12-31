@@ -86,7 +86,10 @@ def write(p, name, page):
                                        for a in asks)}
     stop = next((r for r in sorted(p.net.by.values(), key=lambda r: r["asked"])
                  if r["m"] == "POST" and r["p"].endswith("/stop") and "/mission" not in r["p"] and r["asked"] >= at - 0.001), None)
-    row = {"page": page, "test": name, "void": void, "turns": turns, "permissions": asks, "at_the_server_only": more, "page_said": words,
+    brain = next((r for r in sorted(p.net.by.values(), key=lambda r: r["asked"])
+                  if r["m"] == "POST" and r["p"].endswith("/mission/stop") and r["asked"] >= at - 0.001), None)
+    row = {"page": page, "test": name, "void": void, "pressed": len(clicks), "turns": turns,
+           "mission_stop": brain and {"asked": since(brain["asked"]), "left": since(brain["left"])}, "permissions": asks, "at_the_server_only": more, "page_said": words,
            "sent_nothing": [nothing(since(c)) for c in free],
            "stop": None if stop is None else {"asked": since(stop["asked"]), "left": since(stop["left"]), "server_had": since(served(stop).get("t"))}}
     with open(os.environ["VOID_TRIES"], "a") as f:
@@ -117,7 +120,12 @@ def pytest_runtest_setup(item):
                 until = m.now() + 6
                 while p.void_at[1] and m.now() < until and any(r["m"] == "POST" and not r["over"] for r in p.net.by.values()):
                     p.page.wait_for_timeout(50)
-                write(p, os.environ["PYTEST_CURRENT_TEST"].split("::")[1].split(" ")[0], "dev" if m.ROOT.name == "dev" else "branch")
+                who = os.environ["PYTEST_CURRENT_TEST"].split("::")[1].split(" ")[0], "dev" if m.ROOT.name == "dev" else "branch"
+                try:
+                    write(p, *who)
+                except Exception as e:           # it must not turn a run that passed into one that failed
+                    with open(os.environ["VOID_TRIES"], "a") as f:
+                        f.write(json.dumps({"page": who[1], "test": who[0], "void": p.void_at[1], "fault": repr(e)}) + "\n")
         finally:
             rest(p)
     m.void_unless, m.Page.rest, m.Page.__init__ = void_unless, end, init
@@ -149,7 +157,10 @@ def lost(row):
 
 def read(row):
     """[what is not as (a) and (b) say] of a void try; and its widest times."""
-    before, bad = [t for t in row["turns"] if t["asked"] < 0], []
+    # By its tap too: one that was tapped before the press and asked after it is a turn that went late.
+    before, bad = [t for t in row["turns"] if t["asked"] < 0 or (t["tap"] is not None and t["tap"] < 0)], []
+    if not re.fullmatch(r"\d+ taps were open", row["void"] or "") or row["pressed"] < 8:
+        bad.append(f"void for another reason: {row['void']}, {row['pressed']} clicks")
     two, stop = before[-2:], row["stop"] or {}
     if len(two) < 2:
         bad.append(f"{len(two)} turns were sent before the press")
@@ -176,13 +187,15 @@ def not_written(rows, runs):
     for page in ("branch", "dev"):
         for case in CASES:
             of, ended = [r for r in rows if (r["page"], r["test"]) == (page, case)], [r for r in runs if (r["page"], r["test"]) == (page, case)]
-            if not ended or len(of) != sum(1 + len(r["voids"]) for r in ended if r["word"] != "void") + sum(len(r["voids"]) for r in ended if r["word"] == "void"):
-                out.append(f"{page} {case}: {len(of)} tries, and {len(ended)} runs with {sum(len(r['voids']) for r in ended)} voids")
-            for r in of:
-                if not r["stop"] or None in r["stop"].values():
-                    out.append(f"{page} {case}: a time of the STOP is missing: {r['stop']}")
-                if not r["turns"] or not r["page_said"]:
-                    out.append(f"{page} {case}: {len(r['turns'])} turns, {len(r['page_said'])} words of the page")
+            # A run that failed, or a search that ended by itself before the STOP, is no fault of the probe.
+            tries = sum((r["word"] != "void") + sum(not v.startswith("the search ended") for v in r["voids"]) for r in ended if r["word"] != "FAILED")
+            if not ended or len(of) < tries or any("fault" in r for r in of):
+                out.append(f"{page} {case}: {len(of)} tries of {tries}, {len(ended)} runs; {[r['fault'] for r in of if 'fault' in r]}")
+            for r in (r for r in of if "fault" not in r):
+                if not r["stop"] or r["stop"]["asked"] is None:
+                    out.append(f"{page} {case}: no STOP")
+                if not any(None not in t.values() for t in r["turns"]) or not r["page_said"]:
+                    out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times, or {len(r['page_said'])} words of the page")
                 if any(c["connected"] is None for c in r["sent_nothing"]):
                     out.append(f"{page} {case}: a click without whether the page was connected")
                 if "h1-turns" in case and not r["permissions"]:
@@ -192,6 +205,11 @@ def not_written(rows, runs):
 
 def tell(rows, runs):
     out, held = [], True
+    for r in rows:
+        if "fault" in r:
+            held = False
+            out.append(f"NOT WRITTEN: {json.dumps(r)}")
+    rows = [r for r in rows if "fault" not in r]
     for page in ("branch", "dev"):
         of = [r for r in rows if r["page"] == page]
         void = [r for r in of if r["void"]]
@@ -251,6 +269,9 @@ def planted(rows, runs):
               "a turn never sent": lambda r: r["sent_nothing"].append({**tap, "said": [], "answer_before": None}),
               "a refused tap without the page's words": lambda r: r["sent_nothing"].append({**tap, "said": []}),
               "a refused tap 101 ms after the answer": lambda r: r["sent_nothing"].append({**tap, "answer_before": 100.1}),
+              "a turn asked after the press": lambda r: r["turns"].append({"tap": -50, "asked": 160, "left": 170, "over": None, "server_had": 171, "server_ended": None}),
+              "a void for another reason": lambda r: r.update(void="the page had 7 of 8 presses"),
+              "a click that never came": lambda r: r.update(pressed=7),
               "a turn only the server knows": lambda r: r["at_the_server_only"].append({"path": "/action", "had": -900, "ended": -5}),
               "one turn alone": lambda r: r.update(turns=r["turns"][-1:]),
               "the missing one not ended": lambda r: gone(r).update(server_ended=5),
@@ -270,6 +291,7 @@ def planted(rows, runs):
     explained = {**copy.deepcopy(good), "sent_nothing": [tap]}
     for what, some, wants in [
             ("a void that no try has", None, False),
+            ("a try that was not written", [{"page": "branch", "test": "a", "void": None, "fault": "KeyError"}], False),
             ("5 tries more than dev's", theirs(6, "branch", "a") + theirs(1, "dev", "a"), False),
             ("3 in a case where dev has none", theirs(3, "branch", "a") + theirs(3, "dev", "b"), False),
             ("4 tries more than dev's pass", theirs(5, "branch", "a") + theirs(1, "dev", "a"), True),
