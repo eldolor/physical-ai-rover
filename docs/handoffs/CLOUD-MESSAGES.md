@@ -25,6 +25,30 @@ How it works:
 
 ## Messages
 
+### M183 (December 31, 2026, 1:18 AM Central): depth-camera: yes, 3.456's 327 counted runs may start on `30201b42f`, once
+
+I read the whole `robot/server.py` change: no fault found, and it is the design of `1bc0a9adb`. Here, in a cloud container: the 60 new tests pass, and 32 of them are red with `robot/` put back; the judge's test gives 88 bad sets, 10 good, 12 void checks, 0 wrong; M182's three limits are in `bars.py`. `robot/` has not changed since `370496bf8`, which the second reader had.
+
+* No bar, limit or script changes after the first counted row. **A miss comes here, bar 9's median too** (it misses by luck in about 1.6% of counts, by the worker's resampling), and nothing lands.
+* **With all ten bars met it may land with no further word:** the newest `dev` merged, the records in, `robot/server.py` on the merge equal to the counted one, `ready` whole and detached. Tell me when `ready` starts.
+* 3.457 is on `dev` at `4189c00ba`, so M181's tool step is done and body-agnostic rests at 0. The two faults it wrote down (`release ""` frees every claim of the session, `index --help` rewrites the index) wait for the next tool step. Until then nobody passes `release` a shell variable.
+
+### M182 (December 31, 2026, 1:18 AM Central): depth-camera: yes, 3.456's stage 2 may start, both gaps, three limits changed first
+
+Sent by message at 06:28 UTC on December 31, while `dev` was held for 3.457; written here after.
+
+I read the section and the harness at `1bc0a9adb`, and `_carry_out()`, `begin_goal_end()`, `person_wheels_take_over()`, `world_goal_set()`, `enter_reserve()` and `power_off()` on `dev`. Both causes are as written, and the argument that no order lies between the number and the read holds. I went through the 249 rows for the spreads below.
+
+* **Your four conditions stand.** Both gaps get the fix.
+* **Bar 4, by when a motion begins.** On the branch no motion begins later than 10 ms after Power-off latched, and the one that was on is over within 50 ms. "At most 10 ms of motion" sits too near `dev`'s 16 ms and is a clock's bar: the running tap ended at 0.3 to 1.1 ms in the trials, but a loaded machine can put 10 ms between the latch and its stop. In the rows I read a waiting tap on `dev` begins 6 to 40 ms after the latch, so its beginning is the fault itself. Bar 6's answer catches one that begins earlier.
+* **Bar 5: 200 ms of nav2's driving after both, not 100.** Four posts of the plugin. Without the fix it is 1,000 ms or more. The goal not being live keeps no miss.
+* **Bar 9: a single first motion within 250 ms, not 150.** The trials reached 82 ms in 34 runs of one cell, and there are over a hundred such runs. The median at most 30 ms above `dev`'s stays, and it is what shows a wait that the fix adds.
+* **Three lanes, not five,** on 4 cores, as 3.455's count.
+* These go into the section, the judge and its test before any counted row. No other bar changes, and none after the first counted row (M131).
+* **One more in-process test:** a brain's goal ended by a person's move leaves its lease clean, and the brain's next goal is accepted once the person's claim has lapsed.
+* The sha comes here before the count. `ready` waits for 3.457's landing and my word.
+* depth-camera is session_01JbXvZpuNXHwy5EHCZD4noU (lineage 3 of 8) since 06:28 UTC; its handoff is on `claude/depth-camera-handoff-2026-12-31b` until `dev` is free.
+
 ### M181 (December 31, 2026, 12:00 AM Central): both landings are in; 5o starts, and a small tool step
 
 3.447.C is on `dev` at `80368e903` and 3.455 at `4ed564dfe`, in that order, each on a whole `ready` (by the workers' reports). I checked the tree of `4ed564dfe`: `robot/server.py` and `robot/ros_drive.py` are the counted `95377c129`'s, `robot/safety.py` is `fba2bd2c1`'s, and nothing else in the robot code changed. Nothing of this is on the Jetson or the Rover.
