@@ -195,12 +195,14 @@ def not_written(rows, runs):
             for r in (r for r in of if "fault" not in r):
                 if not r["stop"] or r["stop"]["asked"] is None:
                     out.append(f"{page} {case}: no STOP")
-                if not any(None not in t.values() for t in r["turns"]) or any(c["open"] >= 2 and not c["said"] for c in r["sent_nothing"]):
-                    out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times, or a tap over the cap without the page's words")
+                if not any(None not in t.values() for t in r["turns"]) :
+                    out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times")
                 if any(None in (c["connected"], c["hit"]) for c in r["sent_nothing"]):
                     out.append(f"{page} {case}: a click without whether the page was connected, or what it hit")
                 if "h1-turns" in case and not r["permissions"]:
                     out.append(f"{page} {case}: no permission request")
+    if not any(r.get("page_said") for r in rows):            # in one try none is a result: the page was silent
+        out.append("no word of the page in any try")
     return out
 
 
@@ -251,6 +253,12 @@ def tell(rows, runs):
         for r in rows:
             for x in unexplained(r) if r["page"] == page else []:
                 out.append(f"  {page} {r['test']}{', void' if r['void'] else ''}: {'lost clicks' if len(x) > 1 else 'one click'} {json.dumps(x)}")
+    # Beside the reading, and with no limit: clicks that sent nothing and of which the page said nothing, however many were open.
+    for page in count:
+        dumb = [(r["test"], [(c["tap"], c["open"], c.get("hit")) for c in r["sent_nothing"] if not c["said"]]) for r in rows if r["page"] == page]
+        dumb = [x for x in dumb if x[1]]
+        out.append(f"{page}: {len(dumb)} tries with clicks that the page did not answer in any way, whatever was open; (tap, open, what it hit):")
+        out += [f"  {t} {c}" for t, c in dumb]
     over = [case for case in count["branch"] if len(count["branch"][case]) >= NEW_IN_A_CASE and not count["dev"][case]]
     if new - old >= MORE_TRIES or over:
         held = False
