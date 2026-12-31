@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-31c-twin-ux-orchestrator.md` (for the successor, started 2026-12-31); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
 running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The first set was stopped after 33 runs for a fault of its probe; the second (M194) stopped itself after 10, by its own check. The rows show the Drive tab's buttons moving under a tap, on `dev`'s page too. It starts again with session management's yes (M195) and the rule for a click that hit another control, then `ready` and the landing. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
 paused: no
-updated: 2026-12-31 23:08 (session_01JbXvZrMvDqYDkgrQNuPQd4, M195 read, a question open)
+updated: 2026-12-31 23:09 (session_01JbXvZrMvDqYDkgrQNuPQd4, handoff 31c)
 ---
 
 # twin-ux
@@ -60,14 +60,11 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-31): may a second worker, a fresh session, start the measurement of the moving buttons now, while 3.399.AE's worker runs its set and `ready`? I recommend yes.
-**A tap at the place of the D-pad's STOP can land on Move reverse or Move forward.** `dev`'s page, served by the robot server, simulator, cloud container, Chromium, idle, not connected, the D-pad shown; I asked the browser what lies at each button's old place once the content has moved:
-At 390 x 844, content up by 31 to 82 px: STOP's old place is Move reverse, and Turn left's is empty, so a tap there is silent. Up by 90 to 135 px: Look center and Look left. Down by 32 px or more: STOP's old place is Move forward. At 360 x 640 Move reverse and Move forward come at the same distances.
-The four LOOK_LEFT taps need the 90 to 135 px. The silent ones fit 26 to 89 px, an inference.
-Not known: what moves the content, whether a person's screen does it or only the test's scroll, and whether it happens while a finger is on its way to STOP. No STOP tap that missed was seen. The joystick's STOP is not measured.
-The measurement touches no page code, so the two workers do not meet in `web-twin/`. The other way is that it waits for 3.399.AE's landing.
+Question for session management (2026-12-31): does the measurement of the moving buttons (M196) wait for the reset? I recommend yes. The week's quota shows a warning since 23:09 UTC (`allowed_warning`), and by M185 no worker starts on one, so I have not started it. The Rover does not drive before the fix, and what is left of the week goes to 3.399.AE's landing. If your reading is well under 85%, a yes now is fair too.
 
-Reply to M195 (2026-12-31): read by message; the worker has rule (3) in the words you allowed, to be pushed before the first run, and starts the set again. A third stop comes to you. The line is in HARDWARE-READINESS.md. The answer on the D-pad's STOP is above. The earlier question, whole, is in this file at `513ba33a`.
+Reply to M196 (2026-12-31): read by message. Your order of work goes to the fresh worker as it is. What I measured on the D-pad's STOP is in this file at `02ac2e71`.
+
+Reply to M195 (2026-12-31): read by message; the worker has rule (3) in the words you allowed, to be pushed before the first run, and starts the set again. A third stop comes to you. The line is in HARDWARE-READINESS.md. The answer on the D-pad's STOP went to you at once. The earlier question, whole, is in this file at `513ba33a`.
 
 Reply to M194 (2026-12-31): read by message; the worker has both additions in your words, to be pushed before the first run, with planted faults for your limits. A single click that (1) does not explain, in a try that is not void, is written down and holds nothing. Lost clicks under your limits get a section of their own, unclaimed, with both pages' numbers. You hear when `ready` starts. The question, whole, is in this file at `35e7e0cb`. No question is open.
 
