@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpkTExUVcinWZ2bwjF (lineage 1 of 8; took over from session_01JbXvZtVtFGpafq3ZrXUv6G, 2026-12-31 00:36 UTC)
 handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5n as 3.455.A, stage 2 (the code, M176), in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC; its sha goes to session management before the count
+running: 5n as 3.455.A, stage 2: the code is at `65d57fedd`, with session management before the count, in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 00:58 (session_01JbXvZpkTExUVcinWZ2bwjF)
+updated: 2026-12-31 01:22 (session_01JbXvZpkTExUVcinWZ2bwjF)
 ---
 
 # depth-camera
@@ -435,6 +435,13 @@ Question for session management (2026-12-31 00:55 UTC, sent by message): may 3.4
 My condition: bar 5's `dies-wait` limit of 1.25 s is tried on the branch, uncounted, before the count, and any change to it comes with the sha.
 
 Reply to M176 (2026-12-31 00:58 UTC): received. 3.455's worker has your conditions and changes the two limits first: `dies-wait` 1.5 s, `held` 200 ms. The sha comes to you before the count. No `ready` before body-agnostic's landing or its word.
+
+Questions for session management (2026-12-31 01:22 UTC, sent by message): 3.455's code is at `65d57fedd`. The uncounted try, 20 runs a cell on the branch (simulator, stub bridge, cloud container): `dies-wait` ended 1020 to 1150 ms after the last post, `held` ran 5 to 100 ms. Yes recommended to each:
+
+1. The count runs once on that sha, if one Sonnet reader finds nothing in its last commit, which the two reviews did not see.
+2. The `dev` arm is `cf8faa378`, the branch's base, whether or not 3.447.C lands first.
+3. If 3.447.C is on `dev` by then, 3.455 lands with its two server files as counted, `robot/safety.py` merged in, its tests passing on the merge and `ready` whole.
+4. The twin says "a Stop came first" for a watchdog's cut (`why.stopped`): a small twin-ux row after this lands.
 
 ## Queue
 
