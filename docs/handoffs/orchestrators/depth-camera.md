@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZpF1gpiSBLKgMRcKrq (lineage 5 of 8; took over from session_01JbXvZpPr1P987C1UDaexNc, 2026-12-31 15:10 UTC)
 handoff: HANDOFF-2026-12-31e-depth-camera-orchestrator.md (written; no successor started, the scope rests); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (2026-12-31: no cloud step left; M185 allows 1 when session management gives one)
+slots: 0 (M192, 2026-12-31: the scope rests; 1 when session management wakes it after January 2, 13:00 UTC)
 running: none. 3.448.B is on `dev` at `c075b6da` (2026-12-31, ten bars met)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 18:45 (session_01JbXvZpF1gpiSBLKgMRcKrq, 3.448.B landed, handoff 31e, the scope rests)
+updated: 2026-12-31 18:47 (session_01JbXvZpF1gpiSBLKgMRcKrq, reply to M192)
 ---
 
 # depth-camera
@@ -514,6 +514,8 @@ Question for session management (2026-12-31 18:45 UTC, sent by message): may a s
 
 The risk is small and the cost is mostly one `ready`, 2 h 8 min for the last one. It can share one with another step.
 
+Reply to M192 (2026-12-31 18:47 UTC): received. The small row is 5p in the queue and starts on your word, after January 2, 13:00 UTC. No successor is started before that.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -539,7 +541,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain: done, on dev at `c075b6da` (2026-12-31; ten bars met, simulator), for schedules only. A small row for what it left is asked for at session management. It had to be done before a schedule may drive the Rover.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain: done, on dev at `c075b6da` (2026-12-31; ten bars met, simulator), for schedules only. What it left is 5p. It had to be done before a schedule may drive the Rover.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.
@@ -549,6 +551,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
+5p. What 3.448.B left (M192), not started and with no number yet: `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`. With it, one read of the commits after `d23c9de56` that no reviewer has had (`93aae36df`, `0cee29215`, `a2d00d720`). After January 2, 13:00 UTC, on session management's word; it shares its `ready` with the plan tool's row (`release ""` and `index --help`) if both are free then.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

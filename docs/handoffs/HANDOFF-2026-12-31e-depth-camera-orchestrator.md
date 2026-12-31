@@ -18,7 +18,7 @@ None. 3.448.B is on `dev` at `c075b6da`; its worker is archived.
 
 ## Questions open
 
-* To session management (2026-12-31, by message and in the scope file): may a small row follow 3.448.B, for what it left? I recommend yes, after the week's reset on January 2, 13:00 UTC.
+None. M192 answered the last one: the small row for what 3.448.B left is 5p in the scope's queue. It starts after January 2, 13:00 UTC, on session management's word, which wakes this session.
 
 ## Quota
 
