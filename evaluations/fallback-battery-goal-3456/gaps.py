@@ -40,7 +40,8 @@ CHECKED = {"SIM_BATTERY_V": "10.6", "SIM_BATTERY_DRAIN_V_PER_S": "0.05"}
 # the robot to read the pack at rest and refuses autonomy meanwhile. stop: a first goal is live and a STOP is ending it as the goal is posted. move: `wheels` (a held press, 2 posts
 # and its zero), `long` (the same, held until after the goal's answer), `tap` (one
 # LEFT of 10 degrees. A FORWARD takes 2.4 s through the stub, longer than any goal post the server waits for). first:
-# the move is over before the goal is sent. by: who sends the goal (None: there is none).
+# the move is over before the goal is sent. `turn`: a LEFT of 90 degrees, sent
+# `late` seconds after the goal, which lands while it turns. by: who sends the goal (None: there is none).
 CELLS = {
     "a-queue2": dict(drive="fallback", taps=2),
     "a-queue8": dict(drive="fallback", taps=8),
@@ -54,6 +55,8 @@ CELLS = {
     "b-tap-stop": dict(drive="ros", move="tap", stop=True),
     "b-tap": dict(drive="ros", move="tap"),
     "b-tap-direct": dict(drive="direct", move="tap"),
+    "b-mid-direct": dict(drive="direct", move="turn", late=1.1),
+    "b-mid-ros": dict(drive="ros", move="turn", late=1.1),
     "b-brain-tap": dict(drive="ros", move="tap", by="brain"),
     "b-none-wheels": dict(drive="direct", move="wheels", by=None),
     "b-none-tap": dict(drive="ros", move="tap", by=None),
@@ -67,30 +70,34 @@ class Bridge(show.Bridge):
     """The stub, whose nav2 takes CANCEL_S to end a cancelled goal. As in the real bridge (`cmd_vel()`), a
     person's twist that is not zero cancels a goal that nav2 has."""
     ends_at = held = None
+    own = threading.RLock()             # of `held` and `ends_at`; `lock` is the parent's, and is not re-entrant
 
     @property
     def goal(self):
-        if self.ends_at is not None and now() >= self.ends_at:
-            self.held = self.ends_at = None
-        return self.held
+        with self.own:
+            if self.ends_at is not None and now() >= self.ends_at:
+                self.held = self.ends_at = None
+            return self.held
 
     @goal.setter
     def goal(self, g):
-        self.held = g
+        with self.own:
+            self.held, self.ends_at = g, None
+
+    def cancel(self):
+        with self.own:
+            if self.goal is not None and self.ends_at is None:
+                self.ends_at = now() + CANCEL_S
 
     def act(self, route, body):
-        with self.lock:
-            if route == "POST /cmd_vel":
-                t = json.loads(body)
-                if (t.get("driver") == "twin-dpad" and (t.get("linear_m_s") or t.get("angular_rad_s"))
-                        and self.goal is not None and self.ends_at is None):
-                    self.ends_at = now() + CANCEL_S
-            if route == "DELETE /goal":
-                if self.goal is not None and self.ends_at is None:
-                    self.ends_at = now() + CANCEL_S
-                return {"cancelled": self.goal is not None}
-            if route == "POST /goal":
-                self.ends_at = None
+        if route == "POST /cmd_vel":
+            t = json.loads(body)
+            if t.get("driver") == "twin-dpad" and (t.get("linear_m_s") or t.get("angular_rad_s")):
+                self.cancel()
+        if route == "DELETE /goal":
+            live = self.goal is not None
+            self.cancel()
+            return {"cancelled": live}
         return super().act(route, body)
 
     def live(self):
@@ -187,15 +194,23 @@ def battery(stack, c, i):
         return {"void": "the ladder never fired"}
     rows = [r for r in stack.rows if r["p"].endswith("/action")]
     left = merged([[round(1000 * (a - zero), 1), None if b is None else round(1000 * (b - zero), 1)] for a, b, _ in spans(log, -1)])
-    after = [(max(a, 0.0), b) for a, b in left if b is not None and b > 0]
+    read = round(1000 * (now() - zero), 1)              # a motion still on when the log was read ends here
+    after = [(max(a, 0.0), read if b is None else b) for a, b in left if b is None or b > 0]
+    how = next((x["how"] for x in stack.latched if x["latched"] == "poweroff"), None)
+    waited = sum(1 for r in rows if r["t"] < zero and (r["end"] or 1e18) > zero) - 1
+    turning = any(a <= 0 and (b is None or b >= 0) for a, b in left)
+    if not c.get("well") and (waited < 1 or not turning or not (c.get("check") or how.startswith("reserve held"))):
+        return {"void": f"no tap turned with one waiting as the ladder fired ({how})", "waited": waited}
     return {"level": level, "cmds": answers(rows, zero), "left": left,
-            "waited": sum(1 for r in rows if r["t"] < zero and (r["end"] or 1e18) > zero) - 1 if not c.get("well") else None,
+            "waited": None if c.get("well") else waited,
             "drove_after_ms": round(sum(b - a for a, b in after), 1), "still_turning": any(b is None for _, b in left),
             "last_motion_ms": max((b for _, b in left if b is not None), default=None),
             "turned_deg": turned(seen, zero)[0]}
 
 
 def move(stack, kind):
+    if kind == "turn":
+        return [stack.send("/action", show.LEFT)]
     if kind == "tap":
         return [stack.send("/action", {"action": "LEFT", "angle": 10})]
     out = []
@@ -213,6 +228,7 @@ def goal(stack, c, i):
         stack.http.post(stack.url + "/world/goal", json={"x_m": 1.0, "y_m": 1.0}, headers=ME)
         time.sleep(0.8)
     first = b.live()
+    assert bool(first) == bool(c.get("stop")), f"the older goal: {first}"
     if c.get("first"):
         for t in move(stack, c["move"]):
             t.join(30)
@@ -224,7 +240,7 @@ def goal(stack, c, i):
     seq = (stack.setpoints() or [{"seq": 0}])[-1]["seq"]
     by = c.get("by", "twin-dpad")
     sent = stack.send("/world/goal", {"x_m": 2.0, "y_m": 1.0}, by) if by else None
-    time.sleep(0.1 + 0.02 * (i % 6))
+    time.sleep(c.get("late", 0.1) + 0.02 * (i % 6))
     moves = [] if c.get("first") else move(stack, c["move"])
     for t in moves:
         t.join(30)
@@ -247,17 +263,21 @@ def goal(stack, c, i):
             break
         time.sleep(0.02)
     time.sleep(0.8)
-    late = [s for s in spans(stack.setpoints(log[-1]["seq"] if log else seq), 1) if s[0] > stop_at + 0.1]
+    late = [s for s in spans(stack.setpoints(seq), 1) if s[1] is None or s[1] > stop_at + 0.1]
     right = merged([[round(1000 * (x - zero)), round(1000 * ((y or seen) - zero))] for x, y, _ in spans(log, 1)])
     left = merged([[round(1000 * (x - zero)), round(1000 * ((y or seen) - zero))] for x, y, _ in spans(log, -1)])
     cmds = answers(rows, zero)
     mine = [x for x in cmds if x["what"] in ("LEFT", "WHEELS", "ZERO")]
-    end = next((x["end"] for x in cmds if x["what"] == "GOAL"), 0)     # before it, RIGHT is the verb's own correction
+    silent = [x["what"] for x in cmds if x["end"] is None]
+    done = [x["end"] for x in cmds if x["end"] is not None and x["what"] != "STOP"]
+    end = max(done, default=0)          # the goal's answer and the move's end: before it a RIGHT may be the tap's own correction
+    answered = next((x["end"] for x in cmds if x["what"] == "GOAL"), None)
     return {"cmds": cmds, "goal_lived": lived, "nav2_drove_ms": sum(y - x for x, y in right),
-            "nav2_after_answer_ms": sum(y - max(x, end) for x, y in right if y > end),
+            "unanswered": silent, "nav2_after_both_ms": sum(y - max(x, end) for x, y in right if y > end),
             "moved_ms": sum(y - x for x, y in left), "right": right, "person": left,
             "first_motion_ms": min((x for x, _ in left), default=9e9) - mine[0]["t"] if mine else None,
-            "move_over_before_answer": bool(mine and by) and max(x["end"] for x in mine) < next(x["end"] for x in cmds if x["what"] == "GOAL"),
+            "move_over_before_answer": bool(mine and answered) and all(x["end"] is not None and x["end"] < answered for x in mine),
+            "later_stop_ended_goal": ended is not None if lived else None,
             "later_stop_ended_goal_ms": ended if lived else None, "drove_after_later_stop": bool(late)}
 
 
@@ -266,7 +286,7 @@ def job(cell, ids, repo, sha):
     stack = None
     try:
         for i in ids:
-            row = {"cell": cell, "run": i, "stub": 5, "counted": False, "sha": sha}
+            row = {"cell": cell, "run": i, "stub": 6, "counted": False, "sha": sha}
             try:
                 if stack is None:
                     stack = Stack(cell, repo)
@@ -298,8 +318,8 @@ if __name__ == "__main__":
 
     def lane(cell, ids):
         for r in job(cell, ids, a.repo, sha):
-            keys = ("level", "waited", "drove_after_ms", "turned_deg", "goal_lived", "nav2_drove_ms", "moved_ms", "first_motion_ms",
-                    "move_over_before_answer", "later_stop_ended_goal_ms", "drove_after_later_stop", "void")
+            keys = ("level", "waited", "drove_after_ms", "still_turning", "turned_deg", "goal_lived", "nav2_drove_ms", "moved_ms", "first_motion_ms",
+                    "move_over_before_answer", "nav2_after_both_ms", "unanswered", "later_stop_ended_goal", "later_stop_ended_goal_ms", "drove_after_later_stop", "void")
             with lock, open(a.rows, "a") as f:
                 f.write(json.dumps(r) + "\n")
                 print(r["cell"], r["run"], {k: r[k] for k in keys if k in r},
