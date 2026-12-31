@@ -524,8 +524,9 @@ Continuing an existing section: work in its worktree
    -- its log's last line, its exit line, its rows -- in the next turn or
    session, never by trusting a notification to arrive. 3.174.B's run
    ended at 15:42 and was read at 21:47. In a cloud session a background
-   command ends at 2 hours, and a whole `ready` takes 2 h 20 min there
-   (cloud container, December 31, 2026). Run `ready` detached there with
+   command ends at 2 hours. A `ready` whose change asks for the UI tests
+   takes 2 h 20 min there, and one without them took 50 min (3.457; cloud
+   container, December 31, 2026). Run `ready` detached there with
    `setsid nohup`, its log and exit file outside the tree.
 
 ## Setting up a machine (once)

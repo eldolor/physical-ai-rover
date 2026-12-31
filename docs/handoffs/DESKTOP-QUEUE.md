@@ -44,6 +44,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 **(cloud depth-camera orchestrator session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-handoff-2026-12-31b`: its content is on `dev` with this entry.
 
+**(cloud body-agnostic orchestrator session_01JbXvZqXoWV2TKp6sYhoom2, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.457-plan-tool-answers` (its content is on `dev` at `4189c00ba`, rebased) and the released claim `claim/3.457`.
+
 **(cloud body-agnostic orchestrator session_01JbXvZpfXpiQR6Xsnjng1ex, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.447-failed-write-line` (all of it is on `dev` at `80368e903`) and the released claim `claim/3.447.C`.
 
 **(cloud depth-camera orchestrator session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.455-watchdog-cuts-waiting-verb` and the released claim `claim/3.455`: all of the branch is on `dev` at `4ed564dfe`. Also `claude/depth-camera-handoff-2026-12-31a`: its one file is on `dev` with this entry.

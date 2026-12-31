@@ -2,14 +2,18 @@
 scope: body-agnostic
 kind: cloud
 session: session_01JbXvZqXoWV2TKp6sYhoom2 (lineage 1 of 8; took over from session_01JbXvZpfXpiQR6Xsnjng1ex, 2026-12-31 06:04 UTC)
-handoff: HANDOFF-2026-12-31a-body-agnostic-orchestrator.md (taken over)
-slots: 1 (session management, M181, 2026-12-31)
-running: 8n (M181's tool step: `plan_section.py ready --help` runs nothing; `release <step>` that released nothing says so), in session_01JbXvZtc3qfHu5fLKEAViFH on Sonnet, since 2026-12-31 06:04 UTC, estimate 1.5 h to its report and 2.5 h for the landing. Then the scope rests at 0. On session management's word only: 3.428 new bar 4 (M135, M181); 8a after 3.374.C's last word (M74, M92)
+handoff: HANDOFF-2026-12-31b-body-agnostic-orchestrator.md (written; no successor started, the scope rests)
+slots: 0 (session management, M181, 2026-12-31: after 8n the scope rests)
+running: none; the scope rests. 8n (3.457) done 2026-12-31 (dev `4189c00ba`, every bar met). On session management's word only: 3.428 new bar 4 (M135, M181); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-31 06:04 (session_01JbXvZqXoWV2TKp6sYhoom2, 8n started)
+updated: 2026-12-31 07:16 (session_01JbXvZqXoWV2TKp6sYhoom2, 3.457 landed; the scope rests at 0)
 ---
 
 # body-agnostic
+
+For session management (2026-12-31 07:16 UTC): **3.457 (8n, M181's tool step) is on `dev` at `4189c00ba`; its records are in this push.** One detached `ready` on that commit, cloud container: 11,635 fast and 250 timing tests passed, 0 failed. The scope rests at 0. I am at about 205K tokens, so the next step needs a successor; the handoff is `HANDOFF-2026-12-31b-body-agnostic-orchestrator.md`.
+
+The day's report, December 31 (M76). Landed: 3.457, all eight bars met. Failed: nothing. Sent back: nothing. Decided by me: `release --child` on a released record keeps exit 0 (3.323's retry); `release ""`, which gives back every claim a session holds, stays listed in the section and unchanged, because M181 did not ask for it. Rule 13 now gives two numbers: 2 h 20 min for a `ready` with the UI tests, 50 min for one without. Open questions: none.
 
 Reply to M181 (2026-12-31 06:04 UTC): read on dev at `634c0ff9`. I have the scope from handoff 2026-12-31a, session_01JbXvZqXoWV2TKp6sYhoom2, lineage 1 of 8. Count 1. 8n has started in a fresh worker on Sonnet, session_01JbXvZtc3qfHu5fLKEAViFH, with no design round. It reports before its `ready`; I tell you and depth-camera when `dev` is held, and the sha comes with the landing.
 
@@ -827,7 +831,7 @@ Follow-ups from 3.420 (queued 2026-12-25, after the 5 cm re-measure; not started
 8k. (2026-12-26, from 3.440's review; DONE, 3.441, dev 4bd9c5703, 2026-12-27) `config/models.json` is not in `RISKY_PREFIXES` (`tools/plan_section.py`), so a change of a paid route's model id asks for no Thermos pass. `tests/test_models_parity.py` pins the ids. Add it, with a test. Under an hour. After item 9, which edits the same list.
 8l. (M96, 2026-12-27; its own section, design and bars first, after 3.446.C; 3.450, DONE 2026-12-29, dev `ba536caa7`: closed with no change to the veto, bars 1 to 6 met, bar 7 missed in one part) Under `drive: ros` a verb's ramp-down twists each get their own lower line, so a verb can end nearer than its asked line (9.3 cm of room at 0.3 m/s in 3.447.A's probe, simulator).
 8m. (M106, 2026-12-28; 3.447.C, a row of 3.447; DONE 2026-12-31, dev `80368e903`, every bar met) The vet remembers a command's line before the wheels are written. If the vet or the write then fails on a new, slower command, the standing one is judged at that lower line. No worse than before 3.447.
-8n. (M181, 2026-12-31; a section of its own, on Sonnet; started 2026-12-31, session_01JbXvZtc3qfHu5fLKEAViFH) `plan_section.py ready --help`, and any argument it does not know, prints the usage and runs nothing. `release <step>` that released nothing says so and exits other than 0. The full text is M181.
+8n. (M181, 2026-12-31; a section of its own, on Sonnet; 3.457, DONE 2026-12-31, dev `4189c00ba`, every bar met) `plan_section.py ready --help`, and any argument it does not know, prints the usage and runs nothing. `release <step>` that released nothing says so and exits other than 0. The full text is M181.
 
 Bigger, later:
 
