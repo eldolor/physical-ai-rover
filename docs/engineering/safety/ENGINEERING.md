@@ -1217,6 +1217,8 @@ Not covered:
   Stop owed: later schedules are skipped until a Start that gets one.
 * A disk that goes read-only for good with the file on it: memory holds the Stop and
   `/health` says `stop_file: failed`, but after a restart the old file reads as nothing owed.
+  So with a Stop, a failed try and the server's end all in one try of a bad disk: the
+  thread ends without one more, and the log says so.
 * A tool that sends `/autonomy/resume` as `brain` and then drives
   (`tools/rover/contact_runs.py`, on the user's typed yes) ends it as a search does.
 * Two robot servers of one checkout on two ports write one file, unless

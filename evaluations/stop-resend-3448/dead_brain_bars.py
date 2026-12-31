@@ -12,7 +12,7 @@ import sys
 # The counted code: git's hashes of the folders the servers run, on each arm. Set before the count.
 CODE = {"dev": {"control": "133bf473d746", "robot": "716aee29a93b", "brain": "caebca3eed06",
                 "sim": "128efb459a85", "world": "852c4b347886", "config": "501b252defd7"},
-        "branch": {"control": "133bf473d746", "robot": "6e59fadf61fc", "brain": "caebca3eed06",
+        "branch": {"control": "133bf473d746", "robot": "87d188dc338c", "brain": "caebca3eed06",
                    "sim": "128efb459a85", "world": "852c4b347886", "config": "501b252defd7"}}
 WRONG_FILES = ("missing", "empty", "cut", "other", "folder", "temporary")
 BARS = {1: ("robot-kill", "robot-term", "both-kill", "both-term"),
