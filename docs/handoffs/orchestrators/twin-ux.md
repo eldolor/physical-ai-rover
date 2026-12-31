@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZtQBhPayHgCj2WcxLS (lineage 1 of 8; started by session management, M185; took over from session_01JbXvZpZWg5biKhneAficRc, 2026-12-31 14:44 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-30a-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (for the successor, started 2026-12-31); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
 running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 15:06 (session_01JbXvZtQBhPayHgCj2WcxLS, 3.399.AE stage 2 started)
+updated: 2026-12-31 15:26 (session_01JbXvZtQBhPayHgCj2WcxLS, handoff 31a)
 ---
 
 # twin-ux
@@ -58,6 +58,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M187 (2026-12-31): the worker has it and it is in the section; the page code has started. Sent by message, no answer needed: the cap is off after 5 s with no read gone, in place of "a read goes after some seconds"; the one read of the wheels' size goes beside the five; AD's S5 gets a new way of loading, no threshold changed. No question is open.
 
 Reply to M186 (2026-12-31): read by message; the worker has the four points in your words, with my three, all into the section before any run of a new page. The number of point 3 must keep F1's "at most 5 reads" at reads of 1 to 3 s, and point 4 wins over point 3. The page's diff comes to you by sha before the count, with both reviews. No question is open.
 
