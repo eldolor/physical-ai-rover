@@ -14,7 +14,7 @@ the STOP's press. It waits after a void one, so that its STOP and its turns are 
 
 The reading (the section has the words): a turn is a request that a tap sent, and its tap is the last click before it
 that sent no other. "Both turns" are the last two that were asked before the press. A click that sent nothing while
-fewer than two were open, by the browser's record, is a turn never sent, unless M194's (1) explains it.
+fewer than two were open, by the browser's record, is a turn never sent, unless (1) or (3) explains it.
 """
 import concurrent.futures
 import contextlib
@@ -42,7 +42,7 @@ WATCH = """() => {
   window.voidClicks = []; window.voidWords = [];
   window.addEventListener('click', (e) => window.voidClicks.push([e.timeStamp,
     document.getElementById('drive-connect-hint').style.display === 'none', document.getElementById('header-conn-text').textContent,
-    (e.target.closest('button') || {}).id || e.target.tagName + '.' + e.target.className]), true);
+    (e.target.closest('button') || {}).id || e.target.id || e.target.tagName + '.' + e.target.className]), true);
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.matches('.entry'))
     window.voidWords.push([performance.now(), n.textContent, n.title]); }))).observe(document.getElementById('log'), {childList: true});
 }"""
@@ -77,9 +77,13 @@ def write(p, name, page):
     words = [[since(t), w, title] for t, w, title in p.said("voidWords", first) if t <= at]
     shown = {since(t): (on, head, hit) for t, on, head, hit in p.said("voidClicks", first)}
 
+    at_click = lambda c: next((v for k, v in shown.items() if abs(k - c) <= 0.2), (None, None, None))         # noqa: E731
+    for t in turns:
+        t["hit"] = None if t["tap"] is None else at_click(t["tap"])[2]
+
     def nothing(c):
         """A click that sent nothing."""
-        mine = next((v for k, v in shown.items() if abs(k - c) <= 0.2), (None, None, None))
+        mine = at_click(c)
         return {"tap": c, "open": sum(t["asked"] < c and (t["over"] is None or t["over"] > c) for t in turns),
                 "answer_before": min((round(c - t["over"], 1) for t in turns if t["over"] is not None and t["over"] <= c), default=None),
                 "said": [f"{w} | {title}" for x, w, title in words if 0 <= x - c <= SAID_MS], "connected": mine[0], "header": mine[1], "hit": mine[2],
@@ -139,11 +143,20 @@ def refused(c):
     return any(TWO_OPEN.search(w) for w in c["said"]) and c["answer_before"] is not None and c["answer_before"] <= ANSWER_MS
 
 
+def missed(row):
+    """(3): the clicks that hit something other than their own control, whether they sent something or not."""
+    own = "world-map" if "[goals]" in row["test"] else "btn-left"
+    return [(c["tap"], c["hit"], c.get("said")) for c in row["sent_nothing"] + row["turns"] if c.get("hit") not in (None, own)]
+
+
 def unexplained(row):
-    """The clicks that sent nothing with fewer than two open, and that (1) does not explain, as they followed one another."""
+    """The clicks that sent nothing with fewer than two open, as they followed one another. Not those that (1) explains, nor (3)'s."""
+    off = {tap for tap, *_ in missed(row)}
     clicks = sorted([(t["tap"], None) for t in row["turns"] if t["tap"] is not None] + [(c["tap"], c) for c in row["sent_nothing"]], key=lambda x: x[0])
     runs = [[]]
     for _, c in clicks:
+        if c and c["tap"] in off:
+            continue
         if c and c["open"] < 2 and not refused(c):
             runs[-1].append(c)
         elif runs[-1]:
@@ -152,8 +165,8 @@ def unexplained(row):
 
 
 def lost(row):
-    """M194 (2)."""
-    return any(len(x) >= 2 for x in unexplained(row))
+    """(2); and by (3) one click that missed its control is enough."""
+    return any(len(x) >= 2 for x in unexplained(row)) or bool(missed(row))
 
 
 def read(row):
@@ -197,7 +210,7 @@ def not_written(rows, runs):
                     out.append(f"{page} {case}: no STOP")
                 if not any(None not in t.values() for t in r["turns"]) :
                     out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times")
-                if any(None in (c["connected"], c["hit"]) for c in r["sent_nothing"]):
+                if any(None in (c["connected"], c["hit"]) for c in r["sent_nothing"]) or any(t["tap"] is not None and t["hit"] is None for t in r["turns"]):
                     out.append(f"{page} {case}: a click without whether the page was connected, or what it hit")
                 if "h1-turns" in case and not r["permissions"]:
                     out.append(f"{page} {case}: no permission request")
@@ -227,7 +240,7 @@ def tell(rows, runs):
             bad, times = read(r)
             if page == "branch":
                 held = held and not bad
-            out.append(f"  {'as (a) and (b) say' if not bad else 'NOT AS THEY SAY'} {r['test']} \"{r['void']}\" {json.dumps(times)} {'; '.join(bad)}")
+            out.append(f"  {'as (a) and (b) say' if not bad else 'NOT AS THEY SAY'} {r['test']} \"{r['void']}\"{', WITH A CLICK THAT MISSED ITS CONTROL' if missed(r) else ''} {json.dumps(times)} {'; '.join(bad)}")
     if any(r["word"] == "FAILED" for r in runs if r["page"] == "branch"):
         held = False
         out.append("a run failed on the new page")
@@ -251,6 +264,8 @@ def tell(rows, runs):
             if of:
                 out.append(f"  {page}, {len(of)}: {case}")
         for r in rows:
+            if r["page"] == page and missed(r):
+                out.append(f"  {page} {r['test']}{', void' if r['void'] else ''}: clicks that missed their control (ms, what they hit, the page's words) {json.dumps(missed(r))}")
             for x in unexplained(r) if r["page"] == page else []:
                 out.append(f"  {page} {r['test']}{', void' if r['void'] else ''}: {'lost clicks' if len(x) > 1 else 'one click'} {json.dumps(x)}")
     # Beside the reading, and with no limit: clicks that sent nothing and of which the page said nothing, however many were open.
@@ -272,7 +287,9 @@ def planted(rows, runs):
     good = next(r for r in rows if r["page"] == "branch" and r["void"] and "fault" not in r and not read(r)[0])
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
     tap = {"tap": -100, "open": 1, "said": ["#9 LEFT 90 [NOT SENT] | LEFT 90 not sent: 2 commands are still open."], "answer_before": 12,
-           "connected": True, "header": "Connected", "permission_open": False}
+           "connected": True, "header": "Connected", "permission_open": False, "hit": "btn-left"}
+    aside = {**tap, "said": [], "answer_before": None, "hit": "DIV.dpad"}
+    look = {**aside, "open": 2, "hit": "btn-look-left", "said": ["#9 LOOK_LEFT [NOT SENT] | LOOK_LEFT not sent: 2 commands are still open."]}
     alone = [{"page": "branch", "test": good["test"], "word": "ok", "voids": [good["void"]]}]
     faults = {"a turn that left late": lambda r: gone(r).update(tap=gone(r)["left"] - 201),
               "a turn never sent": lambda r: r["sent_nothing"].append({**tap, "said": [], "answer_before": None}),
@@ -305,11 +322,17 @@ def planted(rows, runs):
             ("3 in a case where dev has none", theirs(3, "branch", "a") + theirs(3, "dev", "b"), False),
             ("4 tries more than dev's pass", theirs(5, "branch", "a") + theirs(1, "dev", "a"), True),
             ("2 in a case where dev has none pass", theirs(2, "branch", "a"), True),
+            ("a void try with a click that missed its control is no turn never sent", [{**copy.deepcopy(good), "sent_nothing": [aside]}], True),
+            ("3 tries with one silent click that missed, where dev has none", [{**twice, "sent_nothing": [aside]}] * 3, False),
+            ("3 tries with one click answered as Look left, where dev has none", [{**twice, "sent_nothing": [look]}] * 3, False),
+            ("3 tries with a click that sent another control's request, where dev has none",
+             [{**twice, "sent_nothing": [], "turns": [{**good["turns"][-1], "hit": "btn-look-left"}]}] * 3, False),
+            ("2 such tries pass", [{**twice, "sent_nothing": [aside]}] * 2, True),
             ("a refused tap that (1) explains passes", [explained], True),
             ("one lost click each in 5 tries that are not void passes", [{**twice, "sent_nothing": twice["sent_nothing"][:1]}] * 5, True),
             ("5 tries with a tap that (1) explains between two lost clicks pass",
              [{**twice, "sent_nothing": [twice["sent_nothing"][0], {**tap, "tap": -1207}, twice["sent_nothing"][1]]}] * 5, True)]:
-        got = tell([] if some is None else some if some == [explained] else [good] + some, alone)[1]
+        got = tell([] if some is None else some if some[0]["void"] else [good] + some, alone)[1]
         missed += got != wants
         print("told" if got == wants else "MISSED", what)
     if not tell([good], alone)[1]:
