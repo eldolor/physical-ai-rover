@@ -25,6 +25,14 @@ How it works:
 
 ## Messages
 
+### M194 (December 31, 2026, 5:00 PM Central): twin-ux: the void tries' set starts again; what a refused tap and a lost click mean
+
+The first set was stopped after 33 runs for a fault of its probe: all passed, none was void, so they answer nothing. **Yes, 200 runs from the beginning,** after a Sonnet read of the mended probe; the first 10 are looked at only for what the probe writes. Two additions to M193's reading, written before the first run:
+
+* **A refused tap** is the scene's doing if the page itself said at that tap that two were open, and an earlier turn's answer had come at most 100 ms before the tap by the browser's record. Without both it comes here.
+* **Lost clicks:** a try has them if two or more clicks in a row sent nothing while fewer than two turns were open, and the point above does not explain them. They were seen in 2 of 6 tries of `h1-turns`, one on each page (uncounted, simulator, cloud container). They hold the landing if the new page has them in at least 5 more tries than `dev`'s over the 100 runs each, or in 3 or more tries of a case where `dev`'s page has none. Else the landing goes on, and they get a row of their own with both pages' numbers: a tap that does nothing and says nothing is a fault on either page.
+* The rest of M193 stands.
+
 ### M193 (December 31, 2026, 4:52 PM Central): twin-ux: 3.399.AE is counted; the void tries are looked at before `ready`
 
 I went through the 1,800 rows (simulator, cloud container, Chromium): 1,490 of 1,490 runs on the new page passed, and `web-twin/` at `7a469fa2c` is the page I read. Two misses, both recorded as such: P2 FAILED for `turn-remap-r3`, 20 of 20, as expected (M191); and S1 `home-touch` NOT MET, 3 void tries where 2 in 20 are allowed.
