@@ -1,0 +1,369 @@
+dev slow 0 ok
+dev hang 0 ok
+dev hang 1 ok
+branch hang 0 ok
+dev slow 1 ok
+dev hang 2 ok
+branch hang 1 ok
+dev slow 2 ok
+dev hang 3 ok
+branch hang 2 ok
+dev slow 3 ok
+dev hang 4 ok
+dev slow 4 ok
+branch hang 3 ok
+dev brain 0 ok
+branch hang 4 ok
+branch slow 0 ok
+dev brain 1 ok
+branch slow 1 ok
+dev brain 2 ok
+branch brain 0 ok
+branch slow 2 ok
+dev brain 3 ok
+branch brain 1 ok
+branch slow 3 ok
+dev brain 4 ok
+branch brain 2 ok
+branch slow 4 ok
+dev ok 0 ok
+branch brain 3 ok
+branch ok 0 ok
+dev ok 1 ok
+branch ok 1 ok
+dev ok 2 ok
+branch brain 4 ok
+branch ok 2 ok
+dev ok 3 ok
+branch ok 3 ok
+dev ok 4 ok
+dev direct 0 ok
+branch ok 4 ok
+dev direct 1 ok
+dev stop-early 0 ok
+branch direct 0 ok
+dev direct 2 ok
+dev stop-early 1 ok
+dev stop-early 2 ok
+dev stop-early 3 ok
+branch direct 1 ok
+dev stop-early 4 ok
+dev direct 3 ok
+branch direct 2 ok
+dev direct 4 ok
+branch stop-early 0 ok
+branch stop-early 1 ok
+branch stop-early 2 ok
+branch direct 3 ok
+branch stop-early 3 ok
+branch stop-early 4 ok
+branch direct 4 ok
+dev dies-wait 0 ok
+dev dies-wait 1 ok
+branch dies-wait 0 ok
+dev dies-mid 0 ok
+dev dies-wait 2 ok
+dev dies-mid 1 ok
+branch dies-wait 1 ok
+dev dies-wait 3 ok
+dev dies-mid 2 ok
+branch dies-wait 2 ok
+dev dies-mid 3 ok
+dev dies-wait 4 ok
+dev dies-mid 4 ok
+branch dies-wait 3 ok
+branch dies-mid 0 ok
+branch dies-wait 4 ok
+branch dies-mid 1 ok
+dev held 0 ok
+branch dies-mid 2 ok
+dev held 1 ok
+branch dies-mid 3 ok
+branch held 0 ok
+dev held 2 ok
+branch dies-mid 4 ok
+branch held 1 ok
+dev held 3 ok
+branch held 2 ok
+dev held 4 ok
+branch held 3 ok
+branch held 4 ok
+dev held-stop 0 ok
+branch held-stop 0 ok
+dev hang 5 ok
+dev held-stop 1 ok
+dev hang 6 ok
+branch held-stop 1 ok
+dev held-stop 2 ok
+dev hang 7 ok
+branch held-stop 2 ok
+dev hang 8 ok
+dev held-stop 3 ok
+dev hang 9 ok
+branch held-stop 3 ok
+dev held-stop 4 ok
+branch hang 5 ok
+dev slow 5 ok
+branch held-stop 4 ok
+dev slow 6 ok
+branch hang 6 ok
+dev slow 7 ok
+branch slow 5 ok
+branch hang 7 ok
+dev slow 8 ok
+branch slow 6 ok
+branch hang 8 ok
+dev slow 9 ok
+branch slow 7 ok
+branch hang 9 ok
+dev brain 5 ok
+branch slow 8 ok
+dev brain 6 ok
+branch slow 9 ok
+branch brain 5 ok
+dev brain 7 ok
+dev ok 5 ok
+dev brain 8 ok
+branch brain 6 ok
+dev ok 6 ok
+dev brain 9 ok
+branch brain 7 ok
+dev ok 7 ok
+dev ok 8 ok
+branch ok 5 ok
+branch brain 8 ok
+dev ok 9 ok
+branch ok 6 ok
+branch brain 9 ok
+branch ok 7 ok
+branch direct 5 ok
+branch ok 8 ok
+branch stop-early 5 ok
+branch stop-early 6 ok
+branch direct 6 ok
+branch stop-early 7 ok
+branch stop-early 8 ok
+branch ok 9 ok
+branch stop-early 9 ok
+branch direct 7 ok
+branch direct 8 ok
+dev dies-wait 5 ok
+branch dies-wait 5 ok
+branch direct 9 ok
+dev dies-wait 6 ok
+branch dies-wait 6 ok
+dev dies-wait 7 ok
+dev dies-mid 5 ok
+branch dies-wait 7 ok
+dev dies-wait 8 ok
+dev dies-mid 6 ok
+dev dies-wait 9 ok
+dev dies-mid 7 ok
+branch dies-wait 8 ok
+dev dies-mid 8 ok
+branch dies-wait 9 ok
+branch dies-mid 5 ok
+dev dies-mid 9 ok
+branch dies-mid 6 ok
+dev held 5 ok
+branch dies-mid 7 ok
+branch held 5 ok
+dev held 6 ok
+branch dies-mid 8 ok
+branch held 6 ok
+branch dies-mid 9 ok
+dev held 7 ok
+branch held 7 ok
+dev held 8 ok
+branch held 8 ok
+dev held 9 ok
+branch held 9 ok
+branch held-stop 5 ok
+dev hang 10 ok
+branch hang 10 ok
+branch held-stop 6 ok
+dev hang 11 ok
+branch hang 11 ok
+dev hang 12 ok
+branch hang 12 ok
+branch held-stop 7 ok
+dev hang 13 ok
+branch hang 13 ok
+branch held-stop 8 ok
+dev hang 14 ok
+branch hang 14 ok
+branch held-stop 9 ok
+dev slow 10 ok
+branch slow 10 ok
+dev slow 11 ok
+dev brain 10 ok
+branch slow 11 ok
+dev brain 11 ok
+dev slow 12 ok
+dev slow 13 ok
+branch slow 12 ok
+dev brain 12 ok
+dev slow 14 ok
+branch slow 13 ok
+dev brain 13 ok
+branch slow 14 ok
+dev brain 14 ok
+branch brain 10 ok
+branch stop-early 10 ok
+branch stop-early 11 ok
+branch stop-early 12 ok
+branch stop-early 13 ok
+branch dies-wait 10 ok
+branch stop-early 14 ok
+branch brain 11 ok
+branch dies-wait 11 ok
+branch dies-mid 10 ok
+branch dies-wait 12 ok
+branch brain 12 ok
+branch dies-mid 11 ok
+branch dies-mid 12 ok
+branch dies-wait 13 ok
+branch brain 13 ok
+branch dies-mid 13 ok
+branch dies-wait 14 ok
+branch dies-mid 14 ok
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 41986)
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/socketserver.py", line 697, in process_request_thread
+    self.finish_request(request, client_address)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/socketserver.py", line 766, in __init__
+    self.handle()
+    ~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 453, in handle
+    self.handle_one_request()
+    ~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/server.py", line 419, in handle_one_request
+    self.raw_requestline = self.rfile.readline(65537)
+                           ~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/local/lib/python3.13/socket.py", line 723, in readinto
+    return self._sock.recv_into(b)
+           ~~~~~~~~~~~~~~~~~~~~^^^
+ConnectionResetError: [Errno 104] Connection reset by peer
+----------------------------------------
+branch brain 14 ok
+branch held 10 ok
+dev hang 15 ok
+branch held 11 ok
+branch hang 15 ok
+branch held 12 ok
+dev hang 16 ok
+branch hang 16 ok
+branch held 13 ok
+dev hang 17 ok
+branch held 14 ok
+branch hang 17 ok
+dev hang 18 ok
+branch hang 18 ok
+dev slow 15 ok
+dev hang 19 ok
+branch hang 19 ok
+dev slow 16 ok
+branch slow 15 ok
+dev slow 17 ok
+dev brain 15 ok
+branch slow 16 ok
+dev slow 18 ok
+branch slow 17 ok
+dev brain 16 ok
+dev slow 19 ok
+branch slow 18 ok
+dev brain 17 ok
+branch slow 19 ok
+branch brain 15 ok
+dev brain 18 ok
+branch stop-early 15 ok
+dev brain 19 ok
+branch stop-early 16 ok
+branch stop-early 17 ok
+branch brain 16 ok
+branch stop-early 18 ok
+branch stop-early 19 ok
+branch dies-wait 15 ok
+branch brain 17 ok
+branch dies-mid 15 ok
+branch dies-wait 16 ok
+branch dies-mid 16 ok
+branch brain 18 ok
+branch dies-mid 17 ok
+branch dies-wait 17 ok
+branch dies-mid 18 ok
+branch brain 19 ok
+branch dies-wait 18 ok
+branch dies-mid 19 ok
+branch dies-wait 19 ok
+branch held 15 ok
+dev hang 20 ok
+branch held 16 ok
+dev hang 21 ok
+branch held 17 ok
+branch hang 20 ok
+branch held 18 ok
+dev hang 22 ok
+branch hang 21 ok
+branch held 19 ok
+dev hang 23 ok
+branch hang 22 ok
+dev hang 25 ok
+dev hang 24 ok
+branch hang 23 ok
+dev hang 26 ok
+branch hang 24 ok
+dev hang 27 ok
+branch hang 25 ok
+dev hang 28 ok
+branch hang 26 ok
+dev hang 30 ok
+dev hang 29 ok
+branch hang 27 ok
+dev hang 31 ok
+dev hang 32 ok
+branch hang 28 ok
+branch hang 30 ok
+dev hang 33 ok
+branch hang 29 ok
+branch hang 31 ok
+dev hang 34 ok
+branch hang 32 ok
+dev hang 35 ok
+dev hang 36 ok
+branch hang 33 ok
+branch hang 35 ok
+branch hang 34 ok
+dev hang 37 ok
+branch hang 36 ok
+branch hang 37 ok
+dev hang 38 ok
+dev hang 39 ok
+branch hang 38 ok
+branch hang 39 ok
+
+--- judge
+branch: stop-early runs whose LEFT never drove: 20 of 20
+dev: waiting verbs cut unmoved with the plugin alive: 18 of 80
+dev: dies-wait verbs unmoved and answered executed: 10 of 10
+held: ran, ms, median (most), dev / branch: 46 (99) / 54 (100)
+dies-mid: drove past the last post, ms, median (most), dev / branch: 533 (551) / 532 (554)
+hang: median deg, first motion ms, dev / branch: 28.3 2037 / 29.4 2038
+slow: median deg, first motion ms, dev / branch: 28.5 1521 / 28.4 1533
+brain: median deg, first motion ms, dev / branch: 27.9 2033 / 28.7 2039
+ok: median deg, first motion ms, dev / branch: 28.8 31 / 30.0 35
+direct: median deg, first motion ms, dev / branch: 29.9 2006 / 30.7 2006
+branch: turns more than 10 deg out: 0
+bar 1: PASS
+bar 2: PASS
+bar 3: PASS
+bar 4: PASS
+bar 5: PASS
+bar 6: PASS
+bar 7: PASS
+bar 8: PASS
