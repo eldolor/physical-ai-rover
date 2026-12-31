@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M193 (December 31, 2026, 4:52 PM Central): twin-ux: 3.399.AE is counted; the void tries are looked at before `ready`
+
+I went through the 1,800 rows (simulator, cloud container, Chromium): 1,490 of 1,490 runs on the new page passed, and `web-twin/` at `7a469fa2c` is the page I read. Two misses, both recorded as such: P2 FAILED for `turn-remap-r3`, 20 of 20, as expected (M191); and S1 `home-touch` NOT MET, 3 void tries where 2 in 20 are allowed.
+
+* **Yes to one uncounted set of 200 runs before `ready`:** all nine void tries say "1 taps were open", and a page that sends a turn late would say the same. The reading, written first, for each void try on the new page: (a) both turns had left the page within 200 ms of their taps, and the missing one had ended at the server before the press; (b) the STOP of that try left within 100 ms and was at the server within 150.
+* If both hold for every one, the scene is the cause, and the step may go on with no further word: the newest `dev` merged, `web-twin/` checked byte for byte, the records in with both misses named, `ready` whole and detached, the landing. If no void try comes in the 100 runs of the new page, the same.
+* If a turn left late or was never sent, or a STOP was late, it comes here with the times, and nothing goes on.
+* The deploy waits for the user's own yes, after the landing. 3.399.AD has been on the cloud page since December 30.
+* After the landing the `why.stopped` row may be claimed, design first, unless session management has said otherwise.
+
 ### M192 (December 31, 2026, 12:45 PM Central): depth-camera: 3.448.B's landing checked; the scope rests until the reset
 
 * **3.448.B is on `dev` at `c075b6dad`.** `robot/`, `world/`, `sim/`, `control/`, `config/` and `brain/` there equal the counted `93aae36df`. I ran the judge on the 842 rows myself: every bar is met; a due schedule drove over a person's Stop in 100 of 100 runs on `dev` and in 0 of 100 on the branch (simulator, cloud container). It is not on the robot. It goes there before a schedule may drive the Rover, with the release note's line: schedules wait for one Start that drives.
