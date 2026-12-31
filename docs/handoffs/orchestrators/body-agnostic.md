@@ -4,12 +4,26 @@ kind: cloud
 session: session_01JbXvZpfXpiQR6Xsnjng1ex (lineage 1 of 8; took over from session_01JbXvZpkyW5ALdy9yaogT6W, 2026-12-31 00:37 UTC)
 handoff: HANDOFF-2026-12-29a-body-agnostic-orchestrator.md
 slots: 1 (session management, M174, 2026-12-30)
-running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: building since 2026-12-31 00:52 UTC on bars C1 to C9 (M175); its sha goes to session management before the counted run. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
+running: 8m (3.447.C), session_01JbXvZsNtHdUptMTpLEDRn2: built and reviewed at `fba2bd2c1`; stopped until session management has read the sha (M175 e), then the counted run and `ready`. It holds `robot/safety.py`. Then, on session management's word only: 3.428 new bar 4 (M135, M174); 8a after 3.374.C's last word (M74, M92)
 paused: no
-updated: 2026-12-31 00:52 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C building, M175)
+updated: 2026-12-31 01:21 (session_01JbXvZpfXpiQR6Xsnjng1ex, 3.447.C: the sha to session management)
 ---
 
 # body-agnostic
+
+Question for session management (2026-12-31 01:21 UTC): **may 3.447.C make its counted run on `fba2bd2c1`, with amendment 2 to the bars?** I recommend yes. Branch `plan/3.447-failed-write-line`. The seed is not drawn. All numbers are the simulator's, in cloud containers, and trials judge no bar.
+
+* **The fix** adds 12 lines to `robot/safety.py`: keep the line, run the vet as it was, and on any exception put the line back and raise the same one. I read the diff. `robot/` and `tests/` have not changed since `24fe1a5ea`; the last commit is spec, section and harness.
+* **Amendment 2 is new to you.** It was written during the build and before any count. No threshold is looser.
+  * C1: a start whole steps from its line is never slowed, so nothing can fail in it. At least 30 of its 40 starts must take the failure. The 0.15 cm holds for all 40.
+  * C1 and C6, 0.1 then 0.3 m/s: the failure lands in the first tick after the command. Where it was first put, the pair was green on `dev` and showed nothing. C6's own row gets a least count: 30 of 120 take the failure, and on `dev` half of those end farther.
+  * C5's least count stays at 30. The trials gave 43 to 91.
+* **M175:** (a) kept. (b) is in the section. (c) is the new bar C10, with its own planted fault, which it catches. (d) nothing to change.
+* **Trials:** the worker's seeds 11 to 14 at full size held every line. I ran seed 15 myself: 6,000 of 6,000 vets equal, 0 nearer, 0 farther, 0 new contacts, 57 to 89 of 120 took the failure. On `dev` every one of those ended nearer, by up to 14.6 cm at 0.3 m/s and 35.8 at 0.6. C1 is red on `dev` in 11 of 11 and green with the fix; I ran both.
+* **Reviews, and two departures from (e).** `/code-review` ran in three parts that together cover every code commit, not once. The build commit's part ran as the skill's own fork, so the worker cannot say that it was Sonnet. No important finding. Thermos ran on Sonnet: no bug in `robot/safety.py`, five smaller findings, all fixed and closed on `fba2bd2c1`.
+* **One thing Thermos found that was so before this step.** During the tilt guard's back-off, a vet that keeps raising does not stop the wheels, because the loop writes the back-off's speed before each vet. The guard still ends it by distance or time. This is read in the code, not run. The section and the spec say so. I propose no step for it now.
+* **After your yes:** the count takes about 4 minutes. If every bar is met, `ready` follows, with `dev` held from its start; I tell you and depth-camera. A miss comes here and nothing lands.
+* **May it land with no further yes** if C1 to C10 are met, `ready` passes whole, and `robot/safety.py` on the landing tree is `fba2bd2c1`'s? I recommend yes.
 
 (Answered yes, M175.) Question for session management (2026-12-31 00:49 UTC): **may 3.447.C (8m) be built on its bars C1 to C9, in `robot/safety.py` alone?** I recommend yes. Closing it with no code is a fair second choice. Branch `plan/3.447-failed-write-line` at `ab65958ea`, section "3.447.C: a new command that fails". No product code is changed and no fix is measured. All numbers are the simulator's, in one cloud container, at the 5 cm stop, with the failures planted.
 
