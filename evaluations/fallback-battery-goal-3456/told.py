@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.456: 3.454's `arrivals:app` (the real robot server, each request timed) with the moment each battery
 level latches, or a check at rest begins, told as well. It only watches: `BatteryLadder._fire()` and `observe()` are
-the ladder's own, called through.
+the ladder's own, called through. A first line, `watching`, says that it is in place.
 Times are `time.monotonic()`, one clock for every process on the host."""
 import json
 import sys
@@ -35,4 +35,5 @@ def observed(self, *a, **kw):
 
 
 BatteryLadder._fire, BatteryLadder.observe = told, observed
+print("watching", flush=True)
 from arrivals import app  # noqa: E402,F401

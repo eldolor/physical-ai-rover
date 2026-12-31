@@ -13,8 +13,11 @@ post is at the bridge and nav2 has no goal yet) and `after` (nav2 has it, the se
 
 import inspect
 import math
+import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -404,3 +407,13 @@ def test_a_level_latched_after_the_check_ends_the_verb_unmoved(rig, drive):
     before = r.pose()
     do(r, TAP)
     assert r.pose() == before
+
+
+# ---------- the count's judge ----------
+
+ROWS = Path(__file__).resolve().parents[1] / "evaluations" / "fallback-battery-goal-3456"
+
+
+def test_the_judge_sees_what_each_bar_is_for():
+    p = subprocess.run([sys.executable, str(ROWS / "bars_check.py")], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0 and " 0 wrong" in p.stdout, p.stdout + p.stderr

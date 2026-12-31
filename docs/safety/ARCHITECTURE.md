@@ -442,7 +442,8 @@ while it ran, and the planner drove on to the goal once their authority
 lapsed. Now a person's FORWARD, REVERSE or turn ends the goal as a Stop
 does, without a Stop's latch on the brain; panning the camera does not.
 That holds for a goal sent before the move and still on its way to the planner
-too (3.456); one sent after the move is kept.
+too (3.456), unless the planner's answer to a person's goal is lost; one sent
+after the move is kept.
 **Rejected:** nudge-and-resume (a person steers round something and the
 goal carries on). It needs no re-tap, but the robot sets off by itself
 after a release, changing one's mind takes a Stop, and nav2's progress

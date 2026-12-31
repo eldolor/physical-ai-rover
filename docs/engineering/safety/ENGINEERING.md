@@ -1050,6 +1050,7 @@ Not covered:
 * The page's second stop of one tap writes its number too, up to about 2 s after the
   tap with a hung bridge. A press between the two that still waits is dropped.
 * A camera step that passed the check just before the STOP finishes.
+* A brain verb that waits while a person's Stop is latched and a new search lifts it.
 
 **A goal that the server had before a person's move** (3.456) does not outlive the
 move, also when its post is still on its way to the bridge, where no read shows it.
@@ -1067,14 +1068,23 @@ move, also when its post is still on its way to the bridge, where no read shows 
   under `drive: ros` turns on, and the hold is set as it ends. A goal with no number
   is never ended so.
 * The answer is `accepted: false`, `reason: stopped`, "a person drove after this goal
-  was sent; it was not kept". No stop is counted, so a goal sent after the move is
-  kept, and the brain's lease is not touched.
+  was sent; it was not kept". No stop is counted for it, so a goal sent after the move
+  is kept, and the brain's lease is not touched. A goal that the move's own read finds
+  is ended by 3.97's count, and is answered as one that a stop overtook. So is one
+  that waits as the read finds an older goal.
 
 The move writes and then reads the bridge. The goal lands and then compares. So the
-goal is ended by the number, or the read finds it. Not covered: a move whose own read is
-still out ends a goal sent after it, if that read finds it (as before 3.456); and the
-brain may send its next goal once the person's claim lapses, as a move latches nothing.
-* A brain verb that waits while a person's Stop is latched and a new search lifts it.
+goal is ended by the number, or the read finds it.
+
+Not covered:
+
+* A person's or an unnamed goal whose post got no clear answer. It is answered
+  `ros_unavailable` before the comparison, and 3.452.B's loop ends such a goal for
+  autonomy alone, so one that lands after the move's read lives.
+* A move whose own read is still out ends a goal sent after it, if that read finds it.
+* A held press's next post, while nav2 still shows the goal that the number ended, counts
+  a stop (as after a lapse). What it then refuses, that post ends anyway.
+* The brain may send its next goal once the person's claim lapses: a move latches nothing.
 
 **A verb that waited on the bridge, under `drive: ros`** (3.455). A person's verb
 reads the goal before arbitration and the brain's in it, for up to 2 s each. The
