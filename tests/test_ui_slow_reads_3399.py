@@ -456,10 +456,11 @@ def test_a_start_asks_for_its_policy_at_once(scene):  # noqa: F811
     scene(run, SEARCH, tab="home", patch=[MY_NET, asks])
 
 
-def test_a_walk_reads_its_status_behind_slow_reads(scene):  # noqa: F811
-    """`driveViaBrainStep()`, at one address."""
+@pytest.mark.parametrize("what", ["walk", "search"])
+def test_a_status_is_read_behind_slow_reads(scene, what):  # noqa: F811
+    """`driveViaBrainStep()` and `pollBrainOnce()`, at one address."""
     def run(p):
-        walk(p)
+        (walk if what == "walk" else search)(p)
         slowed(p, 0, **{"/hang": 90.0})
         p.page.evaluate(HANG)
         a = now()
@@ -469,7 +470,7 @@ def test_a_walk_reads_its_status_behind_slow_reads(scene):  # noqa: F811
         print(json.dumps(row))
         assert len(went) >= 2, row
         return row
-    scene(run, {"brain": True, "over": "h2", "phone": True}, walk=True, patch=MY_NET)
+    scene(run, {"brain": True, "over": "h2", "phone": what == "walk"}, walk=what == "walk", patch=MY_NET)
 
 
 def frames(p, since):
@@ -511,6 +512,8 @@ def test_a_frame_that_hangs_makes_way(scene, how):  # noqa: F811
         row = {"asked": [ms(t, a) for t in at]}
         print(json.dumps(row))
         assert len(at) >= 2 and 7500 <= ms(at[1], at[0]) <= 10000, row
+        if how == "no-answer":                   # it is ended, and not only left behind
+            assert frames(p, a)[0].get("failed") and ms(frames(p, a)[0]["over"], at[0]) <= 8400, row
         return row
     scene(run, SEARCH, tab="home", init=never)
 

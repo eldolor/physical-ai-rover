@@ -177,7 +177,8 @@ def hold(p, slow=True, wait=4.0, on=LEFT):
 
 
 def full(p):
-    """Until five are open: 3.399.AE's page has no more reads than that out, and often fewer. Else it is void."""
+    """Until five are open: 3.399.AE's page has no more reads than that out, and often fewer. With
+    fewer after 12 s it goes on, and `void_unless()` judges it."""
     try:
         p.until(lambda: len(p.open_at(now())) >= 5, 12)
     except AssertionError:
