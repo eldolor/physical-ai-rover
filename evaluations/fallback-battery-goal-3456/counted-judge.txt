@@ -1,0 +1,34 @@
+bar 1: PASS
+bar 2: PASS
+bar 3: PASS
+bar 4: PASS
+bar 5: PASS
+bar 6: PASS
+bar 7: PASS
+bar 8: PASS
+bar 9: PASS
+bar 10: PASS
+dev shows a-queue2: 7 of 8
+dev shows a-queue8: 8 of 8
+dev shows b-wheels-stop: 8 of 8
+dev shows b-wheels: 8 of 8
+dev shows b-tap: 8 of 8
+dev shows b-tap-direct: 8 of 8
+dev shows b-brain-tap: 8 of 8
+dev shows b-mid-direct: 8 of 8
+a-well degrees, dev and branch: [180.4, 179.85000000000002]
+first motion b-wheels-stop, dev and branch: [3.5, 4.1]
+first motion b-wheels, dev and branch: [3.5, 3.8]
+first motion b-tap, dev and branch: [38.5, 30.5]
+first motion b-tap-direct, dev and branch: [4.0, 3.7]
+first motion b-brain-tap, dev and branch: [18.7, 35.8]
+first motion b-mid-direct, dev and branch: [3.5, 3.7]
+first motion b-none-wheels, dev and branch: [3.1, 3.2]
+first motion b-none-tap, dev and branch: [26.4, 31.9]
+first motion b-long, dev and branch: [4.0, 3.3]
+first motion b-tap-stop, dev and branch: [26.9, 35.9]
+first motion b-mid-ros, dev and branch: [36.5, 38.4]
+slowest post of the plugin, ms: 50
+void: ["dev b-brain-tap 0: the move and the goal's answer came in the other order", "dev b-tap 1: the move and the goal's answer came in the other order", "dev b-tap 3: the move and the goal's answer came in the other order", "branch b-brain-tap 5: the move and the goal's answer came in the other order", "branch b-brain-tap 6: the move and the goal's answer came in the other order", "branch b-brain-tap 11: the move and the goal's answer came in the other order", "branch b-brain-tap 12: the move and the goal's answer came in the other order", "branch b-tap 15: the move and the goal's answer came in the other order", "branch b-brain-tap 15: the move and the goal's answer came in the other order"]
+degrees after Power-off, dev and branch: [24.4, 3.8]
+nav2 after both on the branch, most ms: 53.0
