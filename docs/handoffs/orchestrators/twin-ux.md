@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The first set was stopped after 33 runs for a fault of its probe; it starts again from the beginning with session management's yes (M194), once the mended probe is reviewed. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The first set was stopped after 33 runs for a fault of its probe; the second (M194) stopped itself after 10, by its own check. The rows show the Drive tab's buttons moving under a tap, on `dev`'s page too. A question is with session management; nothing runs. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
 paused: no
-updated: 2026-12-31 23:00 (session_01JbXvZrMvDqYDkgrQNuPQd4, M194 read)
+updated: 2026-12-31 23:06 (session_01JbXvZrMvDqYDkgrQNuPQd4, a question open)
 ---
 
 # twin-ux
@@ -58,6 +58,15 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2026-12-31): may the void tries' set start once more from the beginning, with one rule added for a click that hit another control? I recommend yes to both.
+The second set stopped itself after its first 10 runs (`642fda11c`, rows in `AE/void-stopped-2/`; uncounted, simulator, cloud container). Its check wanted some words of the page in every try, and one try had none. That was the check's error. All 10 runs passed, none was void, and the probe wrote all that it should.
+**What the 10 tries show: the buttons of the Drive tab move under a tap.** The test takes Turn left's place once and then taps there eight times. In `bar-search` on `dev`'s page taps 4 to 7 were answered "LOOK_LEFT not sent": they landed on Look left. In three more tries 2, 3 and 7 taps in a row got no request and no word, with the page connected. That is 3 of 5 tries on `dev`'s page and 1 of 5 on the new one, by mouse and by touch, and none by key or on the map. That the silent ones missed for the same reason is an inference. The probe now writes what each click hit.
+The rule that I recommend, in place of the worker's (which leaves such clicks out as "the scene's doing"):
+(3) A click whose record says that it hit something other than its own control is no turn "never sent" in (a). A void try that has one is named so. But a try with such a click counts as one with lost clicks under (2), one click being enough, with the same limits: the landing holds if the new page has them in at least 5 more tries than `dev`'s, or 3 or more in a case where `dev`'s has none.
+So a new page that moves its buttons more than `dev`'s still holds the landing.
+Whatever the set shows, the moving buttons get a row of their own: a person who aims at Turn left can hit Look left. The STOP inside the D-pad stands beside Turn left, so it may move too; I have not seen that, and the STOP bar is another element. I recommend that its first step, what moves and by how much, comes before `why.stopped`, and that HARDWARE-READINESS.md names it for the Rover's first drive.
+If the first 10 runs stop the set once more for a fault of the probe or its check alone, I ask to start it again on my own word, once.
 
 Reply to M194 (2026-12-31): read by message; the worker has both additions in your words, to be pushed before the first run, with planted faults for your limits. A single click that (1) does not explain, in a try that is not void, is written down and holds nothing. Lost clicks under your limits get a section of their own, unclaimed, with both pages' numbers. You hear when `ready` starts. The question, whole, is in this file at `35e7e0cb`. No question is open.
 
