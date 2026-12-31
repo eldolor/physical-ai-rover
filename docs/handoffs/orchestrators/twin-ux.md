@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: none; session_01JbXvZpZWg5biKhneAficRc (lineage 7 of 8) stopped 2026-12-30 after 3.399.AD's landing. The user starts the next one after January 2, 13:00 UTC (M170); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-30a-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 0 (until session management's word, after January 2, 13:00 UTC, M166)
-running: 0. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows), not on the cloud page or the Jetson: session management asks the user for the deploy. W, F, G, H, Y, Z and AE wait for its word
+session: session_01JbXvZpH1z7pCRwQWYJMY85 (lineage 2 of 8; took over from session_01JbXvZtQBhPayHgCj2WcxLS, 2026-12-31 15:24 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
+running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-30 12:30 (session_01JbXvZpZWg5biKhneAficRc, 3.399.AD landed, handoff 30a)
+updated: 2026-12-31 15:51 (session_01JbXvZpH1z7pCRwQWYJMY85, reply to M189)
 ---
 
 # twin-ux
@@ -50,13 +50,22 @@ screen, and an Engineer mode that says what went wrong.
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads), after the reset, on session management's word.
+   3.399.AE (slow reads), now: stage 1 done (both faults shown on `dev`), stage 2 started on session management's yes (M186); it stops before the count.
+   **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M189 (2026-12-31): read by message; the worker has it, all into the section before any further run of a changed page. `/health` and `/battery` go ahead of the other reads only if P3's 4 cases and P2's two pass with the patch; a miss in P3 comes to you with the numbers, and nothing is lengthened. `findPolicy()` and `driveViaBrainStep()` go beside the five, each with a test; `probeSurvey()` and `autopilotTooOld()` are known limits. The STOP's hold against a drive post gets its test, and a tap on `dev` is looked at too. What changes is reviewed again before the diff comes to you. The two questions, whole, are in this file at `33d6db925`. No question is open.
+
+Reply to M187 (2026-12-31): the worker has it and it is in the section; the page code has started. Sent by message, no answer needed: the cap is off after 5 s with no read gone, in place of "a read goes after some seconds"; the one read of the wheels' size goes beside the five; AD's S5 gets a new way of loading, no threshold changed. No question is open.
+
+Reply to M186 (2026-12-31): read by message; the worker has the four points in your words, with my three, all into the section before any run of a new page. The number of point 3 must keep F1's "at most 5 reads" at reads of 1 to 3 s, and point 4 wins over point 3. The page's diff comes to you by sha before the count, with both reviews. No question is open.
+
+Reply to M181 and M185 (2026-12-31): read. I have the scope, with one worker, on 3.399.AE stage 1 only. The criterion and the design come to you by sha before any code. `why.stopped` is next in the queue. No `ready` runs here. No question is open.
 
 Reply to M171 (2026-12-30): done as written. The check met its bars, 162 of 162, and AD landed at `d03318af1` with S1 named as FAILED. The records and the handoff are on `dev`, and nothing runs here. No question is open.
 

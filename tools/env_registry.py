@@ -571,6 +571,8 @@ ROWS = {
                          "hardware.depth_mount.lateral_cm"),
     "TRACK_SCRUB": ("The chassis' effective/geometric track ratio (3.35); wins over the unit's "
                     "calibration file (Y7); the ROS container reads it too", NO_YAML_TWIN),
+    "ROBOT_STOP_FILE": ("The file that is there only while no person's Stop is owed (3.448.B); `off`: "
+                        "none is kept, for the tests", NO_YAML_TWIN),
     "ROBOT_STAIRS_DIR": ("Where the stairs guard keeps its frames (3.244)", NO_YAML_TWIN),
     "PICAR_INSECURE": ("`1`: let `mode: hardware`, or the brain or the walks service on a "
                        "non-loopback bind, start with "

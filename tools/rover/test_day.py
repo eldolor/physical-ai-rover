@@ -758,6 +758,7 @@ def rehearsal_env(keys: dict, ports: dict, run_dir: str, secret: str, ros: bool 
         "ROBOT_DRIVE": "ros" if ros else "direct", "WORLD_MODE": "ros" if ros else "none",
         "APP_SHARED_SECRET": secret, "ROBOT_SHARED_SECRET": secret,
         "EXPLORE_LOGDIR": run_dir,
+        "ROBOT_STOP_FILE": "off",       # 3.448.B: never the checkout's own, a real stack's
     })
     if ros:
         env["ROS_BRIDGE_URL"] = f"http://127.0.0.1:{ports['PICAR_BRIDGE_PORT']}"

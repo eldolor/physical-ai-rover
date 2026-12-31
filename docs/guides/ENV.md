@@ -108,6 +108,7 @@ their own variables and are not listed here.
 | `ROBOT_SPEECH` | 3.252.J: on/off: spoken lines on four mission events (needs `ROBOT_AUDIO`); unset, off; any other value refuses the start | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_SPEECH_ENGINE` | 3.252.J: the speech program (default `espeak-ng`) | no yaml twin | unset | `robot/audio.py` |
 | `ROBOT_STAIRS_DIR` | Where the stairs guard keeps its frames (3.244) | no yaml twin | unset | `robot/stairs_guard.py` |
+| `ROBOT_STOP_FILE` | The file that is there only while no person's Stop is owed (3.448.B); `off`: none is kept, for the tests | no yaml twin | unset | `robot/stop_owed.py` |
 | `ROBOT_TILT_RECORD` | 3.331.G: the tilt guard's record mode below a 2.0 cm hard limit; a one-shot token, set only by `test_day board --tilt-record` or `test_day restart --tilt-record` (3.390), spent by the start (`robot/tilt_guard.py` `record_at_start()`) | no yaml twin | unset | `robot/tilt_guard.py` |
 | `ROBOT_URL` | Where the brain reaches the robot server | `brain.robot_url` | unset | `control/brain_config.py` |
 | `ROOM_NAMES_DIR` | Where the rooms' given names are kept | no yaml twin | unset | `brain/room_names.py` |

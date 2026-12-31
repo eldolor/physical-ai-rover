@@ -412,6 +412,9 @@ opposite is a real failure (`AGENT-HARNESS.md` 4.1):
    one whose brain is too old to pass it on. It is refused only while a person's Stop still holds. Delayed past a
    Stop that a later start has lifted, or past a restart, it is taken. The safety
    engineering spec lists what else is not covered.
+   For a schedule a person's Stop stands longer (3.448.B): until a person's search
+   has begun after it (its first command was accepted). A restart does not forget that. If the robot server cannot
+   tell, it takes a Stop as owed.
 2. **Stop claims nothing.** Otherwise the loser of an arbitration takes the
    robot back by giving up.
 3. **People share; autonomy is exclusive.** Two taps of a person pass. At

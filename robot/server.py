@@ -153,6 +153,7 @@ from world import nogo as nogo_mod
 from robot.stairs_guard import REFRESH_S as STAIRS_REFRESH_S, StairsGuard
 from robot.tilt_guard import BACKING as TILT_BACKING, TiltGuard, \
     drop_guard_armed as tilt_drop_armed, record_at_start as tilt_record_at_start
+from robot.stop_owed import StopOwed, default_file as stop_owed_file
 from robot.speed_limit import SpeedLimit, cap_verb, parse as parse_speed_limit, MIN_CAP_M_S
 
 logger = logging.getLogger("server")
@@ -261,6 +262,17 @@ Finite = Annotated[float, Field(allow_inf_nan=False)]
 ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
 TapId = Annotated[str, Field(pattern=ID_PATTERN)]
 NO_TAP = "none"
+
+
+class _ShutDownTap(str):
+    """3.448.B: the Stop inside a person's Shut down, which only this server can
+    say (a header is a plain `str`). Counted as a person's Stop as ever, but it
+    is not one that schedules wait out after the next start."""
+
+
+SHUT_DOWN_TAP = _ShutDownTap("")
+# 3.448.B: who a refused schedule is told pressed Stop, when a restart forgot.
+EARLIER_STOP = "an earlier Stop"
 # How many Stops and starts are kept, and how many of its own Stops a start may
 # list. A Stop no longer kept counts as one the start does not know.
 STOPS_KEPT, STARTS_KEPT, OWN_STOPS_MAX = 1000, 200, 64
@@ -1480,6 +1492,10 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if m and m["open"] and m["by"] == driver:
             m["moved_at"] = now
             m["heard_at"] = max(m["heard_at"], now)
+            # 3.448.B: a search has begun since the last person's Stop. A Stop, a
+            # void, a relatch and a close all shut the mission, so a start that was
+            # undone never comes here; a schedule's opens only with nothing owed.
+            stop_owed.clear()
 
     def mission_heard(driver: str, now: float) -> None:
         """3.164, under goal_gen_lock: `driver` is alive (a verb's end, a
@@ -1775,6 +1791,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                  # may still land.
                  "known": None, "unclear": False}
     stop_marks = StopMarks()            # 3.399.R: guarded by `goal_gen_lock`, as the latch is
+    # 3.448.B: a person's Stop no person's search has followed yet, kept over a
+    # restart. Read for a schedule's start alone. Same lock; never disk I/O under it.
+    stop_owed = StopOwed(stop_owed_file())
     # 3.145: a goal the brain sent lives only while the brain does. `beats`
     # is each autonomous navigator's last `POST /autonomy/heartbeat`, keyed
     # by (driver, its `x-lease-id`): one per process, so a restarted brain
@@ -2605,6 +2624,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # test suite, hundreds of times) leaves nothing pinned behind it.
         gc.collect()
         gc.freeze()
+        stop_owed.start()       # 3.448.B
         # 3.268: a shutdown signal stops the wheels at once, not 100-200 ms on.
         signals = install_signal_stop()
         try:
@@ -2642,6 +2662,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             stairs_stop.set()
             stairs_thread.join(timeout=2.0)
             mission_files.close()       # 3.373.B
+            stop_owed.close()           # 3.448.B: long after the wheels' stop
             gc.unfreeze()
 
     def stairs_refresh_loop(stop: threading.Event):
@@ -3377,7 +3398,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         releases it -- phase M4.
 
         3.399.R: `x-stop-tap` is the id of the tap this Stop is (`none`: no
-        person's tap), which decides only how it is counted. `x-stop-ends:
+        person's tap), which decides how it is counted, and whether it holds
+        schedules past the next start (3.448.B: `none` does not). `x-stop-ends:
         search`: the same tap also goes to the brain's `/mission/stop`.
         Neither ever changes the stop itself.
 
@@ -3418,6 +3440,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                                                  "search": (was["search"] if was and "search" in was
                                                             else x_stop_ends == "search")}
                 stop_marks.count_stop(clean_tap(x_stop_tap))
+                if clean_tap(x_stop_tap) != NO_TAP and not isinstance(x_stop_tap, _ShutDownTap):
+                    stop_owed.set()         # 3.448.B: a flag; its thread does the disk
                 # 3.164: why it stopped, and a mission a person ended is no hang.
                 state["last_stop_reason"] = {"reason": PERSON_STOP,
                                              "detail": f"{driver} pressed Stop",
@@ -3531,7 +3555,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 batt["requested"] = {"by": driver, "at": time.monotonic()}
         if first:
             try:
-                stop(x_driver=driver, x_stop_tap="", x_stop_ends="")
+                stop(x_driver=driver, x_stop_tap=SHUT_DOWN_TAP, x_stop_ends="")
             except Exception as e:  # noqa: BLE001 -- as in power_off, which stops the wheels again
                 logger.warning(f"shutdown: the Stop raised: {e}")
             threading.Thread(target=power_off, daemon=True, name="battery-poweroff").start()
@@ -3811,6 +3835,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         next drives. 3.163.B: `{"lift": false}` (a schedule's start) lifts
         nothing: under a latch it opens no mission and says so, in the same
         locked step as the read, so a Stop pressed just before is kept.
+        3.448.B: nor with a person's Stop still owed (robot/stop_owed.py).
 
         3.399.R: a start's mark is checked in that same step. A Stop its page
         did not know of at the tap, a mark of an earlier run, a voided start,
@@ -3827,13 +3852,16 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if seen and not seen["undone"]:
                 return seen["answer"]           # the same request, delivered twice
             why = (VOIDED if seen
-                   else PERSON_STOP if not req.lift and was is not None
+                   # 3.448.B: or a Stop that a dead brain's start had lifted, or
+                   # from before this server's own start.
+                   else PERSON_STOP if not req.lift and (was is not None or stop_owed.owed)
                    else stop_marks.refusal(req.mark, req.stops) if req.mark
                    else NO_MARK if was is not None and not was.get("lapsed")
                    else None)
             if why:
                 answer = {"resumed": False, "driver": driver,
-                          "stopped_by": was["by"] if was is not None else None,
+                          "stopped_by": (was["by"] if was is not None
+                                         else EARLIER_STOP if why == PERSON_STOP else None),
                           "mission_id": None, "refused": why, "stop_mark": stop_marks.mark()}
             else:                           # the lift, in the check's own hold of the lock
                 goal_stop["autonomy_stopped"] = None
@@ -5063,6 +5091,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         age = time.monotonic() - state["last_command_at"]
         with goal_gen_lock:
             latch, mark = goal_stop["autonomy_stopped"], stop_marks.mark()
+            owed = stop_owed.status()
         return {
             "status": "ok",
             "seconds_since_last_command": round(age, 2),
@@ -5167,6 +5196,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             # or None. A schedule reads it to skip, and never lifts it.
             "autonomy_latch": _latch_view(latch),
             "stop_mark": mark,          # 3.399.R: read in one hold with the latch
+            # 3.448.B: `stop_owed`, and `stop_file` (`ok`, `failed`, `off`: a
+            # test's server). Descriptions, never a verdict.
+            **owed,
             "refusal_counts": dict(state["refusal_counts"]),
             "wheel_hold": wheel_hold.status(),             # 3.230.C
             "last_refusal": aged(state["last_refusal"]),

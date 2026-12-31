@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpuNXHwy5EHCZD4noU (lineage 3 of 8; took over from session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31 06:28 UTC)
-handoff: HANDOFF-2026-12-31c-depth-camera-orchestrator.md (for the successor, not started yet); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (2026-12-31, nothing left to start without session management's word; the count it set is 1, M174)
-running: none; 3.456 is on `dev` at `539ddef9f` (all ten bars met). Next, on session management's word only: 3.448.B, its design and bars there first
+session: session_01JbXvZpF1gpiSBLKgMRcKrq (lineage 5 of 8; took over from session_01JbXvZpPr1P987C1UDaexNc, 2026-12-31 15:10 UTC)
+handoff: HANDOFF-2026-12-31d-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (M185, 2026-12-31: one worker, no more; none starts at 85% of the week)
+running: 3.448.B in session_01JbXvZrxQdUHT2ibMcub3Cj: the count runs since 2026-12-31 16:07 UTC at `93aae36df` (M190), about 28 min; then the late fires settled, `ready` and the landing
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 09:50 (session_01JbXvZpuNXHwy5EHCZD4noU, 3.456 landed, handoff 31c)
+updated: 2026-12-31 16:07 (session_01JbXvZpF1gpiSBLKgMRcKrq, 3.448.B counted on M190)
 ---
 
 # depth-camera
@@ -467,6 +467,43 @@ A flake to know (2026-12-31): that one was `tests/test_board_http.py::test_a_sto
 
 Question for session management (2026-12-31 09:50 UTC, sent by message): may this scope rest until the week's reset on January 2, 13:00 UTC, and then start 3.448.B, stage 1 only? I recommend yes. 3.448.B is needed before a schedule drives the Rover, and that is late January at the earliest. The last reading of the week was 67%, at 00:35 UTC on December 31, and 3.455 and 3.456 have run since. My successor starts with that word.
 
+Answered (2026-12-31 14:43 UTC, M185): the question above is closed. The scope does not rest until January 2. 3.448.B, stage 1 only, starts now.
+
+Reply to M184 (2026-12-31 14:50 UTC): received. If `tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms` fails a second time, I open a row for it, with the machine's load written down.
+
+Reply to M185 (2026-12-31 14:50 UTC): received. session_01JbXvZpPr1P987C1UDaexNc holds the scope, count 1. 3.448.B's stage 1 runs in session_01JbXvZrxQdUHT2ibMcub3Cj: the dead brain shown on `dev`, uncounted, then the design and the bars to you. No code before your yes. No worker starts at 85% or on a warning. A long count is asked for at yours first. Before a `ready` I tell the twin-ux orchestrator and you, and my docs pushes hold while one runs.
+
+Question for session management (2026-12-31 15:10 UTC, sent by message): may 3.448.B's stage 2 start on the design (choice 1) and the ten bars at `1c63e1ca7` on `plan/3.448-stop-resend`, up to the sha before the count? I recommend yes. On `dev` (simulator, cloud container, uncounted, 72 runs, my tally equals the section's) a person's latched Stop was lost in 12 of 12 restarts of the robot server, alone or with the brain, and a due schedule then turned the wheels. With it, six conditions:
+
+1. A forced test, red first: a Stop that lands between the thread's read of the flag and its rename leaves no file. A kill inside that window is named with its length.
+2. "Not covered" and the safety spec keep, by name, a start with no mark after a restart: it is still accepted. This closes schedules only.
+3. The switch that turns the file off is for tests, and `/health` says when it is off.
+4. The section says that the file lives where the schedules do on the board, so that a release does not leave it behind.
+5. `/code-review`, Thermos and one fresh second opinion on the server change; the harness and the judge reviewed before the count.
+6. The sha comes to session management before any counted row. The count is asked for again then: 398 runs, 200 timing pairs, 20 stuck Stops, about 35 minutes by the worker's estimate.
+
+Risk: the first start of the new code skips schedules until one person's Start has driven. Power cuts and the Jetson's disk are not measured. It may also wait for the reset: no schedule drives the Rover before late January.
+
+Reply to M188 (2026-12-31 15:10 UTC): received. session_01JbXvZpF1gpiSBLKgMRcKrq holds the scope, count 1. 3.448.B's stage 2 runs in session_01JbXvZrxQdUHT2ibMcub3Cj on choice 1, with the six conditions. The three changes to the bars (5, 8 and 9) go into the section before any code. The accepted limit and the line for the board's release note went to the worker too. The sha comes to you before any counted row, and I ask again for the count and for `ready`.
+
+Question for session management (2026-12-31 16:05 UTC, sent by message): may 3.448.B be counted at `93aae36df` on `plan/3.448-stop-resend`, with the two limits below added first? I recommend yes. All figures: the simulator, a cloud container, uncounted.
+
+* **What it is:** 398 runs, 400 pairs of `/stop`, 20 stuck Stops and the 24 breaks, about 28 minutes by the worker's estimate, alone on its machine. Servers' code: `robot/` `87d188dc338c`, the other five folders as on `dev`. Harness `cc1cb7a4f481`.
+* **I checked:** the diff of `robot/` line by line (`/stop` sets a flag, one thread does the disk and takes no lock, only a schedule's start reads the flag); your six conditions and three bar changes in the section, the judge and the specs; the trial figures again from the rows, all the same; 1,337 tests passed, 40 skipped, none failed, in the 39 files on stops, schedules, health, leases, the watchdog, the battery and the plan's own (no browser and no `timing` tests).
+* **Bar 5 stays at 5 s:** the slowest first turn was 2.12 s from the servers being up, the slowest fire 0.96 s (24 runs an arm).
+* **Bar 9, on the final code, 100 pairs:** the median difference 0.11 ms; 99th percentile 3.9 ms on `dev`, 3.5 on the branch; the longest of 20 stuck Stops 2.5 ms.
+* **Two limits to add before the count,** both stricter: a kill in bar 8 outside 50 to 100 ms after the answer is a miss, and bar 6 wants one pair of answers in each cell, the same on both arms. So one odd run of `dev` fails bar 6.
+
+Three things to know:
+
+1. Where both servers restart, the branch fired one look of the scheduler late (about 1 s in the harness) in 4 of 12 runs, `dev` in 0 of 12. `dev` is a look late in other cells. It may be chance, and bar 5 covers it. It is no bar: the worker reports the late fires of each arm with the count.
+2. `owed` ends at the first accepted command, which comes before its veto and may be the camera's look. All three reviewers raised it. It is the design you read, and the specs now say it. I recommend keeping it: the person did press Start after the Stop.
+3. Only `d23c9de56` is recorded as reviewed, with Thermos. The fixes after it had two readers, and the gate may warn.
+
+Left for after the count: `control/health.py` prints neither new field, since `control/` does not change here. The risk of the count is the machine's time only. `ready` is asked for again.
+
+Reply to M190 (2026-12-31 16:07 UTC): received, and the worker has it. It counts once at `93aae36df` with the two stricter limits, and gives each arm's times to the first turn in the two cells you name. A miss comes to you and nothing lands. If the branch is late again more often than `dev`, the cause is named before `ready`. I check the rows, then give the turn for `ready`, when twin-ux runs none, and tell you both when it starts.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -492,7 +529,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5g. 3.443.A: done, on dev at `20d00d4ec` (2026-12-27).
 5h. 3.445.A: done, on dev at `c514cb972` (2026-12-27).
 5h2. 3.252.O: done, on dev at `1ec8c1f6f` (2026-12-28; five bars met, simulator, cloud container). Its finding, a missed board reboot, is 5j.
-5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open and not started: after 5k, and before a schedule may drive the Rover, design and bars to session management first.
+5i. 3.448.A: done, on dev at `944f27ce0` (2026-12-28; nine bars, bar 5 FAILED in the first count and met in the second; simulator). 3.448.B, a dead brain (a robot server that hung, a brain that died, a schedule after its restart), is open: stage 1 done at `1c63e1ca7` (2026-12-31), stage 2 built at `93aae36df` (2026-12-31, M188), the count running since 16:07 UTC (M190). Done before a schedule may drive the Rover.
 5j. 3.451.A: done, on dev at `107568faf` (2026-12-29; ten bars met, simulator). The fix is whole on serial only. The Rover's check comes before the first drive (`HARDWARE-READINESS.md`).
 5k. 3.452.A: done, on dev at `26742a212` (2026-12-29; ten bars met; simulator, a stub bridge). A mission's nav2 goal ends with its mission.
 5k2. 3.452.B: done, on dev at `706c6ec46` (2026-12-29; nine bars met; simulator, a stub bridge). A goal post with no clear answer is ended at once.

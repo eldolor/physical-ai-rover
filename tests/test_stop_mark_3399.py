@@ -508,6 +508,7 @@ def test_a_schedule_stays_held_after_a_stop_on_the_search_until_the_next_start(b
     wait(lambda: brain.status().get("running") is False)
     assert robot.post("/autonomy/resume", json={"lift": False}).json()["refused"] == "person_stop"
     assert start(brain, mark(robot)).status_code == 200
+    wait(lambda: health(robot)["stop_owed"] is False)       # 3.448.B: its first command
     brain.client.post("/mission/stop")
     wait(lambda: brain.status().get("running") is False)
     assert robot.post("/autonomy/resume", json={"lift": False}).json().get("refused") is None

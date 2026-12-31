@@ -40,3 +40,5 @@ A cloud session may be unable to push `main` or a tag. Then the step waits for t
 | `2026.12.0` | none, never tagged | December 2, 2026 | The number was added (3.310). It covers all of `dev` until the first release below | -- |
 
 **Next:** the next Jetson update, `2027.1.0` if it is in January. It takes the STOP fixes to the robot (3.399.R, 3.443.A, 3.452.A and B, 3.454).
+
+*For its note* (3.448.B): after the first start of this code, schedules wait for one Start that drives. After a rollback to an older release, remove `recordings/robot/no_stop_owed.json` before the next update. The older code does not keep it.

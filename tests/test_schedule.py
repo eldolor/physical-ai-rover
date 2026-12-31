@@ -225,6 +225,8 @@ def test_a_resume_that_may_not_lift_keeps_a_persons_stop(robot_client):
     mark = robot_client.get("/health").json()["stop_mark"]
     assert robot_client.post("/autonomy/resume", json={"mark": mark},
                              headers={"x-driver": "brain"}).json()["resumed"]
+    # 3.448.B: and that start has become a search: its first command.
+    assert robot_client.post("/action", json={"action": "LOOK_LEFT"}, headers={"x-driver": "brain"}).json()["executed"]
     r = robot_client.post("/autonomy/resume", json={"lift": False}, headers={"x-driver": "brain"}).json()
     assert r["mission_id"] is not None and "refused" not in r
     assert robot_client.get("/health").json()["autonomy_latch"] is None
