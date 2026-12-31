@@ -1274,6 +1274,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # 3.147: counts arbitrated verbs; an entry above ends only its own.
         "verb_seq": 0,
         "last_command_at": time.monotonic(),
+        # 3.455: the robot's `stop_count` just before the watchdog's latest stop.
+        "watchdog_stop_from": -1,
         "wheel_posts": 0,
         # 3.24 G3: when the actuator plugin last posted /wheels -- ROS's pulse.
         "last_ros_post_at": None,
@@ -1568,6 +1570,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if state["verb_active"]:
                 continue
             if watchdog_should_stop(state["last_command_at"], now, watchdog_timeout):
+                state["watchdog_stop_from"] = getattr(robot, "stop_count", 0)    # 3.455
                 robot.stop()
                 # Phase M4: the watchdog is a stop, not a refusal of any
                 # particular command -- but it is the reason the motors are
@@ -2812,7 +2815,12 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         if refused:
             return refused
 
-        state["last_command_at"] = now
+        # 3.455: `now` is the arrival, and the goal read may have taken 2 s since.
+        # Under `drive: ros` the actuator's posts are newer, and putting the stamp
+        # back made the watchdog end the verb before it moved. No lock: a post that
+        # lands in between leaves a stamp one post old. `/wheels` keeps its arrival
+        # stamp on purpose: a standing command gets no second it did not ask in time.
+        state["last_command_at"] = max(state["last_command_at"], now) if by_velocity else now
         state["driver"] = driver
         state["driver_at"] = now
         with verbs_lock:
@@ -2958,6 +2966,30 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
             if lifted["count"] == 0 and goal_stop["gen"] in (goal_stop["ending"], lease["post_hold"]):
                 hold_nav2()
 
+    def ended_unmoved(action: str, driver: str, result, stops0: int, drives0: int):
+        """3.455: the refusal of a `drive: ros` verb that a stop ended before
+        any wheel command but zero ran, else None: it did not run, so it does
+        not say so. `stops0`, `drives0`: the robot's `stop_count` and
+        `wheel_drives` as the verb began. `wheel_drives` is the server's, not
+        this verb's: another writer's command leaves the answer as it was, and
+        a verb that drove is never told that it did not (after a stop a twist
+        still on its way is held at zero). A verb that a newer one replaced had
+        no stop, and its twist may still land: answered as before."""
+        if action not in BODY_MOVES or not isinstance(result, dict):
+            return None
+        if not (result.get("superseded") or result.get("stopped_short") == "stopped"):
+            return None
+        if robot.stop_count == stops0 or robot.wheel_drives != drives0:
+            return None
+        refused = (person_stop_refusal(driver, autonomy_latch())
+                   or battery_refusal(driver, action=action))
+        if refused:
+            return refused
+        # Not `refuse("watchdog")`: `last_stop_reason` is never the watchdog's (3.164).
+        by = ("the watchdog stopped" if state["watchdog_stop_from"] >= stops0
+              else "a stop ended")
+        return refuse(STOPPED, f"{by} this {action} before it moved the robot", driver)
+
     def line_up_for(action: str, driver: str) -> bool:
         """3.248 (option A, the user's choice): a REVERSE short of room astern
         may first turn onto the floor the body covered. 3.256 (D1, the user,
@@ -3025,7 +3057,8 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 # only if no stop came since it arrived, and for the verb's
                 # length only (3.84). The ending loop keeps cancelling.
                 # The stop count first, as for a direct verb below (3.84).
-                baseline = VERB_STOP_BASELINE.set(getattr(robot, "stop_count", 0))
+                stops0, drives0 = getattr(robot, "stop_count", 0), robot.wheel_drives
+                baseline = VERB_STOP_BASELINE.set(stops0)
                 # 3.137: read again at execution, after the baseline: a level
                 # latched after this stops the robot, which ends the verb.
                 refused = battery_refusal(driver, action=req.action)
@@ -3062,6 +3095,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                         return refuse("preempted",
                                       f"{state['driver']} took over -- {driver}'s "
                                       f"{req.action} was cut off", driver)
+                    unmoved = ended_unmoved(req.action, driver, result, stops0, drives0)
+                    if unmoved:
+                        return unmoved
                 except WheelFeedbackLost:
                     # 3.76 A5: a RuntimeError too, but the wheels' fault, not
                     # the bridge's -- answered no_feedback below. Lost mid-

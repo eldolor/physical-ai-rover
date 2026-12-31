@@ -174,6 +174,9 @@ class RosDriveRobot(RobotInterface):
         # so the zeros always land after a twist already on its way.
         self._send_lock = threading.Lock()
         self.verbs_through_ros = 0
+        # 3.455: goes up with each wheel command but zero that reaches the body
+        # through here. The server compares it across a verb; see `ended_unmoved()`.
+        self.wheel_drives = 0
         # The stop hold: in force while the generation is still the stop's
         # own and the clock is before _hold_until.
         self._hold_gen = -1
@@ -457,6 +460,8 @@ class RosDriveRobot(RobotInterface):
         if (left_rad_s or right_rad_s) and self._holding_stop():
             # The stopped verb's last twist, still in flight through ROS.
             return self.inner.set_wheel_velocity(0.0, 0.0)
+        if left_rad_s or right_rad_s:
+            self.wheel_drives += 1      # before the write: one that fails may still have driven
         return self.inner.set_wheel_velocity(left_rad_s, right_rad_s)
 
     def advance(self, dt: float) -> None:

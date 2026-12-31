@@ -804,7 +804,8 @@ brain was deleted 2026-09-25).
 
 Allowed `/action` and non-zero direct `/wheels` set `driver`, `driver_at`
 and `last_command_at` as soon as `arbitrate()` passes, before the command
-runs. The claim stands even if the command is then refused or fails:
+runs. Under ROS drive `/action` never puts `last_command_at` back: it writes the
+newer of its arrival time and the stamp (3.455, below). The claim stands even if the command is then refused or fails:
 `ros_unavailable`, `safety_distance`, `no_feedback`, a 400 for an unknown
 action, or `unsupported` from `/wheels` on a body without motors. `/stop` sets only `last_command_at` of the three; a person's also lapses the brain's claim at once unless a verb is running (3.76 K1). A zero direct
 `/wheels` is never arbitrated and sets none of the three: from the holder
@@ -1041,6 +1042,37 @@ Not covered:
   tap with a hung bridge. A press between the two that still waits is dropped.
 * A camera step that passed the check just before the STOP finishes.
 * A brain verb that waits while a person's Stop is latched and a new search lifts it.
+
+**A verb that waited on the bridge, under `drive: ros`** (3.455). A person's verb
+reads the goal before arbitration and the brain's in it, for up to 2 s each. The
+actuator's posts keep `last_command_at` fresh meanwhile. `do_action()` used to write
+its arrival time over them, so a watchdog poll before the next post read a silence of
+2 s and ended the verb before it moved (13 of 60 waiting verbs; simulator, stub bridge,
+trials). Now it writes `max(stamp, arrival)`. There is no lock: a post that lands in
+between leaves a stamp one post (50 ms) old. `/wheels` under `drive: direct` still
+writes its arrival time, on purpose. It is a standing command, and that stamp ends it
+at the next poll when it waited longer than the watchdog's second.
+
+`ended_unmoved()` answers a body move that a stop ended before any wheel command but
+zero ran: `executed: false`. The reason is `person_stop` for the brain under a person's
+Stop, the battery ladder's own while it refuses the driver, else `stopped`, whose detail
+says "the watchdog stopped this ..." (`state["watchdog_stop_from"]`) or "a stop ended
+this ...". "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
+writer's command raises it too, so the answer can only err toward what it said before,
+`executed: true` with `superseded`.
+
+Not covered:
+
+* A verb that drove and was then cut, and a tap that the same person's next tap
+  replaced before it moved, still say `executed: true`. The replaced tap's twist may
+  still be on its way, so the server cannot say that it did not run.
+* A plugin that died during the wait gives no fallback: `_carry_out()` asks `ros_up()`
+  with the arrival time. The verb stands until the watchdog ends it, and says so.
+* After a stop, a new press within the 0.6 s hold lifts it. An old twist that arrives
+  just then could drive for one post, after the answer.
+* A direct or fallback verb that a STOP ends between its last check and its first motion
+  still says `executed: true`. The watchdog cannot cut those (`verb_active`).
+* A `/wheels` post that waited runs up to one poll and is answered `executed: true`.
 
 **A start tapped before a person's Stop** (3.399.R). A start lost on the way
 for a while used to lift the Stop tapped after it. `StopMarks`
@@ -1300,7 +1332,8 @@ counted in `/health` `refusal_counts`, last one in `last_refusal`):
 `unsupported`, `no_feedback` (3.34: the body's wheel feedback is stale, so
 it refuses to move them; from driver `ros` on `/wheels` it is answered
 unlogged, as `ros_unavailable` is), `person_stop`, `autonomy_lapsed` and
-`stopped` (a command a stop overtook), the battery ladder's
+`stopped` (a command a stop overtook, or a `drive: ros` verb that a stop or the
+watchdog ended before it moved, 3.455), the battery ladder's
 `battery_reserve`, `battery_poweroff`, `battery_check` and `shutting_down`
 (each in its section above), and `watchdog` (recorded in `last_refusal`
 only, once per silence). A goal's `no_go_zone` is answered without being
@@ -1495,6 +1528,7 @@ recorded as such (3.27 did this for `PIVOT_MARGIN_CM`).
 | `tests/test_goal_lease.py` | 3.145: a beating brain's goal, once its beats stop, is held at zero within the lease plus a period and cancelled, the brain refused `autonomy_lapsed` (a verb, a goal, `RemoteRobot` raising `AutonomyLapsed`) until `/autonomy/resume`; the planted build (`evaluations/goal-lease-3145/robot_plant.py`) drives on; a beating brain keeps its goal 5 s, and its close releases it (ended, no lapse); a never-beating brain's, a person's and an unnamed goal are not leased; a `DELETE /world/goal` keeps the lease; another navigator beating as `brain` does not keep a dead one's lease; a person's latch survives a lapse; a relatch puts a lapse back as a lapse; a frozen explore mission ends `failed` naming `autonomy_lapsed` |
 | `tests/test_stop_mark_3399.py` | 3.399.R, in process: which marks let a start through, the check and the lift in one hold of the lock, one tap counted once, a refused start that changes nothing, a start undone by its ID, and the brain's starts over a link that loses the request, the answer or both |
 | `tests/test_stop_outlives.py` | 3.454: a person's command held at each place it can wait (its pool thread, the goal read, after arbitration, `motion_lock`) while a STOP runs does not move the robot, through ROS, direct and on the fallback, for `/action`, `/wheels` and a goal; one after the STOP drives; every way to stop writes its number and nothing else does; the number over a real socket |
+| `tests/test_watchdog_waiting_verb.py` | 3.455: under `drive: ros` a person's and the brain's verb held past the watchdog's second is not cut as the plugin pauses, and the stamp never goes back; `/wheels` keeps its arrival stamp; a verb ended unmoved says `stopped`, naming the watchdog or a stop, or the latch's or the ladder's own reason; one that drove, or that a newer tap replaced, is answered as before; the brain's claim lapses and its next verb moves |
 | `tests/test_person_stop.py` | 3.84: a person's Stop (`twin-dpad`, unnamed, `teleop-operator`) during explore: nav2 at 0.0 rad/s for 3 s, explore's next goal never reaches the bridge, the mission ends `cancelled`/`stop`; under `drive: ros` a verb arbitrated before a Stop (held between arbitration and the hold lift) leaves its hold set, and a person's verb during the Stop's loop turns > 30 deg, then nav2 is held at 0.0 until the loop ends the goal and lifts it; a brain verb or `brain`-named goal after it is refused `person_stop`; a mission over `RemoteRobot` ends `cancelled`/`stop`; a `brain` or `ros` stop latches nothing; a person's verb and goal, and an unnamed goal, still drive; `/autonomy/resume` and a new mission lift it |
 | `tests/test_goal_arbitration.py` (12) | 3.23: a goal is an autonomous driver |
 | `tests/test_schedule.py` | 3.163.B: a schedule's start lifts no person's Stop (`{"lift": false}` under a latch opens nothing; a Stop landing between the check and the start is kept); each D3 reason skips with no start; a person's Stop ends a scheduled run `cancelled` 10 of 10 and the latch stays; at most once across a restart and a clock stepped back; `/sim/battery` sim only |

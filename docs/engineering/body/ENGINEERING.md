@@ -210,6 +210,8 @@ plugin period. The margin covers scheduling jitter. History of the change:
 commands for `STOP_HOLD_S`. Ending the goal is `POST /stop`'s job, after
 the body has stopped ([safety engineering](../safety/ENGINEERING.md),
 "Stop ends a nav2 goal").
+`RosDriveRobot.wheel_drives` counts the wheel commands but zero that reached the
+body through it, not one held at zero after a stop; the server reads it (3.455).
 
 ### The hardware body's feedback rule
 
