@@ -18,6 +18,7 @@ over 3448, at scale 1, on committed files, the fix named by its commit.
   (a faster one: in the first tick). The clock is exact, 50 ms, and has no
   watchdog.
 """
+import hashlib
 import math
 import random
 import sys
@@ -32,6 +33,9 @@ from tests import footprint_sweep as fs                       # noqa: E402
 from sim.maps import build_world                              # noqa: E402
 from sim.mock_robot import MockRobot                          # noqa: E402
 
+# `common.digest()` names this script and what the arms load; `true_room()` and the arms come from line.py.
+_files = common.digest
+common.digest = lambda: f"{_files()}-{hashlib.sha256((common.HERE / 'line.py').read_bytes()).hexdigest()[:8]}"
 TRIALS = range(11, 18)
 STARTS, VETS, STOP = 15, 100, 5.0        # a house; C4's vets a start
 # name: standing m/s, new m/s, new rad/s, cap
@@ -197,6 +201,8 @@ if __name__ == "__main__":
     if seed not in TRIALS:
         if seed <= 3448:
             raise SystemExit(f"seed {seed} is spent")
+        if scale != 1 or common.sha("fix") == "worktree":
+            raise SystemExit(f"seed {seed} is a counted one: full size, and the fix's commit in PICAR_3447_FIX")
         common.COUNTED_SEED = seed
     common.size(seed, scale == 1)
     common.check_arms(seed)

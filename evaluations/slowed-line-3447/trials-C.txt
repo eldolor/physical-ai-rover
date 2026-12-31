@@ -60,6 +60,75 @@ bar C6 trial, holds  0.3-0.1-cap: fix farther 0, a slow command refused after 0
 bar C6 trial, holds  0.1-0.3: fix farther 0, a slow command refused after 0; 97 of 120 took the failure, least 30; dev off by over 0.15 cm in 96, worst 11.6 cm
 exit 0
 
+== mutations_c.py clock
+clock fix: none -- 0 red, 11 green
+clock dev-1: dev's safety.py -- 11 red, 0 green
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+clock dev-2: dev's safety.py -- 11 red, 0 green
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+clock dev-3: dev's safety.py -- 11 red, 0 green
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+clock restore-out: a vet that raises leaves the line it wrote -- 11 red, 0 green
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm
+clock restore-clears: a vet that raises forgets the line -- 11 red, 0 green
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 5.00 to 12.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 5.00 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 5.00 to 54.00 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 4 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 6.50 cm
+    test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 6.50 cm
+ok     clock the fix all green 
+ok     clock every fault caught 
+ok     clock every new test red under a fault 
+ok     clock C1: dev the same three times 
+ok     clock C1: dev red in every pair 
+exit 0
+
 == mutations_c.py wall
 wall fix: none -- 0 red, 6 green
 wall fix-2: none -- 0 red, 6 green

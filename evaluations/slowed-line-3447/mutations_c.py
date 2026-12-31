@@ -11,6 +11,7 @@ runs the server's tests one copy at a time: give it the machine. With neither
 word both run. The second part adds to the first's file. `$PICAR_3447_FIX`
 names the fix's commit; without it the file on disk is a trial's.
 """
+import hashlib
 import json
 import os
 import re
@@ -26,7 +27,9 @@ import common
 common.DEV_SHA = "3edd3d703"
 TEST = "tests/test_slowed_line_3447.py"
 NOT_COPIED = ("evaluations/", "docs/", "docs-review/")
-PARTS = {"clock": ("test_c1_", 4), "wall": ("test_c2_ or test_c3_ or test_c10_", 1)}
+# part: (its tests, copies at a time, how many tests it must run)
+PARTS = {"clock": ("test_c1_", 4, 11), "wall": ("test_c2_ or test_c3_ or test_c10_", 1, 6)}
+SCRIPTS = tuple(f"evaluations/slowed-line-3447/{f}.py" for f in ("mutations_c", "common"))
 # name: (the fault, the file, the text, what stands in its place)
 FAULTS = {
     "restore-out": ("a vet that raises leaves the line it wrote", "robot/safety.py",
@@ -76,6 +79,9 @@ def run(part, name):
     lines = p.stdout.splitlines()
     if p.returncode not in (0, 1) or any(x.startswith("ERROR tests/") for x in lines):
         raise SystemExit(f"{part} {name}: pytest did not run its tests\n{p.stdout[-2000:]}{p.stderr[-2000:]}")
+    ran = sum(x.startswith(("PASSED tests/", "FAILED tests/")) for x in lines)
+    if ran != PARTS[part][2]:
+        raise SystemExit(f"{part} {name}: {ran} tests ran, not {PARTS[part][2]}\n{p.stdout[-1000:]}")
     return name, {"fault": FAULTS[name][0] if name in FAULTS else "none" if name.startswith("fix") else "dev's safety.py",
                   "red": [x.split("::", 1)[1] for x in lines if x.startswith("FAILED")],
                   "green": [x.split("::", 1)[1] for x in lines if x.startswith("PASSED")]}
@@ -101,14 +107,17 @@ def judge(part, got) -> list:
 
 if __name__ == "__main__":
     out, parts = Path(sys.argv[1]), sys.argv[2:] or ["clock", "wall"]
-    if common.sha("fix") != "worktree" and (
-            common._git("status", "--porcelain", "--", *(".", *(f":!{d}" for d in NOT_COPIED)))
-            or common._git("diff", "--name-only", common.sha("fix"), "--", *(".", *(f":!{d}" for d in NOT_COPIED)))):
-        raise SystemExit("the record names a commit, but the tree it copies is not that commit's")
-    head = {"dev": common.sha("dev"), "fix": common.sha("fix")}
+    copied = (".", *(f":!{d}" for d in NOT_COPIED))
+    if common.sha("fix") != "worktree":
+        for paths in (copied, SCRIPTS):
+            if (common._git("status", "--porcelain", "--", *paths)
+                    or common._git("diff", "--name-only", common.sha("fix"), "--", *paths)):
+                raise SystemExit("the record names a commit, but the tree it copies, or this script, is not that commit's")
+    scripts = hashlib.sha256(b"".join((common.ROOT / f).read_bytes() for f in SCRIPTS)).hexdigest()[:12]
+    head = {"dev": common.sha("dev"), "fix": common.sha("fix"), "scripts": scripts}
     doc = json.loads(out.read_text()) if out.exists() else {**head, "parts": {}}
-    if {k: doc[k] for k in head} != head:
-        raise SystemExit(f"{out} is of other commits")
+    if {k: doc.get(k) for k in head} != head:
+        raise SystemExit(f"{out} is of other commits or scripts")
     good = True
     for part in parts:
         with ThreadPoolExecutor(PARTS[part][1]) as pool:

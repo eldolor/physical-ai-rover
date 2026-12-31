@@ -648,7 +648,8 @@ forget it as it zeroes a move:** a zero that never reached the wheels would have
 stands keeps its own line. Before this, a failed slower command left a standing 0.3 m/s move up to 14.5 cm inside its line, and a failed faster one
 stopped a 0.1 m/s move 13 cm early (simulator, exact clock, failures planted). A failed write needs no code: `HardwareRobot` sets its setpoint to zero when a write
 raises, and the loop then forgets the line. If the vet keeps raising, the loop's ticks skip `advance()`, so nothing feeds the board's 200 ms
-heartbeat and it stops the wheels. The setpoint stands while posts are held, and the move goes on, vetted, once the vet works again.
+heartbeat and it stops the wheels. The setpoint stands while posts are held, and the move goes on, vetted, once the vet works again. The tilt guard's back-off (3.247)
+is apart: the loop writes its speed before each vet, so the heartbeat stays fed and it runs on until the guard ends it.
 
 ### The speed cap (3.250)
 
