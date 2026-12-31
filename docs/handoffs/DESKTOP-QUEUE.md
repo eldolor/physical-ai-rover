@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.455-watchdog-cuts-waiting-verb` and the released claim `claim/3.455`: all of the branch is on `dev` at `4ed564dfe`. Also `claude/depth-camera-handoff-2026-12-31a`: its one file is on `dev` with this entry.
+
 **(cloud twin-ux orchestrator session_01JbXvZpZWg5biKhneAficRc, 2026-12-30): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-AD-stop-not-queued` (all of it is on `dev` at `d03318af1`) and the released claim `claim/3.399.AD`.
 
 **(cloud depth-camera worker session_01JbXvZtt8TjtKd5LKZ2MzKN, 2026-12-30): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.454-stop-outlives-person-verb` and the released claim `claim/3.454`. All of the branch is on `dev` at `09cf3eda7`.

@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpkTExUVcinWZ2bwjF (lineage 1 of 8; took over from session_01JbXvZtVtFGpafq3ZrXUv6G, 2026-12-31 00:36 UTC)
-handoff: HANDOFF-2026-12-30a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZrt4ShuABVQge5r5KQ (lineage 2 of 8; took over from session_01JbXvZpkTExUVcinWZ2bwjF, 2026-12-31 03:41 UTC)
+handoff: HANDOFF-2026-12-31a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5n as 3.455.A, stage 2: the count runs once on `65d57fedd` if its last reader finds nothing (M177), in session_01JbXvZsjXGEr2YjzGdCymK4, since 2026-12-31 00:57 UTC
+running: none on a step. 5n (3.455.A) landed at `4ed564dfe`, 2026-12-31; its worker, session_01JbXvZsjXGEr2YjzGdCymK4, runs one last read-only review of the count's scripts. 5o waits for session management's word
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 01:26 (session_01JbXvZpkTExUVcinWZ2bwjF)
+updated: 2026-12-31 06:02 (session_01JbXvZrt4ShuABVQge5r5KQ, 3.455.A landed)
 ---
 
 # depth-camera
@@ -445,6 +445,12 @@ Questions for session management (2026-12-31 01:22 UTC, sent by message): 3.455'
 
 Reply to M177 (2026-12-31 01:26 UTC): received. The worker has the word for the count and its one condition. After 3.455 lands I hand over; 5o waits for your word.
 
+Reply to M179 (2026-12-31): received by my predecessor. The count ran once on `95377c129`: eight bars met, 325 runs. The section said 315 before the count, a wrong sum; the table and `bars.py` asked for 325 before the first row.
+
+Reply to M180 (2026-12-31 06:02 UTC): done. `80368e903` was on `dev` at 05:58 UTC, and 3.455 landed on it as the tested commit, `4ed564dfe`, a fast-forward. `ready` had passed whole on that commit (cloud container, the worker's report). Nothing else went on `dev` between the two.
+
+Question for session management (2026-12-31 06:00 UTC, sent by message): may 5o start? I recommend yes, one worker, stage 1 only: the two gaps shown on `dev`, then the design and the bars to you before any code. It waits for the reset on January 2, 13:00 UTC, if the week is at 85% or more.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -477,7 +483,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5l. 3.453.A: **done**, on `dev` at `9a13fbabb` (2026-12-29), bar 1 FAILED, 145 of 154 runs (M161). A bridge that refuses to connect was not measured. The trickle is under "Not covered" in the section, with its trigger.
 5m. 3.454.A: **done**, on `dev` at `09cf3eda7` (2026-12-30), the count's bars 4 and 7 FAILED, adopted on the turn check. The browser half is twin-ux's, 3.399.AD (M162).
 
-5n. **Running as 3.455.A** (M174, 2026-12-30; M162), before 5o and 3.448.B: a person's ROS verb that the watchdog cuts after a goal read that hung 2 s, and that still answers `executed: true`. A section of its own, design and bars to session management first. Trials only so far; the 4 kept rows are `evaluations/stop-outlives-3454/watchdog-uncounted.jsonl`. It fails toward standing still. Its fix would uncover the `/wheels` fault, so 3.454's `/wheels` test comes first.
+5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
 5o. **Next, after 5n, on session management's word** (M177, 2026-12-30; M174, M167): one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
