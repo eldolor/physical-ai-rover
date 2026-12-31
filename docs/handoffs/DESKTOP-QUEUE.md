@@ -42,6 +42,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud depth-camera orchestrator session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.456-fallback-battery-goal-in-flight` (all of it is on `dev` at `539ddef9f`) and the released claims `claim/3.456` and `claim/3.456.A`.
+
 **(cloud depth-camera orchestrator session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-handoff-2026-12-31b`: its content is on `dev` with this entry.
 
 **(cloud body-agnostic orchestrator session_01JbXvZqXoWV2TKp6sYhoom2, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.457-plan-tool-answers` (its content is on `dev` at `4189c00ba`, rebased) and the released claim `claim/3.457`.

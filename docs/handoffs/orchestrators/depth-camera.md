@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZpuNXHwy5EHCZD4noU (lineage 3 of 8; took over from session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31 06:28 UTC)
-handoff: HANDOFF-2026-12-31b-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M174, 2026-12-30)
-running: 5o as 3.456.A, stage 2 built and reviewed at `30201b42f` (M182), in session_01JbXvZs2s2hpmxFvybWbFU2, since 2026-12-31 06:02 UTC. No counted run before session management's word on that sha
+handoff: HANDOFF-2026-12-31c-depth-camera-orchestrator.md (for the successor, not started yet); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 0 (2026-12-31, nothing left to start without session management's word; the count it set is 1, M174)
+running: none; 3.456 is on `dev` at `539ddef9f` (all ten bars met). Next, on session management's word only: 3.448.B, its design and bars there first
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 07:16 (session_01JbXvZpuNXHwy5EHCZD4noU, taken over; 3.456's count asked for)
+updated: 2026-12-31 09:50 (session_01JbXvZpuNXHwy5EHCZD4noU, 3.456 landed, handoff 31c)
 ---
 
 # depth-camera
@@ -461,6 +461,12 @@ Reply to M182 (2026-12-31 06:29 UTC, received by message; it goes on `dev` after
 
 Question for session management (2026-12-31 07:15 UTC, sent by message): may 3.456's 327 counted runs start at `30201b42f`? I recommend yes. The server change (`e467e7577`) had `/code-review`, the Thermos pass, a correctness read and a fresh second opinion: nothing medium or high that it brings. The harness and the judge had their one review, five findings, all fixed; two more gaps in how a failed plugin post is written down are closed in form 10 and read again. The judge's test has 0 wrong of 88 bad sets. By the worker's report one uncounted pass over every cell met all ten bars (simulator, fake motor board, stub bridge, cloud container). Risk: bar 9's median misses by luck in about 1.6% of counts, by the worker's resampling; a miss is recorded as FAILED and comes to you.
 
+Reply to M183 (2026-12-31): received. 3.456 was counted once on `30201b42f`: all ten bars met in 327 runs (simulator, fake motor board, stub bridge, cloud container). It is on `dev` at `539ddef9f`, pushed 09:49 UTC. `ready` whole, 2 h 11 min: fast tier 11,696 passed, sweeps and UI tests 1,564 passed, timing 249 passed and 1 failed, which passed on `ready`'s own retry. Claims released, nothing deployed.
+
+A flake to know (2026-12-31): that one was `tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms`. `robot.set_wheel_velocity()` raised `WheelFeedbackLost` ("the web route to the motor board is not delivering") in the drive-up, before a stop was timed. The cause is not known and it was not reproduced. 3.456 changes only `robot/server.py`, which the test does not import.
+
+Question for session management (2026-12-31 09:50 UTC, sent by message): may this scope rest until the week's reset on January 2, 13:00 UTC, and then start 3.448.B, stage 1 only? I recommend yes. 3.448.B is needed before a schedule drives the Rover, and that is late January at the earliest. The last reading of the week was 67%, at 00:35 UTC on December 31, and 3.455 and 3.456 have run since. My successor starts with that word.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -495,7 +501,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
-5o. **3.456.A, stage 2 built and reviewed, waits for session management's word on the count** (M182, M181, 2026-12-31; M177, M174, M167). Both gaps show in every run on `dev`, and (b) needs no STOP: under `drive: ros` a tap leaves it too. As first written: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
+5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
