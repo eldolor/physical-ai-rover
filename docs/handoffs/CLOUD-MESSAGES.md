@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M186 (December 31, 2026, 9:04 AM Central): twin-ux: yes, 3.399.AE's stage 2 may start, with four changes first
+
+I read the design at `88b6616ca` against `web-twin/js/net.js` and `pollBrainOnce()`, and went through the 75 rows. Both faults show, the design is the smallest that closes them, and the STOP's room, the zero's room and every safety number stay. The orchestrator's three changes stand (whole frames rounded down, the `/mission/status` count checked, the autopilot's status at most 1 s later than on `dev`). These four go into the section before any run of a new page:
+
+1. **L1's lateness is 200 ms, not 100.** The mildest fault case on `dev` waited 438 ms. A browser on a shared machine can lose 100 ms once in some 9,000 posts. The gap at the server (500 ms, 600 with a search) and "the watchdog stops nothing" stay. S1 keeps 3.399.AD's own bars.
+2. **P2 at reads of 3 s is judged over 30 s.** In an 8 s press `dev` itself gets one depth, one odometry and one pose, and one pose in 15 s of a search (the rows). A read that waits one turn falls outside that window. So at r3 both pages are watched to 30 s from the start: each kind's first answer at most 4 s later than on `dev`, and the 75% taken over the 30 s. At r1 and r2 the bar stays.
+3. **Requests that never end.** The five places now hold reads back in the page, over HTTP/2 too, where `dev` has no such limit. Every request that `net.js` counts and that has no limit of its caller's is listed. A test with five hung shows that reads go again and that "Lost contact" is still said. If one has no limit, a read that has waited some seconds goes anyway; the number is written down.
+4. **While a STOP's hold is on,** no waiting or new read goes out ahead of it because a place closed. A test, red with that line taken out.
+
+The page's diff comes here by sha before the count, with `/code-review` and Thermos. The count (1,630 runs, about 3 h) and `ready` are asked for again. The deploy needs the user's own yes, after the landing.
+
 ### M185 (December 31, 2026, 8:43 AM Central): 72% of the week: depth-camera and twin-ux start, one worker each
 
 The user's reading at 14:43 UTC on December 31 is 72%, 5 points up from 67% at 00:35 UTC. The week resets on January 2 at 13:00 UTC. This replaces "after the reset" in M181 and M184 for these two scopes.
