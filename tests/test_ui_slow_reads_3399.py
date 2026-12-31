@@ -193,6 +193,7 @@ def test_a_held_press_refreshes(scene, name):  # noqa: F811
         drive, _, had, _ = wheels(p, a)
         # behind a turn under way the server holds the first post itself, on any page: from its answer on
         since = max([a] + [x["end"] for x in p.had("/action", p.tapped or a) if x.get("end")]) if p.tapped else a
+        assert not p.tapped or p.had("/action", p.tapped), "the turn never came"
         if p.tapped and since <= a:
             raise Void("the turn was over before the press")
         ts = [x["t"] for x in had if x["t"] >= since]
@@ -288,8 +289,7 @@ def test_a_held_press_in_a_search_ends_at_once(scene, end):  # noqa: F811
         still_runs(p)
         if end == "stop":
             p.see(BAR)
-            if not p.page.evaluate("document.getElementById('btn-brain-mission').textContent === 'Stop'"):
-                raise Void("the page saw no search")
+            assert p.page.evaluate("document.getElementById('btn-brain-mission').textContent === 'Stop'"), "the page lost the search"
             p.holding = True
             at = p.press(BAR, "touch")
             row = the_stop_went(p, at, brain=1)
@@ -358,9 +358,8 @@ def test_lost_contact_is_still_said(scene, what, over):  # noqa: F811
         t = next(t for t, w, *_ in p.said("line", at) if "Lost contact" in w)
         if what == "search":
             still_runs(p)
-        if what == "gone" and not [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST" and r["asked"] >= at - 0.3
-                                   and (r["over"] or 9e9) - max(at, r["asked"]) > 0.5]:
-            raise Void("no post of the press was held")
+        assert what != "gone" or [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST" and r["asked"] >= at - 0.3
+                                   and (r["over"] or 9e9) - max(at, r["asked"]) > 0.5], "no post of the press was held"
         if what != "search":
             p.up(9)
         return {"lost_after": ms(t, at)}
