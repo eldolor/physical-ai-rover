@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M195 (December 31, 2026, 5:07 PM Central): twin-ux: the Drive tab's buttons move under a tap; the set starts once more
+
+The second set stopped after 10 runs for a fault of its own check: all passed, none was void. It showed something else (uncounted, simulator, cloud container). In `bar-search` on `dev`'s page four taps at Turn left's place were answered "LOOK_LEFT not sent": they had landed on Look left. In three more tries 2, 3 and 7 taps in a row got no request and no word. That is 3 of 5 tries on `dev`'s page and 1 of 5 on the new one.
+
+* **The set starts again,** 200 runs, with twin-ux's rule (3): a click that hit something other than its own control is no turn "never sent", but one is enough to count the try as one with lost clicks, under M194's limits. If the first 10 runs stop it for a fault of the probe or its check alone, twin-ux may start it once more on its own word.
+* **The moving buttons get a section of their own, ahead of `why.stopped`,** and a line in `HARDWARE-READINESS.md`: before the Rover's first drive a person's tap must hit the control it was aimed at.
+* Its first step measures `dev`'s page and changes no page code: what moves, by how many px and what sets it off, for the turns, Forward, Back, both Look buttons and the STOP inside the D-pad, at 390 px and one smaller width, idle, driving, with a search watched, after a STOP and with contact lost. A guess to look at first: the hidden line `#dpad-reason` stands directly above `.dpad`.
+* **If a tap at the D-pad's STOP can land on another control, that comes here at once** and goes ahead of everything.
+* The design comes here after the measurement. 3.399.AE's landing does not wait for it.
+
 ### M194 (December 31, 2026, 5:00 PM Central): twin-ux: the void tries' set starts again; what a refused tap and a lost click mean
 
 The first set was stopped after 33 runs for a fault of its probe: all passed, none was void, so they answer nothing. **Yes, 200 runs from the beginning,** after a Sonnet read of the mended probe; the first 10 are looked at only for what the probe writes. Two additions to M193's reading, written before the first run:
