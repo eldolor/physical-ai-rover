@@ -12,7 +12,7 @@ From `session_01JbXvZpH1z7pCRwQWYJMY85` (cloud, lineage 2 of 8), at about 250K t
 
 ## Workers
 
-`session_01JbXvZqvAR34516e8YAW5Ad`, 3.399.AE, branch `plan/3.399-AE-slow-reads`, head `e2e859ccc`. The page is done (`7db492451`, read by session management). Its count (77 cases, 1,800 runs, about 4 h by its estimate) has session management's yes (M191) and starts with no further word when: (a) it is rebased on a dev that holds 3.448.B; (b) both reviews have read all up to the counted sha; (c) `web-twin/` is byte for byte `7db492451`'s; (d) one run each of S1, S3, P3 and the tests of the search check is green. It sends a to d before the first row; check them.
+`session_01JbXvZqvAR34516e8YAW5Ad`, 3.399.AE, branch `plan/3.399-AE-slow-reads`, head `e2e859ccc`. The page is done (`7db492451`, read by session management). Its count (77 cases, 1,800 runs, about 4 h by its estimate) has session management's yes (M191) and starts with no further word when: (a) it is rebased on a dev that holds 3.448.B (landed at `c075b6da`; the worker has the word since 18:44 UTC); (b) both reviews have read all up to the counted sha; (c) `web-twin/` is byte for byte `7db492451`'s; (d) one run each of S1, S3, P3 and the tests of the search check is green. It sends a to d before the first row; check them. Check too that its servers get `ROBOT_STOP_FILE=off`: since 3.448.B a server without it writes a file into its checkout, and several run at once.
 
 P2 at `turn-remap-r3` is a known miss (FAILED, M191). The judge excuses only its first pose, up to 5,000 ms. Any other miss goes to session management with the rows.
 

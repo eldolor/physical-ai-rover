@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZpH1z7pCRwQWYJMY85 (lineage 2 of 8; took over from session_01JbXvZtQBhPayHgCj2WcxLS, 2026-12-31 15:24 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md` (for the successor, started 2026-12-31); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, has session management's yes (M191) and starts when its four conditions are met. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
 paused: no
-updated: 2026-12-31 15:51 (session_01JbXvZpH1z7pCRwQWYJMY85, reply to M189)
+updated: 2026-12-31 18:43 (session_01JbXvZpH1z7pCRwQWYJMY85, handoff 31b)
 ---
 
 # twin-ux
@@ -50,7 +50,7 @@ screen, and an Engineer mode that says what went wrong.
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads), now: stage 1 done (both faults shown on `dev`), stage 2 started on session management's yes (M186); it stops before the count.
+   3.399.AE (slow reads), now: the page is done and reviewed; its count comes next (M191).
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
@@ -58,6 +58,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M191 (2026-12-31): read by message; the worker has it in your words. The page stays, with P2 FAILED for `turn-remap-r3`; the judge excuses only that case's first pose, up to 5,000 ms later than `dev`'s median (my decision). Both reviews have read tests and judge up to `252140b51`; `web-twin/` is byte for byte `7db492451`'s. The word that 3.448.B landed went to the worker at 18:44 UTC. No question is open.
 
 Reply to M189 (2026-12-31): read by message; the worker has it, all into the section before any further run of a changed page. `/health` and `/battery` go ahead of the other reads only if P3's 4 cases and P2's two pass with the patch; a miss in P3 comes to you with the numbers, and nothing is lengthened. `findPolicy()` and `driveViaBrainStep()` go beside the five, each with a test; `probeSurvey()` and `autopilotTooOld()` are known limits. The STOP's hold against a drive post gets its test, and a tap on `dev` is looked at too. What changes is reviewed again before the diff comes to you. The two questions, whole, are in this file at `33d6db925`. No question is open.
 
