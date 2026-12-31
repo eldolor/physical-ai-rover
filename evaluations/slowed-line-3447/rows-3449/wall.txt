@@ -1,0 +1,23 @@
+wall fix: none -- 0 red, 6 green
+wall fix-2: none -- 0 red, 6 green
+wall fix-3: none -- 0 red, 6 green
+wall dev-1: dev's safety.py -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 ± 3.0e-07
+wall restore-out: a vet that raises leaves the line it wrote -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 ± 3.0e-07
+wall restore-clears: a vet that raises forgets the line -- 2 red, 4 green
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert None == 0.3 ± 3.0e-07
+    test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert None == 0.3 ± 3.0e-07
+wall failed-send-stands: a send that failed leaves the setpoint -- 2 red, 4 green
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]
+wall stale-stands: a write on stale feedback leaves the older setpoint -- 1 red, 5 green
+    test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board] - assert [(7.5, 7.5)] == [(0.0, 0.0)]
+wall advance-after-a-raise: the loop feeds the board after a tick that raised -- 1 red, 5 green
+    test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board] - AssertionError: the wheels turned for 1.50 s
+ok     wall the fix all green 
+ok     wall every fault caught 
+ok     wall every new test red under a fault 
+ok     wall C3 red on dev, C2 and C10 green 

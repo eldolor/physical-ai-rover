@@ -27,3 +27,6 @@ and `P=evaluations/slowed-line-3447/probes`. Write rows outside the repo (`$OUT`
 | `live.py` | 3.422's criterion 1 on the live server in process | `python <path to this folder>/live.py`, from the root of 3.446's tree | none |
 
 3.418's nook places (0 to 79) are used again in bar 9, with new offsets. The traps are in the section, under "For B's worker: the probes".
+
+**3.447.C's probe, December 31, 2026,** against `dev` at `3edd3d703`, no seed: `failed_write.py write`, `exact` (about 50 s on 4 cores) and
+`server none|vet|write 8` (about 45 s each). It needs none of the variables above. Its output is `failed_write-dev.txt`.

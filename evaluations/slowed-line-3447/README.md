@@ -26,6 +26,17 @@ least count takes "met" from every line judged on it.
 | 13 | `cost.py` | alone: `python evaluations/slowed-line-3447/cost.py 3447 <out.json>` |
 | 14 | `retrace.py` | `python evaluations/slowed-line-3447/retrace.py 3447 <rows>` |
 
+**3.447.C** (a new command whose vet or write fails) has its own bars, C1 to C10, and its own base, `dev` at `3edd3d703`:
+
+| Bars | Script | Command |
+|---|---|---|
+| C1, C2, C3, C8, C10 | `mutations_c.py` | `python evaluations/slowed-line-3447/mutations_c.py <out.json> clock` (about 30 s on 4 cores), then `... wall` (about 150 s, alone on the machine) |
+| C4, C5, C6 | `failed.py` | `python evaluations/slowed-line-3447/failed.py <seed> <rows>` (about 30 s on 4 cores) |
+
+`rows-3449/` holds C's counted rows and outputs (seed 3449, December 30, 2026, Central, fix `fba2bd2c1`).
+
+`mutations.py` is B's record. Run now, it would name C's tests as guarded by nothing, because C's faults are in `mutations_c.py`.
+
 `rows-3447/` holds the counted rows and outputs (December 28, 2026, fix `dd40da741`). `trips_home.py` counts bar 10's trips home by start (M106, term 3).
 `house_check.py` is M107's check of `complex_house` at seed 3448; its rows go in `rows-3448/`.
 `live_landing.py` runs `live.py` unchanged on the tree that lands; that record is in `rows-landing/`.

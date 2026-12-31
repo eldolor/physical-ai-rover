@@ -1613,7 +1613,19 @@ class SafetyController:
         no wheel state there is nothing to vet against, so it does not move.
         A zero always passes. A body that is `awaiting_feedback` is passed
         through unchanged: it has wheels and refuses motion itself (3.34).
+
+        **A vet that raises leaves the line as it found it** (3.447.C): its
+        command never reaches the wheels, so the one that stands keeps its own.
         """
+        line = self._cap_bar_v
+        try:
+            return self._vet_wheel_velocity(left_rad_s, right_rad_s, revet)
+        except BaseException:
+            self._cap_bar_v = line
+            raise
+
+    def _vet_wheel_velocity(self, left_rad_s: float, right_rad_s: float, revet: bool):
+        """`vet_wheel_velocity()`'s work; its docstring is the contract."""
         wheels = self.robot.get_wheel_state()
         if not wheels.get("usable"):
             # 3.265 (Y1): no wheel state, no vet -- so no motion. A body that

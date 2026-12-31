@@ -1,0 +1,227 @@
+{
+ "dev": "3edd3d703",
+ "fix": "fba2bd2c1",
+ "scripts": "3b43af49eb63",
+ "parts": {
+  "clock": {
+   "fix": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap]",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing]"
+    ]
+   },
+   "dev-1": {
+    "fault": "dev's safety.py",
+    "red": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm"
+    ],
+    "green": []
+   },
+   "dev-2": {
+    "fault": "dev's safety.py",
+    "red": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm"
+    ],
+    "green": []
+   },
+   "dev-3": {
+    "fault": "dev's safety.py",
+    "red": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm"
+    ],
+    "green": []
+   },
+   "restore-out": {
+    "fault": "a vet that raises leaves the line it wrote",
+    "red": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 12.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 6.50 to 12.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 6.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 19.50 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 34 of 40 end over 0.15 cm from the 6.5 cm line, from 6.50 to 10.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 6.50 to 6.50 cm"
+    ],
+    "green": []
+   },
+   "restore-clears": {
+    "fault": "a vet that raises forgets the line",
+    "red": [
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.1] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.05] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-0.2] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.2-then-0.1] - AssertionError: 36 of 40 end over 0.15 cm from the 12 cm line, from 5.00 to 12.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.1] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 5.00 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.6-then-0.3] - AssertionError: 39 of 40 end over 0.15 cm from the 54 cm line, from 5.00 to 54.00 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-reverse] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.3-then-a-turn] - AssertionError: 38 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 19.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[0.1-then-0.3] - AssertionError: 4 of 40 end over 0.15 cm from the 6.5 cm line, from 5.00 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[under-a-cap] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 6.50 cm",
+     "test_c1_a_command_whose_vet_raises_leaves_the_standing_ones_line[retracing] - AssertionError: 40 of 40 end over 0.15 cm from the 19.5 cm line, from 5.00 to 6.50 cm"
+    ],
+    "green": []
+   }
+  },
+  "wall": {
+   "fix": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "fix-2": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "fix-3": {
+    "fault": "none",
+    "red": [],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "dev-1": {
+    "fault": "dev's safety.py",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "restore-out": {
+    "fault": "a vet that raises leaves the line it wrote",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert 0.05 == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert 0.05 == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "restore-clears": {
+    "fault": "a vet that raises forgets the line",
+    "red": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body] - assert None == 0.3 \u00b1 3.0e-07",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board] - assert None == 0.3 \u00b1 3.0e-07"
+    ],
+    "green": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "failed-send-stands": {
+    "fault": "a send that failed leaves the setpoint",
+    "red": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board] - assert [(2.5, 2.5)] == [(0.0, 0.0)]"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "stale-stands": {
+    "fault": "a write on stale feedback leaves the older setpoint",
+    "red": [
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board] - assert [(7.5, 7.5)] == [(0.0, 0.0)]"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]",
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board]"
+    ]
+   },
+   "advance-after-a-raise": {
+    "fault": "the loop feeds the board after a tick that raised",
+    "red": [
+     "test_c10_a_vet_that_keeps_raising_stops_the_wheels_by_the_boards_heartbeat[fake-motor-board] - AssertionError: the wheels turned for 1.50 s"
+    ],
+    "green": [
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[sim-body]",
+     "test_c3_at_the_server_a_post_whose_vet_raises_leaves_the_line[fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_serial_error-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_feedback-fake-motor-board]",
+     "test_c2_a_write_that_fails_leaves_the_motor_boards_setpoint_at_zero[_stale_web_route-fake-motor-board]"
+    ]
+   }
+  }
+ }
+}

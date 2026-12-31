@@ -1,0 +1,62 @@
+robot/ as on dev 3edd3d703 (ba173c140 robot/safety.py). Simulator, cloud container, December 31, 2026. Probe: failed_write.py
+
+== write
+the serial write fails (EPIPE): stood at 0.30 m/s, WheelFeedbackLost, now stands at 0.00 m/s
+the feedback is stale: stood at 0.30 m/s, WheelFeedbackLost, now stands at 0.00 m/s
+the web route is stale: stood at 0.30 m/s, WheelFeedbackLost, now stands at 0.00 m/s
+
+== exact
+standing new omega cap source fails | line | failures landed, that end past it by >0.15 cm | worst past cm | worst short cm
+0.3 0.1 0.0 None test vet | 19.5 | 37 of 340 | 13.00 | 0.00
+0.3 0.1 0.0 None test write | 19.5 | 37 of 340 | 13.00 | 0.00
+0.3 0.05 0.0 None test vet | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 0.05 0.0 None test write | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 0.2 0.0 None test vet | 19.5 | 37 of 340 | 7.50 | 0.00
+0.3 0.2 0.0 None test write | 19.5 | 37 of 340 | 7.50 | 0.00
+0.2 0.1 0.0 None test vet | 12 | 36 of 500 | 5.50 | 0.00
+0.2 0.1 0.0 None test write | 12 | 36 of 500 | 5.50 | 0.00
+0.6 0.1 0.0 None test vet | 54 | 39 of 180 | 47.50 | 0.00
+0.6 0.1 0.0 None test write | 54 | 39 of 180 | 47.50 | 0.00
+0.6 0.3 0.0 None test vet | 54 | 39 of 180 | 34.50 | 0.00
+0.6 0.3 0.0 None test write | 54 | 39 of 180 | 34.50 | 0.00
+0.1 0.3 0.0 None test vet | 6.5 | 0 of 980 | 0.00 | 13.00
+0.1 0.3 0.0 None test write | 6.5 | 0 of 980 | 0.00 | 13.00
+0.3 0.6 0.0 None test vet | 19.5 | 0 of 340 | 0.00 | 12.50
+0.3 0.6 0.0 None test write | 19.5 | 0 of 340 | 0.00 | 12.50
+0.3 -0.1 0.0 None test vet | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 -0.1 0.0 None test write | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 0.0 0.5 None test vet | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 0.0 0.5 None test write | 19.5 | 37 of 340 | 14.50 | 0.00
+0.3 0.1 0.5 None test vet | 19.5 | 37 of 340 | 13.00 | 0.00
+0.3 0.1 0.5 None test write | 19.5 | 37 of 340 | 13.00 | 0.00
+0.3 0.1 0.0 0.1 test vet | 19.5 | 196 of 196 | 13.00 | 0.00
+0.3 0.1 0.0 0.1 test write | 19.5 | 196 of 196 | 13.00 | 0.00
+0.3 0.05 0.0 0.1 test vet | 19.5 | 196 of 196 | 14.50 | 0.00
+0.3 0.05 0.0 0.1 test write | 19.5 | 196 of 196 | 14.50 | 0.00
+0.6 0.1 0.0 0.1 test vet | 54 | 196 of 196 | 47.50 | 0.00
+0.6 0.1 0.0 0.1 test write | 54 | 196 of 196 | 47.50 | 0.00
+0.3 0.1 0.0 None retrace vet | 19.5 | 196 of 196 | 13.00 | 0.00
+0.3 0.1 0.0 None retrace write | 19.5 | 196 of 196 | 13.00 | 0.00
+0.3 0.05 0.0 None retrace vet | 19.5 | 196 of 196 | 14.50 | 0.00
+0.3 0.05 0.0 None retrace write | 19.5 | 196 of 196 | 14.50 | 0.00
+
+== server none 8
+fails standing new cap | asked line | ends, read by the vet, cm | true room at the end | contacts
+none 0.3 0.1 None | 19.5 | [19.4, 19.4, 19.4, 19.5, 19.5, 19.5, 19.5, 19.5] | 19.5 to 19.6 | 0
+none 0.3 0.05 None | 19.5 | [19.4, 19.4, 19.5, 19.5, 19.5, 19.5, 19.5, 19.5] | 19.5 to 19.6 | 0
+none 0.3 0.1 0.1 | 19.5 | [19.4, 19.5, 19.5, 19.5, 19.5, 19.5, 19.5, 19.5] | 19.5 to 19.6 | 0
+none 0.3 0.05 0.1 | 19.5 | [19.4, 19.5, 19.5, 19.5, 19.5, 19.5, 19.5, 19.5] | 19.5 to 19.6 | 0
+
+== server vet 8
+fails standing new cap | asked line | ends, read by the vet, cm | true room at the end | contacts
+vet 0.3 0.1 None | 19.5 | [7.5, 8.5, 9.4, 10.6, 11.4, 12.0, 14.8, 15.4] | 7.5 to 15.4 | 0
+vet 0.3 0.05 None | 19.5 | [7.4, 8.5, 10.7, 11.5, 12.0, 13.3, 13.4, 15.4] | 7.4 to 15.5 | 0
+vet 0.3 0.1 0.1 | 19.5 | [11.2, 11.4, 11.5, 11.6, 11.8, 11.8, 12.0, 12.1] | 11.3 to 12.1 | 0
+vet 0.3 0.05 0.1 | 19.5 | [11.2, 11.4, 11.5, 11.7, 11.8, 12.0, 12.1, 12.3] | 11.3 to 12.3 | 0
+
+== server write 8
+fails standing new cap | asked line | ends, read by the vet, cm | true room at the end | contacts
+write 0.3 0.1 None | 19.5 | [7.4, 9.4, 9.6, 10.7, 12.0, 13.5, 15.5, 16.3] | 7.5 to 16.4 | 0
+write 0.3 0.05 None | 19.5 | [7.4, 9.6, 10.7, 11.5, 12.0, 13.4, 14.7, 17.5] | 7.5 to 17.5 | 0
+write 0.3 0.1 0.1 | 19.5 | [11.2, 11.4, 11.5, 11.7, 11.8, 11.9, 12.1, 12.3] | 11.3 to 12.3 | 0
+write 0.3 0.05 0.1 | 19.5 | [11.2, 11.4, 11.5, 11.6, 11.8, 12.0, 12.1, 12.2] | 11.3 to 12.3 | 0
