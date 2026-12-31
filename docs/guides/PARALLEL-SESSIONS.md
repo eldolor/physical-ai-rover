@@ -452,7 +452,9 @@ Continuing an existing section: work in its worktree
      touched: the board is the view.
    * `release [<step>]` deletes this session's claim branches (with a lease
      on the sha it pushed, so never one someone made since) and local
-     files. Without a step it gives back this session's claims only.
+     files. Without a step it gives back this session's claims only. A
+     named step that frees nothing says `released nothing: <step>` and
+     exits 1 (3.457); a `--child` retry on a released record stays 0.
      Release once your work is on dev. Where origin refuses branch deletes
      (a cloud session: HTTP 403), `release` instead turns the branch into a
      `released <step>` record under the same lease (3.179.B). Every claim
@@ -521,7 +523,11 @@ Continuing an existing section: work in its worktree
    launched detached (`setsid nohup`) is finished by reading what it left
    -- its log's last line, its exit line, its rows -- in the next turn or
    session, never by trusting a notification to arrive. 3.174.B's run
-   ended at 15:42 and was read at 21:47.
+   ended at 15:42 and was read at 21:47. In a cloud session a background
+   command ends at 2 hours. A `ready` whose change asks for the UI tests
+   takes 2 h 20 min there, and one without them took 50 min (3.457; cloud
+   container, December 31, 2026). Run `ready` detached there with
+   `setsid nohup`, its log and exit file outside the tree.
 
 ## Setting up a machine (once)
 
