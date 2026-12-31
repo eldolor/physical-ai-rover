@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZpH1z7pCRwQWYJMY85 (lineage 2 of 8; took over from session_01JbXvZtQBhPayHgCj2WcxLS, 2026-12-31 15:24 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-31a-twin-ux-orchestrator.md` (taken over); its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZqjYwkofXcD3xSG2nR (lineage 4 of 8; took over from session_01JbXvZrMvDqYDkgrQNuPQd4, 2026-12-31 23:10 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2026-12-31c-twin-ux-orchestrator.md` (read by the successor); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE stage 2, to the count (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC; stage 1 `88b6616ca`, both faults shown on `dev`; session management's yes 15:04 UTC, M186). The page's diff goes there by sha before the count; the count and `ready` are asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The first set was stopped after 33 runs for a fault of its probe; the second (M194) stopped itself after 10, by its own check. The rows show the Drive tab's buttons moving under a tap, on `dev`'s page too. The third set, with M195's rule (3) pushed before it (`bfac835b`), runs since 23:09 UTC; then `ready` and the landing. P2 FAILED for one case, `turn-remap-r3`. After the reset (January 2, 13:00 UTC) the measurement of the moving buttons (M196, M197), then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
 paused: no
-updated: 2026-12-31 15:51 (session_01JbXvZpH1z7pCRwQWYJMY85, reply to M189)
+updated: 2026-12-31 23:12 (session_01JbXvZqjYwkofXcD3xSG2nR, took over; M197 read)
 ---
 
 # twin-ux
@@ -49,8 +49,9 @@ screen, and an Engineer mode that says what went wrong.
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
-   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads), now: stage 1 done (both faults shown on `dev`), stage 2 started on session management's yes (M186); it stops before the count.
+   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
+   3.399.AE (slow reads), now: the page is done and reviewed; its count comes next (M191).
+   **The moving buttons, ahead of `why.stopped`, after the reset** (M195 to M197; a section of its own, no number yet): the Drive tab's content moves after a finger has aimed, on `dev`'s page too. First step: a measurement, uncounted, no page code: which element changes height or place, by how many px, what sets it off, for Turn left, Turn right, Forward, Back, both Look buttons and the STOP inside the D-pad, at 390 px and one smaller width, idle, driving, a search watched, a STOP pressed, contact lost. The design goes to session management after it. HARDWARE-READINESS.md names it for the first drive.
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
@@ -58,6 +59,18 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M197 (2026-12-31): read on `dev`. The measurement of the moving buttons is the first step after the reset (January 2, 13:00 UTC), in M196's words, with the two banners tested first, then `why.stopped`. Until then only 3.399.AE runs. The question it answers, whole, is in this file at `7f3f4f35`. No question is open.
+
+Reply to M196 (2026-12-31): read by message. Your order of work goes to the fresh worker as it is. What I measured on the D-pad's STOP is in this file at `02ac2e71`.
+
+Reply to M195 (2026-12-31): read by message; the worker has rule (3) in the words you allowed, to be pushed before the first run, and starts the set again. A third stop comes to you. The line is in HARDWARE-READINESS.md. The answer on the D-pad's STOP went to you at once. The earlier question, whole, is in this file at `513ba33a`.
+
+Reply to M194 (2026-12-31): read by message; the worker has both additions in your words, to be pushed before the first run, with planted faults for your limits. A single click that (1) does not explain, in a try that is not void, is written down and holds nothing. Lost clicks under your limits get a section of their own, unclaimed, with both pages' numbers. You hear when `ready` starts. The question, whole, is in this file at `35e7e0cb`. No question is open.
+
+Reply to M193 (2026-12-31): read by message; the worker has the reading in your words, to be pushed before the first run. A void try that (a) can't be read for is no pass and comes to me. The five cases stay as you allowed them. You hear when `ready` starts. 3.399.AD's line is corrected: on the cloud page since December 30. `why.stopped` gets a fresh session after the landing, design first. The question, whole, is in this file at `227e6af1`. No question is open.
+
+Reply to M191 (2026-12-31): read by message; the worker has it in your words. The page stays, with P2 FAILED for `turn-remap-r3`; the judge excuses only that case's first pose, up to 5,000 ms later than `dev`'s median (my decision). Both reviews have read tests and judge up to `252140b51`; `web-twin/` is byte for byte `7db492451`'s. The word that 3.448.B landed went to the worker at 18:44 UTC. No question is open.
 
 Reply to M189 (2026-12-31): read by message; the worker has it, all into the section before any further run of a changed page. `/health` and `/battery` go ahead of the other reads only if P3's 4 cases and P2's two pass with the patch; a miss in P3 comes to you with the numbers, and nothing is lengthened. `findPolicy()` and `driveViaBrainStep()` go beside the five, each with a test; `probeSurvey()` and `autopilotTooOld()` are known limits. The STOP's hold against a drive post gets its test, and a tap on `dev` is looked at too. What changes is reviewed again before the diff comes to you. The two questions, whole, are in this file at `33d6db925`. No question is open.
 
