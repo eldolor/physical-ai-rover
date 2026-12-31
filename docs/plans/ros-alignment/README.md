@@ -458,6 +458,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
 | [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
 | [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge (2026-12-31): on `dev`; counted once, all eight bars met |
+| [3.457](3.457-plan-tool-answers.md) | plan_section.py: ready --help runs nothing, a release that frees nothing says so |
 <!-- /sections -->
 
 ## By category
@@ -980,4 +981,5 @@ board --category <name>` lists one category's open steps.
 | [3.434](3.434-spoken-test-hang.md) | The 3.252.J two-server test that hangs ready |
 | [3.437](3.437-lights-test-timing.md) | 3.252.D's 50 ms sound bar runs alone, marked timing |
 | [3.441](3.441-models-json-risky.md) | A model id change asks for the Thermos pass |
+| [3.457](3.457-plan-tool-answers.md) | plan_section.py: ready --help runs nothing, a release that frees nothing says so |
 <!-- /categories -->
