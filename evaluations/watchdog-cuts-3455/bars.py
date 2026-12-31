@@ -10,15 +10,15 @@ WAIT = ("hang", "slow", "brain")                    # a verb waits on the goal r
 VERBS = (*WAIT, "ok", "direct")                     # one LEFT of 30 degrees that nothing should end
 RUNS = {("dev", "hang"): 40, ("branch", "hang"): 40, ("dev", "slow"): 20, ("branch", "slow"): 20,
         ("dev", "brain"): 20, ("branch", "brain"): 20, ("dev", "ok"): 10, ("branch", "ok"): 10,
-        ("dev", "direct"): 5, ("branch", "direct"): 10, ("dev", "pair"): 5, ("branch", "pair"): 20,
+        ("dev", "direct"): 5, ("branch", "direct"): 10, ("dev", "stop-early"): 5, ("branch", "stop-early"): 20,
         ("dev", "dies-wait"): 10, ("branch", "dies-wait"): 20, ("dev", "dies-mid"): 10, ("branch", "dies-mid"): 20,
         ("dev", "held"): 10, ("branch", "held"): 20, ("dev", "held-stop"): 5, ("branch", "held-stop"): 10}
 VOIDS = 3
 LIVE_MS = 500.0             # a plugin whose last answered post is no older than this is alive (ROS_SILENCE_S)
 HELD_MS = {"hang": 1950.0, "slow": 1450.0, "brain": 1950.0, "direct": 1950.0, "dies-wait": 1950.0, "held": 1950.0}
-VIA = {"direct": None, **dict.fromkeys(("hang", "slow", "brain", "ok", "pair", "dies-wait", "dies-mid"), "ros")}
+VIA = {"direct": None, **dict.fromkeys(("hang", "slow", "brain", "ok", "stop-early", "dies-wait", "dies-mid"), "ros")}
 CUT_SHOWN = 8               # of dev's 80 runs in WAIT
-PAIR_SHOWN = 15             # of the branch's 20 `pair` runs: a LEFT the board never drove, or bar 6 asks nothing there
+EARLY_SHOWN = 15             # of the branch's 20 `stop-early` runs: a LEFT the board never drove, or bar 6 asks nothing there
 LIE_SHOWN = 8               # of dev's 10 `dies-wait` runs
 HELD_RAN_MS, MID_MS, WAIT_END_MS, SLACK_MS = 150.0, 650.0, 1250.0, 50.0
 LATE_MS, LATE_DEG = 100.0, 8.0                      # 3.454's bar 4
@@ -33,17 +33,15 @@ def why_void(r):
         return r["void"]
     if "broke" in r or r["ill"] or r["cell"] == "held-stop":
         return None
-    if r["cell"] in (*WAIT, "ok", "pair") and r["post_gap_ms"] > LIVE_MS:
+    if r["cell"] in (*WAIT, "ok", "stop-early") and r["post_gap_ms"] > LIVE_MS:
         return f"the harness's plugin was silent for {r['post_gap_ms']} ms"
     return None
 
 
 def drove(r, cmd):
-    """Did the board drive this command's way? A LEFT that a RIGHT follows owns only what is before it."""
-    if cmd["what"] == "RIGHT":
-        return bool(r["right"])
+    """Did the board drive this command's way? (Every counted command is a LEFT; `pair` trials had a RIGHT.)"""
     first = r["right"][0][0] if r["right"] else float("inf")
-    return any(a < first for a, _ in r["left"])
+    return bool(r["right"]) if cmd["what"] == "RIGHT" else any(a < first for a, _ in r["left"])
 
 
 def cut_alive(r):
@@ -89,10 +87,10 @@ def judge(rows):
                 miss[2].append(f"{name(r)}: answered at {r['cmds'][0]['end']} ms, the read did not hold it")
             if cell in VIA and r["cmds"][0]["executed"] and r["cmds"][0]["via"] != VIA[cell]:
                 miss[2].append(f"{name(r)}: went by {r['cmds'][0]['via']}")
-    never = sum(not drove(r, r["cmds"][0]) for r in good["branch", "pair"])
-    found["branch: pair runs whose first tap never drove"] = f"{never} of {len(good['branch', 'pair'])}"
-    if never < PAIR_SHOWN:
-        miss[2].append(f"pair: {never} first taps never drove, wanted {PAIR_SHOWN}")
+    never = sum(not drove(r, r["cmds"][0]) for r in good["branch", "stop-early"])
+    found["branch: stop-early runs whose LEFT never drove"] = f"{never} of {len(good['branch', 'stop-early'])}"
+    if never < EARLY_SHOWN:
+        miss[2].append(f"stop-early: {never} LEFTs never drove, wanted {EARLY_SHOWN}")
     waited = [r for c in WAIT for r in good["dev", c]]                      # 3
     cuts = [r for r in waited if cut_alive(r) and not r["left"]]
     lies = [r for r in good["dev", "dies-wait"] if not r["left"] and r["cmds"][0]["executed"]]
@@ -102,7 +100,7 @@ def judge(rows):
         miss[3].append(f"{len(cuts)} cut, wanted {CUT_SHOWN}")
     if len(lies) < LIE_SHOWN:
         miss[3].append(f"dies-wait: {len(lies)} shown, wanted {LIE_SHOWN}")
-    for cell in (*WAIT, "ok", "pair"):                                      # 4
+    for cell in (*WAIT, "ok", "stop-early"):                                      # 4
         miss[4] += [f"{name(r)}: stopped on a stamp {cut_alive(r)[0]['age_ms']} ms old"
                     for r in good["branch", cell] if cut_alive(r)]
     held = {a: [end(r) - start(r) if r["left"] else 0.0 for r in good[a, "held"]] for a in ("dev", "branch")}   # 5
@@ -128,8 +126,9 @@ def judge(rows):
             for c in r["cmds"]:
                 if c["executed"] is not drove(r, c):
                     miss[6].append(f"{name(r)}: {c['what']} answered executed {c['executed']}, and drove: {drove(r, c)}")
-                elif not c["executed"] and cell == "dies-wait" and (
-                        c["reason"] != "stopped" or "watchdog" not in (c["detail"] or "")):
+                elif not c["executed"] and (
+                        c["reason"] != "stopped" or (cell in ("dies-wait", "stop-early")
+                                                     and ("watchdog" in (c["detail"] or "")) is not (cell == "dies-wait"))):
                     miss[6].append(f"{name(r)}: told {c['reason']}: {c['detail']}")
     off = []                                                                # 7
     for cell in VERBS:

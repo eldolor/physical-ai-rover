@@ -25,7 +25,7 @@ def fire(at, age, ago):
 def cut(r, executed=True):
     """The fault: a poll on a stale stamp ends the verb with the plugin alive."""
     r.update(left=[], turned=[0.0, 0.0], fires=[fire(2020.0, 2019, 20)],
-             cmds=[cmd(end=2056.0, executed=executed, superseded=True, deg=0.0)])
+             cmds=[cmd(end=2056.0, executed=executed, superseded=True, deg=0.0, **({} if executed else dict(reason="stopped", detail=WD)))])
 
 
 def good(arm, cell, i):
@@ -37,10 +37,9 @@ def good(arm, cell, i):
         r.update(left=[[25.0, 1900.0]], cmds=[cmd(end=2030.0)])
     elif cell == "direct":
         r["cmds"][0]["via"] = None
-    elif cell == "pair":
-        told = dict(executed=False, reason="preempted", detail="a newer RIGHT") if arm == "branch" else {}
-        r.update(left=[], right=[[86.0, 2400.0]], turned=[0.0, 30.0],
-                 cmds=[cmd(end=70.0, superseded=True, deg=0.0, **told), cmd("RIGHT", 20.0, 2600.0, deg=30.0)])
+    elif cell == "stop-early":
+        told = dict(executed=False, reason="stopped", detail="a stop ended this LEFT") if arm == "branch" else {}
+        r.update(left=[], turned=[0.0, 0.0], cmds=[cmd(end=150.0, superseded=True, deg=0.0, **told)])
     elif cell == "dies-wait":
         at = 2024.0 if arm == "dev" else 2760.0
         told = dict(executed=False, reason="stopped", detail=WD) if arm == "branch" else {}
@@ -102,7 +101,7 @@ BAD = {
     "a held post was not held": ({2}, lambda: plant(told(end=20.0), "branch", "held")),
     "the verb went by the fallback": ({2}, lambda: plant(told(via="direct-fallback"), "branch", "ok")),
     "a dead plugin's verb went by the fallback": ({2}, lambda: plant(told(via="direct-fallback"), "branch", "dies-mid")),
-    "every first tap of a pair drove": ({2}, lambda: plant(lambda r: (r.update(left=[[32.0, 86.0]]), r["cmds"][0].update(executed=True)), "branch", "pair", 20)),
+    "every early STOP came after it drove": ({2}, lambda: plant(lambda r: (r.update(left=[[32.0, 86.0]]), r["cmds"][0].update(executed=True)), "branch", "stop-early", 20)),
     "dev does not show the cut": ({3}, lambda: no_fault(whole())),
     "dev answers a dead plugin's verb rightly": ({3}, lambda: plant(told(executed=False, reason="stopped", detail=WD), "dev", "dies-wait", 3)),
     "a cut verb, answered as on dev": ({4, 6, 7}, lambda: plant(cut, "branch", "hang")),
@@ -121,7 +120,9 @@ BAD = {
     "an unmoved verb says executed": ({6}, lambda: plant(told(executed=True, reason=None), "branch", "dies-wait")),
     "an unmoved verb does not name the watchdog": ({6}, lambda: plant(told(detail="a stop"), "branch", "dies-wait")),
     "an unmoved verb is a veto": ({6}, lambda: plant(told(reason="safety_distance"), "branch", "dies-wait")),
-    "an older tap that never moved says executed": ({6}, lambda: plant(told(executed=True), "branch", "pair")),
+    "a verb a STOP ended unmoved says executed": ({6}, lambda: plant(told(executed=True), "branch", "stop-early")),
+    "a STOP is told as the watchdog's": ({6}, lambda: plant(told(detail=WD), "branch", "stop-early")),
+    "a STOP is told as a newer driver": ({6}, lambda: plant(told(reason="preempted"), "branch", "stop-early")),
     "a verb that ran says it did not": ({6}, lambda: plant(told(executed=False, reason="stopped"), "branch", "ok")),
     "a cut verb that had turned says it did not": ({6}, lambda: plant(told(executed=False), "branch", "dies-mid")),
     "three turns far out": ({7}, lambda: plant(put(turned=[41.0, 0.0]), "branch", "hang", 3)),
@@ -137,7 +138,7 @@ BAD = {
 def main():
     wrong = 0
     fine = {"the good set": whole(), "two turns far out": plant(put(turned=[41.0, 0.0]), "branch", "hang", 2),
-            "an older tap that moved a little": plant(lambda r: (r.update(left=[[32.0, 86.0]]), r["cmds"][0].update(executed=True)), "branch", "pair")}
+            "a LEFT that moved a little before the STOP": plant(lambda r: (r.update(left=[[32.0, 86.0]]), r["cmds"][0].update(executed=True, reason=None)), "branch", "stop-early")}
     for name, rows in fine.items():
         got = {n: bad for n, bad in judge(rows)[0].items() if bad}
         wrong += bool(got)

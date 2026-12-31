@@ -6,7 +6,7 @@
     python evaluations/watchdog-cuts-3455/cuts.py run ROWS.jsonl --dev CHECKOUT
     python evaluations/watchdog-cuts-3455/cuts.py judge ROWS.jsonl
 
-One run: one command (`pair`: two) over 3.454's stack, which is the real robot server on the fake motor
+One run: one command (`stop-early`: and a STOP) over 3.454's stack, which is the real robot server on the fake motor
 board with a stub bridge. `watched.py` tells which watchdog poll said "stop", and how old the stamp
 it judged was. What moved is the board's own log of its setpoints."""
 import argparse
@@ -33,8 +33,9 @@ CELLS = {
     "brain": dict(drive="ros", faults=HANG, driver="brain"),
     "ok": dict(drive="ros"),
     "direct": dict(drive="direct", faults=HANG),
-    "pair": dict(drive="ros"),                              # a RIGHT 100 ms after the LEFT; the plugin posts nothing
-                                                            # until 100 ms after that, so the LEFT never drives
+    # a STOP 100 ms after the LEFT; the plugin posts nothing until 100 ms after that, so the LEFT never drives.
+    # `trial*-uncounted.jsonl` also have `pair`, an earlier cell with a RIGHT in the STOP's place.
+    "stop-early": dict(drive="ros"),
     "dies-wait": dict(drive="ros", faults=HANG, mute=1.7),
     "dies-mid": dict(drive="ros", deg=90, mute=0.8),
     "held": dict(drive="direct", faults=HANG),              # one /wheels post, then a silent driver
@@ -117,13 +118,13 @@ def one(stack, cell, i):
         if cell == "held":
             post("/wheels", {"left_rad_s": -2.0, "right_rad_s": 2.0})
         else:
-            if cell == "pair":
+            if cell == "stop-early":
                 stack.mute.set()
                 time.sleep(0.03)                            # a post on its way is in
             post("/action", {"action": "LEFT", "angle": c.get("deg", 30)})
-        if cell == "pair":
+        if cell == "stop-early":
             time.sleep(0.1)
-            post("/action", {"action": "RIGHT", "angle": 30})
+            post("/stop", {})
             time.sleep(0.1)
             stack.mute.clear()
         if "mute" in c:
@@ -159,7 +160,8 @@ def one(stack, cell, i):
                            "post_ago_ms": round(1000 * min((f["watchdog"] - e for e in ends if e <= f["watchdog"]), default=9e3))}
                           for f in stack.fires[fired:]],
                 "last_post": ms(max((t for t, _ in stack.posts), default=None)),
-                "post_gap_ms": round(1000 * max((b - a for (a, _), (b, _) in zip(stack.posts, stack.posts[1:]) if b > t0 and a < t0 + 2.6), default=0)),
+                # the harness's own lateness: from one answer to its next post, never the server's time to answer
+                "post_gap_ms": round(1000 * max((b - a for (_, a), (b, _) in zip(stack.posts, stack.posts[1:]) if b > t0 and a < t0 + 2.6), default=0)),
                 "rested": (stack.mute.clear(), stack.rested())[1]}
     except Exception as e:  # noqa: BLE001 -- before the first command it is void, after it counted
         return {"cell": cell, "broke" if begun else "void": f"{type(e).__name__}: {e}"[:400]}
