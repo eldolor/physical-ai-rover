@@ -457,6 +457,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.452](3.452-goal-lease-outlives-mission.md) | A mission's nav2 goal keeps its lease after the mission ended |
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
 | [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
+| [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge |
 <!-- /sections -->
 
 ## By category
@@ -529,6 +530,7 @@ board --category <name>` lists one category's open steps.
 | [3.452](3.452-goal-lease-outlives-mission.md) | A mission's nav2 goal keeps its lease after the mission ended |
 | [3.453](3.453-used-up-thread-pool.md) | The used-up thread pool |
 | [3.454](3.454-stop-outlives-person-verb.md) | A person's move that runs after their STOP (2026-12-30): on `dev`; the count FAILED bars 4 and 7 by one run each, adopted on the turn check |
+| [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
