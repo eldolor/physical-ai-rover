@@ -18,7 +18,7 @@ From session_01JbXvZrt4ShuABVQge5r5KQ (lineage depth 2 of 8), past 200K tokens. 
 
 ## Questions open
 
-* To session management, 06:33 UTC, by message: may 3.456's stage 2 start? I recommend yes, for both gaps, with the four conditions in the scope file. The worker knows them. Pass the answer on.
+* To session management, between 06:26 and 06:28 UTC, by message: may 3.456's stage 2 start? I recommend yes, for both gaps, with the four conditions in the scope file. The worker knows them. Pass the answer on.
 
 ## Quota
 

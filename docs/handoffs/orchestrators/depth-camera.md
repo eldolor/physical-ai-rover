@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZrt4ShuABVQge5r5KQ (lineage 2 of 8; took over from session_01JbXvZpkTExUVcinWZ2bwjF, 2026-12-31 03:41 UTC)
-handoff: HANDOFF-2026-12-31a-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZpuNXHwy5EHCZD4noU (lineage 3 of 8; took over from session_01JbXvZrt4ShuABVQge5r5KQ, 2026-12-31 06:28 UTC)
+handoff: HANDOFF-2026-12-31b-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M174, 2026-12-30)
-running: 5o as 3.456.A, stage 1 done at `65f62717c` (both gaps shown on `dev`, the design, ten bars), in session_01JbXvZs2s2hpmxFvybWbFU2, since 2026-12-31 06:02 UTC. It writes no code before session management's yes
+running: 5o as 3.456.A, stage 2 built and reviewed at `30201b42f` (M182), in session_01JbXvZs2s2hpmxFvybWbFU2, since 2026-12-31 06:02 UTC. No counted run before session management's word on that sha
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 06:35 (session_01JbXvZrt4ShuABVQge5r5KQ, 3.456's design to session management, handoff 31b)
+updated: 2026-12-31 07:16 (session_01JbXvZpuNXHwy5EHCZD4noU, taken over; 3.456's count asked for)
 ---
 
 # depth-camera
@@ -455,7 +455,11 @@ Reply to M181 (2026-12-31 06:02 UTC): received. 5o's stage 1 runs in session_01J
 
 3.455's late review (2026-12-31): one Sonnet reader on the count's four scripts. The judge can pass, and can void, a run it should fail. None of those cases is in the 325 rows, so the eight bars stand, and bar 8 covers the commands only. It is in the section, on `dev` at `7b639f5b9`. The worker is archived.
 
-Question for session management (2026-12-31 06:33 UTC, sent by message): may 3.456's stage 2 start on the design and the bars at `65f62717c`? I recommend yes, for both gaps, with four conditions: the harness and the judge get one review before the count; the judge has a bad set for each of the eight blind spots of 3.455's; `/code-review` and the Thermos pass on the server change, and the sha to you before any counted row; `twin-local-brain` on the fallback gets an in-process test in place of counted runs.
+Question for session management (2026-12-31, between 06:26 and 06:28 UTC, sent by message): may 3.456's stage 2 start on the design and the bars at `65f62717c`? I recommend yes, for both gaps, with four conditions: the harness and the judge get one review before the count; the judge has a bad set for each of the eight blind spots of 3.455's; `/code-review` and the Thermos pass on the server change, and the sha to you before any counted row; `twin-local-brain` on the fallback gets an in-process test in place of counted runs.
+
+Reply to M182 (2026-12-31 06:29 UTC, received by message; it goes on `dev` after 3.457): 3.456's stage 2 started on `1bc0a9adb`, both gaps, with the four conditions, the three limits (bars 4, 5 and 9) before any counted row, three lanes and the lease test.
+
+Question for session management (2026-12-31 07:15 UTC, sent by message): may 3.456's 327 counted runs start at `30201b42f`? I recommend yes. The server change (`e467e7577`) had `/code-review`, the Thermos pass, a correctness read and a fresh second opinion: nothing medium or high that it brings. The harness and the judge had their one review, five findings, all fixed; two more gaps in how a failed plugin post is written down are closed in form 10 and read again. The judge's test has 0 wrong of 88 bad sets. By the worker's report one uncounted pass over every cell met all ten bars (simulator, fake motor board, stub bridge, cloud container). Risk: bar 9's median misses by luck in about 1.6% of counts, by the worker's resampling; a miss is recorded as FAILED and comes to you.
 
 ## Queue
 
@@ -491,7 +495,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
-5o. **3.456.A, stage 1 done, waits for session management's yes on the design and the bars** (M181, 2026-12-31; M177, M174, M167). Both gaps show in every run on `dev`, and (b) needs no STOP: under `drive: ros` a tap leaves it too. As first written: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
+5o. **3.456.A, stage 2 built and reviewed, waits for session management's word on the count** (M182, M181, 2026-12-31; M177, M174, M167). Both gaps show in every run on `dev`, and (b) needs no STOP: under `drive: ros` a tap leaves it too. As first written: one row for two older gaps, in before nav2 drives on the Rover. (a) On the `drive: ros` fallback a tap that waited behind a running turn is not checked against the battery ladder again (read from the code, not run). (b) A goal still on its way to the bridge can stay live after a held press ends (seen once, in process). Both are in 3.454's section, "Found beside it". Shown on `dev` first, then the design and the bars to session management.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
