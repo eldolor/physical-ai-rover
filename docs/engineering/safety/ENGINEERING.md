@@ -1085,6 +1085,9 @@ Not covered:
 * A held press's next post, while nav2 still shows the goal that the number ended, counts
   a stop (as after a lapse). What it then refuses, that post ends anyway.
 * The brain may send its next goal once the person's claim lapses: a move latches nothing.
+* A press on `/wheels` while the tilt guard backs off. It is answered `tilt` before
+  `person_wheels_take_over()` and leaves no number, so a goal still on its way lives.
+  It drives once a person has cleared the guard. A tap does leave its number.
 
 **A verb that waited on the bridge, under `drive: ros`** (3.455). A person's verb
 reads the goal before arbitration and the brain's in it, for up to 2 s each. The

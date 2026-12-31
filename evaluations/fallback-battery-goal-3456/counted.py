@@ -50,7 +50,7 @@ class Stack(gaps.Stack):
     def __init__(self, cell, repo):
         self.watching, self.lost = False, []
         self.plugin = None if CELLS[cell]["drive"] == "fallback" or cell.startswith("a-") else {"n": 0, "status": {}, "failed": [], "slowest_ms": 0}
-        self.posting = threading.Lock()         # held while a post of the plugin is out
+        self.posting = threading.Lock()         # held while a post of the plugin is out and until it is written down
         super().__init__(cell, repo)
 
     def _read(self, lines):
@@ -72,16 +72,16 @@ class Stack(gaps.Stack):
             else:
                 side = 0 if self.bridge.goal is None else self.nav2_side
                 left, right = side * count.NAV2, -side * count.NAV2
-            at = now()
-            try:
-                with self.posting:
+            with self.posting:                  # until its record is written too
+                at = now()
+                try:
                     code = str(c.post("/wheels", json={"left_rad_s": left, "right_rad_s": right}).status_code)
-                self.plugin["n"] += 1
-                self.plugin["slowest_ms"] = max(self.plugin["slowest_ms"], round(1000 * (now() - at)))
-                self.plugin["status"][code] = self.plugin["status"].get(code, 0) + 1
-            except httpx.HTTPError as e:
-                if not self.done.is_set():      # the stack was not being closed
-                    self.plugin["failed"].append(type(e).__name__)
+                    self.plugin["n"] += 1
+                    self.plugin["slowest_ms"] = max(self.plugin["slowest_ms"], round(1000 * (now() - at)))
+                    self.plugin["status"][code] = self.plugin["status"].get(code, 0) + 1
+                except httpx.HTTPError as e:
+                    if not self.done.is_set():  # the stack was not being closed
+                        self.plugin["failed"].append(type(e).__name__)
 
     def send(self, path, body, driver="twin-dpad"):
         def go():
@@ -137,7 +137,7 @@ def facts(stack, reqs, zero, seq, join=count.merged):
     left, right = (join([[ms(a), ms(b)] for a, b, _ in count.spans(log, side)]) for side in (-1, 1))
     return {"cmds": cmds, "left": left, "right": right, "read_ms": ms(read), "lost": [*stack.lost, *["a twist cut off"] * stack.bridge.cut],
             "ill": [f"{r['p']} {r.get('raised') or r['status']}" for r in reqs if count.ill(r)],
-            "plugin": stack.posts()}
+            "plugin": None}
 
 
 def battery(stack, cell, i, began):
@@ -205,8 +205,10 @@ def goal(stack, cell, i, began):
     zero = next(r["t"] for r in reqs if r["p"].endswith("/world/goal" if by else ("/wheels", "/action")))
     mine = [x for x in b.landed[landed:] if by]
     post = {"at": round(1000 * (mine[0][0] - zero), 1), "for_ms": round(1000 * (mine[0][1] - mine[0][0]), 1), "id": mine[0][2]} if mine else None
-    return {**facts(stack, reqs, zero, seq), "older_live": older is not None, "held": post, "live": live, "over_ms": over,
-            "watched_ms": round(1000 * (watched - zero), 1), "rested": stack.rested()}
+    row = facts(stack, reqs, zero, seq)
+    rested = stack.rested()                     # the board's log ends before it, the plugin's record after it
+    return {**row, "plugin": stack.posts(), "older_live": older is not None, "held": post, "live": live, "over_ms": over,
+            "watched_ms": round(1000 * (watched - zero), 1), "rested": rested}
 
 
 def job(arm, cell, ids, repo, tries):
@@ -249,7 +251,7 @@ def run(out, plan, lanes, repos, counted):
         while ids:
             again = []
             for r in job(arm, cell, ids, repos[arm], tries):
-                r = {**r, "counted": counted, "form": 9, "sha": shas[arm]}
+                r = {**r, "counted": counted, "form": 10, "sha": shas[arm]}
                 r["voided"] = bars.why_void(r)
                 with lock, open(out, "a") as f:
                     f.write(json.dumps(r) + "\n")
