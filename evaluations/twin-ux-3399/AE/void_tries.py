@@ -15,10 +15,12 @@ that sent no other. "Both turns" are the last two that were asked before the pre
 fewer than two were open, by the browser's record, is a turn never sent.
 """
 import concurrent.futures
+import contextlib
 import copy
 import json
 import os
 import pathlib
+import signal
 import subprocess
 import sys
 
@@ -34,7 +36,7 @@ def write(p, name, page):
     at, void = p.void_at
     since = lambda t: None if t is None else round(1000 * (t - at), 1)            # noqa: E731
     tap = lambda r: r["m"] == "POST" and r["p"].endswith(("/action", "/world/goal"))        # noqa: E731
-    theirs, clicks = [r for r in p.s.rows["robot"] if r["m"] == "POST" and r["t"] >= p.t0], sorted(p.pressed)
+    theirs, clicks = [r for r in p.s.rows["robot"] if r["m"] == "POST" and r["t"] >= p.t0 and r["driver"] == "twin-dpad"], sorted(p.pressed)
 
     def served(r):
         got = next((x for x in theirs if r["p"].endswith(x["p"]) and r["asked"] - 0.002 <= x["t"] <= (r["over"] or 9e9) + 0.002), None)
@@ -124,6 +126,10 @@ def tell(rows, runs):
         words = [r["word"] for r in runs if r["page"] == page]
         out.append(f"{page}: {len(words)} runs, {words.count('ok')} passed, {words.count('void')} void twice, "
                    f"{words.count('FAILED')} failed; {len(of)} tries, {len(void)} void")
+        told = sorted((r["test"], v) for r in runs if r["page"] == page for v in r["voids"])
+        if told != sorted((r["test"], r["void"]) for r in void):         # one void before the press, of the search, has no times
+            held = held and page != "branch"
+            out.append(f"  NOT AS THEY SAY: the runs tell of these voids, and the tries of others: {told}")
         for r in void:
             bad, times = read(r)
             if page == "branch":
@@ -155,6 +161,7 @@ def tell(rows, runs):
 def planted(rows, runs):
     good = next(r for r in rows if r["page"] == "branch" and r["void"] and not read(r)[0])
     gone = lambda r: next(t for t in [t for t in r["turns"] if t["asked"] < 0][-2:] if t["over"] is not None and t["over"] <= 0)   # noqa: E731
+    alone = [{"page": "branch", "test": good["test"], "word": "ok", "voids": [good["void"]]}]
     faults = {"a turn that left late": lambda r: gone(r).update(tap=gone(r)["left"] - 201),
               "a turn never sent": lambda r: r["sent_nothing"].append({"tap": -100, "open": 1}),
               "a turn only the server knows": lambda r: r["at_the_server_only"].append({"path": "/action", "had": -900, "ended": -5}),
@@ -168,10 +175,14 @@ def planted(rows, runs):
     for what, change in faults.items():
         bad = copy.deepcopy(good)
         change(bad)
-        said = tell([r for r in rows if r is not good] + [bad], runs)
-        missed += said[1]
-        print("MISSED" if said[1] else "told", what, read(bad)[0])
-    return missed
+        said = tell([bad], alone)[1]             # alone, or another bad row would tell for it
+        missed += said
+        print("MISSED" if said else "told", what, read(bad)[0])
+    lost = tell([], alone)[1]
+    print("MISSED" if lost else "told", "a void that no try has")
+    if not tell([good], alone)[1]:
+        sys.exit("the good row does not pass by itself: these say nothing")
+    return missed + lost
 
 
 def main():
@@ -191,6 +202,16 @@ def main():
         git("checkout", sys.argv[2], "--", "web-twin", "service/static", cwd=folder / "dev")
         os.environ.update(PYTEST_PLUGINS="void_tries", PYTHONPATH=str(pathlib.Path(__file__).resolve().parent), VOID_TRIES=str(tries))
         n = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+
+        def stopped(*_):                         # its servers and browsers too; the rows that ended are kept
+            c.STOPPED.set()
+            for pid in list(c.LIVE):
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(pid, signal.SIGKILL)
+            os._exit(1)
+        for what in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            if signal.getsignal(what) is not signal.SIG_IGN:
+                signal.signal(what, stopped)
         with book.open("a") as log, concurrent.futures.ThreadPoolExecutor(4) as pool:
             jobs = [(page, t, i, folder) for i in range(1, n + 1) for t in CASES for page in ("branch", "dev")]
             for got in concurrent.futures.as_completed([pool.submit(c.one, j) for j in jobs]):
