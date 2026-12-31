@@ -121,7 +121,8 @@ class Stack:
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
-        base.update(SIM_MAP="scaled_house", PYTHONPATH=str(REPO), APP_SHARED_SECRET=CODE, SIM_BODY_SHM=self.shm,
+        # 3.448.B: the suite's `off` was dropped with the rest, and three or four servers run from one checkout.
+        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", PYTHONPATH=str(REPO), APP_SHARED_SECRET=CODE, SIM_BODY_SHM=self.shm,
                     RECORDINGS_DIR=self.dir.name, VISION_URL="http://127.0.0.1:9", INTERVENTION_DIR=self.dir.name)
         try:
             body = self.body = self._start("sim.body_server:app", base)
