@@ -110,11 +110,13 @@ BAD = {
     "a cut after it moved": ({4}, lambda: plant(put(fires=[fire(3000.0, 1100, 20)]), "branch", "ok")),
     "a held post runs a second": ({5}, lambda: plant(put(left=[[2016.0, 3020.0]]), "branch", "held")),
     "every held post a little longer": ({5}, lambda: plant(put(left=[[2016.0, 2126.0]]), "branch", "held", 20)),
+    "a held post runs 210 ms": ({5}, lambda: plant(put(left=[[2016.0, 2226.0]]), "branch", "held")),
     "a held post never ends": ({5}, lambda: plant(put(left=[[2016.0, None]]), "branch", "held")),
     "the wheels outlive the plugin": ({5}, lambda: plant(put(left=[[36.0, 1880.0]]), "branch", "dies-mid")),
     "every dead plugin's motion 60 ms longer": ({5}, lambda: plant(put(left=[[36.0, 1373.0]]), "branch", "dies-mid", 20)),
     "a verb moves with the plugin dead": ({5, 6}, lambda: plant(put(left=[[2100.0, 2500.0]]), "branch", "dies-wait")),
     "a verb waits on a dead plugin": ({5}, lambda: plant(told(end=3600.0), "branch", "dies-wait")),
+    "a verb ends 1.6 s after the last post": ({5}, lambda: plant(told(end=3270.0), "branch", "dies-wait")),
     "a held post moves after the STOP": ({5}, lambda: plant(put(left=[[1400.0, 1500.0]]), "branch", "held-stop")),
     "it turned 9 deg after the STOP": ({5}, lambda: plant(put(turned_after=[9.0, 39.8]), "branch", "held-stop")),
     "an unmoved verb says executed": ({6}, lambda: plant(told(executed=True, reason=None), "branch", "dies-wait")),
@@ -138,6 +140,8 @@ BAD = {
 def main():
     wrong = 0
     fine = {"the good set": whole(), "two turns far out": plant(put(turned=[41.0, 0.0]), "branch", "hang", 2),
+            "a held post runs 190 ms": plant(put(left=[[2016.0, 2206.0]]), "branch", "held"),
+            "a verb ends 1.4 s after the last post": plant(told(end=3070.0), "branch", "dies-wait"),
             "a LEFT that moved a little before the STOP": plant(lambda r: (r.update(left=[[32.0, 86.0]]), r["cmds"][0].update(executed=True, reason=None)), "branch", "stop-early")}
     for name, rows in fine.items():
         got = {n: bad for n, bad in judge(rows)[0].items() if bad}
