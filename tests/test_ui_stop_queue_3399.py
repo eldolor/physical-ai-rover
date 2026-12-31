@@ -560,7 +560,7 @@ POSTS_WAIT = [("js/net.js", "export const PLACES_FOR_READS = 5;", "export const 
 @pytest.mark.parametrize("end", ["lift", "joystick", "hidden"])
 def test_the_zero_of_letting_go_waits_for_no_read(scene, end, load):
     """S5 is `post-waits`: a drive post waits in the browser, on a page without 3.399.AE's two parts, so the room at
-    the end is judged alone. `places-taken`, outside the count: the page as it is, with every place for reads taken."""
+    the end is judged alone. `places-taken`: the page as it ships, with every place for reads taken. Both are counted."""
     def run(p):
         hold(p, on="#joystick" if end == "joystick" else LEFT)
         posts = lambda: [r for r in p.net.by.values() if r["p"] == "/wheels" and r["m"] == "POST"]    # noqa: E731
