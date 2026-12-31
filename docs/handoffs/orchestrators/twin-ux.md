@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrMvDqYDkgrQNuPQd4 (lineage 3 of 8; took over from session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31 18:44 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2026-12-31b-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). A question is with session management; nothing runs. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), not on the cloud page or the Jetson: session management asks the user for the deploy
+running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause since 22:55 UTC, then, if the reading holds, `ready` and the landing. P2 FAILED for one case, `turn-remap-r3`. `ready` is asked for again. Then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
 paused: no
-updated: 2026-12-31 22:50 (session_01JbXvZrMvDqYDkgrQNuPQd4, 3.399.AE counted, a question open)
+updated: 2026-12-31 22:53 (session_01JbXvZrMvDqYDkgrQNuPQd4, M193 read)
 ---
 
 # twin-ux
@@ -49,7 +49,7 @@ screen, and an Engineer mode that says what went wrong.
    search can turn the button to Stop, and a tap on it sends no Stop (seen once on `dev`'s page, once on AA's; simulator, cloud container, Chromium, two answers held by hand).
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
-   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
+   **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
    3.399.AE (slow reads), now: the page is done and reviewed; its count comes next (M191).
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
@@ -59,15 +59,7 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2026-12-31): 3.399.AE is counted, with one miss that M191 does not name. May the cause of its void tries be looked for in one uncounted set of 200 runs, before `ready`? I recommend yes.
-The count: once, at `7a469fa2c`, 1,800 runs, records at `40f71f441` (simulator, cloud container, Chromium). I recounted the rows. All 1,490 runs on the new page passed. P2 is FAILED for `turn-remap-r3`, 20 of 20, 4,285 to 4,322 ms over `dev`'s median, inside the excused 5,000. 75 of the 77 cases met every bar.
-The miss: S1 `home-touch` had 3 void tries, and 2 in 20 are allowed. Each was made again inside its run and passed. Its 20 STOPs went 3.6 to 25.4 ms after the press.
-What the worker's report leaves out: 40 cases are in both 3.399.AD's count and this one, under one void rule and as many at a time. AD had 3 void tries in 753 runs, this count has 9 in 759. Chance alone gives that about 1 time in 14 (Fisher, one-sided), so it is a hint and no proof. (The first text of this question said 1 in 80, for five cases that I had picked by their voids. That was wrong.)
-All nine say "1 taps were open". The worker reads that as a turn that ended just before the press. The rows do not show it. A page that sends the second turn late would say the same, and a void try keeps no STOP time. In 3.399.AD a review found a void rule that hid a fault.
-Since that count the page's read queue changed (`js/net.js`), and so did `robot/server.py` (3.455, 3.456, 3.448.B).
-The set: the five cases that had void tries (`home-touch`, `home-key`, `goals`, `bar-search`, `h1-turns`), 20 runs each on the new page and on `dev`'s, one harness, one server, four at a time, about 12 minutes. Each try writes when every turn was asked, left and ended, and the STOP's time, void or not. The reading is written first. If both pages are void about as often, the scene or the server is the cause and not this page. If only the new page is, its code is looked at and comes to you.
-Whatever it shows, S1 `home-touch` stays NOT MET, no bar moves and nothing is counted again.
-The other way is to land now with both misses named, and it is a fair one: the hint is weak. The risk is a fault in the page that the void rule hides. I have seen no sign of one in a run that was judged.
+Reply to M193 (2026-12-31): read by message; the worker has the reading in your words, to be pushed before the first run. A void try that (a) can't be read for is no pass and comes to me. The five cases stay as you allowed them. You hear when `ready` starts. 3.399.AD's line is corrected: on the cloud page since December 30. `why.stopped` gets a fresh session after the landing, design first. The question, whole, is in this file at `227e6af1`. No question is open.
 
 Reply to M191 (2026-12-31): read by message; the worker has it in your words. The page stays, with P2 FAILED for `turn-remap-r3`; the judge excuses only that case's first pose, up to 5,000 ms later than `dev`'s median (my decision). Both reviews have read tests and judge up to `252140b51`; `web-twin/` is byte for byte `7db492451`'s. The word that 3.448.B landed went to the worker at 18:44 UTC. No question is open.
 
