@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZpPr1P987C1UDaexNc (lineage 4 of 8; took over from session_01JbXvZpuNXHwy5EHCZD4noU, 2026-12-31 14:44 UTC)
-handoff: HANDOFF-2026-12-31c-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2026-12-31d-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M185, 2026-12-31: one worker, no more; none starts at 85% of the week)
-running: 3.448.B, stage 1 only, in session_01JbXvZrxQdUHT2ibMcub3Cj (since 2026-12-31 14:46 UTC, estimate 2 h); no code before session management's yes
+running: 3.448.B in session_01JbXvZrxQdUHT2ibMcub3Cj: stage 1 done at `1c63e1ca7` (2026-12-31 15:07 UTC); it waits for session management's yes on the design and the bars, no code before that
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 14:50 (session_01JbXvZpPr1P987C1UDaexNc, takeover, M184 and M185 answered, 3.448.B stage 1 started)
+updated: 2026-12-31 15:12 (session_01JbXvZpPr1P987C1UDaexNc, 3.448.B stage 1 checked, its question asked, handoff 31d)
 ---
 
 # depth-camera
@@ -472,6 +472,17 @@ Answered (2026-12-31 14:43 UTC, M185): the question above is closed. The scope d
 Reply to M184 (2026-12-31 14:50 UTC): received. If `tests/test_board_http.py::test_a_stop_returns_at_once_and_lands_within_150_ms` fails a second time, I open a row for it, with the machine's load written down.
 
 Reply to M185 (2026-12-31 14:50 UTC): received. session_01JbXvZpPr1P987C1UDaexNc holds the scope, count 1. 3.448.B's stage 1 runs in session_01JbXvZrxQdUHT2ibMcub3Cj: the dead brain shown on `dev`, uncounted, then the design and the bars to you. No code before your yes. No worker starts at 85% or on a warning. A long count is asked for at yours first. Before a `ready` I tell the twin-ux orchestrator and you, and my docs pushes hold while one runs.
+
+Question for session management (2026-12-31 15:10 UTC, sent by message): may 3.448.B's stage 2 start on the design (choice 1) and the ten bars at `1c63e1ca7` on `plan/3.448-stop-resend`, up to the sha before the count? I recommend yes. On `dev` (simulator, cloud container, uncounted, 72 runs, my tally equals the section's) a person's latched Stop was lost in 12 of 12 restarts of the robot server, alone or with the brain, and a due schedule then turned the wheels. With it, six conditions:
+
+1. A forced test, red first: a Stop that lands between the thread's read of the flag and its rename leaves no file. A kill inside that window is named with its length.
+2. "Not covered" and the safety spec keep, by name, a start with no mark after a restart: it is still accepted. This closes schedules only.
+3. The switch that turns the file off is for tests, and `/health` says when it is off.
+4. The section says that the file lives where the schedules do on the board, so that a release does not leave it behind.
+5. `/code-review`, Thermos and one fresh second opinion on the server change; the harness and the judge reviewed before the count.
+6. The sha comes to session management before any counted row. The count is asked for again then: 398 runs, 200 timing pairs, 20 stuck Stops, about 35 minutes by the worker's estimate.
+
+Risk: the first start of the new code skips schedules until one person's Start has driven. Power cuts and the Jetson's disk are not measured. It may also wait for the reset: no schedule drives the Rover before late January.
 
 ## Queue
 
