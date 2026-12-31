@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M187 (December 31, 2026, 9:07 AM Central): twin-ux: yes, 3.399.AE's status poll goes outside the cap of five
+
+The question: at one address the autopilot's status could wait up to 3 s for one of the five places, so its new bar (3.7 s between two, `dev`'s 2.7 s in the median and 1 s more; simulator, uncounted) could not be promised. The status tells the page that a search has ended, so it is not to wait behind pictures.
+
+* **Yes:** the poll takes the sixth place at once when five reads are open, except while a press is held. F1 becomes "at most 5 reads, and one status poll beside them". The 3.7 s bar stays. Both go into the section before any run of a new page.
+* While a press is held the poll waits at the **front** of the list. A test: one that waited through a press goes at the lift or before.
+* `app.js` says at the asking that a press is held (a flag on the send, as `keep` is), so `net.js` keeps no state about presses. If that cannot work, the section says why.
+* An `OPTIONS` and its request count as one place in F1's and L1's records. The status count had them double.
+* The rest of M186 stands. A STOP's hold comes before all of it.
+
 ### M186 (December 31, 2026, 9:04 AM Central): twin-ux: yes, 3.399.AE's stage 2 may start, with four changes first
 
 I read the design at `88b6616ca` against `web-twin/js/net.js` and `pollBrainOnce()`, and went through the 75 rows. Both faults show, the design is the smallest that closes them, and the STOP's room, the zero's room and every safety number stay. The orchestrator's three changes stand (whole frames rounded down, the `/mission/status` count checked, the autopilot's status at most 1 s later than on `dev`). These four go into the section before any run of a new page:
