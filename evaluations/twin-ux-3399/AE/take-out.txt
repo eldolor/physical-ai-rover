@@ -31,9 +31,9 @@ the poll is no sign of a place: 2 failed in 7.60s; test_five_that_hang_do_not_st
 the posts in its count: 1 failed in 3.06s; test_a_post_counts_among_the_five[chromium]
 the room at a drive post: 1 failed in 28.43s; test_a_press_in_a_search_at_one_address
 the same, on the page: 1 failed in 39.61s; test_a_stop_among_reads_of_two_seconds_loses_no_robot
+a running search waits for no frame: 1 failed; test_connecting_to_a_search_waits_for_no_frame
 the wheels' size: 1 failed in 18.52s; test_the_first_press_waits_for_no_slow_read
 whole as they go: 1 failed in 5.28s; test_a_limit_stands_still_for_a_second_and_no_longer[chromium]
 
-35 parts, each held by a test (December 31, 2026, simulator, cloud container; the parts at 48784a00d, the four that changed after it at cc3a2959f).
-A 36th, "a running search's poll waits for no frame", was held by none and went.
+36 parts, each held by a test (December 31, 2026, simulator, cloud container; the parts at 48784a00d, and five whose text or test changed after it, at cc3a2959f and later).
 "S5: the room as the finger lifts" once more, for its numbers: the zero was at the server 1,997, 2,135 and 2,173 ms after the end (bar 150), one of each case, with a drive post seen waiting.

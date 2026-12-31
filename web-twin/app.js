@@ -7445,9 +7445,11 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // watchdog readout is the one that names this case.
     if (state.connected) {
       const newest = reportToken;
-      // 3.399.AE: the ending has a frame of its own: the one that is out may be from
-      // before it.
-      await (wasRunning && !status.running ? showWatchFrame() : watchFrameOnce());
+      // 3.399.AE: a running search waits for no frame. Its ending has a frame of its
+      // own: the one that is out may be from before it.
+      const frame = wasRunning && !status.running ? showWatchFrame() : watchFrameOnce();
+      if (status.running) return;
+      await frame;
       // 3.399.M (review): whether this page's own Start, still out, is taken
       // says which search is the newest. startBrainMissionWith() reads the
       // answer first, so `reportToken` is right below.

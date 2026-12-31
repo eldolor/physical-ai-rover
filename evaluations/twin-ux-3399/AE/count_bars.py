@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.399.AE's counted run: its 29 new cases, and 44 of 3.399.AD's that the change can reach.
+"""3.399.AE's counted run: its 30 new cases, and 47 of 3.399.AD's that the change can reach.
 
     python evaluations/twin-ux-3399/AE/count_bars.py <folder> <the commit with dev's page>
     python evaluations/twin-ux-3399/AE/count_bars.py <folder> <commit> --once     each once, not the count
@@ -8,7 +8,7 @@
     python evaluations/twin-ux-3399/AE/count_bars.py <folder> --bad               the judge, given bad rows
     python evaluations/twin-ux-3399/AE/count_bars.py --list
 
-Each run is a pytest of its own. The new cases run 20 times each, three at a time, and 25 of them 10 times on `dev`'s
+Each run is a pytest of its own. The new cases run 20 times each, three at a time, and 26 of them 10 times on `dev`'s
 page (not S2 and S3). 3.399.AD's: S1 20 times each, four at a time, but S8's five alone; P4 10 times on each page, alone.
 
 A case is met if every run passes and at most 2 in 20, or 1 in 10, were void. Then P1 to P4 and F1's statuses: each run
@@ -56,10 +56,10 @@ def cases():
         got = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", file], cwd=ROOT, capture_output=True, text=True)
         return [i.split("::")[1] for i in got.stdout.splitlines() if "::" in i]
     new, old = [t for t in every(NEW) if name_of(t) in (L1, F1, F2, P3, *S23)], every(OLD)
-    s = [t for t in old if name_of(t) in S1 and "places-taken" not in t]
+    s = [t for t in old if name_of(t) in S1]
     p = [t for t in old if name_of(t) == P4[0] or t == P4[1] + "[slow-reads]"]
-    if (len(new), len(s), len(p)) != (29, 39, 5) or not set(S8) <= set(s):
-        sys.exit(f"the cases are not the table's: {len(new)}, {len(s)} and {len(p)}, wanted 29, 39 and 5")
+    if (len(new), len(s), len(p)) != (30, 42, 5) or not set(S8) <= set(s):
+        sys.exit(f"the cases are not the table's: {len(new)}, {len(s)} and {len(p)}, wanted 30, 42 and 5")
     return new, [t for t in s if t not in S8], list(S8), p
 
 

@@ -306,10 +306,10 @@ def test_a_press_that_is_not_refreshed_ends_by_the_watchdog(scene, r):  # noqa: 
 
 # ---------- P3 ----------
 
-@pytest.mark.parametrize("over", ["h1", "h2"])
-@pytest.mark.parametrize("what", ["press", "search"])
+@pytest.mark.parametrize("what,over", [("press", "h1"), ("press", "h2"), ("search", "h1"), ("search", "h2"), ("gone", "h1")])
 def test_lost_contact_is_still_said(scene, what, over):  # noqa: F811
-    """P3: every read hangs. `h1`: each server at its own port, over HTTP/1.1."""
+    """P3: every read hangs; `gone`: under a press, and its posts hang too, as a robot's that is really gone. `h1`: each
+    server at its own port, over HTTP/1.1."""
     def run(p):
         if what == "search":
             search(p)
@@ -318,10 +318,10 @@ def test_lost_contact_is_still_said(scene, what, over):  # noqa: F811
             press(p, "left", 0)
             p.page.wait_for_timeout(1000)
         at = now()
-        slowed(p, 90)
+        slowed(p, 90, **({"/wheels": 90.0} if what == "gone" else {}))
         p.until(lambda: any("Lost contact" in w for _, w, *_ in p.said("line", at)), 40, "contact was never lost")
         t = next(t for t, w, *_ in p.said("line", at) if "Lost contact" in w)
-        if what == "press":
+        if what != "search":
             p.up(9)
         return {"lost_after": ms(t, at)}
     scene(run, {"brain": True, **({"over": "h2"} if over == "h2" else {})}, tab="home" if what == "search" else "drive")
@@ -535,6 +535,26 @@ def test_a_frame_waits_with_its_limit_standing(scene):  # noqa: F811
         assert first["over"] and not first.get("failed"), row
         return row
     scene(run, SEARCH, tab="home", patch=MY_NET)
+
+
+def test_connecting_to_a_search_waits_for_no_frame(scene):  # noqa: F811
+    """The robot is there already. The autopilot's status is read once, and then the poll starts: not behind a frame
+    that hangs."""
+    def run(p):
+        p.page.wait_for_timeout(3000)
+        mark = p.s.http.get("/health").json()["stop_mark"]
+        p.s.post("/mission/start", target_object="unicorn", policy="frontier", stop_mark=mark, own_stops=[])
+        slowed(p, 0, **{"/frame": 60.0})
+        a = now()
+        p.page.evaluate("(url) => { document.getElementById('cfg-brain-url').value = url; document.getElementById('btn-brain-connect').click(); }",
+                        p.s.brain_url)
+        p.page.wait_for_timeout(6000)
+        went = [ms(r["asked"], a) for r in the_reads(p) if r["p"].endswith("/mission/status") and r["asked"] > a]
+        row = {"went": went}
+        print(json.dumps(row))
+        assert len(went) >= 5, row
+        return row
+    scene(run, SEARCH, tab="home", init="localStorage.removeItem('vp_brain_url')")
 
 
 def test_the_ending_shows_a_frame_from_after_it(scene):  # noqa: F811
