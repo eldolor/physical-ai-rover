@@ -11,13 +11,11 @@ From `session_01JbXvZrMvDqYDkgrQNuPQd4` (cloud, lineage 3 of 8), at 269K tokens.
 
 ## Workers
 
-`session_01JbXvZqvAR34516e8YAW5Ad`, 3.399.AE, branch `plan/3.399-AE-slow-reads`. Counted once at `7a469fa2c`: every run on the page passed; P2 `turn-remap-r3` FAILED, S1 `home-touch` NOT MET on its void tries. Before `ready` it runs an uncounted set of 200 on the void tries' cause (`AE/void_tries.py`). The reading is M193, M194 and rule (3) of M195, pushed before the first run. Two sets stopped early for faults of the probe; I may allow one more start, and a third stop goes to session management. If the reading holds, it merges dev, checks `web-twin/` against `7db492451`, runs `ready` and lands with no further word. Any miss goes to session management with the times. The deploy needs the user's own yes, through session management.
+`session_01JbXvZqvAR34516e8YAW5Ad`, 3.399.AE, branch `plan/3.399-AE-slow-reads`. Counted once at `7a469fa2c`: every run on the page passed; P2 `turn-remap-r3` FAILED, S1 `home-touch` NOT MET on its void tries. Before `ready` it runs an uncounted set of 200 on the void tries' cause (`AE/void_tries.py`). The reading is M193, M194 and rule (3) of M195, pushed before the first run. Two sets stopped early for faults of the probe. The third runs since 23:10 UTC at `0102d3cc4`, about 25 minutes, its first 10 runs in order; a stop goes to session management. One planted check of the reader came out MISSED before it (the worker: the planted row was wrong, not the reader). It is mended after the set, and the reading counts only once every planted check is told by a reader that has not changed. If the reading holds, it merges dev, checks `web-twin/` against `7db492451`, runs `ready` and lands with no further word. Any miss goes to session management with the times. The deploy needs the user's own yes, through session management.
 
 ## Questions open
 
-Does the measurement of the moving buttons wait for the reset? I recommend yes. M196 has its order of work, for a fresh worker, a new section of category `twin`, claimed first, about two hours, no page code. What is known is in the scope file at `02ac2e71` and in 3.399's section on the branch.
-
-After it: its design, then `why.stopped`. W, F, G, H, Y and Z wait.
+None. M197: one slot, 3.399.AE, and nothing else starts before the reset. After it, the first step is the measurement of the moving buttons, ahead of `why.stopped`: a fresh worker, a new section of category `twin`, claimed first, about two hours, no page code, in M196's words. It tests first what 3.399.AE's worker read from the code (M197 has it). My own numbers are in the scope file at `02ac2e71`. Then its design, then `why.stopped`. W, F, G, H, Y and Z wait.
 
 ## Quota
 
