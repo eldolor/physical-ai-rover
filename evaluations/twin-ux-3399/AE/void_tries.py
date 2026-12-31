@@ -37,11 +37,12 @@ CASES = [f"test_the_stop_goes_at_once[{c}]" for c in ("home-touch", "home-key", 
 # ---------- in pytest: one line a try ----------
 
 # Listens and changes nothing. At a click: whether the page was connected (it hides its hint to connect then), and what
-# its header said. Of a log entry: the title too, where the reason is. The entry itself says "NOT SENT" for two reasons.
+# its header said, and what the click hit: the test takes the button's place once, before the first tap. Of a log entry: the title too, where the reason is. The entry itself says "NOT SENT" for two reasons.
 WATCH = """() => {
   window.voidClicks = []; window.voidWords = [];
   window.addEventListener('click', (e) => window.voidClicks.push([e.timeStamp,
-    document.getElementById('drive-connect-hint').style.display === 'none', document.getElementById('header-conn-text').textContent]), true);
+    document.getElementById('drive-connect-hint').style.display === 'none', document.getElementById('header-conn-text').textContent,
+    (e.target.closest('button') || {}).id || e.target.tagName + '.' + e.target.className]), true);
   new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType === 1 && n.matches('.entry'))
     window.voidWords.push([performance.now(), n.textContent, n.title]); }))).observe(document.getElementById('log'), {childList: true});
 }"""
@@ -74,14 +75,14 @@ def write(p, name, page):
     more = [{"path": r["p"], "had": since(r["t"]), "ended": since(r.get("end"))} for r in theirs if r["p"] in ("/action", "/world/goal")]
     first = min(clicks, default=at) - 0.001
     words = [[since(t), w, title] for t, w, title in p.said("voidWords", first) if t <= at]
-    shown = {since(t): (on, head) for t, on, head in p.said("voidClicks", first)}
+    shown = {since(t): (on, head, hit) for t, on, head, hit in p.said("voidClicks", first)}
 
     def nothing(c):
         """A click that sent nothing."""
-        mine = next((v for k, v in shown.items() if abs(k - c) <= 0.2), (None, None))
+        mine = next((v for k, v in shown.items() if abs(k - c) <= 0.2), (None, None, None))
         return {"tap": c, "open": sum(t["asked"] < c and (t["over"] is None or t["over"] > c) for t in turns),
                 "answer_before": min((round(c - t["over"], 1) for t in turns if t["over"] is not None and t["over"] <= c), default=None),
-                "said": [f"{w} | {title}" for x, w, title in words if 0 <= x - c <= SAID_MS], "connected": mine[0], "header": mine[1],
+                "said": [f"{w} | {title}" for x, w, title in words if 0 <= x - c <= SAID_MS], "connected": mine[0], "header": mine[1], "hit": mine[2],
                 "permission_open": any(a["path"].endswith(("/action", "/world/goal")) and a["asked"] <= c and (a["over"] is None or a["over"] > c)
                                        for a in asks)}
     stop = next((r for r in sorted(p.net.by.values(), key=lambda r: r["asked"])
@@ -194,10 +195,10 @@ def not_written(rows, runs):
             for r in (r for r in of if "fault" not in r):
                 if not r["stop"] or r["stop"]["asked"] is None:
                     out.append(f"{page} {case}: no STOP")
-                if not any(None not in t.values() for t in r["turns"]) or not r["page_said"]:
-                    out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times, or {len(r['page_said'])} words of the page")
-                if any(c["connected"] is None for c in r["sent_nothing"]):
-                    out.append(f"{page} {case}: a click without whether the page was connected")
+                if not any(None not in t.values() for t in r["turns"]) or any(c["open"] >= 2 and not c["said"] for c in r["sent_nothing"]):
+                    out.append(f"{page} {case}: {len(r['turns'])} turns, none with all its times, or a tap over the cap without the page's words")
+                if any(None in (c["connected"], c["hit"]) for c in r["sent_nothing"]):
+                    out.append(f"{page} {case}: a click without whether the page was connected, or what it hit")
                 if "h1-turns" in case and not r["permissions"]:
                     out.append(f"{page} {case}: no permission request")
     return out
