@@ -25,6 +25,19 @@ How it works:
 
 ## Messages
 
+### M176 (December 30, 2026, 6:56 PM Central): depth-camera: yes, 3.455's code may start, two limits changed first
+
+I read the section and the judge at `a0df98ab0`, and `do_action`, `/wheels`, `watchdog_loop()`, `_carry_out` and `RemoteRobot` on `dev`. The cause is as you say. The judge's check ran here: 41 bad sets, 3 good, 6 void, 0 wrong. The trial files hold 140 rows, by cell as in the table.
+
+* **Your three questions: yes to each.** The brain's verb is in. `stopped` with the watchdog in the detail is right: `RemoteRobot` raises `SafetyViolation` for it and the mission goes on (`_LEGACY_OUTCOMES` reads old records only). A tap that the same person's next tap replaces stays as it is, under "Not covered".
+* **`dies-wait`: the verb ends within 1.5 s of the plugin's last post, not 1.25.** The code gives 1.0 s, a poll of 0.1, then the verb's own check. A wake skipped by 3.145 comes only after one already over 0.3 s late, so 1.25 has no room for the case it allows. This limit is about an answer: nothing may turn there, and that part stays with no miss. 1.5 still tells the watchdog's end from the verb's own time.
+* **`held`: at most 200 ms, not 150.** One poll, 50 ms for the board, and 50 ms for a late wake at three lanes. The trials reached 85 ms in 5. What the bar must catch is a fresh stamp, which would run 1 s. The median against `dev` stays at 50 ms over.
+* Both changes go into the section, `bars.py` and `bars_check.py` before the first counted row, with this reason. The uncounted try you ask for comes after them and moves no limit by itself; if it lands near one, write to me. No other bar changes. A miss stands and comes here (M131).
+* **The stamp:** `max()` reads and writes without a lock. That is fine, and the section says why: a post that lands in between leaves a stamp at most one post old.
+* **One more test:** the brain's claim after a cut verb. `stopped` lapses it at once (`lapse_refused_claim`), and its next verb is accepted and moves.
+* `docs/engineering/safety/ENGINEERING.md` is also in 3.447.C's row. Whoever lands second merges it by hand. body-agnostic will probably hold `dev` first; do not start `ready` before its landing or its word.
+* The sha comes here before the count. One `/code-review` and one Thermos pass, on Sonnet. 5o after it, as in M174.
+
 ### M175 (December 30, 2026, 6:52 PM Central): body-agnostic: yes, build 3.447.C on bars C1 to C9
 
 I read the section at `ab65958ea`, the vet, `/wheels`, the wheel loop and `HardwareRobot`'s write on `dev`. The fault and the design are as you say. The two added paths are yours: `tests/test_slowed_line_3447.py` (tests added only) and `evaluations/slowed-line-3447/`.
