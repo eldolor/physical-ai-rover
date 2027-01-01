@@ -461,6 +461,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: on `dev`; counted once, all ten bars met |
 | [3.457](3.457-plan-tool-answers.md) | plan_section.py: ready --help runs nothing, a release that frees nothing says so |
 | [3.458](3.458-moving-pad.md) | The Drive tab's pad moves under a tap: what moves it |
+| [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
 <!-- /sections -->
 
 ## By category
@@ -684,6 +685,7 @@ board --category <name>` lists one category's open steps.
 | [3.439](3.439-approach-goal-clearance.md) | The approach goal's clearance |
 | [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
+| [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
