@@ -2,11 +2,11 @@
 scope: robot-memory
 kind: cloud
 session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
-handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
+handoff: HANDOFF-2027-01-01c-robot-memory-orchestrator.md (the newest; written 2027-01-01 18:58 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C, its code (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`), in small pushed pieces with the switch off; no counted run before 13:00 UTC on January 2. It waited for 3.458.C to land, whose row held all of `tests/`. 3.460.B landed at `6b50db8e8` on 2027-01-01, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): its code is pushed at `0396a252`, switch off, with M226 and M227; tuning seeds 4620 and 4621 run; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 17:40 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.C's worker started)
+updated: 2027-01-01 18:58 (session_01JbXvZrwLe37oPfmhduuqA8, handing over)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 17:40 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.C's worker st
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M226 and M227 (2027-01-01): received and built, each in its own commit, dated, before any run.
 
 Reply to M221, M222 and M224 (2027-01-01): received. 3.460.B's records go to `dev` with this line; 3.458.C's `ready` can start after it. C's code follows, in small pushed pieces; all work stops on your word at 95% of the week.
 
@@ -47,7 +49,9 @@ In order, one worker at a time.
    the twin deploy is the user's (M219).
 4. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
-5. 3.460.E: waits on the replacement Rover (due late January 2027) and the
+5. 3.460.G: a place the arrival check said no to is taken back. After D. Design
+   and bars go to session management before code (M226).
+6. 3.460.E: waits on the replacement Rover (due late January 2027) and the
    user's presence. One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
 

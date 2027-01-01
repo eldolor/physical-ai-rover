@@ -27,7 +27,7 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
-2027-01-01 (robot-memory orchestrator session_01JbXvZrwLe37oPfmhduuqA8): `claude/robot-memory-setup` (all on dev with this line). Not `plan/3.460-real-sightings-memory` or `claim/3.460`: 3.460.C uses both.
+2027-01-01 (robot-memory orchestrator session_01JbXvZrwLe37oPfmhduuqA8): `claude/robot-memory-setup` and `claude/robot-memory-179882515513585` (all on dev with this line). Not `plan/3.460-real-sightings-memory` or `claim/3.460`: 3.460.C uses both.
 
 2027-01-01 (twin-ux orchestrator session_01JbXvZqkQnZgGGHux1YrKgS, replaces the entry of session_01JbXvZrNkapSEiaa5aKvNN1): `plan/3.458-moving-pad` and `plan/3.458-moving-pad-r2` (all of both is on dev at `02cf325cc`, the first rebased), and the released claims `claim/3.458`, `claim/3.458.B` and `claim/3.458.C`.
 
