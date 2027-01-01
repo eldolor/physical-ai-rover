@@ -25,7 +25,8 @@ the guard's lock for 1 s). `NO_IMU=1`: no frame ever has `ax`..`gz`. `RECORD=1` 
 `PUT /__gate` sets): every call of the guard is kept with its inputs, for `replay.py`; `GET /__calls`.
 `PUT /__dip {"deg"}` adds to the pitch that the body answers.
 More rows: `false`, the samples in which `status()` said unusable and `get_attitude()` right after it was usable; `aside`, the
-same with a good frame in between; `on_loop`, the `status()` calls on the event loop's thread, of `calls`; `back`, the first
+same with a good frame in between; `on_loop`, the `status()` calls on the event loop's thread, of `calls`, this file's own in
+a vet left out; `back`, the first
 good frame after each stop.
 """
 import json
@@ -140,8 +141,9 @@ loop = {"id": None}
 
 
 def status(self):
-    rows["calls"] += 1
-    rows["on_loop"] += threading.get_ident() == loop["id"]
+    if not getattr(mine, "own", False):          # not note()'s: in the vet's thread, and the wheel loop vets on the event loop
+        rows["calls"] += 1
+        rows["on_loop"] += threading.get_ident() == loop["id"]
     if PLANT == "slow":
         with self._lock:
             time.sleep(1.0)
@@ -210,8 +212,12 @@ _limit, _refusal = SafetyController._tilt_limit, SafetyController.tilt_refusal
 
 
 def note(self, why):
-    quiet = "tilt_unusable" in why
-    rows["tilt"].append([now(), why, self.tilt.status()["unusable"] if quiet else None, good.get("n", 0) - mine.n])
+    told = None
+    if "tilt_unusable" in why:
+        mine.own = True
+        told = self.tilt.status()["unusable"]
+        mine.own = False
+    rows["tilt"].append([now(), why, told, good.get("n", 0) - mine.n])
 
 
 def limit(self, v, omega):
