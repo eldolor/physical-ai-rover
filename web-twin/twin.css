@@ -32,7 +32,7 @@
 /* A second, always-in-view marker: the tab bar is on screen even when
    the banner has scrolled behind a tab switch, and a coloured rule
    there reads as "this whole app is the other environment". */
-body.env-flagged .tab-bar { border-top: 2px solid var(--accent-alert); }
+body.env-flagged .tab-bar { border-top-color: var(--accent-alert); box-shadow: inset 0 1px 0 var(--accent-alert); }   /* 2 px, and the bar no higher (3.458.B) */
 /* 3.137.B: the battery ladder (robot/battery_ladder.py), above every tab.
    Low warns (the warning colour on the card's edge); Reserve is the alarm
    colour on the edge; Power-off fills the card with it -- the robot's last
@@ -169,7 +169,24 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 .drive-stage.fills { margin-bottom: 68px; }
 /* What the STOP bar and the tab bar cover, for scrolling to a control. */
 html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
-.drive-view { min-width: 0; }
+.drive-view { min-width: 0; position: relative; }
+/* 3.458.B: the alerts over the view, out of the flow. They stay inside its box,
+   so they never lie on a control; with the page scrolled they stick to the top
+   of the screen for as long as the view is on it. Only Clear and the alert it
+   stands in take a tap. */
+.drive-over-box { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.drive-over { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 2px); max-height: 100%; overflow: hidden;
+  display: flex; flex-direction: column; gap: 3px; }
+body.env-flagged .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--env-banner-h, 30px) + 2px); }
+.drive-over > :is(.battery-banner, .tilt-alert, .tilt-record-line) { position: static; margin: 0; flex: none; }
+.drive-over > .tilt-alert { padding: 2px 3px 2px 10px; border-radius: var(--radius-sm); gap: var(--space-2); pointer-events: auto; }
+.drive-over .tilt-alert-text { font-size: 13px; line-height: 1.2; }
+/* The title alone: the whole text is on every other tab. */
+.drive-over > .battery-banner { padding: 4px 10px; border-radius: var(--radius-sm); }
+.drive-over .battery-title { font-size: var(--fs-body); }
+.drive-over :is(.battery-body, .battery-detail) { display: none; }
+.drive-over > .tilt-record-line { background: var(--surface); padding: 1px 6px; border-radius: var(--radius-sm); }
+.drive-over > .tilt-alert:not([hidden]) ~ .tilt-record-line { display: none; }   /* the alert says it */
 .drive-view .fpv-wrap { margin-top: 0; }
 .drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
 .fpv-box { position: relative; }
@@ -325,7 +342,7 @@ button.is-busy.is-waiting { pointer-events: auto; }
 .fpv-wrap { display: flex; justify-content: center; margin-top: 8px; position: relative; }
 /* 3.220.B: the camera is turned off the body's heading (its measured pan). */
 .pan-badge {
-  position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+  align-self: center; margin-top: 4px;
   padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 600;
   background: var(--surface-raised); color: var(--text); border: 1px solid var(--border-strong);
   pointer-events: none; white-space: nowrap;
@@ -1233,16 +1250,18 @@ body.debug-readouts #guide-pan-readout { display: inline; }
 /* The header is one row on every tab (3.399.E). */
 /* No opening fade: the view is measured as the tab opens. */
 #tab-drive.active { animation: none; }
+/* 3.458.B: on a scrolled page the browser picks a part and scrolls to keep it
+   in its place. The view gives up what comes in above it, so that scroll would
+   move the pad: off while the pad is on the screen (app.js). */
+body.pad-on-screen { overflow-anchor: none; }
 /* Short of height (sizeFpvCanvas() sets these): one line of header, then none,
-   with the banners' padding. A banner never loses a word. */
+   with the environment banner's padding. */
 body.drive-tight[data-tab="drive"] .wrap { padding-top: 8px; }
 body.drive-tight[data-tab="drive"] header { margin-bottom: 6px; align-items: center; }
 body.drive-tight[data-tab="drive"] header h1 { display: none; }
-body.drive-tighter[data-tab="drive"] :is(header, .tilt-record-line) { display: none; }
+body.drive-tighter[data-tab="drive"] header { display: none; }
 body.drive-tighter[data-tab="drive"] .wrap { padding-top: 2px; }
 body.drive-tighter[data-tab="drive"] .env-banner { margin-bottom: 2px; padding-top: 4px; padding-bottom: 4px; }
-body.drive-tighter[data-tab="drive"] :is(.battery-banner, .tilt-alert) { margin-bottom: 2px;
-  padding-top: 6px; padding-bottom: 6px; }
 body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-top: 6px; }
 /* A phone on its side: the controls in a column at the right, pinned just
    above the STOP bar's row, so no banner and no scrolling moves them; the

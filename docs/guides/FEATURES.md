@@ -866,9 +866,9 @@ finished map at mission start; N1's discovered map replaced it.)
 - **One screen** (3.398.B): the camera view, the depth strip, a small map
   around the robot over the view's corner, the control and STOP all fit above
   the tab bar on a phone, upright or on its side. The view takes the height
-  the controls leave; a battery or tilt banner shrinks it, or folds it away on a
-  small phone. The control and STOP do not move when a banner or the page's STOP
-  bar comes up. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
+  the controls leave. A battery or tilt banner lies over the top of the view (3.458.B), so
+  the control and STOP do not move when a banner or the page's STOP
+  bar comes up. The battery banner is one line there; its whole text is on the other tabs. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
   scrolls. The picture and
   the map follow a held drive. The look, tilt and turn buttons, the log and
   the full map are below.
