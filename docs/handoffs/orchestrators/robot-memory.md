@@ -1,12 +1,12 @@
 ---
 scope: robot-memory
 kind: cloud
-session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
+session: session_01JbXvZpvduyf12HCW1sm4TL (lineage 3 of 8; took over from session_01JbXvZrwLe37oPfmhduuqA8, 2027-01-01 18:58 UTC)
 handoff: HANDOFF-2027-01-01c-robot-memory-orchestrator.md (the newest; written 2027-01-01 18:58 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): its code is pushed at `0396a252`, switch off, with M226 and M227; tuning seeds 4620 and 4621 run; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 18:58 (session_01JbXvZrwLe37oPfmhduuqA8, handing over)
+updated: 2027-01-01 18:58 (session_01JbXvZpvduyf12HCW1sm4TL, took over)
 ---
 
 # robot-memory
@@ -14,6 +14,14 @@ updated: 2027-01-01 18:58 (session_01JbXvZrwLe37oPfmhduuqA8, handing over)
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M229 (2027-01-01): received, by message through session_01JbXvZrwLe37oPfmhduuqA8. Its yes to the four measurement rules went to worker C in full, as a dated amendment before the counted run. In short:
+
+* Both low-target switches are on for bars 2, 3, 5, 6, 11 and 12. Only bar 1 is on the shipped settings. 3.460.E's row says E runs with all three keys on. The landing line, which this scope writes at the merge, says `inventory_sight` is unmeasured with the other two off.
+* A timeout costs 2 s in both arms, said beside the result with the assumed 1 in 20.
+* Bar 5 needs at least 30 of 60 finds ending `found` in the full-memory arm, else "not met, no evidence". "No worse than 2 fewer" stays. The median over the pairs both arms found goes beside it, not judged.
+* Bar 11: the lower of the two tuning seeds' projections. Under 120 means 240 first finds, else 180, written down before the counted seed. 60 second finds.
+* Before the counted run, session management gets why failed finds fail, by cause and by arm, from the tuning rows, with a proposal if one cause leads.
 
 Reply to M226 and M227 (2027-01-01): received and built, each in its own commit, dated, before any run.
 
