@@ -378,35 +378,54 @@ def _sweep():
 
 
 ONLY_HERE = ("tests/", "evaluations/real-sightings-3460/")
-# Their stars go to the room labeller's and the battery ladder's `observe()`;
-# only the star is excused there.
-STAR_IS_ANOTHER_OBSERVE = ("evaluations/survey-pins-3413/ablate.py",
-                           "evaluations/fallback-battery-goal-3456/told.py")
+NEW_ARGS = {"asked", "floor_camera"}
+# It wraps `Inventory.observe()` and hands on what it was given: only its star is excused.
+HANDS_ON = ("evaluations/inventory-3165/sweep.py",)
+
+
+def _is_observe(node, aliases=()):
+    """`x.observe`, a bare `observe`, a name bound to either, `getattr(x, "observe")`."""
+    if isinstance(node, ast.Call):
+        return (getattr(node.func, "id", None) == "getattr" and len(node.args) > 1
+                and getattr(node.args[1], "value", None) == "observe")
+    name = getattr(node, "id", None)
+    return getattr(node, "attr", None) == "observe" or name == "observe" or name in aliases
 
 
 def _sight_callers(root):
-    """Every `observe()` call under `root`, outside ONLY_HERE, that passes
-    `asked` or `floor_camera`: by name, by position (`asked` is the 9th), by a
-    star that could hide one, or bound first through a `partial`."""
+    """Every call under `root`, outside ONLY_HERE, that hands `asked` or
+    `floor_camera` to an `observe()`, called there or passed on (`partial`, a
+    thread). Where the file speaks of the inventory, a star or a 9th positional
+    (`asked`'s place) counts too: it could hide one. Other classes have an
+    `observe()`, so elsewhere those two say nothing."""
     found = []
     for folder, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "venv")]
         for path in (Path(folder) / f for f in files if f.endswith(".py")):
             rel = path.relative_to(root).as_posix()
-            text = "" if rel.startswith(ONLY_HERE) else path.read_text(encoding="utf-8", errors="replace")
+            text = "" if rel.startswith(ONLY_HERE) else path.read_text(encoding="utf-8-sig", errors="replace")
             if "observe" not in text:
                 continue
-            for call in (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call)):
-                direct = "observe" in (getattr(call.func, "attr", None), getattr(call.func, "id", None))
-                bound = any(getattr(a, "attr", None) == "observe" for a in call.args)
-                if not (direct or bound):
+            try:
+                nodes = list(ast.walk(ast.parse(text, filename=rel)))
+            except SyntaxError:
+                continue                     # it cannot run, so it calls nothing
+            aliases = {t.id for n in nodes if isinstance(n, ast.Assign) and any(map(_is_observe, ast.walk(n.value)))
+                       for target in n.targets for t in ast.walk(target) if isinstance(t, ast.Name)}
+            for call in (n for n in nodes if isinstance(n, ast.Call)):
+                handed = [*call.args, *(k.value for k in call.keywords)]
+                direct = _is_observe(call.func, aliases)
+                if not (direct or any(_is_observe(a, aliases) for a in handed)):
                     continue
-                names = {k.arg for k in call.keywords}          # a ** has the name None
-                star = None in names or any(isinstance(a, ast.Starred) for a in call.args)
-                star = star and rel not in STAR_IS_ANOTHER_OBSERVE
-                if names & {"asked", "floor_camera"} or star or len(call.args) - bound > 8:
+                said = {k.arg for k in call.keywords} | {
+                    c.value for a in handed for d in ast.walk(a) if isinstance(d, ast.Dict)
+                    for c in d.keys if isinstance(c, ast.Constant)}
+                hidden = "inventory" in text.lower() and rel not in HANDS_ON and (
+                    None in {k.arg for k in call.keywords} or len(call.args) > 8 + (not direct)
+                    or any(isinstance(a, ast.Starred) for a in call.args))
+                if said & NEW_ARGS or hidden:
                     found.append(f"{rel}:{call.lineno}")
-    return sorted(found)
+    return sorted(set(found))
 
 
 def test_nothing_uses_the_new_arguments_before_step_c():
@@ -420,13 +439,20 @@ def test_nothing_uses_the_new_arguments_before_step_c():
 @pytest.mark.parametrize("call, caught", [
     ("inv.observe(d, p, s, asked=names)", True),
     ("self.inventory.observe(d, p, s, floor_camera=cam)", True),
-    ("inv.observe(d, p, s, **kw)", True),
-    ("inv.observe(*a)", True),
-    ("inv.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04, names)", True),
+    ("inventory.observe(d, p, s, **kw)", True),
+    ("inventory.observe(*a)", True),
+    ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04, names)", True),
     ("partial(inv.observe, asked=names)", True),
-    ("observe(d, p, s, asked=names)", True),
-    ("inv.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
-    ("inv.observe(d, p, s, lidar_x_m=0.04)", False)])
+    ("partial(observe, asked=names)", True),
+    ("look = inv.observe; look(d, p, s, asked=names)", True),
+    ("Thread(target=inv.observe, args=(d, p, s), kwargs={'asked': names})", True),
+    ("getattr(inv, 'observe')(d, p, s, asked=names)", True),
+    ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
+    ("inventory.observe(d, p, s, lidar_x_m=0.04)", False),
+    ("MissionRunner(inventory, floor_camera=cam); stairs.observe(x)", False),
+    ("stairs.observe(*reading)", False),              # another class's observe()
+    ("strip.observe(1, 2, 3, 4, 5, 6, 7, 8, 9)", False),
+    ("print 'observe', asked", False)])               # does not parse
 def test_a_planted_caller_is_caught(tmp_path, call, caught):
     for home in ("control", "tests", "evaluations/real-sightings-3460"):
         (tmp_path / home).mkdir(parents=True)
