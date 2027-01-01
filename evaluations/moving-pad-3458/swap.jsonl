@@ -1,0 +1,9 @@
+{"size": "360", "cause": "wheels", "way": "to the joystick", "after_s": 5.0, "stop": "btn-stop", "place": [131, 390, 229, 442], "middle": "joystick", "hits": {"joystick": 8, "joystick-wrap": 1}}
+{"size": "360", "cause": "drive", "way": "to the arrows", "after_s": 1.7, "stop": "btn-joystick-stop", "place": [27, 356, 121, 444], "middle": "btn-left", "hits": {"dpad": 3, "btn-left": 6}}
+{"size": "360", "cause": "drive", "way": "to the joystick", "after_s": 1.7, "stop": "btn-stop", "place": [131, 390, 229, 442], "middle": "joystick", "hits": {"joystick": 8, "joystick-wrap": 1}}
+{"size": "390", "cause": "wheels", "way": "to the joystick", "after_s": 5.0, "stop": "btn-stop", "place": [141, 418, 249, 470], "middle": "joystick", "hits": {"btn-joystick-stop": 2, "joystick": 6, "joystick-wrap": 1}}
+{"size": "390", "cause": "drive", "way": "to the arrows", "after_s": 1.7, "stop": "btn-joystick-stop", "place": [27, 371, 151, 459], "middle": "dpad", "hits": {"dpad": 5, "btn-forward": 1, "btn-left": 2, "btn-stop": 1}}
+{"size": "390", "cause": "drive", "way": "to the joystick", "after_s": 1.7, "stop": "btn-stop", "place": [141, 418, 249, 470], "middle": "joystick", "hits": {"btn-joystick-stop": 2, "joystick": 6, "joystick-wrap": 1}}
+{"size": "430", "cause": "wheels", "way": "to the joystick", "after_s": 5.0, "stop": "btn-stop", "place": [156, 437, 274, 489], "middle": "joystick", "hits": {"btn-joystick-stop": 2, "joystick": 6, "joystick-wrap": 1}}
+{"size": "430", "cause": "drive", "way": "to the arrows", "after_s": 1.7, "stop": "btn-joystick-stop", "place": [32, 390, 186, 478], "middle": "dpad", "hits": {"dpad": 5, "btn-forward": 1, "btn-left": 2, "btn-stop": 1}}
+{"size": "430", "cause": "drive", "way": "to the joystick", "after_s": 1.7, "stop": "btn-stop", "place": [156, 437, 274, 489], "middle": "joystick", "hits": {"btn-joystick-stop": 2, "joystick": 6, "joystick-wrap": 1}}

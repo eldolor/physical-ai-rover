@@ -130,6 +130,8 @@ def cell(s, b, name, old):
         page.evaluate("window.scrollTo(0, 60)")
         page.wait_for_timeout(200)
     ids = (JOY if mode == "joy" else ARROWS) + ["btn-stop-bar"]
+    # The last cell's move is over, and its bar gone.
+    page.wait_for_function("() => !document.getElementById('btn-stop-bar').checkVisibility()", timeout=20000)
     if finger == "down":
         x, y = p.middle("#joystick" if mode == "joy" else "#btn-left")
         p.down(7, (x, y))
@@ -139,8 +141,6 @@ def cell(s, b, name, old):
             page.wait_for_function("() => document.getElementById('btn-stop-bar').checkVisibility()", timeout=8000)
         page.wait_for_timeout(300)
         page.evaluate("held.lost.length = held.clicks.length = 0")
-    else:                                        # the last cell's move is over, and its bar gone
-        page.wait_for_function("() => !document.getElementById('btn-stop-bar').checkVisibility()", timeout=20000)
 
     def event(what, change, sel, shown):
         page.evaluate("([i, s]) => held.start(i, s)", [ids, STOPS])
