@@ -1505,7 +1505,8 @@ def test_the_finds_are_scored_as_written():
 def test_a_sample_with_a_hole_meets_nothing():
     finds = _finds()
     rows = _find_rows(finds)
-    for part in (rows[1:], rows + rows[:1], rows[:4], rows + [{**r, "seed": 2} for r in rows],
+    for part in (rows[1:], rows + rows[:1], rows[:4], [r for r in rows if r["k"] == 30],
+                 rows + [{**r, "seed": 2} for r in rows],
                  [{**r, "low": "off"} for r in rows]):
         assert set(_met(finds.score(part)).values()) == {None}
 

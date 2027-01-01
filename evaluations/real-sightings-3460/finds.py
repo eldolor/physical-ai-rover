@@ -407,7 +407,7 @@ def score(rows):
     took = lambda r: r["s"] if r["outcome"] == "found" else LIMIT_S                  # noqa: E731
     found = [sum(p[i]["outcome"] == "found" for p in pairs) for i in (0, 1)]
     mid = [statistics.median(took(p[i]) for p in pairs) if pairs else None for i in (0, 1)]
-    forgot = lambda rs, f: [sum(c) for c in zip(*(r[f] for r in rs))]                # noqa: E731
+    forgot = lambda rs, f: [sum(c) for c in zip(*(r[f] for r in rs))] or [0, 0, 0]                # noqa: E731
     not_asked = tally["own_lowered_not_asked"] + tally["shadow_lowered_not_asked"]
     contacts, wrong = (sum(r[f] for r in sight) for f in ("contacts", "wrong_found"))
     want = {(seed, h, k, arm, find) for seed in {r["seed"] for r in rows} for h in HOUSES for k in range(FINDS)
