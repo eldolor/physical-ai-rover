@@ -1234,3 +1234,21 @@ def test_the_frames_age_is_the_cameras_own_limit():
     from robot.camera_stream import DEFAULT_STALE_S
     assert mr.FRAME_AGE_S == DEFAULT_STALE_S
     assert (mr.SIGHT_TURNED_DEG, mr.SIGHT_MOVED_M, inv.ABSENT_FLOOR_P) == (5.0, 0.20, 0.05)
+
+
+@pytest.mark.parametrize("name, visible, none, no_crop, at_5, true_5, at_10, true_10, true", [
+    ("evaluations/inventory-346/heldout-live.json", 222, 50, 16, 17, 1236, 21, 1272, 1349),
+    ("evaluations/gpu-yoloe/yoloe-11s-seg_none.json", 323, 72, 18, 19, 851, 27, 868, 909)])
+def test_the_absent_floors_recorded_counts(name, visible, none, no_crop, at_5, true_5, at_10, true_10, true):
+    """C10 point 1, recomputed from the two files recorded on phone walks with
+    the shipped detector (not the Rover's camera)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("absent_floor_3460", RECORDS / "absent_floor.py")
+    af = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(af)
+    assert name in af.FILES and len(af.FILES) == 2
+    for floor, false_looks, true_looks in ((None, none, true), (inv.ABSENT_FLOOR_P, at_5, true_5),
+                                           (0.10, at_10, true_10)):
+        assert af.counts(name, floor) == {
+            "visible": visible, "false_looks": false_looks, "false_no_crop": no_crop,
+            "true_absent": true, "true_looks": true_looks}
