@@ -492,9 +492,16 @@ def _why_failed(rows):
         if r["outcome"] == "found":
             continue
         seen = r["drawn"].get("detected", 0) > 0
-        causes["three_vision_failures" if r["outcome"] == "failed"
-               and r["end_reason"].startswith("vision unavailable") else "never_sighted" if not seen else "arrival_refused" if r["arrivals_refused"]
-               else "arrival_unconfirmed" if r["outcome"] == "arrived_unconfirmed" else "time_limit" if r["outcome"] == "out_of_budget" else f"other: {r['outcome']}"] += 1
+        if r["outcome"] == "failed":                  # a crash is not called a timeout, nor a target never sighted
+            cause = "three_vision_failures" if r["end_reason"].startswith("vision unavailable") else "other: failed"
+        elif not seen:
+            cause = "never_sighted"
+        elif r["arrivals_refused"]:
+            cause = "arrival_refused"
+        else:
+            cause = {"arrived_unconfirmed": "arrival_unconfirmed",
+                     "out_of_budget": "time_limit"}.get(r["outcome"], f"other: {r['outcome']}")
+        causes[cause] += 1
         outcomes[f"{r['outcome']}, {'sighted' if seen else 'never sighted'}"] += 1
     return {"of": len(rows), "causes": dict(causes.most_common()), "outcomes": dict(outcomes.most_common())}
 

@@ -1560,7 +1560,7 @@ def test_why_the_finds_failed():
     assert finds._why_failed(rows)["causes"] == {"never_sighted": 1, "time_limit": 1, "arrival_refused": 1,
                                                  "arrival_unconfirmed": 1, "other: exhausted": 1,
                                                  "three_vision_failures": 1}
-    crash = {"outcome": "failed", "drawn": {"detected": 1}, "arrivals_refused": 0, "end_reason": "step failed: KeyError"}
+    crash = {"outcome": "failed", "drawn": {"detected": 0}, "arrivals_refused": 1, "end_reason": "step failed: KeyError"}
     assert finds._why_failed([crash])["causes"] == {"other: failed": 1}
 
 
