@@ -159,7 +159,7 @@ def test_the_view_the_map_and_the_controls_share_one_screen(drive, size, control
         assert page.evaluate(BOX, sel)["h"] >= TAP_MIN_PX, sel
 
 
-def test_a_battery_banner_shrinks_the_view_and_keeps_stop_on_screen(drive):
+def test_a_battery_banner_leaves_the_view_and_stop_as_they_were(drive):
     page, _, url = drive()
     before = page.evaluate(BOX, "#fpv-canvas")["w"]
     page.route(url + "/battery", lambda r: r.fulfill(
@@ -169,7 +169,7 @@ def test_a_battery_banner_shrinks_the_view_and_keeps_stop_on_screen(drive):
     expect(page.locator("#battery-banner")).to_be_visible(timeout=15000)
     page.wait_for_timeout(300)
     _on_screen(page, "#fpv-canvas", *CONTROLS["pad"])
-    assert page.evaluate(BOX, "#fpv-canvas")["w"] < before
+    assert page.evaluate(BOX, "#fpv-canvas")["w"] == before      # 3.458.B: it lies over the view
 
 
 @pytest.mark.parametrize("size", SIZES)

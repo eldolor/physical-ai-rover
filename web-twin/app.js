@@ -1087,7 +1087,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     el.dataset.record = recording ? "1" : "";
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
-    document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");
+    var clear = document.getElementById("btn-tilt-clear"), asks = !!s && s.state === "holding";
+    if (asks && clear.hidden) el.parentNode.scrollTop = 0;       // 3.458.B: seen, if the alerts' column was scrolled
+    clear.hidden = !asks;
     renderTiltRecord();
   }
 
@@ -3169,7 +3171,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   function pinPad() {
     const pad = joy.el.getBoundingClientRect();
     const top = document.getElementById("drive-controls").getBoundingClientRect().top;
-    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W, upright: phoneUpright() };
+    joy.pin = { left: pad.left, top: pad.top, pageTop: top + window.scrollY, viewW: FPV_W, fills: viewFills, upright: phoneUpright() };
   }
   function padMoved() {
     const pad = joy.el.getBoundingClientRect();
@@ -3958,7 +3960,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   const fpvCanvas = document.getElementById("fpv-canvas");
   const fpvCtx = fpvCanvas.getContext("2d");
 
-  let FPV_W = 320, FPV_H = 200;
+  let FPV_W = 320, FPV_H = 200, viewFills = false;
   const FPV_ASPECT = 200 / 320;
 
   // clientWidth includes the element's own padding, so subtract it to get
@@ -3979,7 +3981,14 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   const VIEW_FULL_H = 125, VIEW_MIN_H = 90;   // below MIN the picture folds away
   const STRIP_ROW = 14;                       // the depth strip under the picture
   const STAGE_GAP = 8;                        // .drive-stage's gap, none under a folded view
-  const VIEW_SLACK = 120;                     // spare height given to the view, so the controls keep their place
+  const VIEW_SLACK = 120;                     // spare height given to the view, so the controls end at the STOP bar's row
+  const VIEW_MAX_W = 480;
+  // 3.458.B: what the environment banner takes of the page, the one thing that
+  // still comes in above the pad.
+  function envBannerRoom() {
+    const el = document.getElementById("env-banner");
+    return el.offsetHeight ? el.getBoundingClientRect().height + parseFloat(getComputedStyle(el).marginBottom) : 0;
+  }
   function fpvHeightLeft() {
     const stage = document.getElementById("drive-stage");
     const controls = document.getElementById("drive-controls");
@@ -3990,6 +3999,31 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     }
     return tabs - STOP_BAR_ROW - VIEW_GAP - (stage.getBoundingClientRect().top + window.scrollY)
       - (beside ? 0 : controls.offsetHeight);
+  }
+
+  // ---------- 3.458.B: the alerts lie over the view on Drive ----------
+  // In the page's flow a banner moved the pad by its own height, under a
+  // finger. So on Drive the same elements, with their roles, lie in
+  // #drive-over, over the camera view; on the other tabs they are back in
+  // their places at the top.
+  const ALERTS = ["tilt-alert", "battery-banner", "tilt-record-line"].map(function (id) {
+    const el = document.getElementById(id), home = document.createComment(id);
+    el.before(home);
+    return { el: el, home: home };
+  });
+  // With the phone on its side the control is pinned, so nothing above can move
+  // it, and it stays while the view scrolls away. There the tilt alert and the
+  // battery banner stand in #drive-top, in the flow, and stick to the top.
+  function placeAlerts(tab) {
+    const over = document.getElementById("drive-over"), note = document.getElementById("drive-note"), badge = document.getElementById("pan-badge");
+    const drive = tab === "drive", beside = drive && getComputedStyle(document.getElementById("drive-controls")).position === "fixed";
+    ALERTS.forEach(function (a) {
+      const line = a.el.id === "tilt-record-line";
+      const at = !drive || beside && line ? a.home.parentNode : beside ? document.getElementById("drive-top") : over;
+      if (a.el.parentNode === at) return;
+      if (at === a.home.parentNode) a.home.after(a.el);
+      else at.insertBefore(a.el, at !== over ? null : a.el.id === "tilt-alert" ? note : badge);   // Clear first: nothing pushes it down
+    });
   }
 
   // STOP and the controls come before the picture, and the picture before the
@@ -4010,7 +4044,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
 
   function sizeFpvCanvas() {
     syncTabBarHeight();
+    placeAlerts(document.body.dataset.tab);      // a turned phone
     const view = document.querySelector(".drive-view"), body = document.body.classList;
+    view.style.setProperty("--drive-top-h", document.getElementById("drive-top").offsetHeight + "px");
     const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
     const held = !!joy.pin && getComputedStyle(document.getElementById("drive-controls")).position !== "fixed";
@@ -4020,19 +4056,25 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
     const folded = room < VIEW_MIN_H;
     view.classList.toggle("folded", folded);
-    const next = folded ? FPV_W : Math.min(480, Math.floor(avail), Math.floor(room / FPV_ASPECT),
-                                               held ? joy.pin.viewW : Infinity);
-    const spare = room - (folded ? 0 : next * FPV_ASPECT);
+    // 3.458.B: the whole picture, if there is room. With more than VIEW_SLACK
+    // over, the controls follow it; else the view fills. Judged without the
+    // environment banner, whose height the view gives up in either case, so the
+    // controls stand where they would without it.
+    const env = envBannerRoom(), whole = Math.min(VIEW_MAX_W, Math.floor(avail)) * FPV_ASPECT;
+    viewFills = held ? joy.pin.fills : folded || room + env - whole <= VIEW_SLACK;
+    const next = folded ? FPV_W : Math.min(VIEW_MAX_W, Math.floor(avail), Math.floor(room / FPV_ASPECT),
+                                               held ? joy.pin.viewW : Infinity,
+                                               viewFills ? Infinity : Math.floor((whole - env) / FPV_ASPECT));
     // Exactly the height left, so the controls end at the STOP bar's row
     // whatever is above: a banner that comes up mid-hold does not move them.
     const all = room + (held ? STRIP_ROW + STAGE_GAP : VIEW_GAP) - (folded ? 0 : STAGE_GAP);
-    const fills = all > 0 && (held || spare <= VIEW_SLACK);
-    view.style.minHeight = fills ? all + "px" : "";
+    // Folded, it keeps the room the tilt alert's Clear needs (48 px): the alerts lie in this box.
+    const tall = folded ? Math.max(all, 48) : viewFills || held ? all : Math.round(whole) + STRIP_ROW - env;
+    view.style.minHeight = tall > 0 ? tall + "px" : "";
     // Then the next thing down is the look buttons, and a held one brings the
     // STOP bar up: over them, it would end the hold. Its row stays empty.
-    document.getElementById("drive-stage").classList.toggle("fills", fills || folded);
-    shiftPad();
-    if (next === FPV_W && fpvCanvas.width) return false;
+    document.getElementById("drive-stage").classList.toggle("fills", viewFills);
+    if (next === FPV_W && fpvCanvas.width) { shiftPad(); return false; }
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);
     const dpr = window.devicePixelRatio || 1;
@@ -4042,6 +4084,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     fpvCanvas.style.height = FPV_H + "px";
     // The strip's zones line up with the view's columns.
     document.getElementById("depth-strip").style.width = FPV_W + "px";
+    shiftPad();                       // 3.458.B: after the picture has its size, which the view's box cannot go under
     fpvCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     return true;
   }
@@ -11654,6 +11697,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // couldn't measure themselves. This is a no-op where ResizeObserver
     // exists (it fires on its own); it's the actual fix on browsers
     // without it.
+    placeAlerts(name);
     relayoutCanvases();
     if (name === "drive") readingTick();     // 3.275: not a poll late
   }
@@ -11720,11 +11764,19 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   if (window.ResizeObserver) {
     const canvasObserver = new ResizeObserver(relayoutCanvases);
     // 3.398.B: and whatever takes height from the view.
-    [".drive-view", "header", "#battery-banner", "#tilt-alert", "#env-banner", "#drive-controls",
-     ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
+    [".drive-view", "header", "#env-banner", "#drive-top", "#drive-controls", ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
     window.addEventListener("resize", relayoutCanvases);      // a height alone changes none of them
   } else {
     window.addEventListener("resize", relayoutCanvases);
+  }
+  // 3.458.B: an observer of sizes answers a frame later; this one before any
+  // frame or tap sees the pad moved.
+  new MutationObserver(relayoutCanvases).observe(document.getElementById("env-banner"),
+    { attributes: true, attributeFilter: ["class"], childList: true });
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function (seen) {
+      document.body.classList.toggle("pad-on-screen", seen[seen.length - 1].isIntersecting);
+    }).observe(document.getElementById("drive-controls"));
   }
 
   // ---------- restore prior session ----------

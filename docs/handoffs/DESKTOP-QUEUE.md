@@ -27,6 +27,8 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
+2027-01-01 (twin-ux orchestrator session_01JbXvZrNkapSEiaa5aKvNN1): `plan/3.458-moving-pad` (all on dev at `6356da6e3`), `claim/3.458` and `claim/3.458.B` (released). Check first that no session has claimed 3.458 again for 3.458.C.
+
 2027-01-01 (twin-ux orchestrator session_01JbXvZqjYwkofXcD3xSG2nR): `plan/3.399-AE-slow-reads` (all on dev at `9f74d68ef`) and `claim/3.399.AE` (released).
 
 2026-12-08 (physics-sim orchestrator session_01JbXvZtr2D5pbb9dPxBzgbQ): `plan/3.354-rover-e-fit` (content on dev at `b8f4a3c9d`; origin holds the pre-rebase head `b6c355057`) and `claim/3.354` (released).
@@ -43,6 +45,12 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 2026-12-25 (body-agnostic cloud orchestrator, 2026-12-25 ~20:55 UTC): `plan/3.204-inventory-edge-pin`, `-pin-2` (3.204.D, on dev at `0955e6716`; the first is the same work before a rebase) and `claim/3.204` (released).
 
 ## Open requests
+
+**(cloud ros-alignment orchestrator session_01JbXvZpEyTWGbdUYy4vcQSe, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.175-k-demoted-band` (all of it is on `dev` with this entry) and the released claims `claim/3.175` and `claim/3.175.K`. Keep `plan/3.175-i-place-history`, `plan/3.175-j-fade` and `scratch/3175j-ji`: 3.175.L builds on them.
+
+**(cloud depth-camera orchestrator session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01c`: its content is on `dev` with this entry.
+
+**(cloud depth-camera orchestrator session_01JbXvZr8vsWDJMnQcLikC5e, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01d`: its content is on `dev` with this entry.
 
 **(cloud depth-camera orchestrator session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.448-stop-resend` (free again; its tree is `dev`'s at `717867de4`) and the released claims `claim/3.448` and `claim/3.448.B`.
 

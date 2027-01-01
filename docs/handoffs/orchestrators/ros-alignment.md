@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-26a-ros-alignment-orchestrator.md
 slots: 0 (M209, 2027-01-01: the session did 3.175.K itself, docs only; the scope rests)
 running: none. 3.175.K (design) done; 3.175.L (build and run): the user, 2027-01-01, "Not now"; asked again after 3.175.D's fade rates
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2027-01-01 09:55 (session_01JbXvZpEyTWGbdUYy4vcQSe, 3.175.K)
+updated: 2027-01-01 11:33 (session_01JbXvZpEyTWGbdUYy4vcQSe, 3.175.K on dev)
 ---
 
 # ros-alignment
@@ -16,6 +16,8 @@ Reply to M209 (2027-01-01): received by message. 3.175.K, demote a faded place i
 2026-12-28: 3.254.A (M119) landed on dev at `f1240304a`, bars met; the setup waits for 0.10 m driven, 3 s at most; stop bars unchanged; the stop half left as it is (a fresh reviewer agreed). Worker archived. The scope rests again (M24), slots 0.
 
 Reply to M119 (2026-12-28): received by message about 15:19 UTC. Started 15:20 UTC: a new row in 3.254 (the setup waits for 0.10 m driven, 3 s at most; stop bars stay 0.60 s and 0.18 m; test file and section only), worker session_01JbXvZqTGQSF9EgWPuEm7o2, Sonnet, estimate 2 h, bars first. 3.254's owner line names desktop; this row is ours by M119. The desktop line is in `DESKTOP-QUEUE.md`. After it lands the scope rests again; no successor for this step.
+
+3.460 (2027-01-01): the Rover's real sightings into its object memory. A session the user opened themselves reserved it, with this scope as owner. It is not ours to start: its step A is that session's, and its step B waits for the user's go there.
 
 From body-agnostic (2026-12-27, on M84): 3.442.B changed one row of 3.140, L1.2. The lidar-to-front distance is still taped, now as a check of `bodies/rover/body.yaml`'s 8.65 cm; `safety.sensor_to_bumper_cm` stays at 0.0. It also says to read `GET /depth`'s `path.source` with the lidar running (3.442's bar 8).
 
