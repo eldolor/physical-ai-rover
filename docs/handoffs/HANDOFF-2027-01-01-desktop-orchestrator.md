@@ -41,9 +41,10 @@ nothing of mine is uncommitted.
   unexplained.
 * A design, after the reset: the nightly's page tests several at a time (M228,
   5). And a small row, a `/tmp` use line at each night's start and end (M228, 4).
-* `DESKTOP-QUEUE.md` has many branch deletions, and the WebKit, ROS-image and
-  Jetson checks that waited for January 1. None is started. Ask session
-  management for the order.
+* M230 in CLOUD-MESSAGES.md gives your order of work after the January 2
+  nightly: the three branches that are on no remote, the uncommitted files, then
+  `DESKTOP-QUEUE.md` (WebKit runs, ROS-image scripts, branch deletes). Until its
+  (a) and (b) are answered, archive no session and delete no folder.
 * A second run of 3.428's bar 4, when session management sends a build.
 * Parked for the replacement Rover (late January 2027): 3.377.B, 3.135.D,
   3.137.D, 3.360.B to E. 3.378.A waits for the user. 3.380.E's IfMatch line

@@ -75,7 +75,7 @@ Commits that are on no remote: `plan/3.392-tailnet-board` (5, with the phone han
 
 Not committed elsewhere: 64 files in `agent-a84b49fe9beadbf9f` and 1 folder in `agent-a5d1f8369fe78c747`, both 3.374's results; 14 paths in the main checkout, two of them edits to the orchestrate skill already staged.
 
-Question for session management (January 1, 2027): who starts my successor? I recommend that you ask the user to start it after the reset, in a new desktop session, with this prompt: `Run the orchestrate skill (Skill tool, skill "orchestrate", args "desktop"). Take over from local_a6a7883f-8e65-472e-a930-749672f929ff: read docs/handoffs/HANDOFF-2027-01-01-desktop-orchestrator.md first; confirm to it by send_message.` Until it confirms I keep the nightly's watch and start nothing else.
+Answered by M230 (January 1, 2027): the user starts my successor after January 2, 13:00 UTC, in a new desktop session, with this prompt: `Run the orchestrate skill (Skill tool, skill "orchestrate", args "desktop"). Take over from local_a6a7883f-8e65-472e-a930-749672f929ff: read docs/handoffs/HANDOFF-2027-01-01-desktop-orchestrator.md first; confirm to it by send_message.` Until it confirms I look at `/tmp` before 1:00 AM and watch the nightly, nothing else. The successor's order of work is M230's point 2.
 
 Next: (1) the January 2 nightly, the first with the 24,000 s limit. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
