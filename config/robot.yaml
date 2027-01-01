@@ -586,6 +586,9 @@ brain:
   # instead of ranging it by the nearer edge. OFF: dev's ranging rule is the
   # user's (2026-11-17); only the user's word turns it on.
   inventory_edge_gate: false
+  # 3.460.C: what the on-board detector sees on a find goes into the object
+  # inventory: off | on. OFF on the Rover until 3.460.E passes.
+  inventory_sight: "off"
   resume_v: 11.8
   # 3.178: valuables noticed beside the target on every mission, reported in
   # the inventory's `watch` block (at most 8; [] switches it off).

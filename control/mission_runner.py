@@ -1106,6 +1106,7 @@ class MissionRunner:
         detections_fn: Optional[Callable[[dict], Optional[list]]] = None,
         watch_list: Optional[Sequence[str]] = None,
         inventory_edge_gate: bool = False,
+        inventory_sight: str = "off",
         mission_time_limit_s: Optional[float] = None,
         recharge_resume: bool = False,
         resume_v: float = docking.RESUME_V,
@@ -1349,6 +1350,11 @@ class MissionRunner:
         self.inventory = (Inventory(edge_gap_m=EDGE_GAP_M if inventory_edge_gate else None)
                           if inventory else None)
         self.detections_fn = detections_fn or frame_detections
+        # 3.460.C: `on`, a find's inventory is fed by what its on-board
+        # detector says (off, here and the brain's default: today's path).
+        if inventory_sight not in ("off", "on"):
+            raise ValueError(f"inventory_sight must be 'off' or 'on'; got {inventory_sight!r}")
+        self.inventory_sight = inventory_sight
         # 3.178: the watch list (None: the default five; () : off). Read only
         # by the report's `watch` block: no policy sees it, and the car's
         # perception is not prompted with it until 3.178's B4-B6 are met.

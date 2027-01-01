@@ -644,7 +644,7 @@ Config keys (`brain:` block): `inventory_dir` (`recordings/inventory`),
 it is set, and leaves it unset if the lookup fails;
 `INVENTORY_BUCKET=` (empty) means local only and overrides a bucket in
 the yaml, 3.55),
-`inventory_prefix` (`inventory`), `inventory_edge_gate` (`false`, 3.204.B: the depth-edge gate above; the user's word turns it on). Objects land at
+`inventory_prefix` (`inventory`), `inventory_edge_gate` (`false`, 3.204.B: the depth-edge gate above; the user's word turns it on), `inventory_sight` (`off`, 3.460.C). Objects land at
 `s3://<bucket>/<prefix>/<hostname>/<UTC time to the microsecond>-<target>.json`
 (to the second before 3.55, when two quick missions shared a key).
 

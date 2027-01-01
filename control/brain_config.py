@@ -327,6 +327,10 @@ DEFAULTS = {
     # of ranging it by the nearer edge. OFF: dev's ranging rule is the
     # user's (2026-11-17); only the user's word turns it on.
     "inventory_edge_gate": False,
+    # 3.460.C: what the on-board detector sees on a find goes into the object
+    # inventory (`MissionRunner(inventory_sight=...)`): off | on. OFF until
+    # 3.460.E passes on the Rover: off is the path before 3.460, unread.
+    "inventory_sight": "off",
     "mission_wall_limit_s": 14400.0,
     "charge_stall_s": 300.0,
     # A `vision` mission's paid /navigate calls (one per step), counted per
@@ -512,6 +516,8 @@ EXPLORE_DROPS = ("off", "on")
 EXPLORE_FELT = ("off", "on")
 # 3.365: the floor-contact range of a low target (`explore_floor_range`).
 EXPLORE_FLOOR_RANGE = ("off", "on")
+# 3.460.C: real sightings into the object inventory on finds.
+INVENTORY_SIGHT = ("off", "on")
 # 3.374.B: arrival on a low target (`arrival_low_target`).
 ARRIVAL_LOW_TARGET = ("off", "on")
 # 3.230.C: driven and held (`explore_held`).
@@ -661,6 +667,8 @@ def load_brain_config(config_path=None) -> dict:
         merged["explore_felt"] = os.environ["EXPLORE_FELT"].strip().lower()
     if os.environ.get("EXPLORE_FLOOR_RANGE", "").strip():
         merged["explore_floor_range"] = os.environ["EXPLORE_FLOOR_RANGE"].strip().lower()
+    if os.environ.get("INVENTORY_SIGHT", "").strip():      # 3.460.C's live run
+        merged["inventory_sight"] = os.environ["INVENTORY_SIGHT"].strip().lower()
     if os.environ.get("EXPLORE_HELD", "").strip():
         merged["explore_held"] = os.environ["EXPLORE_HELD"].strip().lower()
     if os.environ.get("ARRIVAL_LOW_TARGET", "").strip():
@@ -872,6 +880,14 @@ def load_brain_config(config_path=None) -> dict:
     if merged["arrival_low_target"] not in ARRIVAL_LOW_TARGET:
         raise ValueError(f"brain.arrival_low_target must be one of {ARRIVAL_LOW_TARGET}; "
                          f"got {merged['arrival_low_target']!r}")
+    # 3.460.C: the same on/off reading.
+    if isinstance(merged["inventory_sight"], bool):
+        merged["inventory_sight"] = "on" if merged["inventory_sight"] else "off"
+    if isinstance(merged["inventory_sight"], str):
+        merged["inventory_sight"] = merged["inventory_sight"].strip().lower()
+    if merged["inventory_sight"] not in INVENTORY_SIGHT:
+        raise ValueError(f"brain.inventory_sight must be one of {INVENTORY_SIGHT}; "
+                         f"got {merged['inventory_sight']!r}")
     # 3.230.C: the same on/off reading.
     if isinstance(merged["explore_held"], bool):
         merged["explore_held"] = "on" if merged["explore_held"] else "off"

@@ -551,3 +551,92 @@ def test_the_code_still_gives_the_recorded_missions(house, k, monkeypatch):
             a, b = now["arms"][arm][what], was["arms"][arm][what]
             assert (len(a), sum(x[0] <= 0.5 for x in a)) == (len(b), sum(x[0] <= 0.5 for x in b)) \
                 if what == "low" else a == b
+
+
+# ---------- step C: what perception sees on a find ----------
+
+def _yaml(tmp_path, line):
+    p = tmp_path / "robot.yaml"
+    p.write_text(f"brain:\n  {line}\n")
+    return p
+
+
+@pytest.mark.parametrize("line, want", [
+    ("inventory_sight: off", "off"), ("inventory_sight: 'on'", "on"), ("inventory_sight: on", "on"),
+    ("inventory_sight: ' ON '", "on"), ("min_distance_cm: 20.0", "off")])
+def test_the_switch_reads_off_and_on(tmp_path, monkeypatch, line, want):
+    monkeypatch.delenv("INVENTORY_SIGHT", raising=False)
+    assert load_brain_config(_yaml(tmp_path, line))["inventory_sight"] == want
+
+
+def test_the_switch_is_off_as_shipped_and_refuses_anything_else(tmp_path, monkeypatch):
+    monkeypatch.delenv("INVENTORY_SIGHT", raising=False)
+    assert load_brain_config()["inventory_sight"] == "off"
+    for bad in ("inventory_sight: both", "inventory_sight: 1", "inventory_sight: null"):
+        with pytest.raises(ValueError, match="inventory_sight"):
+            load_brain_config(_yaml(tmp_path, bad))
+    monkeypatch.setenv("INVENTORY_SIGHT", " On ")
+    assert load_brain_config()["inventory_sight"] == "on"
+
+
+class _Spy:
+    """Counts the calls made of the named methods of `obj`, and passes them on."""
+
+    def __init__(self, obj, *names):
+        self.calls = []
+        for name in names:
+            setattr(obj, name, self._count(name, getattr(obj, name)))
+
+    def _count(self, name, real):
+        def call(*a, **k):
+            self.calls.append(name)
+            return real(*a, **k)
+        return call
+
+
+def _find(sight=None, vision_fn=None, target="keys", strip=True, house="complex_house", **kw):
+    """An explore find on a simulated body whose frames carry no detections,
+    as a real camera's do not (`strip`)."""
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    from tests.conftest import mock_world_for
+    robot = MockRobot(build_world(house), render=False)
+    if strip:
+        real = robot.get_camera_frame
+        robot.get_camera_frame = lambda: {k: v for k, v in real().items() if k != "detections"}
+    if sight is not None:
+        kw["inventory_sight"] = sight
+    kw.setdefault("policy", "frontier")
+    return MissionRunner(robot, target_object=target, vision_fn=vision_fn,
+                         world=mock_world_for(robot), **kw)
+
+
+def test_the_runner_takes_off_or_on_only():
+    assert _find().inventory_sight == "off"
+    with pytest.raises(ValueError, match="inventory_sight"):
+        _find(sight="yes")
+
+
+def test_off_makes_no_read_for_a_camera_frame():
+    runner = _find(sight="off")
+    body, world = (_Spy(runner.robot, "get_scan", "get_odometry", "describe"),
+                   _Spy(runner.world, "get_pose"))
+    runner._gated.get_camera_frame()
+    assert body.calls == world.calls == [] and runner.inventory.frames == 0
+
+
+def test_the_switch_builds_the_camera_for_the_inventory_alone():
+    """Explore's and arrival's own switches decide theirs (C5)."""
+    from control.brain_server import _floor_camera_for
+    off = {"explore_floor_range": "off", "arrival_low_target": "off", "inventory_sight": "off"}
+    assert _floor_camera_for(off) is None
+    camera = _floor_camera_for({**load_brain_config(), **off, "inventory_sight": "on"})
+    assert camera == CAMERA
+    from tests.test_explore import FakeNav
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    runner = _find(sight="on", policy="explore", floor_camera=camera,
+                   navigator=FakeNav(MockRobot(build_world("complex_house"), render=False)))
+    assert getattr(runner.agent, "floor_camera", None) is None
+    assert runner.agent.arrival is None or runner.agent.arrival.floor_camera is None

@@ -755,10 +755,12 @@ def _ensure_dir(path: str) -> None:
 
 
 def _floor_camera_for(config: dict):
-    """The camera's floor geometry for explore and arrival, or None (3.365's
-    Thermos finding 4): built only when a switch that reads it is on, so a
-    hand-built config without the camera keys still starts."""
-    if "on" in (config.get("explore_floor_range"), config.get("arrival_low_target")):
+    """The camera's floor geometry for explore, arrival and (3.460.C) the
+    inventory, or None (3.365's Thermos finding 4): built only when a switch
+    that reads it is on, so a hand-built config without the camera keys still
+    starts. Each reader goes by its own switch, never by being handed this."""
+    if "on" in (config.get("explore_floor_range"), config.get("arrival_low_target"),
+                config.get("inventory_sight")):
         return floor_camera_of(config)
     return None
 
@@ -1540,6 +1542,7 @@ def create_app(
             watch_list=config["watch_list"],
             # 3.204.B: the inventory's depth-edge gate, off unless set.
             inventory_edge_gate=config["inventory_edge_gate"],
+            inventory_sight=config["inventory_sight"],   # 3.460.C: real sightings (off)
             mission_wall_limit_s=config["mission_wall_limit_s"],
             charge_stall_s=config["charge_stall_s"],
             # 3.239: floor hazards steer explore and nav2 (off: nothing built).
