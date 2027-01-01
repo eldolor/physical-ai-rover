@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
 handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C's code, in a fresh worker started right after this push, in small pushed pieces (M224); branch `plan/3.460-real-sightings-memory`; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8` on 2027-01-01, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C, its code (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`), in small pushed pieces with the switch off; no counted run before 13:00 UTC on January 2. It waited for 3.458.C to land, whose row held all of `tests/`. 3.460.B landed at `6b50db8e8` on 2027-01-01, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 15:35 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.B's records and C's design into its section)
+updated: 2027-01-01 17:40 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.C's worker started)
 ---
 
 # robot-memory
