@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01d-robot-memory-orchestrator.md (the newest; written 2
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seeds 4620 (`0741a128`) and 4621 (`61dd2540`) pushed; the empty arm on 4620 and bar 1's second run go on; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 23:02 (session_01JbXvZqxmvk5yTUU9UpVvr9, M232 queued; 4621 pushed, bar 1 runs again)
+updated: 2027-01-01 23:14 (session_01JbXvZqxmvk5yTUU9UpVvr9, M235: the first Rover recording and what replays it)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 23:02 (session_01JbXvZqxmvk5yTUU9UpVvr9, M232 queued; 4621 p
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M235 (2027-01-01): received. Queue items 7 and 8, "What must hold" and "Not in scope" are changed. 3.460's table of later work changes on worker C's branch, because that session holds the section's claim. The design and bars start once 3.460.C has landed, not before 13:00 UTC on January 2.
 
 Reply to M232 (2027-01-01): received. The object graph is queue item 7. Its section is reserved once 3.460.C has landed, and the number goes to session management. Nothing before the reset.
 
@@ -81,13 +83,27 @@ In order, one worker at a time.
 6. 3.460.E: waits on the replacement Rover (due late January 2027), the
    user's presence, and M231's two: bar 5 measured again, bar 6's row decided. One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
-7. An object graph over the inventory, a section of its own (the user, 2027-01-01,
+7. The first Rover recording and what replays it (the user's yes, 2027-01-01,
+   M235): a section of its own, design and bars only, once C has landed.
+   * What today's recorder keeps and what is missing, for color, aligned depth,
+     pose, scan and camera tilt on one clock. Recorded beside 3.460.E and
+     3.178.C, on the same objects. What holds a drive still holds it.
+   * OAK-D depth for placing objects, offline, beside floor contact and the
+     lidar, against taped places.
+   * DualMap and DynaMem replay it on the user's desktop against our store:
+     placed within 0.5 m, wrong pins, a moved object forgotten. First check that
+     each fits the GPU, runs without its own robot and has a license we can use.
+     One that does not run is recorded as not tested.
+   * The bars, and what "clearly wins" means, are written before the recording
+     exists. They go to session management, which shows the user. A switch of
+     framework is the user's.
+8. An object graph over the inventory, a section of its own (the user, 2027-01-01,
    relayed in M232): a read-only view of the rooms, the landmarks with their
    belief and the saved map. The inventory stays the source of truth. Reserve the
    number once C has landed and send it to session management. Step A is design
    and bars, no code, and answers M232's points a to e; the user sees the bars
-   before step B. Then links, then history. Its code comes after D. Hydra is a
-   trigger, not a step.
+   before step B. Then links, then history. Its code waits for the recording of
+   item 7 (M235) and comes after D. Hydra is a trigger, not a step.
 
 Waiting, from ros-alignment (M214, 2027-01-01):
 
@@ -106,6 +122,10 @@ Waiting, from ros-alignment (M214, 2027-01-01):
   contact (`brain/floor_eye.py`, `target_floor_range`).
 * Switch off means identical to `dev`. `inventory_sight` stays off on the
   Rover until step E passes. `robot/` is not touched.
+* No new rules on the store before real Rover data. A bug fix is no new rule
+  (the user's yes, M235).
+* The Rover recording, its maps and every result picture stay on the robot and
+  the desktop: no upload, no paid call, no commit (M235).
 * The simulator runs no detector. B and C prove the wiring only, and every
   result says so.
 * An amendment to a bar is written before the run it affects and needs
@@ -115,7 +135,7 @@ Waiting, from ros-alignment (M214, 2027-01-01):
   uploaded.
 
 Not in scope: search by appearance (3.46 phase C, closed by the user),
-3.175.L, the LLM planner's paid test (3.307.C, on hold), OAK-D depth for
-objects, and lookups by place, time or habit. 3.460 names a trigger for
+3.175.L, the LLM planner's paid test (3.307.C, on hold), wiring OAK-D depth
+into the store (only the offline comparison is in, M235), and lookups by place, time or habit. 3.460 names a trigger for
 each. When one is met it goes to session management with a recommendation,
 and no section is opened for it here.
