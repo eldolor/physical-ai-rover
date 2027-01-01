@@ -1502,7 +1502,7 @@ def _find_rows(finds, a_house=60, **more):
            "tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1}, "things_sighted": 1, "things_held": 1,
            "reported": 1, "reported_right": 1, "carried_target": 1, "forgot": [1, 0, 0],
            "forgot_shadow": [1, 1, 0], "close_pairs": [0, 0], "close_pairs_shadow": [1, 1], "capped": False,
-           "longest_read_gap_s": 1.0, **more}
+           "longest_read_gap_s": 1.0, "arrivals_refused": 0, **more}
     return [{**row, "house": h, "k": k, "arm": arm, "find": find}
             for h in finds.HOUSES for k in range(a_house)
             for arm in (("sight", "full") if k < finds.SECONDS else ("sight",))
@@ -1545,6 +1545,7 @@ def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
     out = finds.score(_find_rows(finds, 80), 80)
     assert (out["first_finds"], out["pairs"], out["missing"]) == (240, 60, 0) and out["bar11"]["met"]
     assert finds.score(_find_rows(finds), 80)["bar11"]["met"] is None
+    assert set(_met(finds.score(_find_rows(finds, 80)[:-1])).values()) == {None}      # a 240 read as a 180
     firsts = [finds.first_start(k) for k in range(80)]
     assert firsts[:60] == list(range(60)) and not set(firsts) & {60 + k for k in range(finds.SECONDS)}
     assert len(set(firsts)) == 80 and max(firsts) < 120
@@ -1552,10 +1553,21 @@ def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
 
 def test_why_the_finds_failed():
     finds = _finds()
-    rows = [{"outcome": o, "drawn": {"detected": n}} for o, n in (
-        ("found", 3), ("out_of_budget", 0), ("out_of_budget", 2), ("arrived_unconfirmed", 2), ("exhausted", 2))]
-    assert finds._why_failed(rows)["causes"] == {
-        "never_sighted": 1, "time_limit": 1, "arrival_refused": 1, "other: exhausted": 1}
+    rows = [{"outcome": o, "drawn": {"detected": n}, "arrivals_refused": no} for o, n, no in (
+        ("found", 3, 1), ("out_of_budget", 0, 0), ("out_of_budget", 2, 0), ("out_of_budget", 2, 1),
+        ("arrived_unconfirmed", 2, 0), ("exhausted", 2, 0))]
+    assert finds._why_failed(rows)["causes"] == {"never_sighted": 1, "time_limit": 1, "arrival_refused": 1,
+                                                 "arrival_unconfirmed": 1, "other: exhausted": 1}
+
+
+def test_the_sample_size_is_60_or_80_and_loses_no_file():
+    finds = _finds()
+    for argv in (["score", "--finds", "80", "a", "b"], ["score", "a", "--finds", "80", "b"]):
+        assert finds._size(argv) == 80 and argv == ["score", "a", "b"]
+    assert finds._size(["score", "a"]) == 60
+    for bad in (["--finds", "20"], ["--finds"]):
+        with pytest.raises(SystemExit):
+            finds._size(bad)
 
 
 def test_what_the_sightings_were_lost_to():

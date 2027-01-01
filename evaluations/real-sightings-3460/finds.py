@@ -272,7 +272,13 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
         world._cells = list(cells)
     robot = MockRobot(grid, render=False, exact_verbs=True)
     eye = StandIn(robot, grid, target, random.Random(f"{seed}-{house}-{k}-{second}"))
-    sight = PerceptionSight(eye, identity_fn=lambda f: geometry_identity(eye.full(f), target=target))
+    refused = []
+
+    def identity(f):
+        said = geometry_identity(eye.full(f), target=target)
+        refused.extend([grid.sim_time] * (said is False))
+        return said
+    sight = PerceptionSight(eye, identity_fn=identity)
     runner = MissionRunner(robot, policy="explore", navigator=inflated_nav_class()(robot), world=world,
                            target_object=target, vision_fn=sight,
                            mission_time_limit_s=LIMIT_S, clock=lambda: grid.sim_time, idle=robot.pass_time,
@@ -338,12 +344,17 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
 
     runner.start()
     ticks, path = 0, hashlib.sha256()
+
+    def off_now():
+        return min(math.dist((grid.x, grid.y), (c[0] + .5, c[1] + .5)) for c in things) * CELL_M
+    nearest = off_now()
     while runner.tick() and ticks < TICK_CAP:
         ticks += 1
+        nearest = min(nearest, off_now())
         path.update(f"{grid.x:.6f},{grid.y:.6f},{grid.theta:.6f};".encode())
         robot.pass_time(TICK_S)
     status, report = runner.status(), runner.inventory_report()
-    off = min(math.dist((grid.x, grid.y), (c[0] + .5, c[1] + .5)) for c in things) * CELL_M
+    off = off_now()
     rows = [d for d in report["reported"] if d["label"] == target]
     good = [d for d in rows if right(d["x_m"], d["y_m"])]
 
@@ -366,7 +377,8 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     return {"house": house, "k": k, "seed": seed, "arm": arm, "low": low, "find": "second" if second else "first",
             "target": target, "outcome": status["outcome"], "end_reason": (status.get("end_reason") or "")[:120],
             "s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
-            "off_m": round(off, 2), "wrong_found": status["outcome"] == "found" and off > FOUND_M,
+            "off_m": round(off, 2), "nearest_m": round(nearest, 2),
+            "arrivals_refused": len(refused), "wrong_found": status["outcome"] == "found" and off > FOUND_M,
             "longest_read_gap_s": round(max((b - a for a, b in zip(reads, reads[1:])), default=0.0), 2),
             "contacts": len(contacts), "turning_contacts": sum("turning" in c for c in contacts), "path": path.hexdigest()[:16],
             "sight_frames": dict(runner.sight_frames), "drawn": dict(eye.counts), "tally": dict(tally),
@@ -420,14 +432,15 @@ def _lost(first):
 
 
 def _why_failed(rows):
-    """The finds that did not find, one cause each, and their outcomes."""
+    """The finds that did not find, one cause each (the first that fits), and
+    their outcomes."""
     causes, outcomes = Counter(), Counter()
     for r in rows:
         if r["outcome"] == "found":
             continue
         seen = r["drawn"].get("detected", 0) > 0
-        causes["never_sighted" if not seen else "arrival_refused" if r["outcome"] == "arrived_unconfirmed"
-               else "time_limit" if r["outcome"] == "out_of_budget" else f"other: {r['outcome']}"] += 1
+        causes["never_sighted" if not seen else "arrival_refused" if r["arrivals_refused"]
+               else "arrival_unconfirmed" if r["outcome"] == "arrived_unconfirmed" else "time_limit" if r["outcome"] == "out_of_budget" else f"other: {r['outcome']}"] += 1
         outcomes[f"{r['outcome']}, {'sighted' if seen else 'never sighted'}"] += 1
     return {"of": len(rows), "causes": dict(causes.most_common()), "outcomes": dict(outcomes.most_common())}
 
@@ -455,13 +468,14 @@ def score(rows, finds=FINDS):
     want = {(seed, h, k, arm, find) for seed in {r["seed"] for r in rows} for h in HOUSES for k in range(finds)
             for arm in (("sight", "full") if k < SECONDS else ("sight",))
             for find in (("first", "second") if k < SECONDS else ("first",))}
+    extra = sum((*key(r), r["arm"], r["find"]) not in want for r in rows)
     missing = len(want - {(*key(r), r["arm"], r["find"]) for r in rows})
     out = {
         "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
         "settings": f"explore_floor_range and arrival_low_target on; a timed-out frame, 1 in 20 by assumption, "
                     f"costs {TIMEOUT_S:g} s (M229)",
         "seeds": sorted({r["seed"] for r in rows}), "first_finds": len(first), "pairs": len(pairs),
-        "missing": missing, "twice": len(rows) - len({(*key(r), r["arm"], r["find"]) for r in rows}),
+        "missing": missing, "extra": extra, "twice": len(rows) - len({(*key(r), r["arm"], r["find"]) for r in rows}),
         "bar2": {"lowered_not_asked": not_asked, "met": not_asked == 0 and tally["shadow_lowered_asked"] > 0,
                  **dict(sorted(tally.items()))},
         "bar3": {"frames": tally["no_answer_frames"], "recorded_a_miss": tally["no_answer_changed"],
@@ -506,7 +520,7 @@ def score(rows, finds=FINDS):
                         "own": forgot(sight, "close_pairs"), "shadow": forgot(sight, "close_pairs_shadow")},
         "capped": sum(r["capped"] for r in rows)}
     # A part of the sample, seeds pooled or the other setting: nothing is met.
-    if out["missing"] or out["twice"] or len(out["seeds"]) != 1 or {r["low"] for r in rows} != {"on"}:
+    if out["missing"] or out["extra"] or out["twice"] or len(out["seeds"]) != 1 or {r["low"] for r in rows} != {"on"}:
         for bar in (v for f, v in out.items() if f.startswith("bar")):
             bar["met"] = None
     return out
@@ -556,11 +570,23 @@ def off_mission(args):
             "digest": digest.hexdigest()}
 
 
+def _size(argv):
+    """`--finds N` taken out of `argv`: first finds a house."""
+    if "--finds" not in argv:
+        return FINDS
+    at = argv.index("--finds")
+    value = argv[at + 1:at + 2]
+    del argv[at:at + 2]
+    if value not in (["60"], ["80"]):
+        raise SystemExit("--finds: 60 or 80 a house (M229 d)")
+    return int(value[0])
+
+
 def main(argv):
-    if argv[:1] == ["score"]:
-        finds = int(argv[argv.index("--finds") + 1]) if "--finds" in argv else FINDS
-        files = argv[1:argv.index("--finds")] if "--finds" in argv else argv[1:]
-        rows = [json.loads(x) for p in files for x in Path(p).read_text().splitlines()]
+    argv = list(argv)
+    finds = _size(argv)
+    if argv[:1] == ["score"] and argv[1:]:
+        rows = [json.loads(x) for p in argv[1:] for x in Path(p).read_text().splitlines()]
         print(json.dumps(score(rows, finds), indent=1))
         return
     if argv[:1] not in (["run"], ["off"]) or "--seed" not in argv:
@@ -572,9 +598,6 @@ def main(argv):
         jobs = [(h, k, seed) for k in range(67) for h in HOUSES][:200]
     else:
         low = argv[argv.index("--low") + 1] if "--low" in argv else "on"
-        finds = int(argv[argv.index("--finds") + 1]) if "--finds" in argv else FINDS
-        if finds not in (60, 80):
-            raise SystemExit("--finds: 60 or 80 a house (M229 d)")
         jobs = [(h, k, seed, low) for k in range(finds) for h in HOUSES]
     if "--part" in argv:
         i, n = (int(x) for x in argv[argv.index("--part") + 1].split("/"))
