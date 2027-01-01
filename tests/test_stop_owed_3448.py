@@ -8,8 +8,10 @@ model, no network. The count over real processes is evaluations/stop-resend-3448
 import asyncio
 import os
 import signal
+import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -489,3 +491,68 @@ def test_a_due_schedule_ends_skipped_with_nothing_latched(path, tmp_path):
             assert brain.status().get("running") is False
         finally:
             brain.close()
+
+
+# ---------- 3.448.C: a script's own robot server keeps no stop file ----------
+
+
+class _Started(Exception):
+    """Stands in for the process a script was about to start."""
+
+
+def _robot_env(monkeypatch, start):
+    """Run `start` until it would start a robot server; the env it gave that
+    server. Nothing is started."""
+    import subprocess
+
+    seen = []
+
+    def popen(args, *a, **kw):
+        if "robot.server:app" in args:
+            seen.append(kw.get("env", os.environ))
+            raise _Started
+        return SimpleNamespace(poll=lambda: 0, terminate=lambda: None, kill=lambda: None,
+                               wait=lambda *a, **k: 0, pid=0, args=args)
+
+    # conftest sets it for the suite, which would hide a script that does not.
+    monkeypatch.delenv("ROBOT_STOP_FILE", raising=False)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    with pytest.raises(_Started):
+        start()
+    return dict(seen[0])
+
+
+def test_demo_brain_over_http_keeps_no_stop_file(monkeypatch):
+    from tests import demo_brain_over_http as demo
+
+    env = _robot_env(monkeypatch, lambda: demo.start_robot_server(port=1))
+    assert env.get("ROBOT_STOP_FILE") == "off"
+
+
+def test_demo_local_tier_keeps_no_stop_file(monkeypatch, tmp_path):
+    from tests import demo_local_tier as demo
+
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setattr(sys, "argv", ["demo_local_tier"])
+    # The services before the robot server are stand-ins that have exited.
+    env = _robot_env(monkeypatch, demo.main)
+    assert env.get("ROBOT_STOP_FILE") == "off"
+
+
+def test_demo_ros_silent_stop_keeps_no_stop_file(monkeypatch, tmp_path):
+    from tests import demo_ros_silent_stop as demo
+
+    monkeypatch.setattr(demo, "LOGDIR", str(tmp_path))
+    env = _robot_env(monkeypatch, lambda: demo.one_run(0))
+    assert env.get("ROBOT_STOP_FILE") == "off"
+
+
+def test_manual_contact_runs_keeps_no_stop_file(monkeypatch, tmp_path):
+    from tests import manual_contact_runs_3331 as runs
+
+    # The body, the sensors and the lidar go first; none is waited for.
+    monkeypatch.setattr(runs.FakeStack, "_up", lambda self, url: None)
+    monkeypatch.setattr(runs, "time", SimpleNamespace(monotonic=iter(range(0, 10 ** 6, 60)).__next__,
+                                                      sleep=lambda s: None))
+    env = _robot_env(monkeypatch, lambda: runs.FakeStack(run_dir=str(tmp_path)))
+    assert env.get("ROBOT_STOP_FILE") == "off"

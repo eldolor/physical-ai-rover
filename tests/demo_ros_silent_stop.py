@@ -123,7 +123,8 @@ def one_run(i, standing=False):
     os.makedirs(LOGDIR, exist_ok=True)
     env = {**os.environ, "ROBOT_DRIVE": "ros", "SIM_MAP": "scaled_house", "WORLD_MODE": "sim",
            "ROS_BRIDGE_URL": f"http://127.0.0.1:{BRIDGE_PORT}", "ROBOT_URL": ROBOT,
-           "APP_SHARED_SECRET": ""}
+           "APP_SHARED_SECRET": "",
+           "ROBOT_STOP_FILE": "off"}     # 3.448.B: never the checkout's own, a real stack's
     py = sys.executable
     logs = [open(os.path.join(LOGDIR, f"silent-{n}-{i}.log"), "w") for n in ("robot", "brain", "ros")]
     robot = subprocess.Popen([py, "-m", "uvicorn", "robot.server:app", "--port", str(ROBOT_PORT)],

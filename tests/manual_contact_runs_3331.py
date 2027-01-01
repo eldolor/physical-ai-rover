@@ -66,6 +66,7 @@ class FakeStack:
             "ROBOT_DRIVE": "direct", "WORLD_MODE": "none",
             "ROBOT_FRAME_LOG": os.path.join(self.dir, "frames"),
             "APP_SHARED_SECRET": self.secret, "EXPLORE_LOGDIR": self.dir,
+            "ROBOT_STOP_FILE": "off",     # 3.448.B: never the checkout's own, a real stack's
         })
         env.update({k: str(v) for k, v in extra.items()})
         self.env = env
