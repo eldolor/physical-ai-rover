@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01-robot-memory-orchestrator.md (the user's order, word
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.B, the inventory takes the names asked for, the floor-contact range and a height (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, estimate 4 h without `ready`, branch `plan/3.460-real-sightings-memory`)
 paused: no
-updated: 2027-01-01 11:45 (session_01JbXvZrTx7xYhCpWHeQRBWu, the scope set up; 3.460.B started)
+updated: 2027-01-01 11:48 (session_01JbXvZrTx7xYhCpWHeQRBWu, 3.460.B's sample and error model read; `control/inventory_store.py` added to its Touches)
 ---
 
 # robot-memory
@@ -27,6 +27,11 @@ In order, one worker at a time.
 2. 3.460.C: perception into the inventory on finds, behind `inventory_sight`,
    off. Bars 1, 2, 3, 5 and 6. Simulator. Its design goes to session
    management before its code (M214).
+   It must also keep real sightings off S3: `service/tunnel/run.sh` sets
+   `INVENTORY_BUCKET` by default, and `_for_s3()` uploads each landmark's
+   label and position. The Rover's inventory is empty today, so nothing goes
+   up. With the switch on it would, and the user's order says nothing new is
+   uploaded. C's Touches need `control/inventory_store.py` for it.
 3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
 4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
