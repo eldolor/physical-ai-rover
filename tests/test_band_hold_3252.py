@@ -273,7 +273,8 @@ def _poses(world, k):
 
 def test_h5_the_frozen_references_are_unchanged():
     """H5: CLAUDE.md section 6's frozen references, byte for byte as on
-    `dev` 5ca330725 before this section (sha256)."""
+    `dev` 5ca330725 before this section (sha256). `tilt_guard_reference.py`
+    is 3.459's, added with it."""
     got = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
            for p in sorted((ROOT / "tests").glob("*_reference.py"))}
     assert got == FROZEN, got
@@ -282,8 +283,8 @@ def test_h5_the_frozen_references_are_unchanged():
 FROZEN = {'frontier_reference.py': '7f72ab25abd4ba4c', 'goal_features_reference.py': '7fa73386f2ee74e3',
           'oakd_geometry_reference.py': 'c743fcce6110ff11', 'pivot_reference.py': '5ab30e8b5a8bb5df',
           'room_cut_reference.py': 'bd561a340eab6974', 'room_features_reference.py': 'c25537447a299ef2',
-          'tiered_reference.py': '99c4158a662e8bc7', 'vet_reference.py': '905389295cc2c330',
-          'walk_reference.py': 'e039a6fc92a48582'}
+          'tiered_reference.py': '99c4158a662e8bc7', 'tilt_guard_reference.py': '98b6253d38ba4149',
+          'vet_reference.py': '905389295cc2c330', 'walk_reference.py': 'e039a6fc92a48582'}
 
 
 # ---------------- H1: a low thing approached head-on (N3a's 12 placements) ----------------
