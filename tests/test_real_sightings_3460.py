@@ -385,7 +385,11 @@ HANDS_ON = ("evaluations/inventory-3165/sweep.py",)
 
 def _is_observe(node, aliases=()):
     """The method itself: `x.observe`, a bare `observe`, `getattr(x, "observe")`,
-    or a name or attribute holding it. Never what a call of it returned."""
+    a name or attribute holding it, or a conditional with one of these. Never
+    what a call of it returned."""
+    if isinstance(node, (ast.IfExp, ast.BoolOp)):
+        arms = node.values if isinstance(node, ast.BoolOp) else (node.body, node.orelse)
+        return any(_is_observe(a, aliases) for a in arms)
     if isinstance(node, ast.Call):
         return (getattr(node.func, "id", None) == "getattr" and len(node.args) > 1
                 and getattr(node.args[1], "value", None) == "observe")
@@ -470,9 +474,12 @@ def test_nothing_uses_the_new_arguments_before_step_c():
     ("getattr(inv, 'observe')(d, p, s, asked=names)", True),
     ("self._look = inv.observe; self._look(d, p, s, asked=names)", True),
     ("look: object = inv.observe; look(d, p, s, asked=names)", True),
+    ("look = inv.observe if inv else None; look(d, p, s, asked=names)", True),
+    ("self._look = hook or inv.observe; self._look(d, p, s, asked=names)", True),
     ("a, look = b, inv.observe; look(d, p, s, asked=names)", True),
     ("look = partial(inv.observe, d); look(p, s, asked=names)", True),
     ("name = inventory.observe(d, p, s); log(name, **extra)", False),     # its result, not the method
+    ("got = inventory.observe(d, p, s) if d else None; log(got, **extra)", False),
     ("self.seen = inventory.observe(d, p, s); run(self, *parts)", False),
     ("self.f = inventory.observe; build(self, floor_camera=cam)", False),
     ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
