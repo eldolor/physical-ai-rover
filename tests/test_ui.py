@@ -4558,12 +4558,12 @@ def _jargon(text):
 
 
 def test_a_low_battery_is_shown_on_every_tab(browser, twin_server):
-    """3.137.B B1, Low: "Battery low", without a tap, on Guide and on Sim."""
+    """3.137.B B1, Low: what and how urgent, without a tap, on Guide and on Sim."""
     page, errors = _battery_page(browser, twin_server, _battery_reply("low", 10.43))
     banner = page.locator("#battery-banner")
     sync_api.expect(banner).to_be_visible(timeout=6000)
-    sync_api.expect(page.locator("#battery-title")).to_have_text("Battery low")
-    sync_api.expect(page.locator("#battery-body")).to_contain_text("Charge the robot")
+    sync_api.expect(page.locator("#battery-title")).to_have_text("Battery low: charge it soon")
+    sync_api.expect(page.locator("#battery-body")).to_contain_text("A new search can't start")
     assert not _jargon(banner.inner_text()), banner.inner_text()
     assert "10.43" not in banner.inner_text()      # volts are Engineer mode's
     _battery_shot(page, "battery-low-390.png")

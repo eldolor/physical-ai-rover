@@ -83,7 +83,8 @@ walks that the corpus is made of could not be recorded.
   configures a second phone, schedules, the Shut down button, the
   Engineer mode switch, and a debug log.
 - **On every tab.** The battery and shutdown banner at the top, and a STOP
-  bar above the tab bar while anything moves.
+  bar above the tab bar while anything moves. On Drive the banner is its
+  title, over the camera view.
 
 **Boundaries.** The page may not:
 
@@ -359,6 +360,21 @@ not know reads "something went wrong", not a raw name. When the brain is
 unreachable the line is hidden, because the last status is no longer
 news. A resumed mission shows no return, since the brain clears it.
 
+### Nothing that appears on Drive moves the pad or a STOP
+
+**Decision** (`3.458-moving-pad.md` step B, 2027-01-01). A banner above the
+pad pushed it down while a person was tapping, and the next tap at STOP's old
+place could be Move forward. On Drive the banners lie over the camera view and
+inside it, so they cover no control and move none; what must stay in the page
+above the pad is taken from the view's height. The price is part of the
+picture while a banner is up (nearly all of it on a small phone that lost
+contact under two alerts), a battery banner cut to its title there, and no
+banner on the screen once the view is scrolled away. With the phone on its side
+the pad and its STOP are pinned and stay, so there the alerts stand at the top
+beside them and stay too. The Look buttons are in the page there, not pinned, so
+an alert still moves them. One exception is open (3.458.C): on an upright screen
+of 420 px or less the environment banner, which comes once, moves the pad.
+
 ### The battery level is the robot server's, and its last word stays on screen
 
 **Decision** (`3.137-battery-ladder.md` step B, 2026-11-02). The robot
@@ -366,7 +382,8 @@ server reads the pack and owns the three levels; the brain is told and
 obeys, and the page only shows. A banner at the top of every tab, with no
 tap, says: battery low, and a new search cannot start; battery reserve,
 with the countdown to the robot's own power-off, and that a person can
-still drive slowly to the charger; powered off, unplug the battery. The
+still drive slowly to the charger; powered off, unplug the battery. On
+Drive only the first words of each are shown (the next decision). The
 volts and the levels' thresholds are Engineer mode's. A Start refused at
 Low is worded as a low battery, not as the brain's refusal code.
 

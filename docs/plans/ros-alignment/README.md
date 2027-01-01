@@ -461,6 +461,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: on `dev`; counted once, all ten bars met |
 | [3.457](3.457-plan-tool-answers.md) | plan_section.py: ready --help runs nothing, a release that frees nothing says so |
 | [3.459](3.459-tilt-alert-camera-step.md) | The tilt alert is false while the camera moves |
+| [3.458](3.458-moving-pad.md) | The Drive tab's pad moves under a tap: what moves it |
 <!-- /sections -->
 
 ## By category
@@ -868,6 +869,7 @@ board --category <name>` lists one category's open steps.
 | [3.394](3.394-usage-unreadable.md) | An unreadable fleet usage.json no longer stops that rover's usage |
 | [3.398](3.398-one-connect.md) | One address, one access code, one Connect |
 | [3.399](3.399-twin-ux.md) | The twin's UX: honest status, less on each screen, Engineer mode that diagnoses |
+| [3.458](3.458-moving-pad.md) | The Drive tab's pad moves under a tap: what moves it |
 
 ### `jetson`: the board: bring-up, services, performance, FMEA, soak
 

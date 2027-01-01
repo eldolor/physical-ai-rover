@@ -868,9 +868,9 @@ finished map at mission start; N1's discovered map replaced it.)
 - **One screen** (3.398.B): the camera view, the depth strip, a small map
   around the robot over the view's corner, the control and STOP all fit above
   the tab bar on a phone, upright or on its side. The view takes the height
-  the controls leave; a battery or tilt banner shrinks it, or folds it away on a
-  small phone. The control and STOP do not move when a banner or the page's STOP
-  bar comes up. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
+  the controls leave. A battery or tilt banner lies over the top of the view (3.458.B), so
+  the control and STOP do not move when a banner or the page's STOP
+  bar comes up. The battery banner is one line there; its whole text is on the other tabs. On its side, they stand at the top beside the control and stay there when you scroll; the Look buttons still move there when one comes. Turning the phone ends a held press; press again to drive. On its side, the control stays at the right while the rest
   scrolls. The picture and
   the map follow a held drive. The look, tilt and turn buttons, the log and
   the full map are below.
@@ -932,7 +932,7 @@ finished map at mission start; N1's discovered map replaced it.)
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;
   defaults to 90, what every tap sent before.
-- **What was refused, in words** (3.399.C): one line over the foot of the
+- **What was refused, in words** (3.399.C): a line over the top of the
   camera view says the last refused move and why ("Can't go forward:
   something is too close in front.", "Can't turn left: the autopilot or
   another phone is driving it."). It clears when the robot moves: a move of
@@ -1583,7 +1583,7 @@ The robot server owns the pack's reading and the battery ladder
 its level at the top of every tab, from `GET /battery`, read every 5 s
 (every second once at Reserve):
 
-* **Battery low** -- "Charge the robot soon. A new search can't start until
+* **Battery low: charge it soon** -- "A new search can't start until
   it's charged." A Start tapped then is refused, and the toast says the
   battery is low (or, for a low reading being checked again at rest, to try
   again in a moment).
