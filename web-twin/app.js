@@ -4055,7 +4055,11 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const over = document.getElementById("drive-over"), read = [over].concat(Array.from(over.children)).filter(function (e) { return e.scrollTop; })
       .map(function (e) { return [e, e.scrollTop]; });
     body.remove("drive-tight", "drive-tighter");
-    view.classList.remove("folded");             // Engineer's arrows are higher under a folded view (twin.css)
+    // Engineer's arrows are at their lowest in a view that shows the picture and fills (twin.css): measured so
+    // each time, and again below if it is not so, for one answer whatever was on screen before.
+    const stage = document.getElementById("drive-stage");
+    view.classList.remove("folded");
+    stage.classList.add("fills");
     let room = fpvHeightLeft();
     if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
     if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
@@ -4069,6 +4073,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const lower = upright ? CONTROLS_H - controls.offsetHeight : 0;
     const env = envBannerRoom(), whole = Math.min(VIEW_MAX_W, Math.floor(avail)) * FPV_ASPECT;
     viewFills = held ? joy.pin.fills : folded || room - lower + env - whole <= VIEW_SLACK;
+    // Where it fills, the next thing down is the look buttons, and a held one brings the
+    // STOP bar up: over them, it would end the hold. Its row stays empty (.fills).
+    if (!viewFills) { stage.classList.remove("fills"); room = fpvHeightLeft(); }
     const next = folded ? FPV_W : Math.min(VIEW_MAX_W, Math.floor(avail), Math.floor(room / FPV_ASPECT),
                                                held ? joy.pin.viewW : Infinity,
                                                viewFills ? Infinity : Math.floor((whole - env) / FPV_ASPECT));
@@ -4078,9 +4085,6 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // Folded, it keeps the room the tilt alert's Clear needs (48 px): the alerts lie in this box.
     const tall = folded ? Math.max(all, 48) : viewFills || held ? all : Math.round(whole) + STRIP_ROW - env;
     view.style.minHeight = tall > 0 ? tall + "px" : "";
-    // Then the next thing down is the look buttons, and a held one brings the
-    // STOP bar up: over them, it would end the hold. Its row stays empty.
-    document.getElementById("drive-stage").classList.toggle("fills", viewFills);
     read.forEach(function (r) { r[0].scrollTop = r[1]; });
     if (next === FPV_W && fpvCanvas.width) { shiftPad(); return false; }
     FPV_W = next;
