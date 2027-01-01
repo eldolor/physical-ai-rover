@@ -528,6 +528,7 @@ def _empty(rows, arms):
     by = {name: {(r["seed"], r["house"], r["k"]): r for r in rs} for name, rs in (("empty", rows), *arms.items())}
     shared = sorted(set.intersection(*(set(d) for d in by.values())))
     return {"reads": "not judged; the second finds of all three arms, over the same ones", "finds": len(shared),
+            "complete": len(rows) == len(by["empty"]) == len(shared) == SECONDS * len(HOUSES),
             **{name: {"found": sum(d[i]["outcome"] == "found" for i in shared),
                       "median_s": statistics.median(took(d[i]) for i in shared) if shared else None,
                       "mean_s": round(statistics.fmean(took(d[i]) for i in shared), 1) if shared else None}

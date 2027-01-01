@@ -1623,6 +1623,8 @@ def test_the_empty_arm_is_printed_and_changes_no_bar():
         {k: v for k, v in after.items() if k not in print_only}
     got = after["empty_arm"]
     assert before["empty_arm"]["finds"] == 0 and got["finds"] == 60
+    assert got["complete"] and not before["empty_arm"]["complete"]
+    assert not any(finds.score(rows + bad)["empty_arm"]["complete"] for bad in (empty[1:], empty + empty[:1]))
     assert got["sight"]["found"] == 60 and got["empty"] == {"found": 0, "median_s": 1200.0, "mean_s": 1200.0}
     assert (got["sight_only_found"], got["empty_only_found"]) == (60, 0)
 
