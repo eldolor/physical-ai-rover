@@ -428,11 +428,15 @@ miss is inferred from it.
   `Inventory(sight=)`). A find asks for its target's words. A landmark within
   `MERGE_M` whose label ends in them, as whole words, keeps its name and takes
   the sighting: "backpack" seen at "red backpack" is a look at the red one. A
-  landmark of the exact name there comes first, then the nearest. Any other
-  label ("cupboard" for "cup", "phone charger" for "phone") does not match, and
-  the sighting stands under the target's own text. The limit: a plain backpack
-  standing in the red one's place refreshes the red one, until a find for "red
-  backpack" looks there and ages it.
+  landmark of the exact name there comes first, then the nearest. The fuller
+  name still votes on a shorter one within `RELABEL_M` ("red backpack" seen at
+  "backpack"). When neither name ends in the other's words ("cup" and
+  "cupboard", "phone" and "phone charger") the sighting makes its own landmark
+  there, however near (M227): on a find every sighting has the target's name,
+  so it says nothing about the thing beside it. Two limits. A plain backpack
+  within `MERGE_M` of the red one's place refreshes the red one, until a find
+  for "red backpack" looks there and ages it. And two names for one thing
+  ("couch", "sofa") are two landmarks.
 * **A place a find cannot age** (3.460.C). A find recalls a landmark whose label
   contains its target, but a miss needs every one of its names asked. So a
   landmark the miss rule passes over, whose label contains an asked name, gets

@@ -275,6 +275,13 @@ def read_perception(perception, target: str, refused: bool = False) -> tuple:
     return "unavailable", None, []
 
 
+def _ends_in(name: str, words: str) -> bool:
+    """3.460.C: whether `name` ends in `words`, as whole words: "red backpack"
+    in "backpack", "phone charger" not in "phone"."""
+    tail = words.split()
+    return bool(tail) and name.split()[-len(tail):] == tail
+
+
 def _sigmoid(x: float) -> float:
     return 1.0 / (1.0 + math.exp(-x))
 
@@ -986,17 +993,21 @@ class Inventory:
         asked for the target's words, and a landmark here whose own label ends in
         them, as whole words ("red backpack" for "backpack"), is one of those: it
         keeps its name. An exact name here comes first."""
-        words, here = label.split(), [lm for lm in self.landmarks if lm.near(x, y, MERGE_M)]
+        here = [lm for lm in self.landmarks if lm.near(x, y, MERGE_M)]
         if any(lm.label == label for lm in here):
             return label
-        ends = [lm for lm in here if words and lm.label.split()[-len(words):] == words]
+        ends = [lm for lm in here if _ends_in(lm.label, label)]
         return min(ends, key=lambda lm: math.hypot(lm.x - x, lm.y - y)).label if ends else label
 
     def _match(self, label: str, x: float, y: float) -> Optional[Landmark]:
         same = [lm for lm in self.landmarks if lm.label == label and lm.near(x, y, MERGE_M)]
         if same:
             return same[0]
-        other = [lm for lm in self.landmarks if lm.near(x, y, RELABEL_M)]
+        # 3.460.C (M227): on a find a real detector's every sighting is named by
+        # the target, so beside a thing of another name it is another thing,
+        # unless it is that name in full.
+        other = [lm for lm in self.landmarks if lm.near(x, y, RELABEL_M)
+                 and (not self.sight or _ends_in(label, lm.label))]
         return other[0] if other else None
 
     def _absorb(self, keep: Landmark, others: list) -> None:

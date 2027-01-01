@@ -1387,15 +1387,41 @@ def test_a_plain_one_in_its_place_refreshes_it_until_it_is_asked_for():
     assert i.landmarks[0].misses == 2 and i.landmarks[0].belief < inv.STALE_BELIEF + 1e-9
 
 
-@pytest.mark.parametrize("apart, held, charger", [
-    (0.35, [("phone charger", {"phone charger": 2}), ("phone", {"phone": 3})], ["phone charger"]),
-    # Under RELABEL_M (0.3) the older relabel rule still renames it, with the
-    # switch off too. Reported, and waiting on a decision: not what is wanted.
-    (0.25, [("phone", {"phone charger": 2, "phone": 3})], [])])
-def test_a_phone_beside_a_remembered_phone_charger(apart, held, charger):
-    i = _sights(_named(("phone charger", apart)), "phone")
-    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == held
-    assert _places(i, "phone charger") == charger
+@pytest.mark.parametrize("apart", [0.10, 0.25, 0.35, 0.45])
+@pytest.mark.parametrize("there, seen", [("phone charger", "phone"), ("phone", "phone charger")])
+def test_a_phone_beside_a_phone_charger(there, seen, apart):
+    """M227, in both orders: two landmarks, each find recalls its own, and
+    neither a later mission's seed nor a look joins them again."""
+    i = _sights(_named((there, apart)), seen)
+    for _ in range(3):
+        assert [(lm.label, set(lm.votes)) for lm in i.landmarks if lm.label == there] == [(there, {there})]
+        assert [(lm.label, set(lm.votes)) for lm in i.landmarks if lm.label == seen] == [(seen, {seen})]
+        assert len(i.landmarks) == 2
+        assert there in _places(i, there) and seen in _places(i, seen)
+        held, i = i.report(), Inventory(sight=inv.SIGHT_PERCEPTION)
+        i.seed("f1", held)
+        _sights(i, seen, n=2)
+
+
+@pytest.mark.parametrize("asked, other", [("phone", "phone charger"), ("phone charger", "phone")])
+def test_a_miss_for_one_name_never_ages_the_other(asked, other):
+    i = _named((asked, 0.1), (other, 0.0))
+    _absent(i, asked=(asked,))
+    by = {lm.label: lm for lm in i.landmarks}
+    assert by[asked].misses == 2 and by[asked].belief < 0.8
+    assert by[other].misses == 0 and by[other].belief == pytest.approx(0.9) and by[other]._pending_miss is None
+
+
+def test_the_fuller_name_still_votes_on_the_shorter_one():
+    i = _sights(_named(("backpack", 0.1)), "red backpack")
+    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == [
+        ("red backpack", {"backpack": 2, "red backpack": 3})]
+
+
+@pytest.mark.parametrize("there, seen", [("phone charger", "phone"), ("couch", "sofa")])
+def test_the_simulators_relabel_rule_is_as_it_was(there, seen):
+    i = _sights(_named((there, 0.1), sight=None), seen)
+    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == [(seen, {there: 2, seen: 3})]
 
 
 # ---------- the finds' harness: the stand-in's errors, and the scoring ----------
