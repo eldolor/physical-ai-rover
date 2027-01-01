@@ -360,7 +360,7 @@ not know reads "something went wrong", not a raw name. When the brain is
 unreachable the line is hidden, because the last status is no longer
 news. A resumed mission shows no return, since the brain clears it.
 
-### Nothing that appears on Drive moves a control
+### Nothing that appears on Drive moves the pad or a STOP
 
 **Decision** (`3.458-moving-pad.md` step B, 2027-01-01). A banner above the
 pad pushed it down while a person was tapping, and the next tap at STOP's old
@@ -370,8 +370,9 @@ above the pad is taken from the view's height. The price is part of the
 picture while a banner is up (nearly all of it on a small phone that lost
 contact under two alerts), a battery banner cut to its title there, and no
 banner on the screen once the view is scrolled away. With the phone on its side
-the control is pinned and stays, so there the alerts stand at the top beside it
-and stay too.
+the pad and its STOP are pinned and stay, so there the alerts stand at the top
+beside them and stay too. The Look buttons are in the page there, not pinned, so
+an alert still moves them.
 
 ### The battery level is the robot server's, and its last word stays on screen
 

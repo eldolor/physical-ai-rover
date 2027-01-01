@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.458.B: on Drive no control moves when a banner comes or goes (docs/plans/ros-alignment/3.458-moving-pad.md).
+"""3.458.B: on Drive neither the pad nor a STOP moves when a banner comes or goes (docs/plans/ros-alignment/3.458-moving-pad.md).
+The Look buttons are held upright only.
 
 The judge is `evaluations/moving-pad-3458/hold.py`, at every animation frame; here are 4 of its 36 cells, one of
 each kind that broke alone while the page was built. Each is red on the page before (`hold.py --page old`).
