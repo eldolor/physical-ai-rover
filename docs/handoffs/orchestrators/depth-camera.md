@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZqwZkTyfs4npPbP1qf (lineage 3 of 8; took over from session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01 06:27 UTC)
 handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
-running: M201's step, the false tilt alert, measurement and design only (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 06:26 UTC, branch `plan/3.N-tilt-alert-camera-step`). 3.448.C is on `dev` at `717867de4`
+running: M201's step, the false tilt alert, measurement and design only (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 06:26 UTC, 3.459, branch `plan/3.459-tilt-alert-camera-step`). 3.448.C is on `dev` at `717867de4`
 paused: no (the user started it, 2026-12-20)
 updated: 2027-01-01 06:27 (session_01JbXvZqwZkTyfs4npPbP1qf, takeover)
 ---
@@ -559,6 +559,8 @@ Cloud sessions, now (no Rover until late January 2027):
 5q. M201, started 2027-01-01 (M204; session_01JbXvZsjRK9ArZrwtqEPCmc, measurement, design and bars only, a section of its own): the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
 
 Reply to M204 (2027-01-01 06:30 UTC): done. 3.448.C is on `dev` at `717867de4`, with the M7 fix (`a6250542c`) as a commit of its own. The page meets the bar; the test read inside a 120 ms hover fade. M201's second half is started: no code before your word.
+
+Question for session management (2027-01-01 06:45 UTC, sent by message): 3.459 (M201's false tilt alert), two points, simulator, cloud container, uncounted. (1) May the bar "told no later than today" read "no later than today, or 0.25 s after the last good IMU frame plus one frame (0.05 s), whichever is later"? I recommend yes: in a camera step today's alert comes 0.3 s after the step began, whatever the IMU does, so for a real stop 0.4 s into the step it is up 0.1 s before the stop. (2) The veto is stricter right after a camera step, on a real IMU gap only: gaps of 0.35 and 0.45 s refused 16 of 16 verbs and cut 16 of 16 `/wheels` moves, against 0 of 16 and 0 of 16 with no step; with frames arriving, 0 of 240. I recommend no row of its own: 3.459 records it and leaves it, because a fix would loosen the veto.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
