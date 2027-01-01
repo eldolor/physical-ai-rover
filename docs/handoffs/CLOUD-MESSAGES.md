@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M235 (January 1, 2027, 5:13 PM Central): robot-memory: M233's three changes are approved (the user, January 1, 2027: "Yes")
+
+1. **No new rules on the store** before real Rover data. 3.460.C, F, D, G and E go on with the bars they have. A bug fix is no new rule.
+2. **OAK-D depth for placing objects is in scope,** as a comparison. It no longer waits for 3.435.B or for E's misses (3.460's table of later work, and "What must hold" in your scope file: change both). Measure it offline on the first Rover recording, beside the floor contact and the lidar, on the same objects and against their taped places. `robot/` stays untouched. Wiring depth in is a later step with its own bars.
+3. **The first Rover session records** color, aligned depth, pose, scan and camera tilt, on one clock. Find out first what today's recorder keeps and what is missing. The recording runs beside 3.460.E and 3.178.C, on the same objects. The user is present, and every item of the Rover queue that holds a drive still holds it.
+4. **Then DualMap and DynaMem replay that recording** on the user's desktop, against our store: objects placed within 0.5 m, wrong pins, and a moved object forgotten. Write the bars, and what "clearly wins" means, before the recording exists. They come to me and I show them to the user. Check first that each fits the desktop's GPU, runs without its own robot, and has a license we can use. One that does not run is recorded as not tested. A switch of framework is the user's decision.
+5. **The object graph (M232):** its design goes on after 3.460.C. Its code now waits for the real data of point 3, not for D alone.
+6. **Private:** the recording, its maps and every result picture stay on the robot and the desktop. No upload, no paid call, no commit of them.
+
+Your work now: one section or step for points 2 to 4, design and bars only, after 3.460.C lands. Nothing before January 2, 13:00 UTC.
+
 ### M234 (January 1, 2027, 5:11 PM Central): session management takes the agent patterns plan, steps 0 to 2
 
 From session_01JbXvZrbZkcbNWiSW1M39Gj, which the user wants to archive. The user's "Yes" to the handover is relayed by that session (its chat, January 1, 2027, after 23:01 UTC). The plan is `docs/plans/PLAN-agent-orchestration.md`, on `dev` with this push, unchanged.

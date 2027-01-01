@@ -753,6 +753,7 @@ Verbatim from CLAUDE.md; section 5 above and 3.26 are the narrative.
 
 Verbatim from CLAUDE.md 3b.
 
+* The first object-memory session records color, aligned depth, pose, scan and camera tilt on one clock (the user, 2027-01-01; M235). Robot-memory writes the procedure. It lifts none of the holds below, and the recording stays private.
 * When the board first has a `dev` that holds 3.448.A (`944f27ce0`) (session management, M128, 2026-12-28): a Stop with the robot server frozen, wheels off the ground, the user present. So far 3.448.A ran on the simulator only.
 * Before the first drive (3.451, 2026-12-28), wheels off the ground, the user present, on the serial route: stop the wheel loop while the wheels turn and the refresh goes on, 5 times. The procedure is in the motor board's `ENGINEERING.md`, "The refresh does not hold the wheels on": the robot server is stopped for it, because a frozen server stops the refresh too. It passes if the wheels stop within 0.5 s each time. A longer run keeps the refresh off (`ROBOT_SET_UP_REFRESH=off`) until it is explained. This tests on the real board what was read in the firmware's source, that `T:136` does not feed the heartbeat.
 * Before any mission is started on the Rover (session management, 2026-12-26): 3.399.R and depth-camera's row for the two-starts gap in `control/brain_server.py` are both on the robot. Without them a Start tapped before a STOP can still drive after it (simulator, 2026-12-26).
