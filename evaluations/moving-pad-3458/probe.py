@@ -22,6 +22,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import recorder  # noqa: E402
 
+FRAMES_MS = 34                   # a shift has the time of the next frame, which can be after the click that it sent astray
 CASES = [f"test_the_stop_goes_at_once[{c}]" for c in ("home-touch", "home-key", "goals", "bar-search")] + [
     "test_the_first_stop_over_one_address[h1-turns]"]
 
@@ -67,6 +68,9 @@ def pytest_runtest_setup(item):
             f.write(json.dumps(row) + "\n")
         rest(p)
     P.__init__, P.rest, P.taps, P.see, P.tab = init, end, tapped, own(P.see, "see"), own(P.tab, "tab")
+    press = P.press
+    by_key = own(press, "focus")                 # a key tap focuses its button first, which can scroll
+    P.press = lambda p, sel, how="mouse", at=None: (by_key if how == "key" else press)(p, sel, how, at)
 
 
 def one(job):
@@ -88,9 +92,9 @@ def read(rows):
             # `taps()` takes the places first. A shift before its last click can send that click astray.
             clicks = [c for c in r["clicks"] if at <= c[0] <= over]
             for s in r["shifts"]:
-                if clicks and at <= s["t"] <= clicks[-1][0]:
+                if clicks and at <= s["t"] <= clicks[-1][0] + FRAMES_MS:
                     s = {**s, "calls": r["calls"]}
-                    nxt = next(c for c in clicks if c[0] >= s["t"])
+                    nxt = next((c for c in clicks if c[0] >= s["t"]), clicks[-1])
                     inside.append((*recorder.cause(s, [o[0] for o in r["own"]]), s, round(nxt[0] - s["t"]), nxt[1]))
         out.append((r["test"], r, inside))
     return out

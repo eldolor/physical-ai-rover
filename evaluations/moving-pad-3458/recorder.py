@@ -63,10 +63,10 @@ def cause(row, own):
     out = ["LAYOUT"] if abs(layout) > LEAST_PX else []
     if abs(scroll) > LEAST_PX:
         near = lambda ts: any(0 <= row["t"] - t <= NEAR_MS for t in ts)          # noqa: E731
-        if near(own) and not out:
+        if near(own):                            # whether or not the layout moved too: the test's own is never the page's
             out.append("TEST SCROLL")
         elif near([c[0] for c in row.get("calls", [])]):
             out.append("PAGE SCROLL")
         else:
-            out.append("BROWSER SCROLL" if out or row["h"][0] != row["h"][1] else "TEST SCROLL" if near(own) else "OPEN")
+            out.append("BROWSER SCROLL" if out or row["h"][0] != row["h"][1] else "OPEN")
     return out or ["OPEN"], round(layout, 1), round(scroll, 1), round(rest, 1)

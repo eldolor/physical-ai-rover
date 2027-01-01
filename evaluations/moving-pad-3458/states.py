@@ -43,6 +43,17 @@ def go(folder, state, size):
     from playwright.sync_api import sync_playwright
     from tests import stop_queue as q
     rows, s = [], q.Stack(brain=state in ("search", "home"))
+    try:
+        return play(s, q, sync_playwright, rows, state, size)
+    finally:
+        s.close()
+        with open(folder / "states.jsonl", "a") as f:
+            f.writelines(json.dumps(r) + "\n" for r in rows)
+
+
+def play(s, q, sync_playwright, rows, state, size):
+    import httpx
+    running = lambda: httpx.get(s.brain + "/mission/status", headers={"x-app-secret": q.CODE}, timeout=10).json()["running"]      # noqa: E731
     with sync_playwright() as pw:
         b = pw.chromium.launch()
         p = q.Page(s, b, tab="drive", controls="joystick" if state == "joystick" else "buttons", engineer=state != "standard",
@@ -85,8 +96,6 @@ def go(folder, state, size):
         else:
             p.ready("#btn-left")
         page.wait_for_timeout(1200)
-        if state == "scrolled":
-            page.evaluate("window.scrollTo(0, 60)")
 
         def settle(shown, sel):
             if sel is None:
@@ -95,7 +104,12 @@ def go(folder, state, size):
             page.wait_for_timeout(250)
 
         def step(name, change, sel, shown):
+            if state == "scrolled" and name.endswith(" on"):
+                page.evaluate("window.scrollTo(0, 60)")
+                page.wait_for_timeout(300)
+            assert state not in ("search", "home") or running(), "the search ended by itself"
             old, n = page.evaluate(BOXES, ids), page.evaluate("pad.shifts.length")
+            had = {i: page.evaluate("(b) => pad.grid(b)", box) for i, box in old.items()}       # a part can be covered before it
             was = page.evaluate("pad.look()")
             change()
             settle(shown, sel)
@@ -105,7 +119,7 @@ def go(folder, state, size):
             shifts = page.evaluate("(n) => pad.shifts.slice(n).map(({old, ...x}) => x)", n)
             rows.append({"state": state, "size": size[0], "event": name, "moved": {i: round(new[i][1] - old[i][1], 1) for i in old if i in new and i != "btn-stop-bar"},
                          "gone": [i for i in old if i not in new], "came": {i: page.evaluate("(b) => pad.grid(b)", new[i]) for i in new if i not in old},
-                         "hits": hits, "y": [was["y"]["window"], after["y"]["window"]], "h": [was["h"], after["h"]],
+                         "hits": hits, "had": {i: g for i, g in had.items() if set(g) != {"#" + i}}, "y": [was["y"]["window"], after["y"]["window"]], "h": [was["h"], after["h"]],
                          "parts": [[x["parts"], x["y"], x["cls"]] for x in shifts]})
 
         if state == "driving":                   # a held press: what the press itself moves, then the events
@@ -131,10 +145,12 @@ def go(folder, state, size):
             step(name + " on", lambda: plan.__setitem__(kind, what), sel, True)
             step(name + " off", lambda: plan.pop(kind), sel, False)
         if state == "home":                      # its Stop over a whole search, with nothing planted, and what it is after
+            page.unroute_all(behavior="ignoreErrors")          # from here the real answers, the false alert too
             page.evaluate("""() => { const b = document.getElementById('btn-brain-mission'); window.tops = [];
                 const go = () => { const t = Math.round(b.getBoundingClientRect().top * 10) / 10, x = tops[tops.length - 1];
                   if (!x || x[1] !== t || x[2] !== b.textContent) tops.push([Math.round(performance.now()), t, b.textContent]); requestAnimationFrame(go); }; go(); }""")
             page.wait_for_timeout(6000)
+            assert running(), "the search ended by itself"
             box = page.evaluate(BOXES, ids)
             p.s.post("/mission/stop")
             page.wait_for_function("() => document.getElementById('btn-brain-mission').textContent !== 'Stop'", timeout=20000)
@@ -153,9 +169,6 @@ def go(folder, state, size):
         errors = p.errors
         p.ctx.close()
         b.close()
-    s.close()
-    with open(folder / "states.jsonl", "a") as f:
-        f.writelines(json.dumps(r) + "\n" for r in rows)
     return errors
 
 
@@ -169,8 +182,9 @@ def tell(folder):
         if any(r["moved"].values()):
             print("      steps:", [f"{k} {a}->{b}" for x in r["parts"] for k, a, b, _ in x[0]])
         for i, got in r["hits"].items():
-            if set(got) != {"#" + i}:
-                print(f"      {i}: middle {got[4]}; of 9 {dict(collections.Counter(got))}")
+            had = r.get("had", {}).get(i, ["#" + i] * 9)
+            if got != had:
+                print(f"      {i}: middle {got[4]}; of 9 {dict(collections.Counter(got))}" + (f"; before it {dict(collections.Counter(had))}" if i in r.get("had", {}) else ""))
 
 
 def main():
