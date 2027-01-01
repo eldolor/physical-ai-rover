@@ -1288,7 +1288,8 @@ a Stop. After a person's Stop that reaches the robot, schedules are held until
 the next Start that gets a command accepted by the robot, also over a restart of
 either server. A Start that gets none does not end it. Schedules wait for such a
 Start too after the first start of this code, and when the robot's record that no
-Stop is owed is missing or damaged. A scheduled run is an ordinary search: Stop ends it, and it goes home.
+Stop is owed is missing or damaged. A run that falls due while they are held
+may be skipped at once. A scheduled run is an ordinary search: Stop ends it, and it goes home.
 Home's card says the next run ("Next: check the house tomorrow at 9:00"), that
 schedules are off, or why the last run was skipped. Kept on the robot, never
 uploaded. On a real robot schedules stay off until the unattended checks pass
