@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZqTqtX9EViHVS8GXve (lineage 5 of 8; took over from session_01JbXvZqjYwkofXcD3xSG2nR, 2027-01-01 01:46 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01b-twin-ux-orchestrator.md` (for the successor, started 2027-01-01); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
+session: session_01JbXvZrNkapSEiaa5aKvNN1 (lineage 6 of 8; took over from session_01JbXvZqTqtX9EViHVS8GXve, 2027-01-01 04:15 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2027-01-01b-twin-ux-orchestrator.md` (read); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
 slots: 1 (session management, M198, 2027-01-01; no worker starts at 85% of the week by the user's reading)
 running: 1. 3.458.B (the Drive tab's controls keep their place; branch `plan/3.458-moving-pad`), session_01JbXvZs2VCuwijHuHLKidgh, started 2027-01-01 02:13 UTC; built, reviewed, the count runs since 04:16, then `ready`. 3.458.A (the measurement) is done on the same branch. 3.399.AE is on `dev` at `aae5f9135` and on the cloud page (M200), not on the Jetson. Next: 3.458.C, then `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 04:20 (session_01JbXvZqTqtX9EViHVS8GXve, 3.458.B counts; handoff 01b)
+updated: 2027-01-01 04:15 (session_01JbXvZrNkapSEiaa5aKvNN1, took over; 3.458.B counts)
 ---
 
 # twin-ux
