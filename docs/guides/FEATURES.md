@@ -541,8 +541,8 @@ that the autopilot drives, the two buttons are a Stop for the robot too (3.399.R
 - Close counts from the tap on Start on, while the walk's search starts or runs. If
   the search has just ended by itself and the page has not read that yet, Close
   still counts. Later, Close only closes.
-- After either has counted, scheduled runs wait for the next Start that gets a command
-  accepted by the robot, also over a restart of either server.
+- After either has counted and reached the robot, scheduled runs wait for the next
+  Start that gets a command accepted by the robot, also over a restart of either server.
 
 On any other walk (Guide me, or Robot view without the autopilot) the two buttons
 end your own walk and send the robot nothing, also while another page's search
@@ -1284,9 +1284,11 @@ says how its last run went, or what it is waiting for. A run starts only from
 the dock, with the battery above Low, nobody driving the robot, no Stop
 pressed and no other search running; otherwise it waits up to ten minutes and
 is then skipped, and the twin says why in plain words. A schedule never lifts
-a Stop. After a person's Stop, schedules are held until the next Start that gets
-a command accepted by the robot, also over a restart of either server. A Start
-that gets none does not end it. A scheduled run is an ordinary search: Stop ends it, and it goes home.
+a Stop. After a person's Stop that reaches the robot, schedules are held until
+the next Start that gets a command accepted by the robot, also over a restart of
+either server. A Start that gets none does not end it. Schedules wait for such a
+Start too after the first start of this code, and when the robot's record that no
+Stop is owed is missing or damaged. A scheduled run is an ordinary search: Stop ends it, and it goes home.
 Home's card says the next run ("Next: check the house tomorrow at 9:00"), that
 schedules are off, or why the last run was skipped. Kept on the robot, never
 uploaded. On a real robot schedules stay off until the unattended checks pass
