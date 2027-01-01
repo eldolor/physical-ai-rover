@@ -78,16 +78,17 @@ WATCH = """(() => { const W = window.place = {on: false, threw: []};
   // Its place, by its middle and its laid-out size: a pressed button is drawn 4 % smaller, which is no move.
   const box = (e) => { const r = e.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, w = parseFloat(getComputedStyle(e).width) / 2, h = parseFloat(getComputedStyle(e).height) / 2; return [x - w, y - h, x + w, y + h]; };
   const at = (x, y) => { const e = document.elementFromPoint(x, y), c = e && e.closest('button, #joystick'); return !c ? 'gap' : /^btn-(joystick-)?stop$/.test(c.id) ? 'STOP' : c.id || c.className; };
+  addEventListener('pointerdown', (e) => { const b = e.target.closest && e.target.closest('button, #joystick'); W.down = b ? b.id : 'gap'; }, true);
   const look = () => { if (!W.on) return; W.n++; const s = stop();
     const off = s ? Math.max(...box(s).map((v, i) => Math.abs(v - W.box[i]))) : 9999; if (off > W.worst) W.worst = off;
-    for (const [x, y] of W.points) { const h = at(x, y); if (h !== 'STOP') W.missed[h] = (W.missed[h] || 0) + 1; } };
+    for (const [x, y] of W.points) { const h = at(x, y); if (h !== 'STOP') W.missed[h] = (W.missed[h] || 0) + 1; else W.hits++; } };
   const port = new MessageChannel(); port.port1.onmessage = look;
   const tick = () => { look(); port.port2.postMessage(0); requestAnimationFrame(tick); }; requestAnimationFrame(tick);
   addEventListener('DOMContentLoaded', () => new MutationObserver(() => { const j = document.body.classList.contains('drive-joystick'); if (W.was !== j) { W.was = j; W.swapped = performance.now(); } })
     .observe(document.body, {attributes: true, attributeFilter: ['class']}));
   W.start = () => { const b = W.box = box(stop()), xs = [b[0] + 8, (b[0] + b[2]) / 2, b[2] - 8], ys = [b[1] + 8, (b[1] + b[3]) / 2, b[3] - 8];
-    W.points = ys.flatMap((y) => xs.map((x) => [x, y])); W.n = W.worst = 0; W.missed = {}; W.was = document.body.classList.contains('drive-joystick'); W.swapped = null; W.on = true; return b; };
-  W.stop = () => { W.on = false; return {n: W.n, worst: Math.round(W.worst * 100) / 100, missed: W.missed, swapped: W.swapped}; };
+    W.points = ys.flatMap((y) => xs.map((x) => [x, y])); W.n = W.worst = W.hits = 0; W.missed = {}; W.was = document.body.classList.contains('drive-joystick'); W.swapped = null; W.on = true; return b; };
+  W.stop = () => { W.on = false; return {n: W.n, hits: W.hits, worst: Math.round(W.worst * 100) / 100, missed: W.missed, swapped: W.swapped}; };
   W.sizes = (moving) => { const s = stop(), b = box(s), size = {stop: b.map((v) => Math.round(v * 10) / 10)}; let gap = 9999;
     for (const id of moving) { const e = document.getElementById(id); if (!e.checkVisibility()) continue; const k = box(e), dx = Math.max(k[0] - b[2], b[0] - k[2], 0), dy = Math.max(k[1] - b[3], b[1] - k[3], 0);
       gap = Math.min(gap, Math.hypot(dx, dy)); size[id] = [k[2] - k[0], k[3] - k[1]].map((v) => Math.round(v * 10) / 10); }
@@ -183,7 +184,8 @@ def finger(w, at):
 def took(w, s, since):
     """What came of a tap: Stops the robot server got, and drive commands the page sent."""
     stops = w.p.had("/stop", since)
-    return {"stops": len(stops), "drives": [(r["p"], r["body"][:60]) for r in w.p.net.by.values() if r["m"] == "POST" and r["asked"] >= since and drives(r)]}
+    posts = [r["p"] for r in w.p.net.by.values() if r["m"] == "POST" and r["asked"] >= since]
+    return {"on": w.page.evaluate("place.down"), "sent": posts, "stops": len(stops), "drives": [(r["p"], r["body"][:60]) for r in w.p.net.by.values() if r["m"] == "POST" and r["asked"] >= since and drives(r)]}
 
 
 @contextlib.contextmanager
@@ -386,8 +388,10 @@ def faults(r, today=None):
     out, z = {}, r["size"]
     if r["worst"] > 1:
         out[1] = r["worst"]
-    if r["missed"]:
-        out[2] = r["missed"]
+    # At 320 x 390 the STOP bar, which stops the robot too, lies over STOP's foot while it is up: a point there may hit either.
+    missed = {k: v for k, v in r["missed"].items() if k != "btn-stop-bar" or not r["cell"].startswith("320x390")}
+    if missed:
+        out[2] = missed
     if r["gap"] < GAP:
         out[3] = r["gap"]
     taps = {k: v for k, v in r["taps"].items() if v["stops"] != 1 or v["drives"]}
@@ -457,6 +461,9 @@ def tell(folder, against):
     print("events that break a bar (0: the page threw, or no swap):", dict(sorted(count.items())) or "none")
     for (bar, what, to), got in sorted(red.items()):
         print(f"  bar {bar} {what} -> {to}: {len(got)}", got[0])
+    for r in swaps:
+        if r["cell"].startswith("320x390"):
+            print(f"  {r['cell']} -> {r['to']}: points on STOP {r['hits']}, on the STOP bar {r['missed'].get('btn-stop-bar', 0)}; taps " + "; ".join(f"{k} on {v['on']} sent {v['sent']}" for k, v in r["taps"].items()))
     if swaps and not against:
         print("NOT JUDGED: bar 7's picture and STOP's width; give --against and the folder of today's page")
     if len({r["cell"] for r in voids}) > 3:

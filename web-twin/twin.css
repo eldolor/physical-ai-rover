@@ -383,7 +383,7 @@ button.is-busy.is-waiting { pointer-events: auto; }
   background: var(--surface-raised); color: var(--text); border: 2px solid var(--accent-alert);
   pointer-events: auto;
 }
-.drive-view.folded .drive-note { max-height: 100cqh; }
+.drive-view.folded .drive-over:not(:has(> .battery-banner:not([hidden]))) > .drive-note { max-height: 100cqh; }      /* else the battery's words would lie wholly below it */
 .drive-note[data-kind="calm"] { border-color: var(--border-strong); }
 .drive-note[hidden] { display: none; }
 #fpv-canvas { border-radius: 8px; display: block; }
