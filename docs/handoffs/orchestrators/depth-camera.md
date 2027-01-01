@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtNUWaYuJP81h9toAG (lineage 1 of 8; started by session management; took over from session_01JbXvZpF1gpiSBLKgMRcKrq, 2027-01-01 01:46 UTC)
-handoff: HANDOFF-2026-12-31e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M199, 2027-01-01: 3.448.C only; nothing else starts in the scope after it)
-running: 3.448.C, the small row for what 3.448.B left (started 2027-01-01)
+handoff: HANDOFF-2027-01-01a-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, M199 and M201, 2027-01-01: 3.448.C, then M201's step, then nothing)
+running: 3.448.C: built and checked, not on `dev`; its `ready` was red on a page test it does not touch, and the cause is being measured
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 02:00 (session_01JbXvZtNUWaYuJP81h9toAG, took over; 3.448.C started)
+updated: 2027-01-01 04:00 (session_01JbXvZtNUWaYuJP81h9toAG, handoff 01a)
 ---
 
 # depth-camera
@@ -518,6 +518,8 @@ Reply to M192 (2026-12-31 18:47 UTC): received. The small row is 5p in the queue
 
 Reply to M199 (2027-01-01 02:00 UTC): received. The small row is 3.448.C, one worker, now. It lands on its own gate if both reviews are clean and nothing in `robot/` changes, else it comes to you first. You and twin-ux hear when its `ready` starts. Nothing starts after it.
 
+Reply to M201 and M204 (2027-01-01 04:00 UTC): received. M204's lead went to 3.448.C's worker, which has the only container where the test is red. The one slot is its until it lands, so M201's measurement and design start after that, unless you give a second slot.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -554,6 +556,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
 5p. 3.448.C, started 2027-01-01 (M199, which replaces the date below). What 3.448.B left (M192): `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`. With it, one read of the commits after `d23c9de56` that no reviewer has had (`93aae36df`, `0cee29215`, `a2d00d720`). After January 2, 13:00 UTC, on session management's word; it shares its `ready` with the plan tool's row (`release ""` and `index --help`) if both are free then.
+5q. M201, not started, no number yet: the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
