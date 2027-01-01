@@ -121,6 +121,46 @@ def test_lost_contact_a_shutdown_and_clear_are_never_hidden(browser, stack, size
     p.ctx.close()
 
 
+def test_a_hold_that_comes_with_the_column_scrolled_shows_clear(browser, stack):  # noqa: F811
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="joystick", engineer=False, init=";localStorage.setItem('vp_debug_readouts', '0')")
+    page, tilt = p.page, {"state": "ok", "unusable": True}
+
+    def answer(route, request):
+        if request.method != "GET":
+            return route.continue_()
+        got = route.fetch()
+        body = got.json()
+        if request.url.split("?")[0].endswith("health"):
+            body["tilt"] = {**(body.get("tilt") or {}), "record": False, **tilt}
+        else:
+            body = {"usable": True, "v": 9.9, "level": "reserve", "ladder": {"level": "reserve", "poweroff_in_s": 250.0, "reserve_speed": 20}}
+        route.fulfill(response=got, json=body)
+    page.route("**/health", answer)
+    page.route("**/battery", answer)
+    page.set_viewport_size({"width": 320, "height": 390})
+    page.locator("#tilt-alert").wait_for(state="visible", timeout=15000)
+    page.locator("#battery-banner").wait_for(state="visible", timeout=15000)
+    assert page.evaluate("() => { const c = document.getElementById('drive-over'); c.scrollTop = 999; return c.scrollTop; }") > 10
+    tilt.update({**hold.HOLDING, "unusable": False})
+    page.locator("#btn-tilt-clear").wait_for(state="visible", timeout=15000)
+    assert page.evaluate("""() => { const r = document.getElementById('btn-tilt-clear').getBoundingClientRect();
+        return [document.getElementById('drive-over').scrollTop, document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2).id]; }""") == [0, "btn-tilt-clear"]
+    page.unroute_all(behavior="ignoreErrors")
+    p.ctx.close()
+
+
+def test_the_judge_sees_one_alert_on_another(browser, stack):  # noqa: F811
+    """The battery banner takes no tap, so a hit test does not see what lies on it."""
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="buttons", engineer=True, init=hold.WATCH)
+    seen = p.page.evaluate("""() => { const put = (id, top) => { const e = document.getElementById(id); e.hidden = false; e.style.cssText = `position: fixed; left: 30px; top: ${top}px; width: 200px; height: 30px`; };
+        document.getElementById('battery-title').textContent = 'Battery low'; put('tilt-alert', 200); put('battery-banner', 240); const near = [held.meets([]), held.detail([]).whole['#battery-title']];
+        put('battery-banner', 260); return [near, held.meets([])]; }""")
+    assert seen == [[[["battery-banner", "tilt-alert"]], False], []]
+    p.ctx.close()
+
+
 def test_the_judge_names_each_broken_bar():
     row = {"cell": "360/eng/top/up", "event": "x", "ids": ["btn-stop"], "n": {"frame": 20}, "missed": {"btn-stop -> btn-forward": 1},
            "worst": {"btn-stop": [1.5, "frame"]}, "pressed": False, "lost": ["pointercancel"],

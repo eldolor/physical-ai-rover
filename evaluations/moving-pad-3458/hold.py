@@ -74,8 +74,14 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
         if (r[1] < -0.5 || r[3] > foot + 0.5) { bad.push(what + ' is cut: off the screen'); continue; }
         if (t.scrollHeight > t.clientHeight + 1 && what !== 'Clear') bad.push(id + ' cuts its words');
         for (const [x, y] of nine(r)) { const g = document.elementFromPoint(x, y); if (!e.contains(g) && getComputedStyle(e).pointerEvents !== 'none') { bad.push(what + ' is covered by ' + at(x, y)); break; } } } }
+    for (const [a, b] of W.meets(scrollY > 0 ? ['drive-note', 'tilt-record-line'] : [])) bad.push(`${a} and ${b}: one is covered by the other`);
     return {bad, size, side: true, picture: Math.round(pic * 10) / 10}; };
   // What is over the view once it is still: inside the view's box, off every control, half of the picture at the most, its words whole.
+  // No two of the parts meet, by their boxes, whether or not they take a tap. Bar "4 and 5, on its side" leaves out lost contact and the record line once scrolled.
+  const PARTS = ['env-banner', 'battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge'];
+  W.meets = (free) => { const up = PARTS.map((id) => [id, document.getElementById(id)]).filter(([id, e]) => shown(e) && !free.includes(id)).map(([id, e]) => [id, box(e)]), out = [];
+    up.forEach(([i, a], n) => up.slice(n + 1).forEach(([j, b]) => { if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5) out.push([i, j]); }));
+    return out; };
   // For a recount from the row alone: each part's box, the view's, the controls', what 9 points of a STOP and of Clear hit, and whether each text is whole.
   W.detail = (ids) => { const boxes = {}, hits = {}, whole = {}, put = (id, e) => { if (shown(e)) boxes[id] = box(e).map((v) => Math.round(v * 10) / 10); };
     put('view', document.querySelector('.drive-view')); put('picture', document.getElementById('fpv-canvas')); put('tab bar', document.querySelector('.tab-bar'));
@@ -83,7 +89,8 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
     for (const id of ['btn-stop', 'btn-joystick-stop', 'btn-stop-bar', 'btn-tilt-clear']) { const e = document.getElementById(id); if (shown(e)) hits[id] = nine(box(e)).map(([x, y]) => at(x, y)); }
     for (const s of ['#drive-note', '#tilt-alert-text', '#battery-title', '#tilt-record-line']) { const e = document.querySelector(s); if (!shown(e)) continue; const b = box(e);
       const words = document.createRange(); words.selectNodeContents(e); const w = words.getBoundingClientRect(), v = box(e.closest('.drive-view') || document.documentElement);
-      whole[s] = e.scrollHeight <= e.clientHeight + 1 && w.left >= b[0] - 0.5 && w.right <= b[2] + 0.5 && w.top >= Math.max(0, v[1]) - 0.5 && w.bottom <= Math.min(v[3], boxes['tab bar'][1]) + 0.5; }
+      const part = e.closest(PARTS.map((id) => '#' + id).join(',')).id;
+      whole[s] = !W.meets([]).flat().includes(part) && e.scrollHeight <= e.clientHeight + 1 && w.left >= b[0] - 0.5 && w.right <= b[2] + 0.5 && w.top >= Math.max(0, v[1]) - 0.5 && w.bottom <= Math.min(v[3], boxes['tab bar'][1]) + 0.5; }
     return {boxes, hits, whole, words: Object.fromEntries(Object.keys(whole).map((s) => [s, document.querySelector(s).textContent]))}; };
   W.over = (ids) => { if (getComputedStyle(document.getElementById('drive-controls')).position === 'fixed') return W.beside(ids);
     const bad = [], size = {}, view = box(document.querySelector('.drive-view')), pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;
@@ -100,6 +107,7 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
         for (const [x, y] of nine(r)) { const g = document.elementFromPoint(x, y); if (getComputedStyle(e).pointerEvents !== 'none' && !e.contains(g)) { bad.push(id + ' is covered by ' + at(x, y)); break; } } } }
     const c = document.getElementById('btn-tilt-clear');
     if (shown(c)) { const b = box(c); if (b[2] - b[0] < 43.5 || b[3] - b[1] < 43.5) bad.push('Clear is small'); for (const [x, y] of nine(b)) if (at(x, y) !== 'btn-tilt-clear') { bad.push('Clear is covered by ' + at(x, y)); break; } }
+    for (const [a, b] of W.meets([])) bad.push(`${a} and ${b}: one is covered by the other`);
     return {bad, size, picture: Math.round(pic * 10) / 10, view: Math.round((view[3] - view[1]) * 10) / 10}; };
 })()"""
 
@@ -277,8 +285,10 @@ def faults(r):
     if r["cell"].startswith("360") and r["over"]["picture"] < 120:
         out[7] = r["over"]["picture"]
     d = r.get("detail")
-    if d and not all(d["whole"].values()) and "scrolled" not in r["cell"]:
-        out.setdefault(5, []).append(f"words not whole: {[k for k, v in d['whole'].items() if not v]}")
+    free = ("#drive-note", "#tilt-record-line") if beside and "scrolled" in r["cell"] else ()
+    cut = [k for k, v in d["whole"].items() if not v and k not in free] if d else []
+    if cut:
+        out.setdefault(5, []).append(f"words not whole: {cut}")
     return out
 
 
