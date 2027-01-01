@@ -48,6 +48,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 **(cloud depth-camera orchestrator session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01c`: its content is on `dev` with this entry.
 
+**(cloud depth-camera orchestrator session_01JbXvZr8vsWDJMnQcLikC5e, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01d`: its content is on `dev` with this entry.
+
 **(cloud depth-camera orchestrator session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.448-stop-resend` (free again; its tree is `dev`'s at `717867de4`) and the released claims `claim/3.448` and `claim/3.448.B`.
 
 **(cloud twin-ux orchestrator session_01JbXvZpH1z7pCRwQWYJMY85, 2026-12-31): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/twin-ux-handoff-2026-12-31b`: its one file is on `dev` with this entry.

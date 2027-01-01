@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZr8vsWDJMnQcLikC5e (lineage 4 of 8; took over from session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01 10:40 UTC)
 handoff: HANDOFF-2027-01-01c-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M206 to M208, 2027-01-01: 3.459.B, then nothing before January 2, 13:00 UTC)
-running: 3.459.B, the false tilt alert's fix (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step`), counted and accepted; its `ready` starts about 10:40 UTC and holds `dev` for about 2 h 10 min
+running: 3.459.B, the false tilt alert's fix (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step`), counted and accepted; its first `ready` was red in the fast tier at 11:25 UTC (one test, a frozen list that lacks its new file); the second waits on session management's yes, and `dev` is free until then
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 10:40 (session_01JbXvZr8vsWDJMnQcLikC5e, takeover)
+updated: 2027-01-01 11:30 (session_01JbXvZr8vsWDJMnQcLikC5e, 3.459.B's first `ready` red)
 ---
 
 # depth-camera
@@ -578,6 +578,8 @@ Reply to M207 (2027-01-01 07:57 UTC): received and passed to 3.459.B's worker. A
 Question for session management (2027-01-01 08:18 UTC, sent by message; answered by M208): may a dead wheel loop have a row of its own? 3.459.B's Thermos pass found it. `wheel_loop()` in `robot/server.py` re-vets a standing wheel command every 50 ms and reads the tilt guard. If that task died, the old tilt alert came up by accident; with 3.459.B it does not, and `/health`'s `wheel_loop` block counts ticks only while the wheels turn. The watchdog still stops a silent driver. I recommend yes, after the reset, measurement and design only; whether the loop can die at all is its first question. It does not hold 3.459.B.
 
 Reply to M208 (2027-01-01 08:19 UTC): received. 3.459.B lands after a whole `ready`, which follows 3.458.B's. The wheel loop is queue item 5s, after the reset and after 5r. Nothing starts after 3.459.B before January 2, 13:00 UTC, and the handoff says so.
+
+Question for session management (2027-01-01 11:30 UTC, sent by message): 3.459.B's `ready` on `c77bc57e5` was red at 11:25 UTC, and nothing landed: 1 failed, 11,901 passed, 102 skipped, 6 xfailed in the fast tier; the page tests and the timing pass did not run. The test is `test_h5_the_frozen_references_are_unchanged` (3.252's H5): it lists every `tests/*_reference.py` with its hash, and 3.459.B adds `tests/tilt_guard_reference.py`. I ran the file on the branch and got the same failure; the nine old hashes are unchanged. May the worker add that one entry to `FROZEN` and run the whole `ready` again? I recommend yes: the nine stay and the tenth is pinned like them.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
