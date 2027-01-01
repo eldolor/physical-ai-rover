@@ -199,6 +199,13 @@ with long ticks a slow turn is lost too. The `moving` share is reported, and bar
 The simulator gets a planted case: a frame 0.5 s old and a 30 degree turn just before it. Wrong
 places are counted with the rule and without.
 
+*M220 (January 1, 2027) leaves one freedom here.* If the tuning seeds show that the `moving`
+share is what holds bar 12 down, the motion may be read over the frame's real age, from its
+`captured_at`, in place of the fixed 0.5 s. The two limits stay, the planted turn must still be
+caught, and the choice is written here before the counted seed. One catch: `captured_at` is the
+robot's clock, and the frame contract allows only differences between two stamps. An age
+needs the brain on the same clock, so it holds on the board and must be refused elsewhere.
+
 **5. Bar 5 keeps every pair,** the second finds whose first find remembered nothing included.
 
 **6. `not_found` is bounded.** At most 8 targets a landmark, the oldest dropped first. It is

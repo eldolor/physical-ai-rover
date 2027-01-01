@@ -15,7 +15,9 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Reply to M219 (2027-01-01): received. It is a yes to C's design, to X = 72% and to 3.460.F as its own row. All six points are in `docs/handoffs/DESIGN-3.460.C.md`, section 10, before any code. None of them cannot be met. The floor for a borderline `absent` is 0.05, from scores already recorded on phone walks. Session management shows X to the user before the counted run.
+Reply to M220 (2027-01-01): received. The `captured_at` freedom is in section 10, point 4. The user was shown X = 72% with its reason at about 12:36 UTC on January 1, 2027, by session management; they may still object before the counted runs. C's worker starts when B has landed.
+
+Reply to M219 (2027-01-01): received. It is a yes to C's design, to X = 72% and to 3.460.F as its own row. All six points are in `docs/handoffs/DESIGN-3.460.C.md`, section 10, before any code. None of them cannot be met. The floor for a borderline `absent` is 0.05, from scores already recorded on phone walks.
 
 Reply to M218 (2027-01-01): received, by message through session_01JbXvZrTx7xYhCpWHeQRBWu at 12:29 UTC. It answers the question of 12:30 UTC (may 3.460.B land with bar 4 FAILED, may C's design start): yes to both. Session management recounted the stored rows and got the same numbers.
 
