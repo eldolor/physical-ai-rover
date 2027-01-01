@@ -38,7 +38,7 @@
 # retired, 2026-11-12), 01:00 daily. The unit sets a start window, 01:00 to
 # 03:00: a run that would start the suite outside it (a missed night caught up
 # at the next boot, a long lock wait) is SKIPPED and says so, since the suite
-# holds the desktop for three hours. A start by hand has no window:
+# holds the desktop for about five hours. A start by hand has no window:
 #   sh tools/nightly_suite.sh               run it now, at any hour
 #   sh tools/nightly_suite.sh --units DIR   write the two unit files, no more
 #   sh tools/nightly_suite.sh --install     write them and enable the timer
@@ -62,7 +62,7 @@ main="$(dirname "$common")"
 logs="${NIGHTLY_LOG_DIR:-$HOME/.local/state/vision-picar}"
 unit="picar-nightly"
 units="$HOME/.config/systemd/user"
-limit="${NIGHTLY_TIMEOUT_S:-17600}"      # about 14,000 s of tests on 2026-12-26 (13,799 s run before its 13,800 s limit); at least 1.25 times that
+limit="${NIGHTLY_TIMEOUT_S:-24000}"      # about 19,000 s of tests on 2027-01-01 (an estimate: three nights ended at the 17,600 s limit, 84 to 88% done); at least 1.25 times that
 at="01:00"; last="03:00"                 # the timer, and the latest the unit may start the suite
 lock_wait="${NIGHTLY_LOCK_WAIT_S:-7200}"
 mem_wait="${NIGHTLY_MEM_WAIT_S:-600}"
