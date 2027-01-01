@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtynHYCHbFjMfS1818 (lineage 2 of 8; took over from session_01JbXvZtNUWaYuJP81h9toAG, 2027-01-01 04:00 UTC)
-handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZqwZkTyfs4npPbP1qf (lineage 3 of 8; took over from session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01 06:27 UTC)
+handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
 running: M201's step, the false tilt alert, measurement and design only (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 06:26 UTC, branch `plan/3.N-tilt-alert-camera-step`). 3.448.C is on `dev` at `717867de4`
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 06:26 (session_01JbXvZtynHYCHbFjMfS1818, handoff 01b)
+updated: 2027-01-01 06:27 (session_01JbXvZqwZkTyfs4npPbP1qf, takeover)
 ---
 
 # depth-camera
