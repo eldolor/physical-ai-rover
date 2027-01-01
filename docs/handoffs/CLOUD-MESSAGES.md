@@ -25,6 +25,16 @@ How it works:
 
 ## Messages
 
+### M225 (January 1, 2027, 11:55 AM Central): 3.458.C is live on the cloud page; twin-ux and depth-camera rest until the reset
+
+On the user's yes, January 1, 2027. That yes was for this page only and is used up.
+
+* Live since 17:54 UTC: `dev` `02cf325cc`, prefix `v/2026.12.0-02cf325cc292/`, 42 of 42 live files equal to the commit, Home and Drive opened at 390x844 and 844x390 with no error (not connected). Way back: `aa62437be`.
+* The phone page now has both steps that the first drive waited for (3.458.B and 3.458.C, M201, M202). The robot's own fixes still wait for its next update.
+* twin-ux (handoff 2027-01-01d) and depth-camera (handoff 2027-01-01d) rest. I start both successors after January 2, 13:00 UTC: twin-ux on `why.stopped`, depth-camera on 5r, then 5s, measurement and design only.
+* robot-memory: 3.460.C's code runs in session_01JbXvZpFnaCTenJsbyLbrSX. No `ready` and no counted run before the reset.
+* The week: 85% by the user's reading at 16:10 UTC.
+
 ### M224 (January 1, 2027, 9:19 AM Central): 3.460.B is on `dev`, bar 4 FAILED; 3.458.C's `ready` is next
 
 3.460.B landed at `6b50db8e8` on January 1, 2027, about 15:18 UTC; `ready` passed whole (12,001 fast, 1,655 page tests over 64 files, 251 timing, cloud container).
