@@ -28,6 +28,17 @@ OFF unless `inventory_edge_gate` is set): with it on, a gate whose adjacent
 returns differ by more than the gap straddles a depth edge, and the
 detection is left unplaced as if it had no return (it still spares a miss).
 
+**A thing under the lidar's plane** (3.460.B): the beam passes over it and
+ranges the wall behind. A detection that carries its `box` (and the frame's
+`image_size` and known `tilt_deg`), in an `observe()` given the
+`floor_camera`, is also ranged by the floor under its box
+(`floor_eye.target_floor_range`), and that range places it when it is shorter
+than the lidar's by more than `arrival.FLOOR_PAST_M`, or when the lidar has
+none (`_range_of`). Past the cast's reach the floor is too coarse to place by,
+but it still says whether the lidar hit this thing: where the two differ by
+more than `FLOOR_PAST_M`, the detection stays a bearing. With no
+camera, as in every caller today, nothing changes.
+
 The pose is the WORLD's (`get_pose()`) at the moment the frame was taken,
 not after the step's move -- `MissionMemory`'s sighting pose is read after
 the action, which is fine for "which room" and wrong by a step for "where".
@@ -58,6 +69,12 @@ in between clears it, from a new viewpoint or not (3.60). One miss between hits 
 often the detector dropping a box; an object that is really gone fails
 every look. Detector confidence is NOT the increment: it is uncalibrated across
 classes, the same reason the target gate thresholds `probability`.
+
+**Only what was asked for can be missed** (3.460.B). A detector prompted with
+a few names says nothing about the rest, so `observe(asked=...)` takes those
+names and a miss counts only for a landmark with one of them (`Landmark.names`).
+Not given, every name counts: the simulator reports everything it sees. Empty,
+none does.
 
 **A carried landmark looked at and not seen is stale at once** (3.175.B): on
 its first miss of this mission (a new view, not yet seen this mission) its
@@ -123,6 +140,8 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+from brain.arrival import FLOOR_PAST_M, RANGE_FLOOR, RANGE_LIDAR
+from brain.floor_eye import target_floor_range
 from brain.goal_pose import _wrap
 from robot.motion import scan_points_cm
 
@@ -253,6 +272,65 @@ def straddles_edge(returns: list, bearing_deg: float, gap_m: float,
     return any(abs(r1 - r0) > gap_m for (_, r0), (_, r1) in zip(near, near[1:]))
 
 
+def _name(text) -> str:
+    """A label or a prompt as names are compared: lower case, single spaces."""
+    return " ".join(str(text).lower().split())
+
+
+def _asked_names(asked) -> Optional[frozenset]:
+    """3.460.B: the names the detector was asked for, or None when the caller
+    did not say. Empty is not None: nothing was asked. One string is one name."""
+    if asked is None:
+        return None
+    return frozenset(_name(a) for a in ([asked] if isinstance(asked, str) else asked))
+
+
+def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
+    """3.460.B: the detection's floor-contact range from the body centre as
+    (within the cast's reach, at any distance), each None when it has none --
+    both for no camera, no box, an unknown tilt or a ray at the horizon."""
+    if camera is None or not det.get("box"):
+        return None, None
+    near = target_floor_range(det, camera)
+    if near is not None:
+        return near, near
+    return None, target_floor_range(det, {**camera, "max_range_m": math.inf})
+
+
+def _top_height_m(det: dict, camera: dict, range_m: float) -> Optional[float]:
+    """3.460.B: how far above the floor the top of the detection's box is, for
+    a thing `range_m` from the body centre -- an estimate, reported only.
+    None for a box cut by the top of the frame (its top is not in the picture)
+    or anything the floor cast would refuse."""
+    try:
+        (_, top, _, _), (w, h) = det["box"], det["image_size"]
+        top, w, h = float(top), float(w), float(h)
+        if det.get("tilt_deg") is None or det.get("tilt_known") is False or w <= 0 or not 0 < top < h:
+            return None
+        pitch = math.radians(camera["mount_pitch_deg"] - float(det["tilt_deg"]))
+        f = (w / 2.0) / math.tan(math.radians(camera["hfov_deg"]) / 2.0)
+        ahead = range_m * math.cos(math.radians(float(det["bearing_deg"]))) - camera["ahead_m"]
+        # `floor_contact`'s axes: how far the top row's ray drops per metre ahead.
+        yc = (top - h / 2.0) / f
+        fwd = math.cos(pitch) - yc * math.sin(pitch)
+        if ahead <= 0 or fwd <= 0:
+            return None
+        z = camera["height_m"] - ahead * (yc * math.cos(pitch) + math.sin(pitch)) / fwd
+    except (KeyError, TypeError, ValueError):
+        return None
+    return round(max(0.0, z), 3) if math.isfinite(z) else None
+
+
+def _saved_height(d: dict) -> tuple:
+    """(height_m, range_from) off a saved row, or (None, None): a report from
+    before 3.460.B has neither."""
+    z, source = d.get("height_m"), d.get("range_from")
+    if (isinstance(z, bool) or not isinstance(z, (int, float)) or not math.isfinite(z)
+            or z < 0 or source not in (RANGE_FLOOR, RANGE_LIDAR)):
+        return None, None
+    return z, source
+
+
 def _place(pose: dict, bearing_deg: float, range_m: float) -> tuple:
     """A body bearing and range from a map pose to a map point. Compass
     heading, clockwise; x east, y SOUTH (`WorldInterface.get_pose()`)."""
@@ -332,6 +410,12 @@ class Landmark:
     # writes them to 3 decimals).
     carried: bool = False
     _carried_votes: Counter = field(default_factory=Counter)
+    # 3.460.B: its top above the floor as its newest sighting with a box gave
+    # it, the range that was read at (RANGE_FLOOR or RANGE_LIDAR), and that
+    # sighting's frame (0: carried). Reported only.
+    height_m: Optional[float] = None
+    range_from: Optional[str] = None
+    _height_frame: int = -1
     _sx: float = 0.0
     _sy: float = 0.0
     _n: int = 0
@@ -455,6 +539,14 @@ class Landmark:
             by_weight[p[2]] += p[3]
         return by_weight.most_common(1)[0][0]
 
+    def names(self) -> set:
+        """3.460.B: the names it may go by: the reported one, and any other
+        holding `DISPUTE_SHARE` of the votes the two share (`disputed`'s rule,
+        for every name)."""
+        label, votes = self.label, self.votes
+        first = votes[label]
+        return {label} | {n for n, v in votes.items() if v / (first + v) >= DISPUTE_SHARE}
+
     @property
     def belief(self) -> float:
         return _sigmoid(self.score)
@@ -470,6 +562,10 @@ class Landmark:
         return any(math.hypot(p[0] - x, p[1] - y) <= within for p in self.points)
 
     def as_dict(self) -> dict:
+        # 3.460.B: these two only when a sighting gave them, so a report from
+        # a caller with no floor camera is as it was.
+        height = ({} if self.height_m is None
+                  else {"height_m": self.height_m, "range_from": self.range_from})
         return {"id": self.id, "label": self.label, "x_m": round(self.x, 3),
                 "y_m": round(self.y, 3), "belief": round(self.belief, 3),
                 "reported": self.belief >= REPORT_BELIEF, "disputed": self.disputed,
@@ -478,7 +574,7 @@ class Landmark:
                           for k, v in self.votes.items()},
                 "room": self.room, "first_step": self.first_step,
                 "last_step": self.last_step, "seen_seq": self.seen_seq, "points": self._n,
-                "carried": self.carried}
+                "carried": self.carried, **height}
 
 
 class Inventory:
@@ -521,11 +617,20 @@ class Inventory:
     def observe(self, detections: Optional[Iterable[dict]], pose: dict, scan: dict,
                 pan_deg: float = 0.0, fov_deg: float = DEFAULT_FOV_DEG,
                 room: str = "unknown", step: Optional[int] = None,
-                lidar_x_m: Optional[float] = None) -> None:
+                lidar_x_m: Optional[float] = None,
+                asked: Optional[Iterable[str]] = None,
+                floor_camera: Optional[dict] = None) -> None:
         """One frame. `lidar_x_m`: the body's lidar offset (`scan_returns`). `detections` is `[{label, bearing_deg}]` with bearings
         off the CAMERA axis, clockwise; None means the detector did not run
         on this frame (no misses can be inferred from it), [] means it ran
-        and saw nothing."""
+        and saw nothing.
+
+        3.460.B. `asked`: the names the detector was asked for, as its
+        detections are labelled; only a landmark with one of them can be missed
+        (None: any can; empty: none can). `floor_camera`:
+        `floor_eye.floor_camera_of(config)`; with it, a detection carrying
+        `box`, `image_size`, `tilt_deg` and `tilt_known` as `Perception`
+        reports them is also ranged by the floor under it (`_range_of`)."""
         if detections is None:
             return
         if not pose or not pose.get("usable"):
@@ -546,13 +651,7 @@ class Inventory:
                 continue
             self.observations += 1
             bearing = _wrap(pan_deg + float(d["bearing_deg"]))
-            rng = range_at(returns, bearing)
-            if (rng is not None and rng <= MAX_RANGE_M and self.edge_gap_m is not None
-                    and straddles_edge(returns, bearing, self.edge_gap_m)):
-                # 3.204.B: the nearest return may be an edge in front of it;
-                # held as a bearing with no return, so it still spares a miss.
-                # Only a range that would be placed: a far one spares nothing.
-                rng = None
+            rng, source = self._range_of(d, returns, bearing, floor_camera)
             if rng is None or rng > MAX_RANGE_M:
                 self.unplaced += 1
                 if rng is None:
@@ -579,6 +678,9 @@ class Inventory:
                 # 3.175.B: seen as itself. A vote under another name (another
                 # object where it was, within RELABEL_M) is not a sighting.
                 lm.seen_seq = self.carry_seq
+                top = None if floor_camera is None else _top_height_m(d, floor_camera, rng)
+                if top is not None:
+                    lm.height_m, lm.range_from, lm._height_frame = top, source, self.frames
             # 3.60: seen again, from anywhere, so the last miss was the
             # detector dropping it -- not only when this look counted.
             lm._pending_miss = None
@@ -586,7 +688,41 @@ class Inventory:
         if returns:
             # 3.60: no scan, no miss. Without one nothing seen could be
             # placed (so nothing joined) and nothing can be found occluded.
+            names = _asked_names(asked)
+            if names is not None:
+                # 3.460.B: nobody looked for these, so they are passed over as
+                # a thing just seen is: the stale hold, the pending miss and
+                # the saved viewpoint are all left alone.
+                joined |= {lm.id for lm in self.landmarks
+                           if not all(_name(n) in names for n in lm.names())}
             self._misses(pose, returns, pan_deg, fov_deg, joined, unplaced)
+
+    def _range_of(self, det: dict, returns: list, bearing: float,
+                  camera: Optional[dict]) -> tuple:
+        """(range_m, RANGE_LIDAR or RANGE_FLOOR) to place a detection by, or
+        (None, None) for one that is only a bearing (and spares a miss)."""
+        rng = range_at(returns, bearing)
+        edge = (rng is not None and rng <= MAX_RANGE_M and self.edge_gap_m is not None
+                and straddles_edge(returns, bearing, self.edge_gap_m))
+        near, floor = _floor_casts(det, camera)
+        if rng is not None and not edge:
+            if near is not None:
+                # 3.460.B: well past the floor contact, the lidar is on
+                # something behind it.
+                return ((near, RANGE_FLOOR) if rng > near + FLOOR_PAST_M
+                        else (rng, RANGE_LIDAR))
+            if floor is None or abs(rng - floor) <= FLOOR_PAST_M:
+                return rng, RANGE_LIDAR
+            return None, None       # past the cast's reach, and they disagree
+        # No lidar range: no return, or 3.204.B's edge -- the nearest return
+        # may be a jamb in front of it. Only a range that would be placed is
+        # dropped for an edge: a far one spares nothing. The floor contact
+        # does not read that return, so it may stand in, unless it lands past
+        # everything in the gate: a thing off the floor, cast through the wall.
+        if near is None or (edge and near > FLOOR_PAST_M + max(
+                r for b, r in returns if abs(_wrap(b - bearing)) <= RANGE_GATE_DEG)):
+            return None, None
+        return near, RANGE_FLOOR
 
     def _same_frame(self, pose: dict) -> bool:
         """Whether this pose's coordinates mean what the landmarks' do,
@@ -661,6 +797,8 @@ class Inventory:
                     votes[name] += n
             lm._carried_votes, lm._votes = _bounded(votes), None
             lm.seen_seq = _seen_seq(d.get("seen_seq"), carry_seq_of(report))   # 3.175.B
+            lm.height_m, lm.range_from = _saved_height(d)                      # 3.460.B
+            lm._height_frame = 0 if lm.height_m is not None else -1
             self._next_id += 1
             self.landmarks.append(lm)
             carried += 1
@@ -728,6 +866,9 @@ class Inventory:
             keep.carried = keep.carried or other.carried
             seqs = [q for q in (keep.seen_seq, other.seen_seq) if q is not None]
             keep.seen_seq = max(seqs) if seqs else None     # 3.175.B: the newer sighting
+            if other._height_frame > keep._height_frame:             # 3.460.B: the newer
+                keep.height_m, keep.range_from = other.height_m, other.range_from
+                keep._height_frame = other._height_frame
             keep._missed |= other._missed
             keep._missed -= keep._looks.keys()   # a frame that saw a part did not miss it
             keep.score = max(keep.score, other.score)

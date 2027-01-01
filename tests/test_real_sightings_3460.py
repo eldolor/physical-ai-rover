@@ -1,0 +1,285 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""
+tests/test_real_sightings_3460.py -- 3.460: a real detector's sightings in the
+object memory. Step B: `Inventory.observe()` takes the names the detector was
+asked for, ranges a thing under the lidar's plane by the floor under its box,
+and estimates its height. The bars are in
+docs/plans/ros-alignment/3.460-real-sightings-memory.md; the numbers pinned at
+the bottom are evaluations/real-sightings-3460/'s. Simulator: no detector runs
+here, this is the wiring.
+"""
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from brain import inventory as inv
+from brain.arrival import FLOOR_PAST_M
+from brain.floor_eye import floor_camera_of, floor_contact
+from brain.inventory import Inventory
+from control.brain_config import load_brain_config
+from tests.test_inventory import _pose, _scan
+
+CAMERA = floor_camera_of(load_brain_config())
+W, H = 640.0, 480.0
+RECORDS = Path(__file__).resolve().parents[1] / "evaluations" / "real-sightings-3460"
+
+
+def _row(ahead_m, up_m):
+    """The image row of a point `ahead_m` of the lens and `up_m` off the floor."""
+    f = (W / 2) / math.tan(math.radians(CAMERA["hfov_deg"]) / 2)
+    p = math.radians(CAMERA["mount_pitch_deg"])
+    drop = CAMERA["height_m"] - up_m
+    return H / 2 + f * ((drop * math.cos(p) - ahead_m * math.sin(p))
+                        / (ahead_m * math.cos(p) + drop * math.sin(p)))
+
+
+def _det(label, range_m, *, top_m=0.05, foot_m=0.0, **more):
+    """Dead ahead, `range_m` from the centre, `foot_m` to `top_m` off the floor."""
+    ahead = range_m - CAMERA["ahead_m"]
+    return {"label": label, "bearing_deg": 0.0,
+            "box": [W / 2 - 15, max(0.0, _row(ahead, top_m)), W / 2 + 15, _row(ahead, foot_m)],
+            "image_size": [W, H], "tilt_deg": 0.0, "tilt_known": True, **more}
+
+
+def _seen(dets, scan, edge=None, **kw):
+    i = Inventory(edge_gap_m=edge)
+    i.observe(dets, _pose(), scan, floor_camera=CAMERA, **kw)
+    return i
+
+
+def _ranges(i):
+    return [round(-lm.y, 2) for lm in i.landmarks]
+
+
+def _carried(*rows, hits=6, belief=0.98):
+    """An inventory started from an earlier mission's landmarks, 2 m ahead."""
+    i = Inventory()
+    rows = [{"label": r, "x_m": 0.0, "y_m": -2.0, "belief": belief, "votes": {r: hits}}
+            if isinstance(r, str) else r for r in rows]
+    assert i.seed("f1", {"frame_id": "f1", "carry_seq": 3, "reported": rows}) == len(rows)
+    return i
+
+
+def _look(i, n=4, dets=(), **kw):
+    """`n` looks at 2 m ahead from new viewpoints, nothing in the way."""
+    for k in range(n):
+        i.observe(list(dets), {**_pose(x=0.55 * (k % 2), y=0.02 * k), "frame_id": "f1"},
+                  _scan(default=4.0), **kw)
+
+
+def _state(i):
+    return [(lm.score, lm._pending_miss, lm._miss_pose, set(lm._missed)) for lm in i.landmarks]
+
+
+# ---------- trap 1: it would forget ----------
+
+def test_a_find_for_keys_does_not_forget_the_backpack():
+    i = _carried("backpack")
+    before = _state(i)
+    _look(i, asked=["keys"])
+    assert _state(i) == before and i.report()["reported"]
+
+
+def test_what_was_asked_for_and_not_seen_is_lowered():
+    i = _carried("keys")
+    _look(i, 1, asked=["keys"])
+    assert i.landmarks[0].belief == pytest.approx(inv.STALE_BELIEF)
+    _look(i, 4, asked=["keys"])
+    assert i.landmarks[0].misses >= 2 and i.landmarks[0].belief < inv.STALE_BELIEF
+
+
+def test_no_list_is_every_name_and_an_empty_list_is_none():
+    every, none = _carried("backpack"), _carried("backpack")
+    before = _state(none)
+    _look(every)
+    _look(none, asked=[])
+    assert every.landmarks[0].belief < inv.REPORT_BELIEF
+    assert _state(none) == before
+
+
+def test_an_unasked_look_uses_up_no_viewpoint():
+    """The same pose, asked at last, is still a first look."""
+    i = _carried("keys")
+    _look(i, 1, asked=["wallet"])
+    assert i.landmarks[0]._miss_pose is None
+    _look(i, 1, asked=["keys"])
+    assert i.landmarks[0].belief == pytest.approx(inv.STALE_BELIEF)
+
+
+def test_an_unasked_look_leaves_a_pending_miss_pending():
+    i = _carried("keys")
+    _look(i, 1, asked=["keys"])
+    held = i.landmarks[0]._pending_miss
+    assert held is not None
+    for x, y in ((0.55, 0.0), (0.0, -0.6)):
+        i.observe([], {**_pose(x=x, y=y), "frame_id": "f1"}, _scan(default=4.0), asked=["cup"])
+    assert i.landmarks[0]._pending_miss == held and not i.landmarks[0].misses
+
+
+def test_the_detector_did_not_run_is_no_miss_whatever_was_asked():
+    i = _carried("keys")
+    before = _state(i)
+    for k in range(4):
+        i.observe(None, {**_pose(x=0.6 * k), "frame_id": "f1"}, _scan(default=4.0), asked=["keys"])
+    assert _state(i) == before and i.frames == 0
+
+
+@pytest.mark.parametrize("asked, missed", [
+    (["red backpack"], False), (["backpack"], True), ([" BackPack "], True),
+    (["pack"], False), ("backpack", True), (["keys", "backpack"], True)])
+def test_names_are_compared_whole(asked, missed):
+    i = _carried("backpack")
+    _look(i, asked=asked)
+    assert (i.landmarks[0].belief < inv.REPORT_BELIEF) is missed
+
+
+@pytest.mark.parametrize("votes, asked, missed", [
+    ({"shoes": 4, "slippers": 3}, ["shoes"], False),        # either name may be its own
+    ({"shoes": 4, "slippers": 3}, ["slippers"], False),
+    ({"shoes": 4, "slippers": 3}, ["shoes", "slippers"], True),
+    ({"shoes": 9, "slippers": 1}, ["shoes"], True),         # one stray vote protects nothing
+    ({"shoes": 9, "slippers": 1}, ["slippers"], False),
+    ({"shoes": 3, "slippers": 3, "towel": 3}, ["shoes", "slippers"], False)])
+def test_a_landmark_with_two_names(votes, asked, missed):
+    i = _carried({"label": "shoes", "x_m": 0.0, "y_m": -2.0, "belief": 0.98, "votes": votes})
+    _look(i, asked=asked)
+    assert (i.landmarks[0].belief < inv.REPORT_BELIEF) is missed
+
+
+# ---------- trap 2: it would put low things on the wall ----------
+
+def test_keys_go_on_the_floor_and_not_on_the_wall():
+    i = _seen([_det("keys", 1.2)], _scan({0: 3.0}))
+    assert _ranges(i) == [pytest.approx(1.2, abs=0.02)]
+
+
+def test_without_the_camera_it_is_the_lidar_as_before():
+    i = Inventory()
+    i.observe([_det("keys", 1.2)], _pose(), _scan({0: 3.0}))
+    assert _ranges(i) == [3.0]
+    assert not {"height_m", "range_from"} & set(i.report()["candidates"][0])
+
+
+@pytest.mark.parametrize("gap", [0.05, FLOOR_PAST_M - 0.05])
+def test_a_lidar_range_close_behind_the_floor_contact_stands(gap):
+    i = _seen([_det("box", 1.2, top_m=0.3)], _scan({0: 1.2 + gap}))
+    assert _ranges(i) == [pytest.approx(1.2 + gap, abs=0.01)]
+
+
+def test_a_thing_on_a_shelf_keeps_the_lidars_range():
+    """Its foot is 10 cm up, so the floor under its box is behind it."""
+    i = _seen([_det("clock", 0.9, foot_m=0.1, top_m=0.3)], _scan({0: 0.9}))
+    assert _ranges(i) == [pytest.approx(0.9, abs=0.01)]
+
+
+def test_past_the_casts_reach_it_is_a_bearing_that_spares_a_miss():
+    """Keys 2.5 m off with the wall at 3.8: neither range is theirs."""
+    i = _carried({"label": "keys", "x_m": 0.0, "y_m": -2.5, "belief": 0.98, "votes": {"keys": 5}})
+    before = _state(i)
+    for y in (0.0, -0.55, 0.0, -0.55):
+        i.observe([_det("keys", 2.5 + y)], {**_pose(y=y), "frame_id": "f1"}, _scan(default=3.8),
+                  asked=["keys"], floor_camera=CAMERA)
+    assert i.unplaced == 4 and len(i.landmarks) == 1 and _state(i) == before
+
+
+def test_past_the_casts_reach_a_nearer_return_is_not_the_keys_either():
+    """A jamb at 1.2 m in the gate, the keys 2.5 m off."""
+    i = _seen([_det("keys", 2.5)], _scan({0: 1.2}))
+    assert not i.landmarks and i.unplaced == 1
+
+
+def test_a_tall_thing_past_the_casts_reach_keeps_the_lidars_range():
+    i = _seen([_det("chair", 2.5, top_m=0.8)], _scan({0: 2.5}))
+    assert _ranges(i) == [pytest.approx(2.5, abs=0.01)]
+
+
+@pytest.mark.parametrize("scan", [_scan(), {"usable": False}])
+def test_with_no_return_the_floor_contact_places_it(scan):
+    assert _ranges(_seen([_det("keys", 1.2)], scan)) == [pytest.approx(1.2, abs=0.02)]
+
+
+def test_with_neither_range_it_is_a_bearing():
+    i = _seen([_det("keys", 2.5)], _scan())
+    assert not i.landmarks and i.unplaced == 1
+
+
+@pytest.mark.parametrize("change", [{"tilt_known": False}, {"tilt_deg": None}, {"box": None},
+                                    {"image_size": None}])
+def test_a_box_that_cannot_be_cast_is_no_cue(change):
+    i = _seen([{**_det("keys", 1.2), **change}], _scan({0: 3.0}))
+    assert _ranges(i) == [3.0] and i.landmarks[0].height_m is None
+
+
+def test_the_edge_gate_lets_the_floor_contact_stand_in():
+    jamb = _scan({0: 3.0, 1: 0.9, -1: 3.0})
+    assert _ranges(_seen([_det("keys", 1.5)], jamb, edge=1.0)) == [pytest.approx(1.5, abs=0.02)]
+    bare = Inventory(edge_gap_m=1.0)
+    bare.observe([_det("keys", 1.5)], _pose(), jamb)
+    assert not bare.landmarks                                # 3.204.B's rule, no camera
+
+
+def test_under_the_edge_gate_a_cast_through_the_wall_places_nothing():
+    """Off the floor against a wall 1.3 m away: its cast lands behind the wall."""
+    i = Inventory(edge_gap_m=0.3)
+    i.observe([_det("clock", 1.0, foot_m=0.09, top_m=0.2)], _pose(),
+              _scan({0: 1.3, 1: 0.6, -1: 1.3}), floor_camera=CAMERA)
+    assert not i.landmarks and i.unplaced == 1
+
+
+# ---------- height ----------
+
+@pytest.mark.parametrize("top, range_m, wall, source", [
+    (0.03, 1.2, 3.0, "floor"), (0.10, 0.6, 3.0, "floor"), (0.35, 1.5, 1.5, "lidar")])
+def test_the_height_is_the_boxs_top(top, range_m, wall, source):
+    i = _seen([_det("thing", range_m, top_m=top)], _scan({0: wall}))
+    row = i.report()["candidates"][0]
+    assert row["height_m"] == pytest.approx(top, abs=0.015) and row["range_from"] == source
+
+
+def test_a_box_cut_by_the_frame_gives_no_height_and_keeps_the_last():
+    i = _seen([_det("lamp", 1.5, top_m=0.35)], _scan({0: 1.5}))
+    first = i.landmarks[0].height_m
+    i.observe([_det("lamp", 0.5, top_m=1.5)], _pose(y=-1.0), _scan({0: 0.5}), floor_camera=CAMERA)
+    assert len(i.landmarks) == 1 and i.landmarks[0].height_m == first
+
+
+def test_another_things_box_does_not_set_the_height():
+    i = _seen([_det("mug", 1.2, top_m=0.1)], _scan({0: 3.0}))
+    i.observe([_det("book", 1.2, top_m=0.02)], _pose(), _scan({0: 3.0}), floor_camera=CAMERA)
+    assert len(i.landmarks) == 1 and i.landmarks[0].label == "mug"
+    assert i.landmarks[0].height_m == pytest.approx(0.1, abs=0.015)
+
+
+def test_the_height_is_carried_to_the_next_mission():
+    i = Inventory()
+    i.observe([_det("keys", 1.2, top_m=0.03)], {**_pose(), "frame_id": "f1"}, _scan({0: 3.0}),
+              floor_camera=CAMERA)
+    saved = json.loads(json.dumps(i.report(), sort_keys=True))
+    nxt = Inventory()
+    assert nxt.seed("f1", saved) == 1
+    row, was = nxt.report()["candidates"][0], saved["candidates"][0]
+    assert (row["height_m"], row["range_from"]) == (was["height_m"], was["range_from"])
+
+
+@pytest.mark.parametrize("bad", [
+    {}, {"height_m": "tall", "range_from": "floor"}, {"height_m": float("nan"), "range_from": "floor"},
+    {"height_m": 0.1}, {"height_m": 0.1, "range_from": "guess"}, {"height_m": True, "range_from": "floor"},
+    {"height_m": 0.1, "range_from": ["floor"]}])
+def test_a_report_without_a_sound_height_seeds_as_before(bad):
+    i = _carried({"label": "keys", "x_m": 1.0, "y_m": 2.0, "belief": 0.9, "votes": {"keys": 3}, **bad})
+    row = i.report()["reported"][0]
+    assert (row["x_m"], row["y_m"], row["belief"]) == (1.0, 2.0, 0.9)
+    assert "height_m" not in row and "range_from" not in row
+
+
+def test_a_merge_keeps_the_newer_height():
+    i = Inventory()
+    i.observe([_det("rug", 0.8, top_m=0.02)], _pose(), _scan({0: 3.0}), floor_camera=CAMERA)
+    i.observe([_det("rug", 1.6, top_m=0.06)], _pose(), _scan({0: 3.0}), floor_camera=CAMERA)
+    assert len(i.landmarks) == 2
+    newer = i.landmarks[1].height_m
+    i.observe([{"label": "rug", "bearing_deg": 0.0}], _pose(), _scan({0: 1.2}))
+    assert len(i.landmarks) == 1 and i.landmarks[0].height_m == newer
