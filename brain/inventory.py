@@ -38,7 +38,7 @@ none (`_range_of`). Past the cast's reach the floor is too coarse to place by,
 but it still says whether the lidar hit this thing: where the two differ by
 more than `FLOOR_PAST_M`, or where the box's top at the lidar's range is under
 the lidar's plane, so that no beam met it, the detection stays a bearing. With no
-camera, as in every caller today, nothing changes.
+camera nothing changes; `MissionRunner` passes one with `inventory_sight` on.
 
 The pose is the WORLD's (`get_pose()`) at the moment the frame was taken,
 not after the step's move -- `MissionMemory`'s sighting pose is read after
@@ -125,7 +125,10 @@ only `near()` reads a folded observation where its member now is.
 
 ## Where detections come from
 
-`frame_detections()` reads what a frame carries: in the simulator, the
+On a find with `inventory_sight` on (3.460.C) they are perception's own answer
+for the target (`read_perception()`), joined by `MissionRunner` to the pose and
+scan of the frame it was given. Otherwise `frame_detections()` reads what a
+frame carries: in the simulator, the
 synthesised per-cell detections (1.12), grouped into one per visible
 object as a detector's box would be. A real camera frame carries none until
 3.46 C's on-board detector exists, so it returns None and the inventory
@@ -154,6 +157,7 @@ from brain.arrival import ARRIVAL_BOTTOM_PX as FRAME_EDGE_PX   # a box this near
 from brain.arrival import FLOOR_PAST_M, RANGE_FLOOR, RANGE_LIDAR
 from brain.floor_eye import target_floor_range
 from brain.goal_pose import _wrap
+from brain.perceive import ABSENT, DETECTED
 from robot.motion import scan_points_cm
 
 # Every number below is a `[PLACEHOLDER]` set on the first half of 3.46's
@@ -195,6 +199,12 @@ OCCLUSION_M = 0.3
 DEFAULT_FOV_DEG = 60.0  # the sim camera's; a backend states its own
 
 
+# 3.460.C (C10 point 1): an `absent` whose best crop scored this or more is no
+# look: the thing may be there. Chosen offline on recorded phone walks
+# (evaluations/real-sightings-3460/absent_floor.py); 3.460.E checks it on the Rover.
+ABSENT_FLOOR_P = 0.05
+
+
 GROUP_DEG = 8.0         # same-label sim cells this close in bearing are one box
 
 
@@ -229,6 +239,40 @@ def frame_detections(frame: dict) -> Optional[list]:
             if b is not None:
                 group = [b]
     return out
+
+
+def _finite(v) -> bool:
+    return not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v)
+
+
+def read_perception(perception, target: str, refused: bool = False) -> tuple:
+    """3.460.C: what one frame's on-board answer (`Perception.as_dict()`) says
+    of `target`, as `(why, detections, asked)` for `observe()`. `detections`
+    None is no evidence, and `why` names the reason; the plan's C2 is the table.
+
+    A sighting is named by the target's own text, as `asked` is, so the two
+    cannot differ, and asks for nothing: perception reports one best box, so a
+    second thing of that name in view did not earn a miss. Its bearing is
+    returned off the CAMERA axis (perception's holds the pan)."""
+    if not isinstance(perception, dict):
+        return "no_perception", None, []
+    status = perception.get("status")
+    if status == DETECTED:
+        if refused:
+            return "refused", None, []          # a VLM said no to this candidate
+        bearing, pan = perception.get("bearing_deg"), perception.get("pan_deg") or 0.0
+        if not (_finite(bearing) and _finite(pan)):
+            return "no_bearing", None, []       # in view, but nobody can say where
+        seen = {k: perception.get(k) for k in ("box", "image_size", "tilt_deg", "tilt_known")}
+        return "seen", [{"label": target, "bearing_deg": bearing - pan, **seen}], []
+    if status == ABSENT:
+        best = perception.get("best_probability")
+        if best is None and not perception.get("candidates"):
+            return "absent", [], [target]
+        if _finite(best) and best < ABSENT_FLOOR_P:
+            return "absent", [], [target]
+        return "borderline", None, []
+    return "unavailable", None, []
 
 
 def _sigmoid(x: float) -> float:

@@ -54,6 +54,7 @@ import contextvars
 import threading
 from concurrent.futures import CancelledError
 import time
+from dataclasses import dataclass
 from typing import Callable, Optional, Sequence, Tuple
 
 from brain.agent import _held_no_route, _takes_local_ok
@@ -65,6 +66,7 @@ from brain.felt import SlipWatch
 from brain.hazards import DropConfirm, HazardList
 from brain import reading as reading_mod      # 3.275
 from brain.stairs import STAIRS_CLASSES, StairsWatch
+from brain.tiered import candidate_refused
 from brain.choice_log import BY_PERSON, GoalAsk
 from brain import dock as docking
 from control import mission_policies, nogo_store
@@ -81,7 +83,8 @@ from brain.frontier import (RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURE
 from brain.inventory import MAX_RANGE_M as INVENTORY_RANGE_M
 from brain.what_i_saw import MAX_THUMBS
 from brain.inventory import (DEFAULT_FOV_DEG, EDGE_GAP_M, REPORT_BELIEF, Inventory,
-                             _bearing_to, frame_detections, not_found_here)
+                             SIGHT_PERCEPTION, _bearing_to, frame_detections, not_found_here,
+                             read_perception)
 from brain.watch_list import normalise as watch_list_normalise
 from brain.watch_list import watch_block
 from brain.memory import MissionMemory
@@ -847,8 +850,11 @@ class _HaltGate(RobotInterface):
     def __init__(self, robot: RobotInterface, is_running: Callable[[], bool],
                  on_frame: Optional[Callable[[dict], None]] = None,
                  link_check: Optional[Callable[[str], None]] = None,
-                 before_motion: Optional[Callable[[str], None]] = None):
+                 before_motion: Optional[Callable[[str], None]] = None,
+                 on_ask: Optional[Callable[[], None]] = None):
         self._robot = robot
+        # 3.460.C: called just before a frame is asked for (None: nobody asks).
+        self._on_ask = on_ask
         self._is_running = is_running
         # 3.208: raises LinkLost when this tick lost a robot request.
         self._link_check = link_check
@@ -948,6 +954,8 @@ class _HaltGate(RobotInterface):
         return self._robot.stop()
 
     def get_camera_frame(self) -> dict:
+        if self._on_ask is not None:
+            self._on_ask()
         try:
             frame = self._robot.get_camera_frame()
         except (MissionHalted, Preempted):
@@ -1056,6 +1064,28 @@ SPIN_MAX_REVERSAL_SHARE = 0.1
 
 
 LOOK_MATCH_DEG = 15.0    # 3.162: a detection this close to a landmark's bearing is a look at it
+
+
+# 3.460.C (C1, C10 point 4): a served camera frame may be this old
+# (`robot/camera_stream.py` DEFAULT_STALE_S), so the pose read with it is the
+# frame's only if the body has hardly moved since this long before it was asked
+# for: at most this much turning and path, all of it counted. Chosen to stay
+# under the inventory's MERGE_M with the range error; 3.460.E checks them.
+FRAME_AGE_S = 0.5
+SIGHT_TURNED_DEG = 5.0
+SIGHT_MOVED_M = 0.20
+
+
+@dataclass
+class Capture:
+    """3.460.C: a frame, and the pose and scan read as it was taken."""
+    frame: dict
+    pose: dict
+    scan: dict
+    lidar_x_m: float
+    pan_deg: float
+    step: int
+    moving: bool
 
 
 def _wrap_deg(deg: float) -> float:
@@ -1347,14 +1377,27 @@ class MissionRunner:
         # 3.204.B: `inventory_edge_gate` (OFF by default; the user's word
         # turns it on) leaves a detection whose range gate straddles a depth
         # edge unplaced instead of ranging it by the nearer edge.
-        self.inventory = (Inventory(edge_gap_m=EDGE_GAP_M if inventory_edge_gate else None)
-                          if inventory else None)
-        self.detections_fn = detections_fn or frame_detections
         # 3.460.C: `on`, a find's inventory is fed by what its on-board
-        # detector says (off, here and the brain's default: today's path).
+        # detector says of the target (`_hold_capture`, `_join_sight`) and the
+        # frame's own detections are not read. Off, here and the brain's
+        # default, and for a survey: the path before it, with no read added.
         if inventory_sight not in ("off", "on"):
             raise ValueError(f"inventory_sight must be 'off' or 'on'; got {inventory_sight!r}")
         self.inventory_sight = inventory_sight
+        self._sight_on = (inventory_sight == "on" and inventory and job != "survey"
+                          and bool(target_object))
+        # The inventory's alone: explore's and arrival's switches decide theirs.
+        self._sight_camera = ((dict(floor_camera) if floor_camera else floor_camera_of(BRAIN_DEFAULTS))
+                              if self._sight_on else None)
+        self._capture: Optional[Capture] = None
+        self._sight_asked_at: Optional[float] = None     # when the last frame was asked for
+        self._sight_odo: collections.deque = collections.deque()    # (clock, path m, heading deg)
+        self._sight_stamp = None                         # `captured_at` of the last frame joined
+        self.sight_frames: collections.Counter = collections.Counter()   # what each frame came to
+        self.inventory = (Inventory(edge_gap_m=EDGE_GAP_M if inventory_edge_gate else None,
+                                    sight=SIGHT_PERCEPTION if self._sight_on else None)
+                          if inventory else None)
+        self.detections_fn = detections_fn or frame_detections
         # 3.178: the watch list (None: the default five; () : off). Read only
         # by the report's `watch` block: no policy sees it, and the car's
         # perception is not prompted with it until 3.178's B4-B6 are met.
@@ -1591,7 +1634,8 @@ class MissionRunner:
         self._gated = _HaltGate(robot, self.is_running,
                                 on_frame=self._observe if self.inventory else None,
                                 link_check=self._check_link,
-                                before_motion=self._start_line)
+                                before_motion=self._start_line,
+                                on_ask=self._note_ask if self._sight_on else None)
         self.agent = agent_class(
             self._gated,
             self.memory,
@@ -3641,6 +3685,8 @@ class MissionRunner:
         in the agent because self.memory only exists on this side of the
         seam at call time -- vision_fn is bound before the mission's
         MissionMemory is constructed."""
+        # 3.460.C: this call's own capture, spent whatever comes back.
+        asked, (capture, self._capture) = frame, (self._capture, None)
         set_searched_rooms = getattr(self.vision_fn, "set_searched_rooms", None)
         if set_searched_rooms is not None:
             set_searched_rooms(sorted(self.memory.searched_rooms))
@@ -3671,6 +3717,8 @@ class MissionRunner:
             frame = {**frame, "odometry": self.robot.get_odometry()}
             self._tick_odometry = frame["odometry"]          # 3.373.I: the step row's
             self._db_call("odometry", frame["odometry"])     # 3.359: distance driven
+            if self._sight_on:
+                self._note_odometry(frame["odometry"])
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
         if self.mission_policy.paid_call_per_step:
@@ -3679,14 +3727,19 @@ class MissionRunner:
         began, called = time.monotonic(), self.clock()
         try:
             with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
-                return call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
+                scene = call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
         except TimeoutError as e:
+            self._no_answer()
             raise VisionUnavailable(f"vision timed out after {self.vision_timeout_s}s") from e
         except Exception as e:  # noqa: BLE001
+            self._no_answer()
             raise VisionUnavailable(f"vision call failed: {e}") from e
         finally:
             self._db_call("vision_wall", time.monotonic() - began)   # 3.359
             self._call_wait_s += max(0.0, self.clock() - called)     # 3.432
+        if self._sight_on:
+            self._join_sight(capture, asked, scene)
+        return scene
 
     def confirm_timeout_s(self) -> float:
         """3.56: the arrival confirmation's own deadline, never longer than
@@ -5369,7 +5422,13 @@ class MissionRunner:
         the tick thread, and a read in the middle of `observe()` saw a
         landmark with no points yet. The two reads stay outside the lock
         (HTTP calls on a remote robot). A frame that lands after the
-        mission ended is dropped: the report has already been saved."""
+        mission ended is dropped: the report has already been saved.
+
+        3.460.C: with `inventory_sight` on, a find holds the frame's pose and
+        scan for perception's answer instead (`_hold_capture`)."""
+        if self._sight_on:
+            self._hold_capture(frame)
+            return
         try:
             if self.saw_sink is not None:
                 with self._lock:
@@ -5416,6 +5475,125 @@ class MissionRunner:
             if not self._inventory_error_logged:
                 self._inventory_error_logged = True
                 logger.warning("inventory: frame not recorded: %s", e)
+
+    # ---------- 3.460.C: perception's answers on a find ----------
+
+    def _note_ask(self) -> None:
+        self._sight_asked_at = self.clock()
+
+    def _note_odometry(self, odo) -> bool:
+        """Keep one odometry read, stamped after it came back; False when it
+        gives no measure of motion. Path that shrank is a robot server that
+        started again: nothing before it compares."""
+        odo = odo or {}
+        path, heading = odo.get("distance_m"), odo.get("heading_deg")
+        if not odo.get("usable") or path is None or heading is None:
+            return False
+        path, heading = float(path), float(heading)
+        if not (math.isfinite(path) and math.isfinite(heading)):
+            return False
+        if self._sight_odo and path < self._sight_odo[-1][1]:
+            self._sight_odo.clear()
+        self._sight_odo.append((self.clock(), path, heading))
+        return True
+
+    def _moved_since(self, asked_at: float) -> bool:
+        """Whether the body turned or drove too far, up to the last odometry
+        read, since a read at least FRAME_AGE_S before `asked_at`. All the
+        motion between the reads is added up, so a burst and its way back
+        both count. No such read: unknown, so it counts as moved."""
+        reads, oldest = self._sight_odo, asked_at - FRAME_AGE_S + 1e-6
+        while len(reads) > 1 and reads[1][0] <= oldest:
+            reads.popleft()                # a later frame is asked for later still
+        if not reads or reads[0][0] > oldest:
+            return True
+        kept = list(reads)
+        turned = sum(abs(_wrap_deg(b[2] - a[2])) for a, b in zip(kept, kept[1:]))
+        return turned > SIGHT_TURNED_DEG or kept[-1][1] - kept[0][1] > SIGHT_MOVED_M
+
+    def _apart_from_the_tick(self, fn: Callable):
+        """`fn()` with its robot requests in a tally of their own (3.208): one
+        of these unanswered is not the tick's lost link. Nothing it reads
+        decides a move."""
+        if self._link is None:
+            return fn()
+        ctx = contextvars.copy_context()
+        ctx.run(self._link.begin_tick)
+        return ctx.run(fn)
+
+    def _hold_capture(self, frame: dict) -> None:
+        """The pose and scan read as `frame` was taken, held for the answer
+        about that same frame. Places nothing. Odometry last, so what
+        `_moved_since` counts reaches past the pose. Never raises: a frame it
+        could not read is no evidence."""
+        self._capture = None
+        try:
+            if self.saw_sink is not None:
+                with self._lock:
+                    if not self._ended():
+                        self._last_seen_frame = frame
+            if self._ended():
+                return                        # no reads once the mission has ended
+
+            def read():
+                pose = self.world.get_pose()
+                scan = self.robot.get_scan(max_range_m=INVENTORY_RANGE_M + 0.5)
+                x = self._lidar_x_m()
+                return pose, scan, x, self._note_odometry(self.robot.get_odometry())
+            pose, scan, lidar_x_m, measured = self._apart_from_the_tick(read)
+            self._seed_inventory(pose)
+            pan = float(frame.get("pan_deg") or 0.0)
+            if not math.isfinite(pan):
+                raise ValueError(f"the frame's pan is {pan}")
+            self._capture = Capture(frame=frame, pose=pose, scan=scan, lidar_x_m=lidar_x_m,
+                                    pan_deg=pan, step=self._ticks,
+                                    moving=not measured or self._moved_since(self._sight_asked_at))
+        except Exception as e:  # noqa: BLE001
+            self._sight_failed(e)
+
+    def _join_sight(self, capture: Optional[Capture], frame: dict, scene: dict) -> None:
+        """Perception's answer about `frame` into the inventory, at the pose
+        and scan held with that frame. Read from the returned scene alone:
+        every kept copy of a perception may be another frame's. Counted once,
+        by what it came to (`sight_frames`); never raises."""
+        try:
+            scene = scene if isinstance(scene, dict) else {}
+            target = self.memory.target_object
+            why, detections, asked = read_perception(scene.get("_perception"), target,
+                                                     refused=candidate_refused(scene))
+            stamp = frame.get("captured_at")
+            if detections is None:
+                pass
+            elif capture is None or capture.frame is not frame:
+                why, detections = "no_capture", None
+            elif capture.moving:
+                why, detections = "moving", None
+            elif stamp is not None and stamp == self._sight_stamp:
+                why, detections = "repeat", None         # the same picture, served twice
+            with self._lock:
+                if self._ended():
+                    return                    # ended meanwhile: the report is saved
+                self.sight_frames[why] += 1
+                if detections is None:
+                    return
+                self._sight_stamp = stamp
+                self.inventory.observe(
+                    detections, capture.pose, capture.scan, pan_deg=capture.pan_deg,
+                    fov_deg=float(frame.get("fov_deg") or DEFAULT_FOV_DEG),
+                    room=frame.get("room", "unknown"), step=capture.step,
+                    lidar_x_m=capture.lidar_x_m, asked=asked, floor_camera=self._sight_camera)
+        except Exception as e:  # noqa: BLE001
+            self._sight_failed(e)
+
+    def _no_answer(self) -> None:
+        if self._sight_on:
+            with self._lock:
+                self.sight_frames["no_answer"] += 1
+
+    def _sight_failed(self, e: Exception) -> None:
+        if not self._inventory_error_logged:
+            self._inventory_error_logged = True
+            logger.warning("inventory: frame not recorded: %s", e)
 
     def _note_reads_due(self) -> bool:
         """3.70 M1 (review): pose reads made only to name the map stop after
@@ -5645,6 +5823,8 @@ class MissionRunner:
             report["mission"] = self.memory.mission
             report["mission_id"] = self.mission_id      # 3.50.D5: carried_from
             report["outcome"] = self._outcome
+            if self._sight_on:
+                report["sight_frames"] = dict(self.sight_frames)     # 3.460.C
             if self.watch_list:
                 report["watch"] = watch_block(report, self.watch_list,
                                               self.memory.target_object)

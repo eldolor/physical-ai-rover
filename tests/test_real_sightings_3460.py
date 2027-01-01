@@ -9,7 +9,6 @@ docs/plans/ros-alignment/3.460-real-sightings-memory.md; the numbers pinned at
 the bottom are evaluations/real-sightings-3460/'s. Simulator: no detector runs
 here, this is the wiring.
 """
-import ast
 import json
 import logging
 import math
@@ -375,124 +374,6 @@ def _sweep():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
-
-
-ONLY_HERE = ("tests/", "evaluations/real-sightings-3460/")
-NEW_ARGS = {"asked", "floor_camera"}
-# It wraps `Inventory.observe()` and hands on what it was given: only its star is excused.
-HANDS_ON = ("evaluations/inventory-3165/sweep.py",)
-
-
-def _is_observe(node, aliases=()):
-    """The method itself: `x.observe`, a bare `observe`, `getattr(x, "observe")`,
-    a name or attribute holding it, or a conditional with one of these. Never
-    what a call of it returned."""
-    if isinstance(node, (ast.IfExp, ast.BoolOp)):
-        arms = node.values if isinstance(node, ast.BoolOp) else (node.body, node.orelse)
-        return any(_is_observe(a, aliases) for a in arms)
-    if isinstance(node, ast.Call):
-        return (getattr(node.func, "id", None) == "getattr" and len(node.args) > 1
-                and getattr(node.args[1], "value", None) == "observe")
-    name = getattr(node, "id", None) or getattr(node, "attr", None)
-    return name == "observe" or name in aliases
-
-
-def _aliases(nodes):
-    """Names and attributes the method is kept under, straight or in a `partial`."""
-    out = set()
-    for n in nodes:
-        if not isinstance(n, (ast.Assign, ast.AnnAssign)):
-            continue
-        for target in getattr(n, "targets", None) or [n.target]:
-            pairs = (zip(target.elts, n.value.elts)
-                     if isinstance(target, ast.Tuple) and isinstance(n.value, ast.Tuple) else [(target, n.value)])
-            for to, value in pairs:
-                partial = (isinstance(value, ast.Call) and any(map(_is_observe, value.args))
-                           and "partial" in (getattr(value.func, "id", None), getattr(value.func, "attr", None)))
-                if _is_observe(value) or partial:
-                    out.add(getattr(to, "id", None) or getattr(to, "attr", None))
-    return out - {None}
-
-
-def _sight_callers(root):
-    """Every call under `root`, outside ONLY_HERE, that hands `asked` or
-    `floor_camera` to an `observe()`, called there or passed on (`partial`, a
-    thread). Where the file speaks of the inventory, a star or a 9th positional
-    (`asked`'s place) counts too: it could hide one. Other classes have an
-    `observe()`, so elsewhere those two say nothing. A tripwire, not a proof:
-    arguments built in a variable and handed to a thread get past it."""
-    found = []
-    for folder, dirs, files in os.walk(root):
-        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "venv")]
-        for path in (Path(folder) / f for f in files if f.endswith(".py")):
-            rel = path.relative_to(root).as_posix()
-            text = "" if rel.startswith(ONLY_HERE) else path.read_text(encoding="utf-8-sig", errors="replace")
-            if "observe" not in text:
-                continue
-            try:
-                nodes = list(ast.walk(ast.parse(text, filename=rel)))
-            except SyntaxError:
-                continue                     # it cannot run, so it calls nothing
-            aliases = _aliases(nodes)
-            for call in (n for n in nodes if isinstance(n, ast.Call)):
-                handed = [*call.args, *(k.value for k in call.keywords)]
-                direct = _is_observe(call.func, aliases)
-                if not (direct or any(_is_observe(a, aliases) for a in handed)):
-                    continue
-                said = {k.arg for k in call.keywords} | {
-                    c.value for a in handed for d in ast.walk(a) if isinstance(d, ast.Dict)
-                    for c in d.keys if isinstance(c, ast.Constant)} | {
-                    k.arg for a in handed for d in ast.walk(a)
-                    if getattr(getattr(d, "func", None), "id", None) == "dict" for k in d.keywords}
-                hidden = "inventory" in text.lower() and rel not in HANDS_ON and (
-                    None in {k.arg for k in call.keywords} or len(call.args) > 8 + (not direct)
-                    or any(isinstance(a, ast.Starred) for a in call.args))
-                if said & NEW_ARGS or hidden:
-                    found.append(f"{rel}:{call.lineno}")
-    return sorted(set(found))
-
-
-def test_nothing_uses_the_new_arguments_before_step_c():
-    """M218: B lands with bar 4 failed, so the shipped code must not reach it.
-    Step C removes this test when it connects perception."""
-    import inspect
-    assert list(inspect.signature(Inventory.observe).parameters)[9:] == ["asked", "floor_camera"]
-    assert _sight_callers(RECORDS.parents[1]) == []
-
-
-@pytest.mark.parametrize("call, caught", [
-    ("inv.observe(d, p, s, asked=names)", True),
-    ("self.inventory.observe(d, p, s, floor_camera=cam)", True),
-    ("inventory.observe(d, p, s, **kw)", True),
-    ("inventory.observe(*a)", True),
-    ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04, names)", True),
-    ("partial(inv.observe, asked=names)", True),
-    ("partial(observe, asked=names)", True),
-    ("look = inv.observe; look(d, p, s, asked=names)", True),
-    ("Thread(target=inv.observe, args=(d, p, s), kwargs={'asked': names})", True),
-    ("Thread(target=inv.observe, kwargs=dict(asked=names))", True),
-    ("getattr(inv, 'observe')(d, p, s, asked=names)", True),
-    ("self._look = inv.observe; self._look(d, p, s, asked=names)", True),
-    ("look: object = inv.observe; look(d, p, s, asked=names)", True),
-    ("look = inv.observe if inv else None; look(d, p, s, asked=names)", True),
-    ("self._look = hook or inv.observe; self._look(d, p, s, asked=names)", True),
-    ("a, look = b, inv.observe; look(d, p, s, asked=names)", True),
-    ("look = partial(inv.observe, d); look(p, s, asked=names)", True),
-    ("name = inventory.observe(d, p, s); log(name, **extra)", False),     # its result, not the method
-    ("got = inventory.observe(d, p, s) if d else None; log(got, **extra)", False),
-    ("self.seen = inventory.observe(d, p, s); run(self, *parts)", False),
-    ("self.f = inventory.observe; build(self, floor_camera=cam)", False),
-    ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
-    ("inventory.observe(d, p, s, lidar_x_m=0.04)", False),
-    ("MissionRunner(inventory, floor_camera=cam); stairs.observe(x)", False),
-    ("stairs.observe(*reading)", False),              # another class's observe()
-    ("strip.observe(1, 2, 3, 4, 5, 6, 7, 8, 9)", False),
-    ("print 'observe', asked", False)])               # does not parse
-def test_a_planted_caller_is_caught(tmp_path, call, caught):
-    for home in ("control", "tests", "evaluations/real-sightings-3460"):
-        (tmp_path / home).mkdir(parents=True)
-        (tmp_path / home / "planted.py").write_text(f"x = 1\n{call}\n")
-    assert _sight_callers(tmp_path) == (["control/planted.py:2"] if caught else [])
 
 
 def _records(name):
@@ -884,3 +765,472 @@ def test_what_not_found_says_stays_local():
     i.landmarks[0].last_step = 1                 # as if this mission had seen it
     assert "not_found" in i.report()["reported"][0]
     assert "not_found" not in _for_s3(i.report())["reported"][0]
+
+
+# ---------- C1 and C2: the join, and what counts as a look ----------
+
+class _Bench:
+    """A find on a body that stands where it is put: the real gate, guard and
+    join, a scripted pose, scan and odometry, and keys remembered 2 m ahead.
+    `answer` is what the vision call returns (or raises, or does)."""
+
+    def __init__(self, monkeypatch, sight="on", target="keys", row=None, head=True, **kw):
+        self.answer, self.frames = None, {}
+        self.x = self.y = self.turned = self.path = 0.0
+        self.usable, self.scan, self.stamp, self.clock = True, _scan(default=4.0), None, 0.0
+        self.odo_usable = True
+        kw.setdefault("vision_timeout_s", 5.0)
+        self.r = r = _find(sight=sight, target=target, vision_fn=self._vision,
+                           clock=lambda: self.clock, idle=lambda s: None, **kw)
+        monkeypatch.setattr(r.world, "get_pose", lambda: {**_pose(x=self.x, y=self.y),
+                                                          "frame_id": "f1", "usable": self.usable})
+        monkeypatch.setattr(r.robot, "get_scan", lambda max_range_m=None: self.scan)
+        monkeypatch.setattr(r.robot, "get_odometry", lambda: {
+            "usable": self.odo_usable, "distance_m": self.path, "heading_deg": self.turned})
+        monkeypatch.setattr(r.robot, "get_camera_frame", self._frame)
+        row = row or {"label": "keys", "x_m": 0.0, "y_m": -2.0, "belief": 0.98, "votes": {"keys": 5},
+                      "seen_seq": 3}
+        r.inventory_prior = lambda f: {"frame_id": "f1", "carry_seq": 3, "reported": [row]} if head else None
+        r.start()
+
+    def _vision(self, frame):
+        return self.answer(frame) if callable(self.answer) else self.answer
+
+    def _frame(self):
+        return {"image_base64": "x", "room": "hall", "pan_deg": 0.0, "captured_at": self.stamp,
+                **self.frames}
+
+    def look(self, perception="none", tier=None, at=None, wait=1.0, **scene):
+        """One frame through the gate and the guard, a second after the last,
+        from `at`; returns what the vision call raised, if it did."""
+        from control.mission_runner import VisionUnavailable
+        self.r._note_odometry(self.r.robot.get_odometry())       # the last tick's read
+        self.clock += wait
+        if at is not None:
+            self.x, self.y = at
+        if perception != "none":
+            self.answer = {"safest_direction": "STOP", "_perception": perception,
+                           **({"_tier": tier} if tier else {}), **scene}
+        frame = self.r._gated.get_camera_frame()
+        try:
+            self.r._guarded_vision(frame)
+        except VisionUnavailable as e:
+            return e
+
+    def looks(self, *a, n=4, **k):
+        for m in range(n):
+            self.look(*a, at=(0.55 * (m % 2), 0.02 * m), **k)
+        return self
+
+    @property
+    def lm(self):
+        return self.r.inventory.landmarks[0]
+
+    @property
+    def missed(self):
+        return any(lm._miss_pose is not None or lm._pending_miss is not None or lm._missed or lm._absent
+                   for lm in self.r.inventory.landmarks)
+
+
+def _says(status, **more):
+    return {"status": status, "candidates": 0, "best_probability": None, "bearing_deg": None,
+            "pan_deg": 0.0, "tilt_deg": 0.0, "tilt_known": True, "box": None, "image_size": None, **more}
+
+
+SEEN = _says("detected", candidates=1, best_probability=0.95, bearing_deg=0.0)
+
+
+def test_an_absent_answer_is_a_look_for_the_target_alone(monkeypatch):
+    b = _Bench(monkeypatch).looks(_says("absent"))
+    assert b.r.sight_frames == {"absent": 4} and b.lm.misses >= 2 and b.lm.belief < inv.STALE_BELIEF
+    other = _Bench(monkeypatch, target="wallet").looks(_says("absent"))
+    assert other.r.sight_frames == {"absent": 4} and not other.missed and other.lm.belief > 0.97
+
+
+@pytest.mark.parametrize("perception, tier, why", [
+    (None, None, "no_perception"),                                       # the vision policy, a drill
+    (_says("unavailable", reason="the previous frame is still in perception"), None, "unavailable"),
+    (_says("unavailable", reason="frame reports no detections"), None, "unavailable"),
+    (_says("something new"), None, "unavailable"),
+    (_says("detected", candidates=1, best_probability=0.95), None, "no_bearing"),
+    (_says("detected", bearing_deg=float("nan")), None, "no_bearing"),
+    (SEEN, {"candidate_refused": True}, "refused"),
+    (_says("absent", candidates=3, best_probability=0.05), None, "borderline"),
+    (_says("absent", candidates=3, best_probability=0.62), None, "borderline"),
+    (_says("absent", candidates=3, best_probability=None), None, "borderline")])   # a score that did not read
+def test_what_is_no_evidence(monkeypatch, perception, tier, why):
+    b = _Bench(monkeypatch).looks(perception, tier)
+    assert b.r.sight_frames == {why: 4} and b.r.inventory.frames == 0
+    assert not b.missed and b.lm.belief > 0.97 and len(b.r.inventory.landmarks) == 1
+
+
+@pytest.mark.parametrize("perception", [
+    _says("absent"), _says("absent", candidates=2, best_probability=0.0499),
+    _says("absent", candidates=1, best_probability=0.0)])
+def test_what_is_a_look(monkeypatch, perception):
+    assert _Bench(monkeypatch).looks(perception).lm.misses >= 2
+
+
+def test_a_sighting_is_named_by_the_target_and_misses_nothing(monkeypatch):
+    """Two keys remembered, one seen: perception reports one best box, so the
+    other took no look (C2)."""
+    b = _Bench(monkeypatch, row={"label": "keys", "x_m": 1.0, "y_m": -2.0, "belief": 0.98,
+                                 "votes": {"keys": 5}, "seen_seq": 3})
+    b.scan = _scan({0: 2.0}, default=4.0)
+    for m in range(2):
+        b.look({**SEEN, "label": "key ring"}, at=(0.0, 0.02 * m))
+    assert b.r.sight_frames == {"seen": 2} and not b.missed
+    assert [lm.label for lm in b.r.inventory.landmarks] == ["keys", "keys"]
+    assert b.r.inventory.landmarks[1].sight == "perception" and b.r.inventory.landmarks[0].sight is None
+
+
+def test_the_bearing_is_taken_off_the_pan_it_carries(monkeypatch):
+    """Perception's bearing holds the camera's pan; the inventory adds it back."""
+    b = _Bench(monkeypatch, head=False)
+    b.frames, b.scan = {"pan_deg": 90.0}, _scan({90: 1.5}, default=4.0)
+    b.look({**SEEN, "pan_deg": 90.0, "bearing_deg": 90.0})
+    [lm] = b.r.inventory.landmarks
+    assert (round(lm.x, 2), round(lm.y, 2)) == (1.5, 0.0)
+
+
+def test_low_things_are_ranged_by_the_floor_under_the_box(monkeypatch):
+    b = _Bench(monkeypatch, head=False, floor_camera=CAMERA)
+    d = _det("keys", 1.2)
+    b.look({**SEEN, "box": d["box"], "image_size": [W, H]})
+    row = b.r.inventory_report()["candidates"][0]
+    assert -row["y_m"] == pytest.approx(1.2, abs=0.02) and row["range_from"] == "floor"
+
+
+@pytest.mark.parametrize("what", ["pose", "scan", "pan", "pose raises", "odometry raises"])
+def test_an_absent_with_a_read_missing_is_no_evidence(monkeypatch, what):
+    b = _Bench(monkeypatch)
+    b.look(_says("unavailable"))                       # seeded, with everything well
+    if what == "pose":
+        b.usable = False
+    elif what == "scan":
+        b.scan = {"usable": False}
+    elif what == "pan":
+        b.frames = {"pan_deg": float("nan")}
+    else:
+        def gone(*a, **k):
+            raise ConnectionError("no answer")
+        owner = b.r.world if what.startswith("pose") else b.r.robot
+        name = "get_pose" if what.startswith("pose") else "get_odometry"
+        real = getattr(owner, name)
+        monkeypatch.setattr(b.r, "_note_odometry", lambda odo: bool(odo))
+        monkeypatch.setattr(owner, name, gone)
+        for m in range(4):
+            b.clock += 1
+            b.answer = {"_perception": _says("absent")}
+            b.r._guarded_vision(b.r._gated.get_camera_frame())
+        monkeypatch.setattr(owner, name, real)
+        assert b.r.sight_frames["no_capture"] == 4
+    b.looks(_says("absent")) if "raises" not in what else None
+    assert not b.missed and b.lm.belief > 0.97
+
+
+def test_a_raise_and_a_timeout_are_no_evidence(monkeypatch):
+    import time
+    b = _Bench(monkeypatch, vision_timeout_s=0.05)
+
+    def wedged(frame):
+        raise RuntimeError("a frame has been in perception for over 30 s")
+
+    def late(frame):
+        time.sleep(0.15)
+        return {"_perception": _says("absent")}
+    for b.answer in (wedged, late):
+        for m in range(4):
+            assert b.look(at=(0.55 * (m % 2), 0.0)) is not None
+    time.sleep(0.2)                                    # the abandoned answers land, into nothing
+    assert b.r.sight_frames == {"no_answer": 8} and not b.missed and b.lm.belief > 0.97
+    b.look(_says("unavailable"))
+    assert not b.missed
+
+
+def test_an_answer_is_joined_to_its_own_frames_pose(monkeypatch):
+    """The robot moves while perception thinks: the capture's pose stands."""
+    b = _Bench(monkeypatch, head=False)
+    b.scan = _scan({0: 2.0})
+
+    def slow(frame):
+        b.x, b.scan = 3.0, _scan({0: 0.5})
+        return {"_perception": SEEN}
+    b.answer = slow
+    b.look()
+    [lm] = b.r.inventory.landmarks
+    assert (round(lm.x, 2), round(lm.y, 2)) == (0.0, -2.0)
+
+
+def test_another_frames_capture_is_never_used(monkeypatch):
+    b = _Bench(monkeypatch)
+    b.look(_says("unavailable"))
+    b.clock += 1
+    b.r._gated.get_camera_frame()
+    b.answer = {"_perception": _says("absent")}
+    b.r._guarded_vision(b._frame())                    # equal, and not the same frame
+    assert b.r.sight_frames["no_capture"] == 1 and not b.missed
+    b.r._guarded_vision(b._frame())                    # and it was spent
+    assert b.r.sight_frames["no_capture"] == 2 and b.r._capture is None
+
+
+def test_the_same_picture_twice_is_one_look(monkeypatch):
+    b = _Bench(monkeypatch)
+    b.stamp = 17.25
+    b.looks(_says("absent"))
+    assert b.r.sight_frames == {"absent": 1, "repeat": 3}
+    b.stamp = 18.25
+    b.look(_says("absent"))
+    assert b.r.sight_frames["absent"] == 2
+
+
+def test_nothing_after_the_mission_ended(monkeypatch):
+    b = _Bench(monkeypatch)
+    b.look(_says("unavailable"))
+
+    def ends(frame):
+        b.r.stop("over")
+        return {"_perception": SEEN}
+    b.answer = ends
+    b.look()
+    assert b.r.inventory.frames == 0 and b.r.sight_frames == {"unavailable": 1}
+    calls = _Spy(b.r.robot, "get_scan", "get_odometry").calls
+    b.r._hold_capture(b._frame())
+    assert calls == [] and b.r._capture is None
+
+
+# ---------- C10 point 4: a moving robot ----------
+
+@pytest.mark.parametrize("turn, drive, lost", [
+    (0.0, 0.0, False), (4.9, 0.19, False), (5.1, 0.0, True), (-5.1, 0.0, True), (0.0, 0.21, True)])
+def test_all_the_motion_since_half_a_second_before_counts(monkeypatch, turn, drive, lost):
+    b = _Bench(monkeypatch)
+    b.look(_says("unavailable"))
+    b.turned, b.path = b.turned + turn, b.path + drive
+    b.clock += 0.6                                     # asked 0.6 s after the last read
+    b.answer = {"_perception": _says("absent")}
+    frame = b.r._gated.get_camera_frame()
+    b.r._guarded_vision(frame)
+    assert b.r.sight_frames["moving"] == lost and b.r.sight_frames["absent"] == (not lost)
+
+
+def test_a_turn_and_its_way_back_both_count(monkeypatch):
+    b = _Bench(monkeypatch)
+    b.r._note_odometry(b.r.robot.get_odometry())
+    for b.clock, b.turned in ((0.3, 4.0), (0.6, 0.0)):
+        b.r._note_odometry(b.r.robot.get_odometry())
+    assert b.r._moved_since(0.7) and not b.r._moved_since(1.2)
+
+
+def test_heading_wraps(monkeypatch):
+    b = _Bench(monkeypatch)
+    for b.clock, b.turned in ((0.0, 179.0), (0.6, -179.0)):
+        b.r._note_odometry(b.r.robot.get_odometry())
+    assert not b.r._moved_since(0.6)
+
+
+@pytest.mark.parametrize("why", ["no read old enough", "no odometry", "the path shrank"])
+def test_unknown_motion_counts_as_moving(monkeypatch, why):
+    b = _Bench(monkeypatch)
+    b.answer = {"_perception": _says("absent")}
+    if why == "no odometry":
+        b.odo_usable = False
+    elif why == "the path shrank":
+        b.path = 5.0
+        b.r._note_odometry(b.r.robot.get_odometry())
+        b.clock, b.path = 1.0, 0.0
+    b.r._guarded_vision(b.r._gated.get_camera_frame())
+    assert b.r.sight_frames == {"moving": 1} and not b.missed
+
+
+def test_the_reads_kept_stay_few(monkeypatch):
+    b = _Bench(monkeypatch).looks(_says("absent"), n=50)
+    assert len(b.r._sight_odo) <= 6
+
+
+@pytest.mark.parametrize("rule", [True, False])
+def test_a_frame_from_before_a_thirty_degree_turn(monkeypatch, rule):
+    """C10 point 4's planted case: the picture is 0.5 s old and the body has
+    just turned 30 degrees. With the rule nothing is placed; without it the
+    keys land a metre off."""
+    b = _Bench(monkeypatch, head=False)
+    b.scan = _scan(default=2.0)
+    b.look(_says("unavailable"))
+    if not rule:
+        monkeypatch.setattr(b.r, "_moved_since", lambda asked_at: False)
+    b.clock += 0.6
+    b.turned += 30.0
+    monkeypatch.setattr(b.r.world, "get_pose", lambda: {**_pose(h=30.0), "frame_id": "f1"})
+    b.answer = {"_perception": SEEN}                   # seen dead ahead, before the turn
+    b.r._guarded_vision(b.r._gated.get_camera_frame())
+    wrong = [lm for lm in b.r.inventory.landmarks if math.hypot(lm.x, lm.y + 2.0) > inv.MERGE_M]
+    assert len(wrong) == len(b.r.inventory.landmarks) == (0 if rule else 1)
+
+
+# ---------- the whole path ----------
+
+def test_a_failed_read_is_not_a_lost_link(monkeypatch):
+    """3.208: these reads decide no move, so one unanswered stops none."""
+    from control.remote_robot import LinkHealth
+    b = _Bench(monkeypatch)
+    b.r._link = LinkHealth()
+    tally, token = b.r._link.begin_tick()
+
+    def lost():
+        b.r._link.note_lost("no answer")
+        raise ConnectionError("no answer")
+    monkeypatch.setattr(b.r.world, "get_pose", lost)
+    b.r._hold_capture(b._frame())
+    assert tally.unanswered == 0 and b.r._link.unanswered == 1 and b.r._capture is None
+    b.r._link.note_lost("a read of the tick's own")
+    assert tally.unanswered == 1
+    b.r._link.end_tick(token)
+
+
+@pytest.mark.parametrize("job, sight, fed", [("find", "on", "perception"), ("find", "off", "frame"),
+                                             ("survey", "on", "frame")])
+def test_who_feeds_which_mission(monkeypatch, job, sight, fed):
+    """A survey stays as it is until step D."""
+    kw = {} if job == "find" else {"job": "survey", "policy": "explore"}
+    if job == "survey":
+        from tests.test_explore import FakeNav
+        from sim.maps import build_world
+        from sim.mock_robot import MockRobot
+        kw["navigator"] = FakeNav(MockRobot(build_world("complex_house"), render=False))
+    runner = _find(sight=sight, target="keys" if job == "find" else None, strip=False, **kw)
+    runner.detections_fn = lambda frame: []
+    runner.start()
+    runner._gated.get_camera_frame()
+    assert (runner._capture is not None) == (fed == "perception")
+    assert runner.inventory.frames == (fed == "frame") and (runner.inventory.sight is None) == (fed == "frame")
+    assert ("sight_frames" in runner.inventory_report()) == (fed == "perception")
+
+
+def test_the_words_are_perceptions_own():
+    from brain import perceive
+    assert (perceive.DETECTED, perceive.ABSENT, perceive.UNAVAILABLE) == ("detected", "absent", "unavailable")
+    d = perceive.Perception(status=perceive.ABSENT).as_dict()
+    assert {"status", "candidates", "best_probability", "bearing_deg", "pan_deg", "tilt_deg", "tilt_known",
+            "box", "image_size"} <= set(d) and inv.read_perception(d, "keys") == ("absent", [], ["keys"])
+
+
+class _Tagged:
+    """A detector that reads the truth a real camera's frame does not carry,
+    and tags each sighting: its bearing is off by a millionth of a degree
+    times the frame's number, so the inventory's copy names its frame."""
+
+    def __init__(self, robot, target="keys"):
+        from brain.perceive import FrameReportedPipeline
+        self.reader, self.robot, self.truth, self.answers = FrameReportedPipeline(target), robot, {}, {}
+        real = robot.get_camera_frame
+
+        def frame():
+            f = real()
+            n = len(self.truth) + 1
+            self.truth[n] = dict(f)
+            return {**{k: v for k, v in f.items() if k != "detections"},
+                    "metadata": {**(f.get("metadata") or {}), "n": n}}
+        robot.get_camera_frame = frame
+
+    def __getattr__(self, name):
+        return getattr(self.reader, name)
+
+    def perceive(self, frame):
+        from dataclasses import replace
+        n = frame["metadata"]["n"]
+        p = self.reader.perceive(self.truth[n])
+        if p.status == "detected":
+            p.best = replace(p.best, bearing_deg=p.best.bearing_deg + n * 1e-6)
+        self.answers[n] = p.as_dict()
+        return p
+
+
+@pytest.mark.parametrize("policy", ["explore", "tiered"])
+def test_a_whole_find_joins_each_answer_to_its_own_frame(monkeypatch, policy):
+    """Through the mission loop, the cloud asynchronous in tiered: what the
+    inventory is given is this frame's answer at the pose of this frame's
+    capture. Simulator, no detector: the truth stands in for one."""
+    from brain.explore_sight import PerceptionSight
+    from brain.tiered import TieredVision
+    from control.mission_runner import MissionRunner
+    from sim.maps import build_world
+    from sim.mock_robot import MockRobot
+    from tests.conftest import mock_world_for
+    from tests.test_explore import FakeNav
+    grid = build_world("home_first_floor")
+    robot = MockRobot(grid, render=False)
+    target = "dining table"
+    eye = _Tagged(robot, target)
+    cloud_frames = []
+
+    def cloud(frame):
+        cloud_frames.append(frame["metadata"]["n"])
+        return {"safest_direction": "FORWARD", "obstacle_ahead": False, "reasoning": "on"}
+    if policy == "explore":
+        kw = {"vision_fn": PerceptionSight(eye), "navigator": FakeNav(robot)}
+    else:
+        kw = {"vision_fn": TieredVision(eye, cloud, async_cloud=True, stale_after=1, steer_on_sight=True)}
+    runner = MissionRunner(robot, target_object=target, policy=policy, inventory_sight="on",
+                           world=mock_world_for(robot), max_steps=60, clock=lambda: grid.sim_time,
+                           idle=robot.pass_time, **kw)
+    at, given, ask = {}, [], runner._hold_capture
+
+    def hold(frame):
+        ask(frame)
+        if runner._capture is not None:
+            at[frame["metadata"]["n"]] = (runner._capture.pose, runner._capture.step)
+    monkeypatch.setattr(runner, "_hold_capture", hold)
+    # Every frame is joined here, so that one joined to another's pose shows;
+    # the moving rule has its own tests above.
+    monkeypatch.setattr(runner, "_moved_since", lambda asked_at: False)
+    real = runner.inventory.observe
+    monkeypatch.setattr(runner.inventory, "observe",
+                        lambda dets, pose, scan, **k: (given.append((dets, pose, k)), real(dets, pose, scan, **k)))
+    runner.start()
+    while runner.tick():
+        pass
+    joined = []
+    for dets, pose, k in given:
+        assert k["floor_camera"] == CAMERA
+        [n] = [n for n, (p, _) in at.items() if p is pose]
+        joined.append(n)
+        said = eye.answers[n]
+        assert k["step"] == at[n][1] and k["pan_deg"] == eye.truth[n]["pan_deg"]
+        if dets:
+            assert said["status"] == "detected" and k["asked"] == []
+            assert dets[0]["bearing_deg"] == said["bearing_deg"] - said["pan_deg"]
+        else:
+            assert said["status"] == "absent" and k["asked"] == [target]
+    assert joined == sorted(set(joined)) and len(joined) >= 5
+    assert any(d for d, _, _ in given) and any(not d for d, _, _ in given)
+    assert sum(runner.sight_frames.values()) >= len(joined)
+    assert policy == "explore" or len(cloud_frames) >= 3
+
+
+def test_a_find_on_then_one_off_through_the_mission_upload_nothing(monkeypatch, tmp_path):
+    """C4 and C10 point 3 by the mission's own sink: what the switch put in the
+    chain on a map keeps its later reports local."""
+    s3 = _Bucket()
+    store = _store(tmp_path, s3)
+
+    def mission(name, sight, dets=None):
+        b = _Bench(monkeypatch, sight=sight, head=False, max_steps=1)
+        b.r.inventory_sink = lambda report: store.save(name, report)
+        b.scan = _scan({0: 2.0})
+        b.r.inventory_prior = store.latest_for
+        b.frames = {"detections": dets} if dets is not None else {}
+        b.look(SEEN)
+        b.r.stop("over")
+        return b.r
+    on = mission("one", "on")
+    assert on.inventory_report()["sight_frames"] == {"seen": 1}
+    off = mission("two", "off", [])
+    assert off.inventory.carried == 1 and store.latest_for("f1")["candidates"][0]["sight"] == "perception"
+    assert s3.puts == []
+
+
+def test_the_frames_age_is_the_cameras_own_limit():
+    from control import mission_runner as mr
+    from robot.camera_stream import DEFAULT_STALE_S
+    assert mr.FRAME_AGE_S == DEFAULT_STALE_S
+    assert (mr.SIGHT_TURNED_DEG, mr.SIGHT_MOVED_M, inv.ABSENT_FLOOR_P) == (5.0, 0.20, 0.05)
