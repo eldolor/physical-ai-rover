@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alig
 slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
 running: 3.459.B, the false tilt alert's fix, counted and reviewed, waits for its `ready` turn after 3.458.B (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step` at `5e001b2c4`)
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 08:19 (session_01JbXvZqwZkTyfs4npPbP1qf, 3.459.B counted)
+updated: 2027-01-01 08:30 (session_01JbXvZqwZkTyfs4npPbP1qf; 3.458.B's `ready` started again, expected to end about 10:50 UTC; 3.459.B's follows)
 ---
 
 # depth-camera
