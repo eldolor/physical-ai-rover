@@ -1,12 +1,12 @@
 ---
 scope: desktop
 kind: desktop
-session: local_a6a7883f-8e65-472e-a930-749672f929ff
+session: local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4 (the user started it; took over from local_a6a7883f-8e65-472e-a930-749672f929ff, 2027-01-01 22:55 UTC)
 handoff: HANDOFF-2027-01-01-desktop-orchestrator.md
 slots: 0 (2026-12-27, session management)
 running: none
 paused: no
-updated: 2027-01-01 13:30
+updated: 2027-01-01 22:55 (local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4, took over)
 ---
 
 # desktop
@@ -76,6 +76,8 @@ Commits that are on no remote: `plan/3.392-tailnet-board` (5, with the phone han
 Not committed elsewhere: 64 files in `agent-a84b49fe9beadbf9f` and 1 folder in `agent-a5d1f8369fe78c747`, both 3.374's results; 14 paths in the main checkout, two of them edits to the orchestrate skill already staged.
 
 Answered by M230 (January 1, 2027): the user starts my successor after January 2, 13:00 UTC, in a new desktop session, with this prompt: `Run the orchestrate skill (Skill tool, skill "orchestrate", args "desktop"). Take over from local_a6a7883f-8e65-472e-a930-749672f929ff: read docs/handoffs/HANDOFF-2027-01-01-desktop-orchestrator.md first; confirm to it by send_message.` Until it confirms I look at `/tmp` before 1:00 AM and watch the nightly, nothing else. The successor's order of work is M230's point 2.
+
+Taken over January 1, 2027, 4:55 PM Central, by local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4. The daily nightly reminder is set again. Until January 2, 7:00 AM Central this scope only looks at `/tmp` at 12:15 AM and checks that the 1:00 AM nightly starts. `/tmp` at 4:52 PM: 35 MB of 7.5 GB, 1%.
 
 Next: (1) the January 2 nightly, the first with the 24,000 s limit. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
