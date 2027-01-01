@@ -38,21 +38,22 @@ free_port = probe.fault.free_port
 class Stack:
     _actuator = foreign.Stack._actuator
 
-    def __init__(self, drive="direct", dps=270.0):
-        self.procs, self.done, self.bridge = [], threading.Event(), foreign.Bridge()
+    def __init__(self, drive="direct", dps=270.0, bridge=None, **env):
+        self.procs, self.done, self.bridge = [], threading.Event(), (bridge or foreign.Bridge)()
         self.shm, self.log = f"p3459_{uuid.uuid4().hex[:8]}", tempfile.TemporaryFile("w+")
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
         base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", PYTHONPATH=str(REPO), APP_SHARED_SECRET=probe.CODE,
-                    SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, SERVO_DPS=str(dps), TRY_ASKED=os.environ.get("TRY_ASKED", ""))
+                    SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, SERVO_DPS=str(dps), **env)
         try:
             plain = drive == "sim"
+            self.base = base
             self.body = None if plain else self._start("slow_body:app", base)
             sensors = None if plain else self._start("sim.sensor_server:app", base)
             self.robot = self._start("served:app", {**base, "ROBOT_MODE": "sim", "ROBOT_DRIVE": "direct", "WORLD_MODE": "none"} if plain else {
                 **base, "ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake", "SIM_BODY_URL": self.body, "SIM_SENSORS_URL": sensors,
-                "ROBOT_DRIVE": "direct" if drive == "direct" else "ros", "WORLD_MODE": "none" if drive == "direct" else "ros",
+                "ROBOT_DRIVE": "direct" if drive == "direct" else "ros", "WORLD_MODE": "none" if drive == "direct" and not bridge else "ros",
                 "ROS_BRIDGE_URL": f"http://127.0.0.1:{self.bridge.server.server_port}"})
             w = self.http("twin-dpad").get("/wheels").json()
             if drive == "ros":
@@ -66,10 +67,10 @@ class Stack:
     def http(self, driver):
         return httpx.Client(base_url=self.robot, timeout=30, headers={"x-app-secret": probe.CODE, "x-driver": driver})
 
-    def _start(self, target, env):
+    def _start(self, target, env, cwd=REPO):
         port = free_port()
         p = subprocess.Popen([sys.executable, "-m", "uvicorn", target, "--app-dir", str(HERE), "--host", "127.0.0.1", "--port", str(port),
-                              "--log-level", "warning"], cwd=REPO, env=env, stderr=self.log, stdout=self.log, text=True)
+                              "--log-level", "warning"], cwd=cwd, env=env, stderr=self.log, stdout=self.log, text=True)
         self.procs.append(p)
         url, end = f"http://127.0.0.1:{port}", now() + 90
         while now() < end and p.poll() is None:

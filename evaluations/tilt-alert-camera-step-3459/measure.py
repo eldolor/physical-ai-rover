@@ -12,7 +12,8 @@ four cores, and every row says how old the oldest IMU frame was.
     python evaluations/tilt-alert-camera-step-3459/measure.py health ROWS.jsonl     how long GET /health takes today (--lanes 1)
     python evaluations/tilt-alert-camera-step-3459/measure.py table ROWS.jsonl       the tables of a file again
 
-`TRY_ASKED=1` in front of it: `status()` is the trial of design 1 in `served.py`. `--busy N` runs N busy processes beside it. Times are seconds from the event the column names.
+The `-design1` rows come from
+`served.py` as it was at 3617304a0, which had a trial of design 1. `--busy N` runs N busy processes beside it. Times are seconds from the event the column names.
 """
 import argparse
 import collections
@@ -35,8 +36,8 @@ SIDES = ("LOOK_LEFT", "LOOK_RIGHT")
 
 
 class Rig:
-    def __init__(self, drive="direct", dps=SLOW, driver="twin-dpad"):
-        self.s, self.turn = stack.Stack(drive, dps), 0
+    def __init__(self, drive="direct", dps=SLOW, driver="twin-dpad", **env):
+        self.s, self.turn = stack.Stack(drive, dps, **env), 0
         self.c, self.c2, self.way = self.s.http(driver), self.s.http(driver), 1
         self.look()
 

@@ -18,19 +18,33 @@ what `status()` says then: read in the same thread before the veto's answer goes
 the guard's own read; `last`, the last good IMU frame before each stop; `age`, the oldest good frame ever seen while
 no stop was on; `read_ms`, the longest `get_attitude()`.
 
-`TRY_ASKED=1`: `status()` is a trial of the section's design 1, patched in here alone, so that what is read is a real
-`status()` and not a sum of two columns.
+For the count: `GUARD=old` runs `tests/tilt_guard_reference.py` (the guard before 3.459) in place of `robot/tilt_guard.py`.
+`PLANT` puts one fault in: `never` (`status()` says usable whatever the body answers), `flicker` (it drops the alert on every
+second read), `observe` (design 3: the wheel loop reads the guard when it does not get the lock), `slow` (`status()` holds
+the guard's lock for 1 s). `NO_IMU=1`: no frame ever has `ax`..`gz`. `RECORD=1` (or `gate`, in record mode with a gate that
+`PUT /__gate` sets): every call of the guard is kept with its inputs, for `replay.py`; `GET /__calls`.
+`PUT /__dip {"deg"}` adds to the pitch that the body answers.
+More rows: `false`, the samples in which `status()` said unusable and `get_attitude()` right after it was usable; `aside`, the
+same with a good frame in between; `on_loop`, the `status()` calls on the event loop's thread, of `calls`; `back`, the first
+good frame after each stop.
 """
 import json
 import os
+import sys
 import threading
 import time
 
-from robot.hardware_robot import HardwareRobot
-from robot.tilt_guard import TiltGuard
+if os.environ.get("GUARD") == "old":
+    import importlib
+    sys.modules["robot.tilt_guard"] = importlib.import_module("tests.tilt_guard_reference")
+    import robot
+    robot.tilt_guard = sys.modules["robot.tilt_guard"]
+from robot.hardware_robot import HardwareRobot  # noqa: E402
+from robot.tilt_guard import TiltGuard  # noqa: E402
 
 now = time.monotonic
 IMU = ("ax", "ay", "az", "gx", "gy", "gz")
+PLANT, RECORD = os.environ.get("PLANT", ""), os.environ.get("RECORD", "")
 NONE = {"how": "ok", "from": 0.0, "until": 0.0}
 fault, armed = dict(NONE), {}
 rows, good = {}, {"t": None, "stopped": False}
@@ -38,7 +52,7 @@ rows, good = {}, {"t": None, "stopped": False}
 
 def forget():
     rows.clear()
-    rows.update(status=[], hold=[], gap=[], look=[], last=[], tilt=[], age=0.0, read_ms=0.0, t0=now())
+    rows.update(status=[], hold=[], gap=[], look=[], last=[], tilt=[], back=[], age=0.0, read_ms=0.0, false=0, aside=0, calls=0, on_loop=0, t0=now())
 
 
 forget()
@@ -55,6 +69,8 @@ _feedback, _look, _update = HardwareRobot._on_base_feedback, HardwareRobot._look
 def feedback(self, frame):
     t = now()
     how = fault["how"] if fault["from"] <= t < fault["until"] else "ok"
+    if os.environ.get("NO_IMU"):
+        return _feedback(self, {k: v for k, v in frame.items() if k not in IMU})
     if how != "ok" and not good["stopped"]:
         good["stopped"] = True
         rows["last"].append(good["t"])
@@ -66,8 +82,12 @@ def feedback(self, frame):
     if how == "ok":
         if good["t"] is not None and not good["stopped"]:
             rows["age"] = max(rows["age"], t - good["t"])
+        if good["stopped"]:
+            rows["back"].append(now())
         good["t"], good["stopped"] = now(), False
         good["n"] = good.get("n", 0) + 1
+        if RECORD:
+            kept["frames"].append(good["t"])
     return out
 
 
@@ -115,21 +135,73 @@ def tick(self, t):
 
 MockRobot._imu_tick = tick
 
-_status = TiltGuard.status
+_status, skips = TiltGuard.status, {"n": 0}
+loop = {"id": None}
 
 
-def asked(self):
+def status(self):
+    rows["calls"] += 1
+    rows["on_loop"] += threading.get_ident() == loop["id"]
+    if PLANT == "slow":
+        with self._lock:
+            time.sleep(1.0)
     out = _status(self)
     if out["unusable"]:
-        try:
-            out["unusable"] = self.robot.get_attitude().get("usable") is not True
-        except Exception:  # noqa: BLE001 -- today's words stand
-            pass
+        skips["n"] += 1
+        if PLANT == "never" or (PLANT == "flicker" and skips["n"] % 2):
+            out["unusable"] = False
     return out
 
 
-if os.environ.get("TRY_ASKED"):
-    TiltGuard.status = asked
+TiltGuard.status = status
+
+# ---- the guard's calls, kept for replay.py
+kept, dip, gate, deep = {"calls": [], "frames": []}, {"deg": 0.0}, {"ok": True}, threading.local()
+_attitude, _wheel_state = HardwareRobot.get_attitude, HardwareRobot.get_wheel_state
+
+
+def attitude(self):
+    out = _attitude(self)
+    if out["usable"] and dip["deg"]:
+        out = {**out, "pitch_deg": out["pitch_deg"] + dip["deg"]}
+    if getattr(deep, "row", None) is not None:
+        deep.row.setdefault("att", out)
+    return out
+
+
+def wheel_state(self):
+    out = _wheel_state(self)
+    if getattr(deep, "row", None) is not None:
+        deep.row.setdefault("wheels", out)
+    return out
+
+
+HardwareRobot.get_attitude, HardwareRobot.get_wheel_state = attitude, wheel_state
+
+
+def keep(name):
+    real = getattr(TiltGuard, name)
+
+    def call(self, *a):
+        if getattr(deep, "row", None) is not None:
+            return real(self, *a)                # inside another call of the guard: that one's own
+        deep.row = row = {"t": now(), "call": name, "args": a}
+        if RECORD == "gate":
+            row["gate"] = gate["ok"]
+        kept["calls"].append(row)
+        try:
+            return real(self, *a)
+        finally:
+            deep.row = None
+    setattr(TiltGuard, name, call)
+
+
+if RECORD:
+    for n in ("update", "limit", "confirm", "unusable", "refuses_verb", "backoff_command", "clear", "stop_backoff"):
+        keep(n)
+if RECORD == "gate":
+    _init = TiltGuard.__init__
+    TiltGuard.__init__ = lambda self, robot: _init(self, robot, record=True, record_gate=lambda: (gate["ok"], None if gate["ok"] else "planted"))
 
 # ---- what the veto said, on every path (a clamp under `drive: ros` reaches no client)
 from robot.safety import SafetyController  # noqa: E402
@@ -171,6 +243,8 @@ class Lock:
         got = self.lock.acquire(*a, **k)
         if got:
             self.since = now()
+        elif PLANT == "observe":
+            guard.observe()
         return got
 
     def release(self):
@@ -214,12 +288,17 @@ guard = inner.state.tilt_guard
 
 def sample():
     while True:
+        n = good.get("n", 0)
         told, t = guard.status()["unusable"], now()
         att = guard.robot.get_attitude()["usable"]
         rows["read_ms"] = max(rows["read_ms"], 1000 * (now() - t))
-        row = [told, att, told and not att]
-        if not rows["status"] or rows["status"][-1][1:] != row:
-            rows["status"].append([now(), *row])
+        if told and att and good.get("n", 0) != n:
+            rows["aside"] += 1
+        else:
+            rows["false"] += told and att
+            row = [told, att, told and not att]
+            if not rows["status"] or rows["status"][-1][1:] != row:
+                rows["status"].append([now(), *row])
         time.sleep(0.005)
 
 
@@ -228,7 +307,8 @@ threading.Thread(target=sample, daemon=True).start()
 
 async def app(scope, receive, send):
     path = scope.get("path")
-    if scope["type"] != "http" or path not in ("/__imu", "/__watch"):
+    loop["id"] = threading.get_ident()
+    if scope["type"] != "http" or path not in ("/__imu", "/__watch", "/__calls", "/__dip", "/__gate"):
         return await inner(scope, receive, send)
     body = json.loads((await receive()).get("body") or b"{}")
     if path == "/__imu":
@@ -238,8 +318,12 @@ async def app(scope, receive, send):
             armed.update({"how": body["how"], "at": body.get("at", "now"), "after_s": body.get("after_s", 0.0), "for_s": body.get("for_s", 1e9)})
             if armed["at"] == "now":
                 fire(now())
+    elif path == "/__dip":
+        dip["deg"] = body["deg"]
+    elif path == "/__gate":
+        gate["ok"] = body["ok"]
     elif scope["method"] == "PUT":
         forget()
-    out = json.dumps({**rows, "now": now()}).encode()
+    out = json.dumps(kept if path == "/__calls" else {**rows, "now": now()}).encode()
     await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
     await send({"type": "http.response.body", "body": out})
