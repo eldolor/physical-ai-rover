@@ -120,6 +120,7 @@ class Bench:
         out = {a: [] for a in ARMS}
         g = self.rng.gauss
         low_names = set(self.names)
+        self.kept = set()                # cells the stand-in detector reported this frame
         for d in frame.get("detections") or ():
             if d["label"] not in low_names:
                 continue
@@ -132,6 +133,7 @@ class Bench:
             if not keep:
                 continue
             self.sighted.add(cell)
+            self.kept.add(cell)
             top = self.grid.object_heights[d["label"]]
 
             def det(sigma, pitch=0.0):
@@ -227,8 +229,8 @@ class Bench:
         for a in ARMS:
             rep = self.stores[a].report()
             rows = rep["reported"] + rep["candidates"]
-            low = [(round(self._off(d, True), 3), d["reported"], d["belief"], d["hits"]) for d in rows if d["label"] in self.names]
-            tall = [round(self._off(d, False), 3) for d in rows if d["label"] not in self.names]
+            low = [(self._off(d, True), d["reported"], d["belief"], d["hits"]) for d in rows if d["label"] in self.names]
+            tall = [self._off(d, False) for d in rows if d["label"] not in self.names]
             held = {c for c in self.sighted for d in rows if d["label"] == self.low[c]
                     and math.hypot(d["x_m"] - (c[0] + .5) * CELL_M, d["y_m"] - (c[1] + .5) * CELL_M) <= RIGHT_M}
             heights = [[d["height_m"], self.grid.object_heights[d["label"]], d["range_from"]]
@@ -322,8 +324,9 @@ class Bench:
         dist = math.hypot(c[0] + .5 - self.grid.x, c[1] + .5 - self.grid.y) * CELL_M
         seen = any(d["label"] == lm.label and abs(d["distance_m"] - dist) < 0.01
                    for d in frame.get("detections") or ())
-        # In the picture: the detection was dropped, or its range put it elsewhere.
-        return "asked_there_in_picture" if seen else "asked_there_not_in_picture"
+        if c in self.kept:
+            return "asked_there_placed_elsewhere"
+        return "asked_there_detection_dropped" if seen else "asked_there_not_in_picture"
 
 
 def mission(job) -> dict:

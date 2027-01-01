@@ -4,7 +4,10 @@
 (4608, 4609). SIMULATOR, synthetic boxes. The `floor` arm of sweep.py, with
 every landmark's sightings kept beside it.
 
-    python evaluations/real-sightings-3460/diagnose.py 4608
+    python evaluations/real-sightings-3460/diagnose.py 4608 [--no-top]
+
+`--no-top`: the rule as it was at 1069150a, before M216: what the section's
+table of causes was read from.
 """
 import json
 import math
@@ -84,6 +87,8 @@ class Bench(sw.Bench):
 
 
 def job(j):
+    if NO_TOP:
+        inv.LIDAR_PLANE_M = -1.0
     sw.Bench, sw.ARMS = Bench, ("floor",)
     full = sw.Bench._detections
 
@@ -98,7 +103,7 @@ def job(j):
     return sw.mission(j)["marks"]
 
 
-ALL = sw.ARMS
+ALL, NO_TOP = sw.ARMS, "--no-top" in sys.argv
 
 
 def main(seed):
@@ -111,6 +116,7 @@ def main(seed):
         return {" / ".join(map(str, k)): v for k, v in
                 sorted(Counter(tuple(m[f] for f in keys) for m in wrong).items(), key=lambda t: -t[1])}
     print(json.dumps({"seed": seed, "note": "tuning; simulator, no detector runs here",
+                      "rule": "1069150a" if NO_TOP else "M216",
                       "landmarks": len(marks), "wrong": len(wrong),
                       "by_looks_all": {str(k): v for k, v in sorted(Counter(m["looks"] for m in marks).items())},
                       "wrong_by_source_beyond_reach": table("source", "beyond"),

@@ -311,7 +311,9 @@ def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
 
 def _top_height_m(det: dict, camera: dict, range_m: float) -> Optional[float]:
     """3.460.B: how far above the floor the top of the detection's box is, for
-    a thing `range_m` from the body centre -- an estimate, reported only.
+    a thing `range_m` from the body centre: an estimate. What is stored of it
+    is reported only; past the cast's reach `_range_of` also asks it whether
+    the lidar could have hit the thing (M216).
     None for a box cut by the top of the frame (its top is not in the picture),
     for anything the floor cast would refuse, and where the range is well short
     of the floor contact: it may be another thing's (review)."""

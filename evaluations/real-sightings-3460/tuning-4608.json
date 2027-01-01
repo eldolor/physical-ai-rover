@@ -1,0 +1,279 @@
+{
+ "note": "simulator, no detector runs here: this proves the wiring only",
+ "missions": 60,
+ "seeds": [
+  4608
+ ],
+ "frames": 9000,
+ "arms": {
+  "floor": {
+   "landmarks": 142,
+   "right": 115,
+   "share": 0.8099,
+   "by_house": {
+    "complex_house_hazards": 0.7857,
+    "scaled_house": 0.803,
+    "home_first_floor": 0.8529
+   },
+   "reported": 101,
+   "reported_share": 0.9604,
+   "wrong_one_look": 23,
+   "wrong_reported": 4,
+   "things_sighted": 161,
+   "things_held_right": 113,
+   "things_no_landmark": 37,
+   "no_landmark_share": 0.2298,
+   "sightings": {
+    "floor": 2585,
+    "floor_right": 2503,
+    "lidar": 64,
+    "lidar_right": 26,
+    "sightings": 4098,
+    "unplaced": 1449
+   },
+   "placed_right": 0.9547,
+   "height_error_median_m": 0.022
+  },
+  "no_top": {
+   "landmarks": 175,
+   "right": 121,
+   "share": 0.6914,
+   "by_house": {
+    "complex_house_hazards": 0.6875,
+    "scaled_house": 0.6517,
+    "home_first_floor": 0.7895
+   },
+   "reported": 104,
+   "reported_share": 0.9519,
+   "wrong_one_look": 49,
+   "wrong_reported": 5,
+   "things_sighted": 161,
+   "things_held_right": 119,
+   "things_no_landmark": 23,
+   "no_landmark_share": 0.1429,
+   "sightings": {
+    "floor": 2585,
+    "floor_right": 2503,
+    "lidar": 172,
+    "lidar_right": 82,
+    "sightings": 4098,
+    "unplaced": 1341
+   },
+   "placed_right": 0.9376,
+   "height_error_median_m": 0.02
+  },
+  "lidar": {
+   "landmarks": 292,
+   "right": 30,
+   "share": 0.1027,
+   "by_house": {
+    "complex_house_hazards": 0.0312,
+    "scaled_house": 0.1774,
+    "home_first_floor": 0.0694
+   },
+   "reported": 109,
+   "reported_share": 0.1651,
+   "wrong_one_look": 147,
+   "wrong_reported": 91,
+   "things_sighted": 161,
+   "things_held_right": 30,
+   "things_no_landmark": 13,
+   "no_landmark_share": 0.0807,
+   "sightings": {
+    "lidar": 3217,
+    "lidar_right": 586,
+    "sightings": 4098,
+    "unplaced": 881
+   },
+   "placed_right": 0.1822,
+   "height_error_median_m": null
+  },
+  "literal": {
+   "landmarks": 278,
+   "right": 120,
+   "share": 0.4317,
+   "by_house": {
+    "complex_house_hazards": 0.3929,
+    "scaled_house": 0.4672,
+    "home_first_floor": 0.4167
+   },
+   "reported": 129,
+   "reported_share": 0.7752,
+   "wrong_one_look": 115,
+   "wrong_reported": 29,
+   "things_sighted": 161,
+   "things_held_right": 118,
+   "things_no_landmark": 9,
+   "no_landmark_share": 0.0559,
+   "sightings": {
+    "floor": 2585,
+    "floor_right": 2503,
+    "lidar": 924,
+    "lidar_right": 192,
+    "sightings": 4098,
+    "unplaced": 589
+   },
+   "placed_right": 0.768,
+   "height_error_median_m": 0.03
+  },
+  "floor30": {
+   "landmarks": 205,
+   "right": 110,
+   "share": 0.5366,
+   "by_house": {
+    "complex_house_hazards": 0.4921,
+    "scaled_house": 0.6329,
+    "home_first_floor": 0.4603
+   },
+   "reported": 102,
+   "reported_share": 0.8725,
+   "wrong_one_look": 76,
+   "wrong_reported": 13,
+   "things_sighted": 161,
+   "things_held_right": 107,
+   "things_no_landmark": 24,
+   "no_landmark_share": 0.1491,
+   "sightings": {
+    "floor": 2370,
+    "floor_right": 2029,
+    "lidar": 111,
+    "lidar_right": 58,
+    "sightings": 4098,
+    "unplaced": 1617
+   },
+   "placed_right": 0.8412,
+   "height_error_median_m": 0.02
+  },
+  "pitch": {
+   "landmarks": 145,
+   "right": 116,
+   "share": 0.8,
+   "by_house": {
+    "complex_house_hazards": 0.8537,
+    "scaled_house": 0.7794,
+    "home_first_floor": 0.7778
+   },
+   "reported": 98,
+   "reported_share": 0.9388,
+   "wrong_one_look": 23,
+   "wrong_reported": 6,
+   "things_sighted": 161,
+   "things_held_right": 112,
+   "things_no_landmark": 33,
+   "no_landmark_share": 0.205,
+   "sightings": {
+    "floor": 2546,
+    "floor_right": 2449,
+    "lidar": 72,
+    "lidar_right": 23,
+    "sightings": 4098,
+    "unplaced": 1480
+   },
+   "placed_right": 0.9442,
+   "height_error_median_m": 0.025
+  },
+  "all": {
+   "landmarks": 141,
+   "right": 115,
+   "share": 0.8156,
+   "by_house": {
+    "complex_house_hazards": 0.8049,
+    "scaled_house": 0.803,
+    "home_first_floor": 0.8529
+   },
+   "reported": 101,
+   "reported_share": 0.9604,
+   "wrong_one_look": 22,
+   "wrong_reported": 4,
+   "things_sighted": 161,
+   "things_held_right": 113,
+   "things_no_landmark": 37,
+   "no_landmark_share": 0.2298,
+   "sightings": {
+    "floor": 2585,
+    "floor_right": 2503,
+    "lidar": 64,
+    "lidar_right": 26,
+    "sightings": 4098,
+    "unplaced": 1449
+   },
+   "placed_right": 0.9547,
+   "height_error_median_m": 0.022,
+   "tall_landmarks": 352,
+   "tall_share": 0.8977
+  },
+  "all_lidar": {
+   "landmarks": 251,
+   "right": 31,
+   "share": 0.1235,
+   "by_house": {
+    "complex_house_hazards": 0.0366,
+    "scaled_house": 0.1833,
+    "home_first_floor": 0.1224
+   },
+   "reported": 109,
+   "reported_share": 0.1743,
+   "wrong_one_look": 111,
+   "wrong_reported": 90,
+   "things_sighted": 161,
+   "things_held_right": 31,
+   "things_no_landmark": 13,
+   "no_landmark_share": 0.0807,
+   "sightings": {
+    "lidar": 3217,
+    "lidar_right": 586,
+    "sightings": 4098,
+    "unplaced": 881
+   },
+   "placed_right": 0.1822,
+   "height_error_median_m": null,
+   "tall_landmarks": 415,
+   "tall_share": 0.8217
+  }
+ },
+ "bar2": {
+  "asked": {
+   "asked_gone": 107,
+   "asked_there_detection_dropped": 9,
+   "asked_there_placed_elsewhere": 3,
+   "lowered_asked": 119
+  },
+  "asked_no_top": {
+   "lowered_asked": 120
+  },
+  "unasked": {
+   "lowered_asked": 113,
+   "lowered_not_asked": 432
+  }
+ },
+ "ghost": {
+  "asked": {
+   "planted": 60,
+   "looked_at": 36,
+   "misses": 82,
+   "still_reported": 24,
+   "looked_at_still_reported": 0
+  },
+  "asked_no_top": {
+   "planted": 60,
+   "looked_at": 36,
+   "misses": 82,
+   "still_reported": 24,
+   "looked_at_still_reported": 0
+  },
+  "unasked": {
+   "planted": 60,
+   "looked_at": 36,
+   "misses": 88,
+   "still_reported": 24,
+   "looked_at_still_reported": 0
+  }
+ },
+ "bar2_lowered_not_asked": 0,
+ "bar4": {
+  "share": 0.8099,
+  "landmarks": 142,
+  "met": false
+ },
+ "bar2_met": true
+}
