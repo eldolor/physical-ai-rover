@@ -594,7 +594,7 @@ motor board's IMU on the car, the sprung chassis in the sim).
   honoured, else None).
 * **`unusable` in `status()` is not the veto's `unusable()`** (3.459). The
   guard's clock runs from its own last read, and nothing reads the guard while a
-  camera step (up to 1.3 s) holds `motion_lock`. So `status()` asks once more:
+  camera step (1.3 s; 1.5 s if the servo sticks; simulator) holds `motion_lock`. So `status()` asks once more:
   * While the guard's clock says the IMU reports, or there never was one, that is
     the answer, and the body is not asked.
   * When it says quiet, `status()` lets `_lock` go and calls `get_attitude()`. Only
