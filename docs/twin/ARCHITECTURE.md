@@ -372,7 +372,8 @@ contact under two alerts), a battery banner cut to its title there, and no
 banner on the screen once the view is scrolled away. With the phone on its side
 the pad and its STOP are pinned and stay, so there the alerts stand at the top
 beside them and stay too. The Look buttons are in the page there, not pinned, so
-an alert still moves them.
+an alert still moves them. One exception is open (3.458.C): on an upright screen
+of 420 px or less the environment banner, which comes once, moves the pad.
 
 ### The battery level is the robot server's, and its last word stays on screen
 
