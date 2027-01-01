@@ -384,12 +384,30 @@ HANDS_ON = ("evaluations/inventory-3165/sweep.py",)
 
 
 def _is_observe(node, aliases=()):
-    """`x.observe`, a bare `observe`, a name bound to either, `getattr(x, "observe")`."""
+    """The method itself: `x.observe`, a bare `observe`, `getattr(x, "observe")`,
+    or a name or attribute holding it. Never what a call of it returned."""
     if isinstance(node, ast.Call):
         return (getattr(node.func, "id", None) == "getattr" and len(node.args) > 1
                 and getattr(node.args[1], "value", None) == "observe")
-    name = getattr(node, "id", None)
-    return getattr(node, "attr", None) == "observe" or name == "observe" or name in aliases
+    name = getattr(node, "id", None) or getattr(node, "attr", None)
+    return name == "observe" or name in aliases
+
+
+def _aliases(nodes):
+    """Names and attributes the method is kept under, straight or in a `partial`."""
+    out = set()
+    for n in nodes:
+        if not isinstance(n, (ast.Assign, ast.AnnAssign)):
+            continue
+        for target in getattr(n, "targets", None) or [n.target]:
+            pairs = (zip(target.elts, n.value.elts)
+                     if isinstance(target, ast.Tuple) and isinstance(n.value, ast.Tuple) else [(target, n.value)])
+            for to, value in pairs:
+                partial = (isinstance(value, ast.Call) and any(map(_is_observe, value.args))
+                           and "partial" in (getattr(value.func, "id", None), getattr(value.func, "attr", None)))
+                if _is_observe(value) or partial:
+                    out.add(getattr(to, "id", None) or getattr(to, "attr", None))
+    return out - {None}
 
 
 def _sight_callers(root):
@@ -397,7 +415,8 @@ def _sight_callers(root):
     `floor_camera` to an `observe()`, called there or passed on (`partial`, a
     thread). Where the file speaks of the inventory, a star or a 9th positional
     (`asked`'s place) counts too: it could hide one. Other classes have an
-    `observe()`, so elsewhere those two say nothing."""
+    `observe()`, so elsewhere those two say nothing. A tripwire, not a proof:
+    arguments built in a variable and handed to a thread get past it."""
     found = []
     for folder, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "venv")]
@@ -410,8 +429,7 @@ def _sight_callers(root):
                 nodes = list(ast.walk(ast.parse(text, filename=rel)))
             except SyntaxError:
                 continue                     # it cannot run, so it calls nothing
-            aliases = {t.id for n in nodes if isinstance(n, ast.Assign) and any(map(_is_observe, ast.walk(n.value)))
-                       for target in n.targets for t in ast.walk(target) if isinstance(t, ast.Name)}
+            aliases = _aliases(nodes)
             for call in (n for n in nodes if isinstance(n, ast.Call)):
                 handed = [*call.args, *(k.value for k in call.keywords)]
                 direct = _is_observe(call.func, aliases)
@@ -419,7 +437,9 @@ def _sight_callers(root):
                     continue
                 said = {k.arg for k in call.keywords} | {
                     c.value for a in handed for d in ast.walk(a) if isinstance(d, ast.Dict)
-                    for c in d.keys if isinstance(c, ast.Constant)}
+                    for c in d.keys if isinstance(c, ast.Constant)} | {
+                    k.arg for a in handed for d in ast.walk(a)
+                    if getattr(getattr(d, "func", None), "id", None) == "dict" for k in d.keywords}
                 hidden = "inventory" in text.lower() and rel not in HANDS_ON and (
                     None in {k.arg for k in call.keywords} or len(call.args) > 8 + (not direct)
                     or any(isinstance(a, ast.Starred) for a in call.args))
@@ -446,7 +466,15 @@ def test_nothing_uses_the_new_arguments_before_step_c():
     ("partial(observe, asked=names)", True),
     ("look = inv.observe; look(d, p, s, asked=names)", True),
     ("Thread(target=inv.observe, args=(d, p, s), kwargs={'asked': names})", True),
+    ("Thread(target=inv.observe, kwargs=dict(asked=names))", True),
     ("getattr(inv, 'observe')(d, p, s, asked=names)", True),
+    ("self._look = inv.observe; self._look(d, p, s, asked=names)", True),
+    ("look: object = inv.observe; look(d, p, s, asked=names)", True),
+    ("a, look = b, inv.observe; look(d, p, s, asked=names)", True),
+    ("look = partial(inv.observe, d); look(p, s, asked=names)", True),
+    ("name = inventory.observe(d, p, s); log(name, **extra)", False),     # its result, not the method
+    ("self.seen = inventory.observe(d, p, s); run(self, *parts)", False),
+    ("self.f = inventory.observe; build(self, floor_camera=cam)", False),
     ("inventory.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
     ("inventory.observe(d, p, s, lidar_x_m=0.04)", False),
     ("MissionRunner(inventory, floor_camera=cam); stairs.observe(x)", False),
