@@ -50,6 +50,7 @@ def main(out, target=TARGET):
     os.environ.update(INVENTORY_SIGHT="on", EXPLORE_FLOOR_RANGE="on", ARRIVAL_LOW_TARGET="on",
                       EXPLORE_SIGHT="perception", SIM_DETECTION_BOX="on", SIM_OBJECTS_VISIBLE="off",
                       INVENTORY_DIR=inv_dir, INVENTORY_BUCKET="")
+    de.heavy_lock()             # first: the cleanup below must not reach another run's stack
     rows, had = [], 0
     try:
         robot = de.stack(HOUSE)
@@ -82,9 +83,10 @@ def main(out, target=TARGET):
             print(json.dumps(rows[-1]), flush=True)
     finally:
         de._kill_ports()
-        with open(out, "w") as f:
-            json.dump({"note": "simulator, no detector runs here; not judged", "rows": rows}, f, indent=1)
-            f.write("\n")
+        if rows:
+            with open(out, "w") as f:
+                json.dump({"note": "simulator, no detector runs here; not judged", "rows": rows}, f, indent=1)
+                f.write("\n")
 
 
 if __name__ == "__main__":
