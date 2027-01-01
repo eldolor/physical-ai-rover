@@ -28,7 +28,7 @@ class Kept(inv.Inventory):
 
     def __init__(self):
         super().__init__()
-        self.kept, self._now = {}, None
+        self.kept, self._now, self._pose = {}, None, None
 
     def observe(self, detections, pose, scan, **kw):
         self._pose, self._pan = pose, kw.get("pan_deg", 0.0)
@@ -36,7 +36,7 @@ class Kept(inv.Inventory):
 
     def _range_of(self, det, returns, bearing, camera):
         r, source = super()._range_of(det, returns, bearing, camera)
-        if r is not None:
+        if r is not None and self._pose is not None:      # None: the sweep's own count, before the first frame
             x, y = ((c + .5) * sw.CELL_M for c in det["cell"])
             true_b, true_r = inv._bearing_to(self._pose, x, y)
             px, py = inv._place(self._pose, bearing, r)
