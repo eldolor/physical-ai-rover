@@ -4,14 +4,14 @@ kind: cloud
 session: session_01JbXvZpEyTWGbdUYy4vcQSe (lineage 1 of 8; took over from session_01JbXvZrkDA1s4pgu8d7TjLd, 2027-01-01 09:46 UTC)
 handoff: HANDOFF-2026-12-26a-ros-alignment-orchestrator.md
 slots: 0 (M209, 2027-01-01: the session did 3.175.K itself, docs only; the scope rests)
-running: none. 3.175.K (design) done; 3.175.L (build and run) starts only on the user's own yes, sent by session management
+running: none. 3.175.K (design) done; 3.175.L (build and run): the user, 2027-01-01, "Not now"; asked again after 3.175.D's fade rates
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
 updated: 2027-01-01 09:55 (session_01JbXvZpEyTWGbdUYy4vcQSe, 3.175.K)
 ---
 
 # ros-alignment
 
-Reply to M209 (2027-01-01): received by message. 3.175.K, demote a faded place instead of dropping it: criteria and design written in 3.175's section, no code and no run. Only faded places are demoted, not stale ones. 3.175.L builds and runs arms K and KI on `4f0a4a6bc`'s trees (about 4 hours of runs); it waits on the user's yes. The scope rests again, slots 0.
+Reply to M209 (2027-01-01): received by message. 3.175.K, demote a faded place instead of dropping it: criteria and design written in 3.175's section, no code and no run. Only faded places are demoted, not stale ones. 3.175.L builds and runs arms K and KI on `4f0a4a6bc`'s trees (about 4 hours of runs); the user answered "Not now" (2027-01-01, through session management), and it is asked again once 3.175.D has given real fade rates. The scope rests again, slots 0.
 
 2026-12-28: 3.254.A (M119) landed on dev at `f1240304a`, bars met; the setup waits for 0.10 m driven, 3 s at most; stop bars unchanged; the stop half left as it is (a fresh reviewer agreed). Worker archived. The scope rests again (M24), slots 0.
 
