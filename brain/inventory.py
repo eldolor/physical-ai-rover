@@ -77,6 +77,15 @@ names and a miss counts only for a landmark with one of them (`Landmark.names`).
 Not given, every name counts: the simulator reports everything it sees. Empty,
 none does.
 
+**A place a find cannot age is passed over, not forgotten** (3.460.C). A find
+recalls any landmark whose label CONTAINS its target ("red backpack" for
+"backpack"), and one that holds its name beside another as strong; the rule
+above gives neither a miss. So such a landmark keeps `not_found`, `{target:
+carry_seq}`, set when two looks that asked for the target, from two places and
+by the miss rule's own geometry, did not see it there. Belief does not change.
+A recall for that target passes the landmark over until it is seen again
+(`not_found_here`). At most `NOT_FOUND_MAX` targets, the oldest dropped first.
+
 **A carried landmark looked at and not seen is stale at once** (3.175.B): on
 its first miss of this mission (a new view, not yet seen this mission) its
 belief is held to at most `STALE_BELIEF`, under `REPORT_BELIEF` but still
@@ -178,6 +187,8 @@ EDGE_GAP_M = 1.0       # chosen on seed 3462 (3.204.B amendment 1)
 # xacro's `laser_z` over `base_link` (`sim/grid_world.py` LIDAR_Z_M, a test
 # holds them equal). The body file gives the lidar no height.
 LIDAR_PLANE_M = 0.120
+NOT_FOUND_MAX = 8       # 3.460.C: targets a landmark keeps as not found there
+SIGHT_PERCEPTION = "perception"     # 3.460.C: a landmark a real detector fed
 MISS_RANGE_M = 3.0
 MISS_FOV_MARGIN_DEG = 5.0
 OCCLUSION_M = 0.3
@@ -289,6 +300,32 @@ def _asked_names(asked) -> Optional[frozenset]:
     if asked is None:
         return None
     return frozenset(_name(a) for a in ([asked] if isinstance(asked, str) else asked))
+
+
+def not_found_here(entries: dict, seen_seq: Optional[int], target) -> bool:
+    """3.460.C: whether a recall for `target` passes this landmark over: a find
+    looked there twice without it (`not_found`), and the landmark has not been
+    seen in a later mission. One rule for the runner's recall and last_seen."""
+    seq = entries.get(_name(target)) if entries else None
+    return seq is not None and not (seen_seq is not None and seen_seq > seq)
+
+
+def _newest(entries: dict) -> dict:
+    """`not_found` bounded: the `NOT_FOUND_MAX` newest, oldest first. Of equals
+    the one noted later stays (a saved row has no order: then by name)."""
+    return dict(sorted(entries.items(), key=lambda kv: kv[1])[-NOT_FOUND_MAX:])
+
+
+def saved_not_found(d: dict, head: int, seen_seq: Optional[int]) -> dict:
+    """3.460.C: a saved row's `not_found`, each entry read as `seen_seq` is, and
+    only those no older than the row's own last sighting."""
+    raw = d.get("not_found")
+    out = {}
+    for target, seq in sorted(raw.items(), key=str) if isinstance(raw, dict) else ():
+        target, seq = _name(target), _seen_seq(seq, head)
+        if target and seq is not None and (seen_seq is None or seq >= seen_seq):
+            out[target] = max(seq, out.get(target, 0))
+    return _newest(out)
 
 
 def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
@@ -434,6 +471,13 @@ class Landmark:
     height_m: Optional[float] = None
     range_from: Optional[str] = None
     _height_frame: int = -1
+    # 3.460.C: {target: the `carry_seq` of the find that looked here twice for
+    # it and did not see it}, and where this mission's first such look was from.
+    not_found: dict = field(default_factory=dict)
+    _absent: dict = field(default_factory=dict)
+    # 3.460.C: SIGHT_PERCEPTION once a real detector has fed it, for good: a
+    # report holding one is never uploaded (`control/inventory_store.py`).
+    sight: Optional[str] = None
     _sx: float = 0.0
     _sy: float = 0.0
     _n: int = 0
@@ -565,6 +609,24 @@ class Landmark:
         first = votes[label]
         return {label} | {n for n, v in votes.items() if v / (first + v) >= DISPUTE_SHARE}
 
+    def seen_as(self, label: str) -> None:
+        """3.460.C: a sighting under `label` joined it. Seen as itself, it is
+        there for every target; under another name, for that name's alone."""
+        itself = label == self.label
+        for kept in (self.not_found, self._absent):
+            for target in [t for t in kept if itself or t in _name(label)]:
+                del kept[target]
+
+    def look_without(self, target: str, pose: dict, seq: int) -> None:
+        """3.460.C: a look that asked for `target` and did not see it here. The
+        second from another place marks it."""
+        before = self._absent.get(target)
+        if _new_view(before, pose):
+            self._absent[target] = dict(pose)
+            if before is not None:
+                self.not_found.pop(target, None)        # newest last
+                self.not_found = _newest({**self.not_found, target: seq})
+
     @property
     def belief(self) -> float:
         return _sigmoid(self.score)
@@ -584,6 +646,9 @@ class Landmark:
         # a caller with no floor camera is as it was.
         height = ({} if self.height_m is None
                   else {"height_m": self.height_m, "range_from": self.range_from})
+        # 3.460.C: the same -- only on a landmark that has them.
+        more = {**({"not_found": dict(self.not_found)} if self.not_found else {}),
+                **({"sight": self.sight} if self.sight else {})}
         return {"id": self.id, "label": self.label, "x_m": round(self.x, 3),
                 "y_m": round(self.y, 3), "belief": round(self.belief, 3),
                 "reported": self.belief >= REPORT_BELIEF, "disputed": self.disputed,
@@ -592,7 +657,7 @@ class Landmark:
                           for k, v in self.votes.items()},
                 "room": self.room, "first_step": self.first_step,
                 "last_step": self.last_step, "seen_seq": self.seen_seq, "points": self._n,
-                "carried": self.carried, **height}
+                "carried": self.carried, **height, **more}
 
 
 class Inventory:
@@ -601,8 +666,12 @@ class Inventory:
     in the pose and scan it took with the frame."""
 
     def __init__(self, map_id: Optional[str] = None,
-                 edge_gap_m: Optional[float] = None):
+                 edge_gap_m: Optional[float] = None, sight: Optional[str] = None):
         self.map_id = map_id
+        # 3.460.C: who feeds it: None, the frame's own detections (the
+        # simulator's); SIGHT_PERCEPTION, a real detector. It marks every
+        # landmark it feeds, and its report.
+        self.sight = sight
         # 3.204.B: None (the default, dev's rule) ranges every detection by
         # the nearest return in its gate; a number leaves a detection whose
         # gate straddles a depth edge that wide unplaced (`straddles_edge`).
@@ -688,6 +757,7 @@ class Inventory:
                 self.landmarks.append(lm)
             else:
                 lm.add(x, y, label)
+            lm.sight = lm.sight or self.sight           # 3.460.C: once, for good
             lm.last_step = step
             if lm.first_step is None:
                 lm.first_step = step      # 3.50.D5: a carried landmark's first sighting here
@@ -699,6 +769,7 @@ class Inventory:
                 top = None if floor_camera is None else _top_height_m(d, floor_camera, rng)
                 if top is not None:
                     lm.height_m, lm.range_from, lm._height_frame = top, source, self.frames
+            lm.seen_as(label)                           # 3.460.C
             # 3.60: seen again, from anywhere, so the last miss was the
             # detector dropping it -- not only when this look counted.
             lm._pending_miss = None
@@ -711,8 +782,10 @@ class Inventory:
                 # 3.460.B: nobody looked for these, so they are passed over as
                 # a thing just seen is: the stale hold, the pending miss and
                 # the saved viewpoint are all left alone.
-                joined |= {lm.id for lm in self.landmarks
-                           if not all(_name(n) in names for n in lm.names())}
+                passed = {lm.id for lm in self.landmarks
+                          if not all(_name(n) in names for n in lm.names())}
+                self._look_for(names, passed - joined, pose, returns, pan_deg, fov_deg, unplaced)
+                joined |= passed
             self._misses(pose, returns, pan_deg, fov_deg, joined, unplaced)
 
     def _range_of(self, det: dict, returns: list, bearing: float,
@@ -822,6 +895,8 @@ class Inventory:
             lm._carried_votes, lm._votes = _bounded(votes), None
             lm.seen_seq = _seen_seq(d.get("seen_seq"), carry_seq_of(report))   # 3.175.B
             lm.height_m, lm.range_from = _saved_height(d)                      # 3.460.B
+            lm.not_found = saved_not_found(d, carry_seq_of(report), lm.seen_seq)   # 3.460.C
+            lm.sight = SIGHT_PERCEPTION if d.get("sight") else None
             lm._height_frame = 0 if lm.height_m is not None else -1
             self._next_id += 1
             self.landmarks.append(lm)
@@ -893,6 +968,15 @@ class Inventory:
             if other._height_frame > keep._height_frame:             # 3.460.B: the newer
                 keep.height_m, keep.range_from = other.height_m, other.range_from
                 keep._height_frame = other._height_frame
+            # 3.460.C: fed by a real detector, in part, is fed by one. Of two
+            # `not_found` for a target the newer; one older than the merged
+            # sighting is over.
+            keep.sight = keep.sight or other.sight
+            merged = dict(keep.not_found)
+            for target, seq in other.not_found.items():
+                merged[target] = max(seq, merged.get(target, seq))
+            keep.not_found = _newest({t: q for t, q in merged.items()
+                                      if keep.seen_seq is None or q >= keep.seen_seq})
             keep._missed |= other._missed
             keep._missed -= keep._looks.keys()   # a frame that saw a part did not miss it
             keep.score = max(keep.score, other.score)
@@ -904,20 +988,43 @@ class Inventory:
                 keep.first_step, keep.room = other.first_step, other.room
             self.landmarks.remove(other)
 
+    @staticmethod
+    def _looked_at(lm, pose, returns, pan_deg, fov_deg) -> Optional[float]:
+        """The miss rule's geometry: the landmark's body bearing when this frame
+        looked at its place -- in the field, near enough, nothing in front --
+        else None."""
+        bearing, dist = _bearing_to(pose, lm.x, lm.y)
+        if (abs(_wrap(bearing - pan_deg)) > fov_deg / 2 - MISS_FOV_MARGIN_DEG
+                or not 0.3 <= dist <= MISS_RANGE_M):
+            return None
+        rng = range_at(returns, bearing)
+        if rng is not None and rng < dist - OCCLUSION_M:
+            return None                       # something in front of it
+        return bearing
+
+    def _look_for(self, names, ids, pose, returns, pan_deg, fov_deg, unplaced) -> None:
+        """3.460.C: of the landmarks `ids`, which the miss rule passes over,
+        those a find for an asked name would recall, looked at without it."""
+        for lm in self.landmarks:
+            wanted = [t for t in names if t and t in _name(lm.label)] if lm.id in ids else []
+            bearing = self._looked_at(lm, pose, returns, pan_deg, fov_deg) if wanted else None
+            if bearing is None:
+                continue
+            for target in wanted:
+                if not any((label == lm.label or _name(label) == target)
+                           and abs(_wrap(b - bearing)) <= GROUP_DEG for label, b in unplaced):
+                    lm.look_without(target, pose, self.carry_seq)
+
     def _misses(self, pose, returns, pan_deg, fov_deg, joined, unplaced=()) -> None:
-        half = fov_deg / 2 - MISS_FOV_MARGIN_DEG
         for lm in self.landmarks:
             if lm.id in joined:
                 continue
-            bearing, dist = _bearing_to(pose, lm.x, lm.y)
-            if abs(_wrap(bearing - pan_deg)) > half or not 0.3 <= dist <= MISS_RANGE_M:
+            bearing = self._looked_at(lm, pose, returns, pan_deg, fov_deg)
+            if bearing is None:
                 continue
             if any(label == lm.label and abs(_wrap(b - bearing)) <= GROUP_DEG
                    for label, b in unplaced):
                 continue                      # seen there, just not ranged (3.60)
-            rng = range_at(returns, bearing)
-            if rng is not None and rng < dist - OCCLUSION_M:
-                continue                      # something in front of it
             if _new_view(lm._miss_pose, pose):
                 lm._miss_pose, lm._miss_frame = dict(pose), self.frames
                 if lm.carried and lm.seen_seq != self.carry_seq:
@@ -945,6 +1052,7 @@ class Inventory:
             "reported": [d for d in items if d["reported"]],
             "candidates": [d for d in items if not d["reported"]],
             "counts": self.counts(),
+            **({"sight": self.sight} if self.sight else {}),     # 3.460.C
             "params": {"l_hit": L_HIT, "l_miss": L_MISS, "report_belief": REPORT_BELIEF,
                        "merge_m": MERGE_M, "new_view_m": NEW_VIEW_M,
                        "new_view_deg": NEW_VIEW_DEG},

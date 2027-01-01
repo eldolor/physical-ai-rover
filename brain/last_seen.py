@@ -18,14 +18,15 @@ calls it moves nothing and asks the robot nothing.
 the target (the found rule's match: the name, lower case, inside the label),
 believed at least `REPORT_BELIEF`, newest sighting first (`seen_seq`; a row
 without one last), then by belief -- the order `MissionRunner._recall_carried`
-hands explore (3.175.B). `tests/test_last_seen.py` pins the two against each
+hands explore (3.175.B). A row two looks for this name found empty, and not seen
+since, is passed over as the recall passes it over (3.460.C, `not_found_here`). `tests/test_last_seen.py` pins the two against each
 other, and 3.175.C's C1 measures it on real chains.
 
 `status`:
 
 * `seen` -- `place` is set;
-* `doubtful` -- the chain still carries rows of that name, but all under
-  `REPORT_BELIEF`: the robot looked there since and did not see it (3.175.B's
+* `doubtful` -- the chain still carries rows of that name, but each is under
+  `REPORT_BELIEF` or passed over by its `not_found`: the robot looked there since and did not see it (3.175.B's
   stale rule), so a find would not go there first. `place` is null; the best
   row is `doubtful`;
 * `not_seen` -- no row of that name;
@@ -43,7 +44,8 @@ import math
 import re
 from typing import Iterable, Optional
 
-from brain.inventory import CARRY_MIN_BELIEF, MERGE_M, REPORT_BELIEF, _seen_seq, carry_seq_of
+from brain.inventory import (CARRY_MIN_BELIEF, MERGE_M, REPORT_BELIEF, _seen_seq, carry_seq_of,
+                             not_found_here, saved_not_found)
 
 MAX_NAME_CHARS = 80
 SEEN, DOUBTFUL, NOT_SEEN, NO_MEMORY = "seen", "doubtful", "not_seen", "no_memory"
@@ -96,17 +98,20 @@ def _rows(name: str, head: dict) -> list:
             continue
         if not names(name, label):
             continue
+        seen = _seen_seq(d.get("seen_seq"), seq)
         out.append({"label": label, "x_m": x, "y_m": y, "belief": b,
-                    "room": str(d.get("room") or "unknown"),
-                    "seen_seq": _seen_seq(d.get("seen_seq"), seq)})
+                    "room": str(d.get("room") or "unknown"), "seen_seq": seen,
+                    # 3.460.C: as the recall reads the carried landmark.
+                    "passed_over": not_found_here(saved_not_found(d, seq, seen), seen, name)})
     return out
 
 
 def recall_order(rows: Iterable[dict]) -> list:
-    """`_recall_carried`'s order over rows at or above REPORT_BELIEF: newest
+    """`_recall_carried`'s order over rows at or above REPORT_BELIEF, less those
+    a find for this name already found empty (`passed_over`, 3.460.C): newest
     `seen_seq` first (None last), then belief. Stable, so ties keep the
     head's order, as `sorted` keeps the inventory's."""
-    return sorted((r for r in rows if r["belief"] >= REPORT_BELIEF),
+    return sorted((r for r in rows if r["belief"] >= REPORT_BELIEF and not r.get("passed_over")),
                   key=lambda r: (-(r["seen_seq"] if r["seen_seq"] is not None else -1),
                                  -r["belief"]))
 

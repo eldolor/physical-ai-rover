@@ -640,3 +640,153 @@ def test_the_switch_builds_the_camera_for_the_inventory_alone():
                    navigator=FakeNav(MockRobot(build_world("complex_house"), render=False)))
     assert getattr(runner.agent, "floor_camera", None) is None
     assert runner.agent.arrival is None or runner.agent.arrival.floor_camera is None
+
+
+# ---------- C3: a recalled place a find cannot age ----------
+
+RED = {"label": "red backpack", "x_m": 0.0, "y_m": -2.0, "belief": 0.98, "votes": {"red backpack": 5},
+       "seen_seq": 3}
+ENOUGH = [(0.0, 0.0), (0.55, 0.0)]           # two places it is looked at from
+
+
+def _absent(i, at=ENOUGH, asked=("backpack",), dets=(), scan=None):
+    for x, y in at:
+        i.observe(list(dets), {**_pose(x=x, y=y), "frame_id": "f1"}, scan or _scan(default=4.0),
+                  asked=list(asked))
+
+
+def _again(i):
+    """The next mission on the map, from this one's saved report."""
+    j = Inventory()
+    j.seed("f1", json.loads(json.dumps(i.report(), sort_keys=True)))
+    return j
+
+
+def _blind_ahead():
+    """Returns everywhere but dead ahead."""
+    scan = _scan(default=4.0)
+    scan["ranges_m"][175:186] = [None] * 11
+    return scan
+
+
+def _passed(i, target):
+    [lm] = i.landmarks
+    return inv.not_found_here(lm.not_found, lm.seen_seq, target)
+
+
+def test_two_looks_from_two_places_mark_it_and_belief_stands():
+    i = _carried(RED)
+    before = _state(i)
+    _absent(i, ENOUGH[:1] * 3)
+    assert not i.landmarks[0].not_found                  # one place, however often, is one look
+    _absent(i, ENOUGH[1:])
+    assert i.landmarks[0].not_found == {"backpack": 4} and _state(i) == before
+    assert _passed(i, "backpack") and not _passed(i, "red backpack")
+
+
+def test_a_strong_second_name_is_passed_over_too():
+    """{keys: 3, wallet: 2} is recalled for keys, and no find for keys can age it."""
+    i = _carried({"label": "keys", "x_m": 0.0, "y_m": -2.0, "belief": 0.98, "votes": {"keys": 3, "wallet": 2}})
+    _absent(i, asked=["keys"])
+    assert i.landmarks[0].belief > inv.REPORT_BELIEF and _passed(i, "keys")
+
+
+def test_a_place_the_miss_rule_ages_is_left_to_it():
+    i = _carried("backpack")
+    _absent(i)
+    assert not i.landmarks[0].not_found and i.landmarks[0].belief < inv.REPORT_BELIEF
+
+
+@pytest.mark.parametrize("why", ["not asked", "another name", "a wall before it", "no return",
+                                 "out of view", "seen there, unplaced", "no answer"])
+def test_what_is_no_look_marks_nothing(why):
+    i = _carried(RED)
+    kw = {"not asked": {"asked": []}, "another name": {"asked": ["keys"]},
+          "a wall before it": {"scan": _scan(default=1.0)}, "no return": {"scan": {"usable": False}},
+          "out of view": {"at": [(0.0, 1.5), (0.55, 1.5)]},
+          "seen there, unplaced": {"dets": [{"label": "backpack", "bearing_deg": 0.0}],
+                                   "scan": _blind_ahead(),
+                                   "at": [(0.0, 0.0), (0.0, 0.55)]}}.get(why)
+    if why == "no answer":
+        for x, y in ENOUGH:
+            i.observe(None, {**_pose(x=x, y=y), "frame_id": "f1"}, _scan(default=4.0), asked=["backpack"])
+    else:
+        _absent(i, **kw)
+    assert not i.landmarks[0].not_found
+
+
+def test_it_is_carried_until_a_later_mission_sees_the_thing():
+    i = _carried(RED)
+    _absent(i)
+    j = _again(_again(i))
+    assert _passed(j, "backpack") and j.carry_seq == 6
+    j.observe([{"label": "red backpack", "bearing_deg": 0.0}], {**_pose(), "frame_id": "f1"}, _scan({0: 2.0}))
+    assert j.landmarks[0].not_found == {} and not _passed(_again(j), "backpack")
+
+
+def test_an_entry_an_older_build_left_behind_a_sighting_is_over():
+    """`seen_seq` newer than the entry: the rule holds though nothing cleared it."""
+    i = _carried({**RED, "seen_seq": 3, "not_found": {"backpack": 2}})
+    assert i.landmarks[0].not_found == {} and not _passed(i, "backpack")
+    assert not inv.not_found_here({"backpack": 2}, 3, "backpack")
+    assert inv.not_found_here({"backpack": 3}, 3, " BackPack ")
+
+
+@pytest.mark.parametrize("seen, left", [
+    ("red backpack", {}), ("blue backpack", {"red": 4}), ("keys", {"backpack": 4, "red": 4})])
+def test_a_sighting_clears_it(seen, left):
+    """As itself, for every target; under another name, for what that name holds."""
+    i = _carried(RED)
+    i.landmarks[0].not_found = {"backpack": 4, "red": 4}
+    i.observe([{"label": seen, "bearing_deg": 0.0}], {**_pose(), "frame_id": "f1"}, _scan({0: 2.0}))
+    [lm] = i.landmarks
+    assert lm.label == "red backpack" and lm.not_found == left
+
+
+def test_a_sighting_between_two_looks_starts_them_over():
+    i = _carried(RED)
+    _absent(i, ENOUGH[:1])
+    i.observe([{"label": "red backpack", "bearing_deg": 0.0}], {**_pose(), "frame_id": "f1"}, _scan({0: 2.0}))
+    _absent(i, ENOUGH[1:])
+    assert not i.landmarks[0].not_found
+
+
+def test_it_holds_eight_targets_and_drops_the_oldest():
+    lm = _carried(RED).landmarks[0]
+    for k in range(inv.NOT_FOUND_MAX + 2):
+        for x, y in ENOUGH:
+            lm.look_without(f"t{k}", _pose(x=x, y=y), 4 + k)
+    assert list(lm.not_found) == [f"t{k}" for k in range(2, inv.NOT_FOUND_MAX + 2)]
+    saved = {f"t{k}": k for k in range(12)}
+    i = _carried({**RED, "seen_seq": None, "not_found": saved})
+    assert i.landmarks[0].not_found == {"t0": 0, "t1": 1, "t2": 2, "t3": 3}     # past the head's seq 3: unread
+
+
+def test_a_merge_keeps_the_newer_and_drops_what_the_sighting_outdates():
+    i = _carried(RED, {**RED, "y_m": -2.9})
+    a, b = i.landmarks
+    a.not_found, a.seen_seq = {"backpack": 1, "red": 3}, 2
+    b.not_found, b.seen_seq = {"backpack": 3, "pack": 1}, 1
+    i._absorb(a, [b])
+    assert a.not_found == {"backpack": 3, "red": 3} and a.seen_seq == 2      # pack: 1 is older
+
+
+@pytest.mark.parametrize("bad", [None, [], "x", {"backpack": "4"}, {"backpack": True}, {"backpack": 9},
+                                 {"backpack": -1}, {"": 3}, {"backpack": 2.5}])
+def test_an_unsound_saved_entry_is_dropped(bad):
+    i = _carried({**RED, "not_found": bad})
+    assert i.landmarks[0].not_found == {} and "not_found" not in i.report()["reported"][0]
+
+
+def test_the_recall_and_last_seen_pass_over_the_same_rows():
+    from brain import last_seen
+    from tests.test_last_seen import _recalled
+    rows = [{**RED, "not_found": {"backpack": 3}},
+            {**RED, "y_m": -6.0, "seen_seq": 1},
+            {**RED, "y_m": -9.0, "seen_seq": 2, "not_found": {"backpack": 1}}]
+    head = {"frame_id": "f1", "carry_seq": 3, "reported": rows, "candidates": []}
+    for name, want in (("backpack", [-9.0, -6.0]), ("red backpack", [-2.0, -9.0, -6.0])):
+        said = last_seen.answer(name, head)
+        assert [p["y_m"] for p in said["places"]] == want == [y for _, y in _recalled(head, name)]
+    only = last_seen.answer("backpack", {**head, "reported": rows[:1]})
+    assert only["status"] == last_seen.DOUBTFUL and only["place"] is None

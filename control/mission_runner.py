@@ -81,7 +81,7 @@ from brain.frontier import (RETRY_COOLDOWN_S, RETRY_LIMIT, SET_ASIDE_MIN_FAILURE
 from brain.inventory import MAX_RANGE_M as INVENTORY_RANGE_M
 from brain.what_i_saw import MAX_THUMBS
 from brain.inventory import (DEFAULT_FOV_DEG, EDGE_GAP_M, REPORT_BELIEF, Inventory,
-                             _bearing_to, frame_detections)
+                             _bearing_to, frame_detections, not_found_here)
 from brain.watch_list import normalise as watch_list_normalise
 from brain.watch_list import watch_block
 from brain.memory import MissionMemory
@@ -5608,13 +5608,16 @@ class MissionRunner:
         rule's match), believed at least `REPORT_BELIEF`, to explore --
         under `_lock`, just seeded. None for a survey. 3.175.B: newest
         sighting first (`seen_seq`; one that does not say, last), then by
-        belief: a target moved and seen again is recalled where it went."""
+        belief: a target moved and seen again is recalled where it went.
+        3.460.C: one that two looks for this target already found empty, and
+        not seen since, is passed over (`not_found_here`)."""
         fn = getattr(self.agent, "recall_from", None)
         if fn is None or not self.memory.target_object:
             return 0
         lms = sorted((lm for lm in self.inventory.landmarks
                       if lm.carried and lm.belief >= REPORT_BELIEF
-                      and self.memory.names_target(lm.label)),
+                      and self.memory.names_target(lm.label)
+                      and not not_found_here(lm.not_found, lm.seen_seq, self.memory.target_object)),
                      key=lambda lm: (-(lm.seen_seq if lm.seen_seq is not None else -1),
                                      -lm.belief))
         fn([(lm.x, lm.y) for lm in lms])

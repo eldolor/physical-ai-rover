@@ -106,7 +106,8 @@ _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_
 # A row's chain fields: carried from an earlier mission, and (3.175.B) the
 # `carry_seq` of the mission that last saw it. And (3.460.B) a real sighting's
 # estimated height and the range it was read at: nothing new is uploaded.
-_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "height_m", "range_from")
+# And (3.460.C) the targets two looks did not find there.
+_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "height_m", "range_from", "not_found")
 
 
 def _for_s3(report: dict) -> dict:

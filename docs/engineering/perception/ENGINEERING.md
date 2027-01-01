@@ -351,7 +351,8 @@ is read. Since 3.172 F5, right after the seed (`_recall_carried()`, under the
 lock) the carried landmarks named as the target (`MissionMemory.names_target`)
 with belief at least `REPORT_BELIEF` go to explore's `recall_from()`, best first
 (since 3.175.B: newest sighting first by `seen_seq`, one with none last, then by
-belief); none for a survey. Since 3.205, when any landmark was carried, the
+belief), less those this target's finds already found empty (3.460.C,
+`not_found`, below); none for a survey. Since 3.205, when any landmark was carried, the
 agent is first told the map is carried (`_mark_carried_map()`, explore's
 `carried_map()`; an agent without it is not told), so explore's re-search by
 sight may fire with no recall. `MissionRunner(..., inventory=True, detections_fn=None)`:
@@ -395,6 +396,23 @@ miss is inferred from it.
   frame. Reported only; nothing decides on the stored values. Both keys are absent
   otherwise, so a report made without a camera is as before. `seed()` carries
   the pair, and a saved row without a sound one seeds as before.
+* **A place a find cannot age** (3.460.C). A find recalls a landmark whose label
+  contains its target, but a miss needs every one of its names asked. So a
+  landmark the miss rule passes over, whose label contains an asked name, gets
+  `not_found: {target: carry_seq}` when two looks that asked for it, from two
+  places (`_new_view`) and by the miss rule's geometry (`_looked_at()`), did not
+  see it. Belief, pending miss and miss viewpoint are untouched.
+  `not_found_here()` is the one rule for reading it: `_recall_carried()` and
+  `last_seen.recall_order()` pass the landmark over for that target until its
+  `seen_seq` is newer. At most `NOT_FOUND_MAX` (8) targets, the oldest dropped
+  first; carried by `seed()`; in a merge the newer entry for a target wins and
+  one older than the merged `seen_seq` goes; a sighting under the landmark's
+  own label clears all of it, one under another name clears the targets that
+  name contains. Its row key is absent when empty.
+* **Who fed it** (3.460.C). `Inventory(sight=SIGHT_PERCEPTION)` marks the report
+  and every landmark it places with `sight: perception`. The landmark's mark is
+  saved, carried by `seed()` whoever feeds the next mission, and kept by a
+  merge. No mark, no key.
 
 **Health fields** (`GET /health` on the brain): `perception_available`,
 `perception_detector`, `perception_clip_model`,
