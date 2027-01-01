@@ -27,7 +27,7 @@ expect = sync_api.expect
 SIZES = [(390, 664), (430, 740)]
 LANDSCAPE = (814, 380)
 PAD, BUTTONS = "#joystick", "#btn-forward"
-CONTROLS = {"pad": (PAD, "#btn-joystick-stop"),
+CONTROLS = {"pad": (PAD, "#btn-stop"),
             "buttons": (BUTTONS, "#btn-left", "#btn-stop", "#btn-right", "#btn-reverse")}
 
 

@@ -40,7 +40,7 @@ from tests.test_ui_twin_stuck_3399 import (  # noqa: F401,E402
 expect = sync_api.expect
 WATCH_S, STILL_CM, STILL_DEG = 20.0, 2.0, 2.0
 STOP_AFTER = r"Stop came after"
-DPAD_STOP = "#btn-joystick-stop:visible, #btn-stop:visible"
+DPAD_STOP = "#btn-stop:visible"
 
 
 # ---------- what a run is judged by ----------
@@ -295,7 +295,7 @@ def tap_control(s, control):
         page.click("#btn-stop-bar")
     elif control in ("buttons", "joystick"):
         page.click("#tab-btn-drive")
-        page.click("#btn-stop" if control == "buttons" else "#btn-joystick-stop")
+        page.click(BUTTONS[control])
     elif control == "home stop":
         page.click(START)
     elif control == "record stop":                 # under the full screen, for a keyboard or a reader
@@ -1139,7 +1139,7 @@ def test_a_slow_robot_that_takes_the_stop_is_never_said_to_have_missed_it(home, 
 # ---------- M101: a Stop with no answer is said within 4 s, with the link marked up ----------
 
 BUTTONS = {"stop bar": "#btn-stop-bar", "drive screen": "#btn-stop-bar", "buttons": "#btn-stop",
-           "joystick": "#btn-joystick-stop", "home stop": START, "record stop": RECORD, "close": "#btn-guidance-close"}
+           "joystick": "body.drive-joystick #btn-stop", "home stop": START, "record stop": RECORD, "close": "#btn-guidance-close"}
 GOT_IT, NO_ANSWER = "The robot got your Stop after all, and stopped.", "hasn't answered your Stop"
 
 
@@ -1748,7 +1748,7 @@ def test_a_held_drives_second_stop_keeps_the_page_from_saying_it_was_lost(home, 
     page.click("#tab-btn-drive")
     page.wait_for_function("() => document.getElementById('joystick').getAttribute('aria-disabled') === 'false'",
                            timeout=10000)
-    watch(s, "#btn-joystick-stop, #btn-stop")
+    watch(s, "#btn-stop")
     box = page.locator("#joystick").bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
     page.mouse.move(x, y)

@@ -86,7 +86,7 @@ class Late:
             page.click("#btn-stop-bar")
         else:
             page.click("#tab-btn-drive")
-            page.click("#btn-joystick-stop:visible, #btn-stop:visible")
+            page.click("#btn-stop:visible")
         self.wait_for(self.robot + "/stop")
 
     def another(self):

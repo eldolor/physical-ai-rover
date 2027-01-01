@@ -7,7 +7,7 @@
     python evaluations/moving-pad-3458/one_place.py <folder> --read
 
 A cell is size / mode / scroll / banner. Every cause of a swap but Engineer mode's switch is PLANTED in what the page gets
-from the robot server. `new` is the page in `web-twin/`, `today` the page at `TODAY`, `draft` stage 1's (`one_stop.py`).
+from the robot server. `new` is the page in `web-twin/`, `today` the page before the step (`one_stop.TODAY`), `draft` stage 1's (`one_stop.py`).
 """
 import argparse
 import collections
@@ -24,7 +24,6 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 import one_stop  # noqa: E402
 
-TODAY = "f3c3adf1c"
 SIZES = {"360": (360, 640), "390": (390, 844), "430": (430, 932), "320": (320, 568), "844": (844, 390), "640": (640, 360)}
 CELLS = ["/".join(c) for c in itertools.product(SIZES, ("std", "eng"), ("top", "scrolled"), ("plain", "env"))]
 CAUSES = {"std": [("the page's own retry", True), ("drive: ros", False), ("drive: direct", True), ("a reconnect, GET /wheels fails", False),
@@ -43,10 +42,15 @@ PLANTS = {
 
 
 def source(page, name):
-    if page == "today":
-        return subprocess.run(["git", "show", f"{TODAY}:web-twin/{name}"], capture_output=True, text=True, cwd=ROOT, check=True).stdout
-    text = (ROOT / "web-twin" / name).read_text()
-    return one_stop.draft(name, text) if page == "draft" else text
+    if page == "new":
+        return (ROOT / "web-twin" / name).read_text()
+    return one_stop.draft(name, one_stop.before(name)) if page == "draft" else one_stop.before(name)
+
+
+def words():
+    """The reasons beside the control, as a person reads them."""
+    import hold
+    return hold.WORDS and {k: v[0] for k, v in hold.WORDS.items()}
 
 
 def server(page, plant):

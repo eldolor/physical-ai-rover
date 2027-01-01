@@ -8,19 +8,21 @@
     python evaluations/moving-pad-3458/one_stop.py held <out.jsonl>
 
 `layout` measures today's page and the DRAFT: one `#btn-stop` beside the control, planted in the files as the browser
-asks for them. Nothing in `web-twin/` is changed. `swaps` sets the swap off on both pages, reads at every frame what lies at
+asks for them, on the page at `TODAY`. The rows called "today" were taken while `web-twin/` was still that page. `swaps` sets the swap off on both pages, reads at every frame what lies at
 the old place of STOP, and then taps its middle; its causes are PLANTED as in `swap.py`. The alerts' words are the page's own, put there by hand.
 """
 import itertools
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(pathlib.Path(__file__).resolve().parent), str(ROOT)]
 import hold  # noqa: E402
 
+TODAY = "f3c3adf1c"
 STOP_OLD = '<button id="btn-stop" class="danger" disabled>STOP</button>'
 CSS = """
 /* DRAFT 3.458.C */
@@ -67,9 +69,14 @@ def draft(name, text):
     return text
 
 
+def before(name):
+    """The page before the step, which the draft was written on."""
+    return subprocess.run(["git", "show", f"{TODAY}:web-twin/{name}"], capture_output=True, text=True, cwd=ROOT, check=True).stdout
+
+
 def serve(route, request):
     name = request.url.split("?")[0].rsplit("/", 1)[1] or "index.html"
-    text = draft(name, (ROOT / "web-twin" / name).read_text())
+    text = draft(name, before(name))
     if name == "index.html":
         text = text.replace("<head>", "<head>" + "".join(re.findall(r'<meta name="picar-robot-origin"[^>]*>', route.fetch().text())), 1)
     route.fulfill(body=text, content_type={"html": "text/html", "css": "text/css"}.get(name.rsplit(".", 1)[1], "application/javascript"))
