@@ -1396,3 +1396,83 @@ def test_a_phone_beside_a_remembered_phone_charger(apart, held, charger):
     i = _sights(_named(("phone charger", apart)), "phone")
     assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == held
     assert _places(i, "phone charger") == charger
+
+
+# ---------- the finds' harness: the stand-in's errors, and the scoring ----------
+
+def _finds():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("finds_3460", RECORDS / "finds.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _stand_in(finds, step_deg):
+    """20,000 frames of a thing in view 1.5 m off, the robot turning `step_deg` each."""
+    from types import SimpleNamespace
+    import random
+    grid = SimpleNamespace(x=5.0, y=5.0, theta=0.0, objects={(9, 4): "sock"}, object_heights={"sock": 0.05})
+    robot = SimpleNamespace(pass_time=lambda s: None, get_camera_frame=lambda: {
+        "detections": [{"label": "sock", "distance_m": 1.5, "bearing_deg": 0.0}], "pan_deg": 0.0})
+    eye, said = finds.StandIn(robot, grid, "sock", random.Random(1)), []
+    for _ in range(20000):
+        grid.theta += math.radians(step_deg)
+        frame = robot.get_camera_frame()
+        assert "detections" not in frame and frame["metadata"]["source"] == "stand-in"
+        try:
+            said.append(eye.perceive(frame).as_dict())
+        except TimeoutError:
+            said.append(None)
+    return said
+
+
+@pytest.mark.parametrize("step_deg, after", [(0.0, 0.61), (90.0, 0.22)])
+def test_the_stand_ins_errors_are_the_plans(step_deg, after):
+    """C7 and C10 point 2. Simulator: a stand-in, no detector."""
+    said = _stand_in(_finds(), step_deg)
+    near = lambda got, want: got == pytest.approx(want, abs=0.02)     # noqa: E731
+    assert near(said.count(None) / len(said), 1 / 20)
+    assert near(sum(p is not None and p["status"] == "unavailable" for p in said) / len(said), 1 / 7)
+    looked = [p for p in said if p is not None and p["status"] != "unavailable"]
+    missed = [p["status"] == "absent" for p in looked]
+    assert near(sum(missed) / len(missed), 0.22)
+    assert near(sum(b for a, b in zip(missed, missed[1:]) if a) / sum(missed[:-1]), after)
+    whys = [inv.read_perception(p, "sock")[0] for p in looked]
+    assert near(whys.count("borderline") / sum(missed), 2 / 3)
+    assert whys.count("seen") == len(missed) - sum(missed)
+
+
+def test_the_finds_are_scored_as_written():
+    finds = _finds()
+
+    def row(k, arm, find, s, outcome="found", **more):
+        return {"seed": 1, "house": finds.HOUSES[0], "k": k, "arm": arm, "find": find, "s": s, "outcome": outcome,
+                "path": "p", "contacts": 0, "wrong_found": False, "sight_frames": {"seen": 2, "absent": 1, "moving": 1},
+                "drawn": {}, "tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1}, "things_sighted": 1,
+                "things_held": 1, "reported": 1, "reported_right": 1, "carried_target": 1, "forgot": [1, 0, 0],
+                "forgot_shadow": [1, 1, 0], "capped": False, "longest_read_gap_s": 1.0, **more}
+    rows = [row(k, arm, find, 100.0) for k in range(3) for arm in ("sight", "full") for find in ("first", "second")]
+    out = finds.score(rows)
+    assert out["bar5"]["met"] and out["bar5"]["ratio"] == 1.0 and out["bar5"]["same_first"] == 3
+    assert out["bar2"]["met"] and out["bar3"]["met"] and out["bar6"]["met"] and out["bar12"]["met"]
+    assert not out["bar11"]["met"] and out["moving_share"] == 0.25           # 3 landmarks, not 100
+    for r in rows:
+        if r["arm"] == "sight" and r["find"] == "second" and r["k"] < 2:
+            r.update(outcome="exhausted", s=50.0)                 # quick, and not a find
+    out = finds.score(rows)
+    assert out["bar5"]["found"] == [1, 3] and out["bar5"]["median_s"][0] == finds.LIMIT_S
+    assert not out["bar5"]["met"]
+
+
+@pytest.mark.parametrize("field, bar", [("own_lowered_not_asked", "bar2"), ("shadow_lowered_not_asked", "bar2"),
+                                        ("no_answer_changed", "bar3")])
+def test_one_miss_that_was_not_earned_fails_its_bar(field, bar):
+    finds = _finds()
+    base = {"seed": 1, "house": finds.HOUSES[0], "k": 0, "arm": "sight", "find": "first", "s": 1.0,
+            "outcome": "found", "path": "p", "contacts": 0, "wrong_found": False, "sight_frames": {}, "drawn": {},
+            "things_sighted": 1, "things_held": 1, "reported": 1, "reported_right": 1, "carried_target": 0,
+            "forgot": [0, 0, 0], "forgot_shadow": [0, 0, 0], "capped": False, "longest_read_gap_s": 0.0,
+            "tally": {"no_answer_frames": 5, "shadow_lowered_asked": 5}}
+    assert finds.score([base])[bar]["met"]
+    assert not finds.score([{**base, "tally": {**base["tally"], field: 1}}])[bar]["met"]

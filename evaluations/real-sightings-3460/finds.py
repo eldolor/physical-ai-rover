@@ -1,0 +1,493 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.460.C's finds, bars 1, 2, 3, 5, 6, 11 and 12. SIMULATOR: no detector runs
+here. A stand-in makes the answers, so this proves the wiring only. The sample
+and the stand-in's errors were written in the plan (C6, C7, C10) before any of
+this code; what it left open is fixed here, before the first run.
+
+    python evaluations/real-sightings-3460/finds.py run OUT.jsonl --seed S [--low on|off] [--part I/N]
+    python evaluations/real-sightings-3460/finds.py score OUT.jsonl ...
+    python evaluations/real-sightings-3460/finds.py off OUT.json --seed S [--tree DIR] [--part I/N]
+
+Each find is the whole path: MissionRunner, explore, safety, MockRobot, and nav2
+in miniature driving through the veto (`tests/dock_sweep.py`), on B's three
+houses with their low things. The target is a low thing whose name is in no
+other label. Explore sees by the same stand-in (`PerceptionSight`), and the
+arrival's identity is the simulator's own.
+
+`--low`: explore's floor range and the low arrival, both off as shipped. With
+them off no find of a thing under the lidar's plane ends `found`, so bar 5
+would compare nothing with nothing; `on` (the default here) is the sample.
+
+Time. Perception takes PERCEIVE_S (the Jetson's median, 3.33) and a tick is
+followed by the brain's own wait, TICK_S. A timeout passes TIMEOUT_S, the drills'
+deadline: one frame in 20 is there to test bar 3, and at the shipped 20 s each
+it would take about half of every mission.
+
+Arms, for the 20 finds a house that have a second one (bar 5). `sight`: this
+step's store. `full`: the simulator's own inventory, `inventory_sight` off and
+every object it sees fed with no error. The first finds draw the same errors,
+so they drive alike (`same_first`); the second finds start from one other
+place, each with its own first find's store and map.
+
+What counts:
+  bar 2   on the store and on a shadow one holding B's earlier mission, given
+          the same calls and steering nothing: a landmark with a name that was
+          not asked for, lowered or with a miss pending
+  bar 3   a frame that raised, timed out or was `unavailable`, after which
+          either store's miss state differs
+  bar 5   found, and the time to the end; a find that did not find counts as
+          LIMIT_S. Every pair is kept
+  bar 6   the simulator's own contacts ("BLOCKED at"); `found` farther than
+          FOUND_M from every thing of that name
+  bar 11  first finds: reported landmarks within MERGE_M of a thing of their name
+  bar 12  first finds: of the things a joined frame sighted, those with such a
+          landmark
+  forgot  targets still in place that a find left under REPORT_BELIEF or
+          marked `not_found`: the second finds' carried ones, and the shadow's
+
+`off` is bar 1: the switch off, today's frames, a digest of each mission's moves
+and saved inventory. Run it on this tree and on `dev`'s, and compare the files.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import math
+import os
+import random
+import statistics
+import sys
+import tempfile
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(sys.argv[sys.argv.index("--tree") + 1] if "--tree" in sys.argv
+            else Path(__file__).resolve().parents[2]).resolve()
+sys.path.insert(0, str(ROOT))
+
+CELL_M = 0.30
+HOUSES = ("complex_house_hazards", "scaled_house", "home_first_floor")
+SCATTER = 8                     # B's: low things laid in a house that has none
+FINDS, SECONDS = 60, 20         # a house
+LIMIT_S, FOUND_M = 1200.0, 0.9  # 3.175's
+TICK_CAP = 20000
+FRAME = "map-3460"
+PERCEIVE_S, TICK_S, TIMEOUT_S = 0.061, 0.25, 2.0
+# C10 point 2 and C7.
+MISSED, REPEAT, REPEAT_M, REPEAT_DEG = 0.22, 0.5, 0.5, 30.0
+OVER_FLOOR, UNAVAILABLE, TIMES_OUT = 2 / 3, 1 / 7, 1 / 20
+LOW = ("explore_floor_range", "arrival_low_target")
+# B's errors.
+RANGE_SIGMA, BOX_SIGMA_PX, BEARING_SIGMA_DEG, FOOT_M = 0.15, 2.0, 3.0, 0.10
+
+
+def _sweep():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sweep_3460", ROOT / "evaluations" / "real-sightings-3460" / "sweep.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _camera():
+    from brain.floor_eye import floor_camera_of
+    from control.brain_config import load_brain_config
+    return floor_camera_of(load_brain_config())
+
+
+def _wrap(deg):
+    return (deg + 180.0) % 360.0 - 180.0
+
+
+class StandIn:
+    """The detector's errors over the simulator's truth, for one target.
+
+    A real camera's frame carries no detections, so they are taken off the
+    frame and kept here by its number. A thing in view reads `absent` 22% of the
+    time, and in the same view the last draw repeats half the time; two
+    thirds of those carry a score over the floor."""
+
+    def __init__(self, robot, grid, target, rng):
+        self.robot, self.grid, self.target, self.rng = robot, grid, target, rng
+        self.truth, self.n, self.last, self.cell = {}, 0, None, None
+        self.counts = Counter()
+        self.draw_box = _sweep().draw_box
+        real = robot.get_camera_frame
+
+        def frame():
+            f = real()
+            self.n += 1
+            # A headless frame names no source; these are the simulator's.
+            self.truth[self.n] = {**f, "metadata": {**(f.get("metadata") or {}), "source": "sim"}}
+            self.truth.pop(self.n - 64, None)
+            return {**{k: v for k, v in f.items() if k not in ("detections", "objects_visible")},
+                    "metadata": {**(f.get("metadata") or {}), "source": "stand-in", "standin": self.n}}
+        robot.get_camera_frame = frame
+
+    def full(self, frame):
+        """The frame this one was, with the simulator's own detections."""
+        return self.truth[frame["metadata"]["standin"]]
+
+    def _missed(self, pan):
+        g = self.grid
+        at = (g.x * CELL_M, g.y * CELL_M, math.degrees(g.theta) + pan)
+        last, rng = self.last, self.rng
+        near = last is not None and math.dist(at[:2], last[0][:2]) <= REPEAT_M \
+            and abs(_wrap(at[2] - last[0][2])) <= REPEAT_DEG
+        # Every draw is made, used or not: the two arms stay on the same ones.
+        again, fresh = rng.random() < REPEAT, rng.random() < MISSED
+        missed = last[1] if near and again else fresh
+        self.last = (at, missed)
+        return missed
+
+    def perceive(self, frame):
+        from brain.perceive import ABSENT, DETECTED, UNAVAILABLE as NONE, Box, Candidate, Detection, Perception
+        rng, self.cell = self.rng, None
+        u, over = rng.random(), rng.random()
+        errors = [rng.gauss(0, 1) for _ in range(4)]
+        truth = self.full(frame)
+        pan = float(truth.get("pan_deg") or 0.0)
+        if u < TIMES_OUT:
+            self.counts["timed_out"] += 1
+            self.robot.pass_time(TIMEOUT_S)
+            raise TimeoutError("the stand-in timed out")
+        self.robot.pass_time(PERCEIVE_S)
+        if u < TIMES_OUT + UNAVAILABLE:
+            self.counts["unavailable"] += 1
+            return Perception(status=NONE, synthesised=True, reason="the stand-in did not look")
+        seen = [d for d in truth["detections"] if d["label"] == self.target]
+        if not seen:
+            self.counts["absent_true"] += 1
+            return Perception(status=ABSENT, synthesised=True)
+        if self._missed(pan):
+            if over >= OVER_FLOOR:
+                self.counts["absent_false_look"] += 1
+                return Perception(status=ABSENT, synthesised=True)
+            self.counts["absent_false_borderline"] += 1
+            d = Perception(status=ABSENT, synthesised=True).as_dict()
+            return SimpleNamespace(as_dict=lambda: {**d, "candidates": 1, "best_probability": 0.4})
+        self.counts["detected"] += 1
+        d = min(seen, key=lambda d: d["distance_m"])
+        g = self.grid
+        self.cell = min((c for c, n in g.objects.items() if n == self.target),
+                        key=lambda c: abs(math.hypot(c[0] + .5 - g.x, c[1] + .5 - g.y) * CELL_M - d["distance_m"]))
+        bearing = d["bearing_deg"] + BEARING_SIGMA_DEG * errors[0]
+        r = max(0.2, d["distance_m"] * (1 + RANGE_SIGMA * errors[1]))
+        box = self.draw_box(bearing, r, g.object_heights[self.target], FOOT_M, 0.0,
+                            (BOX_SIGMA_PX * errors[2], BOX_SIGMA_PX * errors[3]))
+        best = Candidate(detection=Detection(box=Box(*box), label=self.target, confidence=1.0),
+                         similarity=1.0, bearing_deg=pan + bearing)
+        return Perception(status=DETECTED, candidates=[best], best=best, synthesised=True,
+                          pan_deg=pan, tilt_known=True, image_size=(640.0, 480.0))
+
+
+def targets(grid):
+    """Low things whose name is in no other label: explore's own match is by
+    "contains", so another thing would pass for the target."""
+    labels = set(grid.objects.values())
+    return [n for n in sorted({grid.objects[c] for c in grid.low_cells})
+            if not any(n in other and n != other for other in labels)]
+
+
+def _house(house, k, seed):
+    from sim.maps import build_world
+    for var in [v for v in os.environ if v.startswith("SIM_")]:
+        os.environ.pop(var)
+    os.environ["SIM_LOW_SCATTER"] = "" if house == HOUSES[0] else f"{SCATTER}:{seed * 100 + k}"
+    return build_world(house)
+
+
+def _shadow_rows(grid, target, k):
+    """B's store from an earlier mission: every low thing where it stands, every
+    third with votes under two names, and the target once where nothing is."""
+    low = {c: grid.objects[c] for c in grid.low_cells}
+    names, rows = sorted(set(low.values())), []
+    for n, (c, label) in enumerate(sorted(low.items())):
+        other = names[(names.index(label) + 1) % len(names)]
+        rows.append({"label": label, "x_m": (c[0] + .5) * CELL_M, "y_m": (c[1] + .5) * CELL_M, "belief": 0.98,
+                     "votes": {label: 3, **({other: 2} if n % 3 == 0 else {})}})
+    empty = sorted(c for cells in grid.rooms.values() for c in cells
+                   if c not in grid.objects and all(math.dist(c, o) > 4 for o in low)
+                   and math.dist((c[0] + .5, c[1] + .5), (grid.x, grid.y)) < 8)
+    if empty:
+        i, j = random.Random(f"ghost-{k}").choice(empty)
+        rows.append({"label": target, "x_m": (i + .5) * CELL_M, "y_m": (j + .5) * CELL_M,
+                     "belief": 0.98, "votes": {target: 3}})
+    return rows
+
+
+def _miss_state(store):
+    return {lm.id: (round(lm.score, 9), lm._pending_miss, lm._miss_pose, lm.misses,
+                    dict(lm.not_found), repr(lm._absent)) for lm in store.landmarks}
+
+
+def find(house, k, seed, arm, start, store, cells=None, low="on"):
+    """One find. Returns (its row, the map it ended with)."""
+    from brain import inventory as inv
+    from brain.arrival import geometry_identity
+    from brain.explore_sight import PerceptionSight
+    from control.mission_runner import MissionRunner
+    from sim.mock_robot import MockRobot
+    from sim.mock_world import MockWorld
+    from tests.dock_sweep import inflated_nav_class
+
+    class SavedMap(MockWorld):
+        def get_pose(self):
+            p = super().get_pose()
+            return dict(p, frame_id=FRAME) if p.get("usable") else p
+
+    second = cells is not None
+    grid = _house(house, k, seed)
+    names = targets(grid)
+    target = names[k % len(names)]
+    (cx, cy), theta = _sweep().starts(grid, 2 * FINDS, seed)[start]
+    grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
+    contacts, record = [], grid._record
+
+    def counted(event):
+        if event.startswith("BLOCKED at"):
+            contacts.append(event)
+        record(event)
+    grid._record = counted
+    world = SavedMap(grid)
+    if second:
+        world._cells = list(cells)
+    robot = MockRobot(grid, render=False, exact_verbs=True)
+    eye = StandIn(robot, grid, target, random.Random(f"{seed}-{house}-{k}-{second}"))
+    sight = PerceptionSight(eye, identity_fn=lambda f: geometry_identity(eye.full(f), target=target))
+    runner = MissionRunner(robot, policy="explore", navigator=inflated_nav_class()(robot), world=world,
+                           target_object=target, vision_fn=sight,
+                           mission_time_limit_s=LIMIT_S, clock=lambda: grid.sim_time, idle=robot.pass_time,
+                           return_to_dock=False, **{switch: low for switch in LOW}, floor_camera=_camera(),
+                           inventory_sight="on" if arm == "sight" else "off",
+                           detections_fn=None if arm == "sight" else lambda f: inv.frame_detections(eye.full(f)))
+    runner.inventory_prior = store.latest_for
+    runner.inventory_sink = lambda report: store.save(f"{'second' if second else 'first'}-{arm}", report)
+
+    shadow = inv.Inventory(sight=inv.SIGHT_PERCEPTION)
+    shadow.seed(FRAME, {"frame_id": FRAME, "carry_seq": 1, "reported": _shadow_rows(grid, target, k)})
+    things = [c for c, n in grid.objects.items() if n == target]
+    sighted, tally, real = set(), Counter(), runner.inventory.observe
+
+    def right(x, y):
+        return min(math.hypot(x - (c[0] + .5) * CELL_M, y - (c[1] + .5) * CELL_M) for c in things) <= inv.MERGE_M
+
+    def observe(dets, pose, scan, **kw):
+        if arm != "sight":
+            return real(dets, pose, scan, **kw)
+        if dets:
+            sighted.add(eye.cell)
+        asked = {inv._name(n) for n in kw["asked"]}
+        for who, one in (("own", runner.inventory), ("shadow", shadow)):
+            before = {lm.id: (lm.score, lm._pending_miss, {inv._name(n) for n in lm.names()})
+                      for lm in one.landmarks}
+            (real if who == "own" else shadow.observe)(dets, pose, scan, **kw)
+            for lm in one.landmarks:
+                score, pending, named = before.get(lm.id, (None, None, None))
+                if score is None or not (lm.score < score or (lm._pending_miss is not None
+                                                              and lm._pending_miss != pending)):
+                    continue
+                tally[f"{who}_lowered_{'asked' if named <= asked else 'not_asked'}"] += 1
+    runner.inventory.observe = observe
+    note, reads = runner._note_odometry, []
+
+    def noted(*a, **kw):
+        reads.append(grid.sim_time)
+        return note(*a, **kw)
+    runner._note_odometry = noted
+    guarded = runner._guarded_vision
+
+    def watched(frame):
+        held, bad = (_miss_state(runner.inventory), _miss_state(shadow)), dict(eye.counts)
+        try:
+            return guarded(frame)
+        finally:
+            if arm == "sight" and any(eye.counts[w] > bad.get(w, 0) for w in ("timed_out", "unavailable")):
+                tally["no_answer_frames"] += 1
+                tally["no_answer_changed"] += held != (_miss_state(runner.inventory), _miss_state(shadow))
+    runner._guarded_vision = watched
+    if getattr(runner.agent, "vision_fn", None) == guarded:
+        runner.agent.vision_fn = watched
+
+    runner.start()
+    ticks, path = 0, hashlib.sha256()
+    while runner.tick() and ticks < TICK_CAP:
+        ticks += 1
+        path.update(f"{grid.x:.6f},{grid.y:.6f},{grid.theta:.6f};".encode())
+        robot.pass_time(TICK_S)
+    status, report = runner.status(), runner.inventory_report()
+    off = min(math.dist((grid.x, grid.y), (c[0] + .5, c[1] + .5)) for c in things) * CELL_M
+    rows = [d for d in report["reported"] if d["label"] == target]
+    good = [d for d in rows if right(d["x_m"], d["y_m"])]
+
+    def forgot(landmarks, carried_right):
+        """[carried targets in place, ended under REPORT_BELIEF, marked not_found]."""
+        kept = [lm for lm in landmarks if lm.carried and carried_right(lm)]
+        return [len(kept), sum(lm.belief < inv.REPORT_BELIEF for lm in kept),
+                sum(bool(lm.not_found) for lm in kept)]
+    in_place = lambda lm: lm.label == target and right(lm.x, lm.y)     # noqa: E731
+    return {"house": house, "k": k, "seed": seed, "arm": arm, "low": low, "find": "second" if second else "first",
+            "target": target, "outcome": status["outcome"], "end_reason": (status.get("end_reason") or "")[:120],
+            "s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
+            "off_m": round(off, 2), "wrong_found": status["outcome"] == "found" and off > FOUND_M,
+            "longest_read_gap_s": round(max((b - a for a, b in zip(reads, reads[1:])), default=0.0), 2),
+            "contacts": len(contacts), "path": path.hexdigest()[:16],
+            "sight_frames": dict(runner.sight_frames), "drawn": dict(eye.counts), "tally": dict(tally),
+            "things_sighted": len(sighted),
+            "things_held": sum(any(math.hypot(d["x_m"] - (c[0] + .5) * CELL_M, d["y_m"] - (c[1] + .5) * CELL_M)
+                                   <= inv.MERGE_M for d in good) for c in sighted),
+            "reported": len(rows), "reported_right": len(good),
+            "candidates": sum(d["label"] == target for d in report["candidates"]),
+            "carried_target": forgot(runner.inventory.landmarks, in_place)[0],
+            "forgot": forgot(runner.inventory.landmarks, in_place),
+            "forgot_shadow": forgot(shadow.landmarks, in_place) if arm == "sight" else None,
+            }, list(world._cells)
+
+
+def job(args):
+    house, k, seed, low = args
+    logging.disable(logging.WARNING)
+    from control.inventory_store import InventoryStore
+    rows = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for arm in ("sight", "full") if k < SECONDS else ("sight",):
+            store = InventoryStore(os.path.join(tmp, arm))
+            row, cells = find(house, k, seed, arm, k, store, low=low)
+            rows.append(row)
+            if k < SECONDS:
+                rows.append(find(house, k, seed, arm, FINDS + k, store, cells, low)[0])
+    return rows
+
+
+def score(rows):
+    def share(a, b):
+        return round(a / b, 4) if b else None
+    pick = lambda **w: [r for r in rows if all(r[f] == v for f, v in w.items())]     # noqa: E731
+    first, sight = pick(arm="sight", find="first"), pick(arm="sight")
+    add = lambda rs, f: sum((Counter(r[f]) for r in rs), Counter())                  # noqa: E731
+    tally, frames = add(sight, "tally"), add(sight, "sight_frames")
+    reported, good = (sum(r[f] for r in first) for f in ("reported", "reported_right"))
+    things, held = (sum(r[f] for r in first) for f in ("things_sighted", "things_held"))
+    key = lambda r: (r["seed"], r["house"], r["k"])                                  # noqa: E731
+    a, b = ({key(r): r for r in pick(arm=arm, find="second")} for arm in ("sight", "full"))
+    fa, fb = ({key(r): r for r in pick(arm=arm, find="first")} for arm in ("sight", "full"))
+    pairs = [(a[i], b[i]) for i in sorted(a) if i in b]
+    took = lambda r: r["s"] if r["outcome"] == "found" else LIMIT_S                  # noqa: E731
+    found = [sum(p[i]["outcome"] == "found" for p in pairs) for i in (0, 1)]
+    mid = [statistics.median(took(p[i]) for p in pairs) if pairs else None for i in (0, 1)]
+    forgot = lambda rs, f: [sum(c) for c in zip(*(r[f] for r in rs))]                # noqa: E731
+    not_asked = tally["own_lowered_not_asked"] + tally["shadow_lowered_not_asked"]
+    contacts, wrong = (sum(r[f] for r in sight) for f in ("contacts", "wrong_found"))
+    return {
+        "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
+        "seeds": sorted({r["seed"] for r in rows}), "first_finds": len(first), "pairs": len(pairs),
+        "bar2": {"lowered_not_asked": not_asked, "met": not_asked == 0 and tally["shadow_lowered_asked"] > 0,
+                 **dict(sorted(tally.items()))},
+        "bar3": {"frames": tally["no_answer_frames"], "recorded_a_miss": tally["no_answer_changed"],
+                 "met": tally["no_answer_changed"] == 0 and tally["no_answer_frames"] > 0},
+        "bar5": {"found": found, "median_s": mid,
+                 "ratio": round(mid[0] / mid[1], 3) if pairs else None,
+                 "met": bool(pairs) and found[0] >= found[1] - 2 and mid[0] <= 1.10 * mid[1],
+                 "with_something_remembered": [sum(p[i]["carried_target"] > 0 for p in pairs) for i in (0, 1)],
+                 "same_first": sum(fa[i]["path"] == fb[i]["path"] for i in a if i in fa and i in fb)},
+        "bar6": {"contacts": contacts, "wrong_found": wrong, "met": contacts == 0 and wrong == 0,
+                 "full_arm": [sum(r[f] for r in pick(arm="full")) for f in ("contacts", "wrong_found")]},
+        "bar11": {"reported": reported, "right": good, "share": share(good, reported),
+                  "met": reported >= 100 and good >= 0.95 * reported},
+        "bar12": {"things_sighted": things, "held": held, "share": share(held, things),
+                  "met": things > 0 and held >= 0.72 * things,
+                  "by_house": {h: [sum(r["things_held"] for r in first if r["house"] == h),
+                                   sum(r["things_sighted"] for r in first if r["house"] == h)] for h in HOUSES}},
+        "first_outcomes": dict(Counter(r["outcome"] for r in first)),
+        "first_median_s": statistics.median(r["s"] for r in first),
+        "sight_frames": dict(sorted(frames.items())),
+        "moving_share": share(frames["moving"], sum(frames.values())),
+        "moving_share_of_sightings_and_looks": share(
+            frames["moving"], frames["moving"] + frames["seen"] + frames["absent"]),
+        "longest_read_gap_s": max(r["longest_read_gap_s"] for r in sight),
+        "drawn": dict(sorted(add(sight, "drawn").items())),
+        "forgot": {"columns": "[in place, under REPORT_BELIEF at the end, marked not_found]",
+                   "second_finds": forgot(list(a.values()), "forgot"),
+                   "second_finds_full": forgot(list(b.values()), "forgot"),
+                   "shadow_first_finds": forgot(first, "forgot_shadow")},
+        "capped": sum(r["capped"] for r in rows)}
+
+
+OFF_KINDS = ("frontier", "explore")
+
+
+def off_mission(args):
+    """Bar 1: one mission with the switch off, as the simulator runs today."""
+    house, k, seed = args
+    logging.disable(logging.WARNING)
+    from control.inventory_store import InventoryStore
+    from control.mission_runner import MissionRunner
+    from sim.mock_robot import MockRobot
+    from sim.mock_world import MockWorld
+    from tests.dock_sweep import inflated_nav_class
+    grid = _house(house, k, seed)
+    names = targets(grid)
+    (cx, cy), theta = _sweep().starts(grid, 67, seed)[k]
+    grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
+    robot, calls = MockRobot(grid, render=False, exact_verbs=True), Counter()
+    for name in ("get_camera_frame", "get_scan", "get_odometry", "get_depth_grid"):
+        def counted(*a, _real=getattr(robot, name), _name=name, **kw):
+            calls[_name] += 1
+            return _real(*a, **kw)
+        setattr(robot, name, counted)
+    policy = OFF_KINDS[k % 2]
+    kw = {"navigator": inflated_nav_class()(robot)} if policy == "explore" else {"max_steps": 150}
+    with tempfile.TemporaryDirectory() as tmp:
+        store = InventoryStore(tmp)
+        runner = MissionRunner(robot, policy=policy, world=MockWorld(grid), target_object=names[k % len(names)],
+                               mission_time_limit_s=LIMIT_S, clock=lambda: grid.sim_time,
+                               idle=robot.pass_time, return_to_dock=False, **kw)
+        saved = []
+        runner.inventory_sink = lambda report: (saved.append(report), store.save("one", report))
+        runner.start()
+        ticks, digest = 0, hashlib.sha256()
+        while runner.tick() and ticks < TICK_CAP:
+            ticks += 1
+            digest.update(f"{grid.x!r},{grid.y!r},{grid.theta!r},{grid.sim_time!r};".encode())
+    kept = [{f: v for f, v in r.items() if f not in ("t", "mission_id")} for r in saved]
+    digest.update(json.dumps(kept, sort_keys=True, default=str).encode())
+    digest.update(json.dumps(sorted(calls.items())).encode())
+    return {"house": house, "k": k, "policy": policy, "ticks": ticks, "outcome": runner.status()["outcome"],
+            "landmarks": sum(len(r["reported"]) + len(r["candidates"]) for r in kept),
+            "digest": digest.hexdigest()}
+
+
+def main(argv):
+    if argv[:1] == ["score"]:
+        rows = [json.loads(x) for p in argv[1:] for x in Path(p).read_text().splitlines()]
+        print(json.dumps(score(rows), indent=1))
+        return
+    if argv[:1] not in (["run"], ["off"]) or "--seed" not in argv:
+        raise SystemExit(__doc__)
+    out, seed = Path(argv[1]), int(argv[argv.index("--seed") + 1])
+    if out.exists():
+        raise SystemExit(f"{out} exists: never overwritten")
+    if argv[0] == "off":
+        jobs = [(h, k, seed) for k in range(67) for h in HOUSES][:200]
+    else:
+        low = argv[argv.index("--low") + 1] if "--low" in argv else "on"
+        jobs = [(h, k, seed, low) for k in range(FINDS) for h in HOUSES]
+    if "--part" in argv:
+        i, n = (int(x) for x in argv[argv.index("--part") + 1].split("/"))
+        jobs = jobs[i::n]
+    n = 0
+    with ProcessPoolExecutor() as ex, out.open("x") as f:
+        for got in ex.map(job if argv[0] == "run" else off_mission, jobs):
+            for row in got if isinstance(got, list) else [got]:
+                f.write(json.dumps(row) + "\n")
+                n += 1
+            f.flush()
+    print(n, "rows")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
