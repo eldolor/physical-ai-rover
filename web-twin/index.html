@@ -519,17 +519,18 @@
                aria-label="Depth zones across the camera's field of view"></div>
         </div>
         <div class="drive-controls" id="drive-controls">
+          <!-- 3.458.C: one STOP beside whichever control is on, so a swap of the two never puts one that drives in its place. -->
+          <button id="btn-stop" class="danger" disabled>STOP</button>
           <div class="joystick-wrap" id="joystick-wrap">
             <div class="joystick disabled" id="joystick" role="application" aria-disabled="true"
                  aria-label="Joystick: drag to drive, let go to stop"><div class="joystick-knob" id="joystick-knob"></div></div>
-            <button id="btn-joystick-stop" class="danger" disabled>STOP</button>
             <div class="hint" id="joystick-reason" hidden></div>
           </div>
           <div class="hint dpad-reason" id="dpad-reason" role="status" hidden></div>
           <div class="dpad">
-            <div class="spacer"></div><button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button><div class="spacer"></div>
-            <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-stop" class="danger" disabled>STOP</button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
-            <div class="spacer"></div><button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button><div class="spacer"></div>
+            <button id="btn-forward" disabled aria-label="Move forward"><span data-icon="chevronUp"></span></button>
+            <button id="btn-left" disabled aria-label="Turn left"><span data-icon="chevronLeft"></span></button><button id="btn-right" disabled aria-label="Turn right"><span data-icon="chevronRight"></span></button>
+            <button id="btn-reverse" disabled aria-label="Move reverse"><span data-icon="chevronDown"></span></button>
           </div>
         </div>
       </div>

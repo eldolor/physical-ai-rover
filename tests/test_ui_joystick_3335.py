@@ -556,7 +556,7 @@ def test_switching_tabs_stops_the_wheels(browser, private_twin_server):
     page.close()
 
 
-@pytest.mark.parametrize("stop", ["#btn-joystick-stop", "#btn-stop-bar"])
+@pytest.mark.parametrize("stop", ["#btn-stop", "#btn-stop-bar"])
 def test_stop_wins_at_once_and_nothing_drives_after(browser, private_twin_server, stop):
     page, errors, cx, cy, radius = _joy_open(browser, private_twin_server, touch=True)
     _record(page)
@@ -787,7 +787,7 @@ def test_the_pad_is_built_for_a_drag_on_a_phone(browser, private_twin_server):
     assert prevented, "a long press would open a context menu"
     box = page.locator(JOY).bounding_box()
     assert box["x"] >= 0 and box["x"] + box["width"] <= PHONE["width"], box
-    stop = page.locator("#btn-joystick-stop").bounding_box()
+    stop = page.locator("#btn-stop").bounding_box()
     assert stop["height"] >= TAP_MIN_PX, stop
     assert not errors, errors
     page.close()

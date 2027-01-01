@@ -528,7 +528,7 @@ def test_drive_says_when_the_robot_stops_answering_and_stop_stays(home, servers)
     expect(page.locator(NOTE)).to_contain_text("Lost contact with the robot", timeout=30000)
     said = page.locator(NOTE).inner_text()
     assert "switch it off" in said and jargon_hits(said) == [], said
-    stop = "#btn-joystick-stop" if page.locator("#joystick-wrap").is_visible() else "#btn-stop"
+    stop = "#btn-stop"
     expect(page.locator(stop)).to_be_visible()
     expect(page.locator(stop)).to_be_enabled()
 

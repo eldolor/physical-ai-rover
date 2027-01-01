@@ -29,8 +29,8 @@ CELLS += ["/".join(c) for c in itertools.product(SIDES, ("eng", "std", "joy"), (
 CELLS += [f"turn/{m}/top/up" for m in ("eng", "std", "joy")]
 LOOKS = ["btn-look-left", "btn-look-center", "btn-look-right", "btn-tilt-up", "btn-tilt-down"]
 ARROWS = ["btn-forward", "btn-left", "btn-right", "btn-reverse", "btn-stop"] + LOOKS
-JOY = ["joystick", "btn-joystick-stop"] + LOOKS
-STOPS = ["btn-stop", "btn-joystick-stop", "btn-stop-bar"]
+JOY = ["joystick", "btn-stop"] + LOOKS
+STOPS = ["btn-stop", "btn-stop-bar"]
 HOLDING = {"state": "holding", "last_trip": {"end": "front", "drop_cm": 3.1, "held": "forward"}}
 TEST = {"record": True, "record_active": True, "would_trips": 2, "hard_drop_cm": 5.0}
 LEAST_FRAMES = 15
@@ -86,7 +86,7 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
   W.detail = (ids) => { const out = scrollY > 0 && getComputedStyle(document.getElementById('drive-controls')).position === 'fixed' ? ['drive-note', 'tilt-record-line'] : [], boxes = {}, hits = {}, whole = {}, put = (id, e) => { if (shown(e)) boxes[id] = box(e).map((v) => Math.round(v * 10) / 10); };
     put('view', document.querySelector('.drive-view')); put('picture', document.getElementById('fpv-canvas')); put('tab bar', document.querySelector('.tab-bar'));
     for (const id of ['env-banner', 'battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge', 'btn-tilt-clear', ...ids]) put(id, document.getElementById(id));
-    for (const id of ['btn-stop', 'btn-joystick-stop', 'btn-stop-bar', 'btn-tilt-clear']) { const e = document.getElementById(id); if (shown(e)) hits[id] = nine(box(e)).map(([x, y]) => at(x, y)); }
+    for (const id of ['btn-stop', 'btn-stop-bar', 'btn-tilt-clear']) { const e = document.getElementById(id); if (shown(e)) hits[id] = nine(box(e)).map(([x, y]) => at(x, y)); }
     for (const s of ['#drive-note', '#tilt-alert-text', '#battery-title', '#tilt-record-line']) { const e = document.querySelector(s); if (!shown(e)) continue; const b = box(e);
       const words = document.createRange(); words.selectNodeContents(e); const w = words.getBoundingClientRect(), v = box(e.closest('.drive-view') || document.documentElement);
       const part = e.closest(PARTS.map((id) => '#' + id).join(',')).id;

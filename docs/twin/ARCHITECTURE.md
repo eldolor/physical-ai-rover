@@ -571,6 +571,8 @@ and pushed the camera view off the screen: a person drove without seeing.
 connection dropped, so a hand on the phone always finds what it last saw. Short
 of height, STOP and the control come first: the header goes, then the picture.
 Nothing sits where the STOP bar comes up.
+The control can change by itself, so STOP is one button beside either, at one
+place: a tap meant for STOP never lands on a control that took its place (3.458.C).
 
 ### The camera's look and tilt hold the same way, and the page never says where it points
 

@@ -35,7 +35,7 @@ from tests.test_ui_stop_mark_3399 import Scene, expect, models, servers  # noqa:
 from tests.test_ui_twin_status_3399 import CODE, RAW, START, home  # noqa: F401,E402
 from tests.test_ui_twin_stuck_3399 import _another, _connected_to, _settings_connect, _status, quiet  # noqa: E402
 
-BAR, GO, DRIVE_STOP, MAP = "#btn-stop-bar", "#btn-last-seen-go", "#btn-joystick-stop", "#world-map"
+BAR, GO, DRIVE_STOP, MAP = "#btn-stop-bar", "#btn-last-seen-go", "body.drive-joystick #btn-stop", "#world-map"
 S, MS, MST, GOAL = "/stop", "/mission/stop", "/mission/start", "/world/goal"
 SIZE = {"width": 390, "height": 844}
 WAS_STOP = "STOP was here a moment ago"
@@ -515,7 +515,7 @@ def test_no_drive_control_lies_in_the_bars_place(home, servers, size, controls):
             for (let s = 0; s <= top; s += 5) { window.scrollTo(0, s);
               for (const fx of [.02, .25, .5, .75, .98]) for (const fy of [.02, .5, .98]) {
                 const e = document.elementFromPoint(b.left + b.width * fx, b.top + b.height * fy);
-                const c = e && e.closest('#joystick, .dpad button, #btn-joystick-stop, #world-map');
+                const c = e && e.closest('#joystick, .dpad button, #btn-stop, #world-map');
                 if (c) out[c.id] = (out[c.id] || 0) + 1; } }
             bar.style.visibility = ''; window.scrollTo(0, 0); return out; }""")
         assert met.pop("world-map", 0) > 0, "the look at the bar's place saw no map: it looks at nothing"

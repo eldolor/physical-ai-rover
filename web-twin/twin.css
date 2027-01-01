@@ -148,15 +148,18 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 .telemetry .alert { color: var(--accent-alert); }
 .telemetry .warn { color: var(--accent-warn); }
 
-.dpad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.dpad button { padding: 14px 0; }
+/* 3.458.C: 200 px at the right, as the joystick. In Standard mode the reason's two lines stand over it. */
+.dpad { grid-column: 2; grid-row: 1; display: grid; grid-template: repeat(3, 1fr) / 1fr 1fr; gap: 6px; height: 155px; }
+body.debug-readouts .dpad { height: 168px; }
+.dpad button { padding: 0; }
+#btn-forward, #btn-reverse { grid-column: 1 / -1; }
 /* 3.219: a D-pad press is held to drive. A long press must not scroll the
-   page (a pointercancel), select text or open iOS's callout or a menu. */
-.dpad button { touch-action: none; user-select: none; -webkit-user-select: none;
+   page (a pointercancel), select text or open iOS's callout or a menu. STOP beside
+   the arrows is the same; beside the joystick a pull on it scrolls the page, as it did. */
+body:not(.drive-joystick) #btn-stop, .dpad button { touch-action: none; user-select: none; -webkit-user-select: none;
   -webkit-touch-callout: none; }
 .dpad button.holding { background: var(--accent-primary); color: var(--accent-primary-ink); }
 .dpad button svg { width: 20px; height: 20px; }
-.dpad .spacer { background: transparent; pointer-events: none; }
 
 /* 3.335.C: the joystick. Up is forward, left turns left; the knob follows
    the finger inside the rim and springs back on release. Like the D-pad's
@@ -169,6 +172,13 @@ canvas { border-radius: 6px; display: block; max-width: 100%; }
 .drive-stage.fills { margin-bottom: 68px; }
 /* What the STOP bar and the tab bar cover, for scrolling to a control. */
 html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }
+/* 3.458.C: one STOP beside the joystick or the arrows, at one place above their
+   foot. In Standard mode, and where the view does not fill, both are 200 px high
+   (app.js's CONTROLS_H, with the 8 px under them), so a swap moves nothing. */
+.drive-controls { position: relative; display: grid; grid-template-columns: 1fr 200px; column-gap: 12px; align-items: end;
+  min-height: 208px; padding-bottom: 8px; }
+body.debug-readouts .drive-stage.fills .drive-controls { min-height: 0; }
+#btn-stop { grid-column: 1; grid-row: 1; height: 88px; margin-bottom: 40px; padding: 12px 0; font-size: var(--fs-md); }
 .drive-view { min-width: 0; position: relative; }
 /* 3.458.B: the alerts over the view, out of the flow. They stay inside its box,
    so they never lie on a control; with the page scrolled they stick to the top
@@ -205,18 +215,19 @@ body.env-flagged .drive-top { --over-top: calc(env(safe-area-inset-top, 0px) + v
 .fpv-box { position: relative; }
 .drive-view.folded { margin-bottom: -8px; }
 .drive-view.folded .fpv-wrap, .drive-view.folded .depth-strip { display: none; }
+/* No picture lies under the alerts then: a finger scrolls them, and lost contact may take all of the box (3.458.C). */
+.drive-view.folded .drive-over > * { pointer-events: auto; }
 .map-inset { position: absolute; right: 6px; bottom: 6px; width: min(96px, 33%); aspect-ratio: 4 / 3;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm); pointer-events: none; }
 .map-inset[hidden] { display: none; }
-.dpad-reason { margin: 0 0 6px; min-height: 3em; }    /* two lines, so other words move no arrow (3.458.B) */
+.dpad-reason { position: absolute; top: 0; left: 0; right: 0; margin: 0; pointer-events: none; }
 .dpad-reason[hidden] { display: none; }
-.joystick-wrap { display: grid; grid-template-columns: 1fr 200px; grid-template-rows: 1fr auto auto 1fr;
-  gap: 0 12px; margin-bottom: 8px; }
+@media (max-width: 359px) { .dpad-reason { font-size: 12px; line-height: 15px; } }    /* three lines there: they end above the arrows */
+.joystick-wrap { grid-column: 2; grid-row: 1; display: grid; grid-template: 200px / 200px; }
 .joystick-wrap[hidden] { display: none; }
-.joystick-wrap .joystick { grid-column: 2; grid-row: 1 / -1; }
-.joystick-wrap #btn-joystick-stop { grid-column: 1; grid-row: 2; }
+.joystick-wrap > * { grid-area: 1 / 1; }
 /* 3.458.B: on the pad that it is about, off then. Under STOP it moved STOP. */
-.joystick-wrap #joystick-reason { grid-column: 2; grid-row: 1 / -1; align-self: center; z-index: 1; margin: 0 12px;
+.joystick-wrap #joystick-reason { align-self: center; z-index: 1; margin: 0 12px;
   padding: 6px 8px; text-align: center; line-height: 1.35; background: var(--surface); border-radius: var(--radius-sm); pointer-events: none; }
 .joystick { position: relative; width: 200px; height: 200px; border-radius: 50%;
   background: var(--surface-raised); border: 2px solid var(--border-strong);
@@ -226,7 +237,6 @@ body.env-flagged .drive-top { --over-top: calc(env(safe-area-inset-top, 0px) + v
   margin: -36px 0 0 -36px; border-radius: 50%; background: var(--surface-hover);
   border: 2px solid var(--border-strong); pointer-events: none; }
 .joystick.holding .joystick-knob { background: var(--accent-primary); border-color: var(--accent-primary); }
-#btn-joystick-stop { width: 100%; min-height: 88px; padding: 12px 0; font-size: var(--fs-md); }
 body.drive-joystick .dpad, body.drive-joystick .turn-step-row { display: none; }
 
 #log, #brain-log {
@@ -370,6 +380,7 @@ button.is-busy.is-waiting { pointer-events: auto; }
   background: var(--surface-raised); color: var(--text); border: 2px solid var(--accent-alert);
   pointer-events: auto;
 }
+.drive-view.folded .drive-note { max-height: 100cqh; }
 .drive-note[data-kind="calm"] { border-color: var(--border-strong); }
 .drive-note[hidden] { display: none; }
 #fpv-canvas { border-radius: 8px; display: block; }
@@ -1292,10 +1303,9 @@ body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-t
   #tab-drive > .panel:first-child { padding-top: 8px; display: flex; flex-direction: column; }
   .drive-stage { order: -1; }
   .drive-stage.fills { margin-bottom: 80px; }          /* the row, and the 8 px the controls have under them upright */
-  .drive-controls { position: fixed; z-index: 9; width: 312px;
+  .drive-controls.drive-controls { position: fixed; z-index: 9; width: 312px; min-height: 200px; padding-bottom: 0;
     right: calc(max(0px, (100% - 800px) / 2) + 20px + env(safe-area-inset-right));
     bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }   /* the tab bar and the STOP bar's row (3.408.B) */
-  .drive-controls > * { margin-bottom: 0; }
   .drive-note { max-height: 100cqh; }                  /* 3.458.B: alone over the view here, and under #drive-top once scrolled */
   .drive-over-box > .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--drive-top-h, 0px) + 2px); }
   body.env-flagged .drive-over-box > .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--env-banner-h, 30px) + var(--drive-top-h, 0px) + 2px); }

@@ -54,6 +54,19 @@ def test_on_a_very_short_screen_every_alert_can_be_read(browser, stack):  # noqa
     assert all(r["scrolled"] > 10 for r in rows), "the column was not scrolled when the alert came"
 
 
+@pytest.mark.parametrize("width", [320, 359, 360])
+def test_the_reason_stands_clear_of_the_arrows(browser, stack, width):  # noqa: F811
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="joystick", engineer=False, init=";localStorage.setItem('vp_debug_readouts', '0')")
+    p.page.set_viewport_size({"width": width, "height": 568})
+    p.page.locator("#dpad-reason").wait_for(state="visible", timeout=15000)
+    for key in ("dpad.noWheels", "dpad.rosDrive", "dpad.noAnswer"):
+        gap = p.page.evaluate("""(words) => { const e = document.getElementById('dpad-reason'); e.textContent = words;
+            return document.getElementById('btn-forward').getBoundingClientRect().top - e.getBoundingClientRect().bottom; }""", judge.words()[key])
+        assert gap >= 0, (key, gap)
+    p.ctx.close()
+
+
 def test_drive_has_one_stop():
     html, script = (judge.source(PAGE, n) for n in ("index.html", "app.js"))
     controls = html[html.index('id="drive-controls"'):html.index('id="btn-look-left"')]

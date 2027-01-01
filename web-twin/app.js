@@ -1088,8 +1088,10 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
     var clear = document.getElementById("btn-tilt-clear"), asks = !!s && s.state === "holding";
-    if (asks && clear.hidden) el.parentNode.scrollTop = 0;       // 3.458.B: seen, if the alerts' column was scrolled
     clear.hidden = !asks;
+    // 3.458.B, C: an alert that comes, or says something else, is seen if the alerts' column was scrolled.
+    if (key && el.dataset.kind !== key) el.parentNode.scrollTop = 0;
+    el.dataset.kind = key || "";
     renderTiltRecord();
   }
 
@@ -3381,8 +3383,6 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     joy.el.addEventListener("pointercancel", holdPointerEnd("cancel"));
     joy.el.addEventListener("lostpointercapture", holdPointerEnd("cancel"));
     joy.el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    landOn("btn-joystick-stop", driveStop);
-    clickOn("btn-joystick-stop", driveStop);
   }
 
   // ---------- R0: the D-pad's turn step ----------
@@ -3413,7 +3413,6 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     hold.rosFor = null;
     ["btn-forward", "btn-reverse", "btn-left", "btn-right", "btn-stop",
      "btn-look-left", "btn-look-right", "btn-look-center", "btn-tilt-up", "btn-tilt-down",
-     "btn-joystick-stop",
     ].forEach(function (id) {
       document.getElementById(id).disabled = !enabled;
     });
@@ -3981,7 +3980,8 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   const VIEW_FULL_H = 125, VIEW_MIN_H = 90;   // below MIN the picture folds away
   const STRIP_ROW = 14;                       // the depth strip under the picture
   const STAGE_GAP = 8;                        // .drive-stage's gap, none under a folded view
-  const VIEW_SLACK = 120;                     // spare height given to the view, so the controls end at the STOP bar's row
+  const VIEW_SLACK = 100;                     // spare height given to the view, so the controls end at the STOP bar's row
+  const CONTROLS_H = 208;                     // the controls at their tallest (twin.css); Engineer's arrows take less where the view fills
   const VIEW_MAX_W = 480;
   // 3.458.B: what the environment banner takes of the page, the one thing that
   // still comes in above the pad.
@@ -4049,7 +4049,8 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     view.style.setProperty("--drive-top-h", document.getElementById("drive-top").offsetHeight + "px");
     const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
-    const held = !!joy.pin && getComputedStyle(document.getElementById("drive-controls")).position !== "fixed";
+    const controls = document.getElementById("drive-controls"), upright = getComputedStyle(controls).position !== "fixed";
+    const held = !!joy.pin && upright;
     body.remove("drive-tight", "drive-tighter");
     let room = fpvHeightLeft();
     if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
@@ -4059,9 +4060,11 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // 3.458.B: the whole picture, if there is room. With more than VIEW_SLACK
     // over, the controls follow it; else the view fills. Judged without the
     // environment banner, whose height the view gives up in either case, so the
-    // controls stand where they would without it.
+    // controls stand where they would without it. Judged with the taller
+    // control (3.458.C): the answer, and so STOP's place, is the same with either.
+    const lower = upright ? CONTROLS_H - controls.offsetHeight : 0;
     const env = envBannerRoom(), whole = Math.min(VIEW_MAX_W, Math.floor(avail)) * FPV_ASPECT;
-    viewFills = held ? joy.pin.fills : folded || room + env - whole <= VIEW_SLACK;
+    viewFills = held ? joy.pin.fills : folded || room - lower + env - whole <= VIEW_SLACK;
     const next = folded ? FPV_W : Math.min(VIEW_MAX_W, Math.floor(avail), Math.floor(room / FPV_ASPECT),
                                                held ? joy.pin.viewW : Infinity,
                                                viewFills ? Infinity : Math.floor((whole - env) / FPV_ASPECT));
