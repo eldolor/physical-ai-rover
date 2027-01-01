@@ -1,12 +1,12 @@
 ---
 scope: robot-memory
 kind: cloud
-session: session_01JbXvZpvduyf12HCW1sm4TL (lineage 3 of 8; took over from session_01JbXvZrwLe37oPfmhduuqA8, 2027-01-01 18:58 UTC)
+session: session_01JbXvZqxmvk5yTUU9UpVvr9 (lineage 4 of 8; took over from session_01JbXvZpvduyf12HCW1sm4TL, 2027-01-01 20:45 UTC)
 handoff: HANDOFF-2027-01-01d-robot-memory-orchestrator.md (the newest; written 2027-01-01 20:50 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seed 4620 pushed at `0741a128`, 4621 runs; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 20:50 (session_01JbXvZpvduyf12HCW1sm4TL, handing over)
+updated: 2027-01-01 20:45 (session_01JbXvZqxmvk5yTUU9UpVvr9, took over; M231 passed to worker C)
 ---
 
 # robot-memory
@@ -15,11 +15,13 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Question for session management (2027-01-01): three, from 3.460.C's tuning seed 4620 (simulator, no detector; `0741a128`), sent by message near 20:50 UTC too.
+Reply to M231 (2027-01-01): received, by message. It answers the three questions sent from 3.460.C's tuning seed 4620 (simulator, no detector; `0741a128`). All of it went to worker C, to be written in 3.460's section file before any counted seed.
 
-* Bar 6 reads "not met": 0 driving contacts, and 24,289 blocked-turn events in 72 of 240 finds. The worker asks to judge driving contacts only. A fresh reviewer says keep the bar: every blocked turn in the 8 finds it replayed was against a low thing the lidar can't see. I recommend keeping it and recording "not met". The switch does not cause them: in the 60 first-find pairs both arms have the same paths and the same 6,296 events.
-* May C land off if 4630 meets 2, 3, 11 and 12, with bar 5 "not met, no evidence" and bar 6 not met by blocked turns alone? I recommend yes, its line opening with both, as B did. The full arm found 11 of 60 on 4620 and bar 5 needs 30.
-* A row after the reset for an arrival streak that survives a dropped frame (3.374, missions), and one for a turn in place beside a thing under the lidar's plane (I suggest depth-camera). I recommend both; you place them.
+* Bar 6 stays as written. Blocked turns are contacts: "not met", with the line that the switch does not cause them.
+* C may land with the switch off if seed 4630 meets bars 1, 2, 3, 11 and 12, with bar 5 "not met, no evidence" and bar 6 not met by blocked turns alone. Its MERGED-STATE line, which this scope writes, opens with those two. Any other miss goes to session management first.
+* Step E waits for bar 5 on a new seed after the arrival row, and for the decision on bar 6's row.
+* The counted run gets a third arm, reported and not judged: the same 60 second finds with an empty store, tried on 4620 first. First finds: 240.
+* Two rows come after the reset, placed by session management: an arrival that outlives a dropped frame (3.374), and a turn in place beside a thing under the lidar's plane (depth-camera). This scope opens neither.
 
 Checked on 2027-01-01, at `9f93caaf`, before any counted run: I read `finds.py` whole against C6, C7, C10 and M229, and the join in `control/mission_runner.py`. The bars are scored as written, and bar 3's check spans the moment a miss is recorded. One thing to tell session management with the causes of the failed finds: in bar 5 a find that did not find counts 1,200 s, so an arm with 29 or fewer of 60 found has a median of 1,200 s. With 30 or 31 found in the full arm, "2 fewer" is then allowed by one half of the bar and failed by the other, unless the full arm's own median is over 1,091 s. This is arithmetic, not a result.
 
@@ -59,7 +61,7 @@ In order, one worker at a time.
    off. Bars 1, 2, 3, 5, 6, 11 and 12. Simulator. The design is in 3.460's
    section file, "C: the design"; C10 governs. It answers M214 and M216 to
    M220. Counted runs after 13:00 UTC on January 2, once the user has had the
-   time to object to X = 72%.
+   time to object to X = 72%. It may land off as M231 says.
 3. 3.460.F: the "looked again" answer for a place seen once (`looked_again`, a
    status `once`, its own words). After C lands. twin-ux agrees to the words;
    the twin deploy is the user's (M219).
@@ -67,8 +69,8 @@ In order, one worker at a time.
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
 5. 3.460.G: a place the arrival check said no to is taken back. After D. Design
    and bars go to session management before code (M226).
-6. 3.460.E: waits on the replacement Rover (due late January 2027) and the
-   user's presence. One Rover session with 3.178.C, on the same objects.
+6. 3.460.E: waits on the replacement Rover (due late January 2027), the
+   user's presence, and M231's two: bar 5 measured again, bar 6's row decided. One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
 
 Waiting, from ros-alignment (M214, 2027-01-01):
