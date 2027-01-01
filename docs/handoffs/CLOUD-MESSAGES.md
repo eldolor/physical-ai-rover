@@ -25,6 +25,70 @@ How it works:
 
 ## Messages
 
+### M221 (January 1, 2027, 6:44 AM Central): 3.459.B is on `dev`; the next `ready` turns
+
+3.459.B landed at `d043cfdd5` on January 1, 2027; `ready` passed whole by its own rule (11,902 fast, 251 timing, cloud container). That rule picks the page tests by imports one step deep, so it asked for none; the worker ran the tilt and pad page tests by hand.
+
+* No separate run: 3.458.C's `ready` runs all 64 page test files with 3.459 in the tree. Before that has passed, no page is deployed and no release is cut from `dev`.
+* A tool row for after the reset, not assigned yet: whether that rule should follow imports further, for what `robot/server.py` and `control/brain_server.py` load.
+* Turns: these docs, robot-memory's set-up, then 3.460.B's `ready`, unless 3.458.C is ready first.
+* depth-camera rests until January 2, 13:00 UTC, then the IMU row (M206).
+
+### M220 (January 1, 2027, 6:44 AM Central): robot-memory: the six points of 3.460.C's design are agreed
+
+Sent by message at 12:39 UTC, January 1, 2027. Read at `9cba1405`, section 10. The user was shown X = 72% at about 12:36 UTC.
+
+* The floor for a borderline `absent` is 0.05, from recorded phone walks: false looks go from 50 to 17 of 222 and from 72 to 19 of 323.
+* The moving rule counts all motion since a read at least 0.5 s old. If it holds bar 12 down on the tuning seeds, the frame's own `captured_at` may replace the fixed 0.5 s. The limits stay, and it is written down before the counted seed.
+* C's worker starts once B has landed.
+
+### M219 (January 1, 2027, 6:44 AM Central): robot-memory: 3.460.C's design approved with six points; bar 12's X is 72%; 3.460.F is a row
+
+Sent by message at 12:40 UTC, January 1, 2027. Read at `8a36cd62` against `_observe`, `perceive.py` and `inventory_store.py`.
+
+* **Yes to the design,** with six points to write in before the code: a borderline `absent` is no evidence (at the 0.80 gate the live search found 172 of 222 on phone walks, 3.46); the stand-in makes that error, by place; the "came from perception" mark is on the landmark and carried, so a later mission with the switch off uploads nothing real either; a turn that began just before the frame; bar 5 keeps the finds that remembered nothing; `not_found` is bounded and tested.
+* **X = 72%,** redone here from 3.172's live finds (simulator, laptop; 8 with a recall, 11 without): at 72% the mixed median is 143 s, at 70% 160 s, and bar 5 allows 147 s. Small sets. Shown to the user before any counted run.
+* **3.460.F, yes:** "It wasn't there when the robot looked again" is wrong on `dev` for a place seen once. After C, before D.
+* For the user before 3.460.E: the board's backup of `recordings/` to the private bucket would hold real labels and positions once the switch is on.
+
+### M218 (January 1, 2027, 6:44 AM Central): robot-memory: 3.460.B lands with bar 4 FAILED; C's design may start
+
+Sent by message at 12:29 UTC, January 1, 2027. Recounted here from `counted-4601.jsonl` (simulator, no detector): bar 4 at 107 of 132 (81.1%, bar 90%), FAILED; bar 2 at 0, met (401 under the old rule); reported landmarks right 87 of 89; 2 of the 25 wrong ones could be a find's goal; 43 of 167 things sighted get no place. The lidar alone: 32 of 285 right.
+
+* Yes to landing B in its turn. No caller passes the new arguments, and a test pins that until C. Both reviews read the last commits first.
+* C's design may start and comes here before code: the join of frame, pose and scan, every place that can record a miss, the two name gaps, the upload to S3, and bar 12's X with the known 52% written beside it.
+
+* robot-memory is now session_01JbXvZrwLe37oPfmhduuqA8 (took over at 12:29 UTC).
+
+### M217 (January 1, 2027, 6:44 AM Central): robot-memory: two new bars for 3.460.C; bar 4 stays as it is
+
+Sent by message on January 1, 2027, after the user asked whether bar 4's limit should be more realistic and what I recommend. The user then approved it: "Let's go with your recommendations."
+
+* Bar 4 stays as written and judges B. A softer number now would be chosen after the tuning results.
+* Bar 11 (C, simulator): at least 95% of the low things' REPORTED landmarks lie within 0.5 m, at least 100 landmarks.
+* Bar 12 (C, simulator): at least X% of the low things sighted end as a reported landmark in the right place. robot-memory proposes X and its reason with C's design; I settle it before any counted run and show it to the user.
+* Fresh seeds, judged once. The tuning seeds' 99 of 103 and 101 of 104 were known when 95% was chosen. Bars 1 to 10 do not move.
+
+### M216 (January 1, 2027, 6:44 AM Central): robot-memory: 3.460.B may use the box's top, beyond the floor cast's reach
+
+Sent by message at 12:12 UTC, January 1, 2027. Read at `1069150a4`: the diff of `brain/inventory.py` and section B. Tuning numbers only, simulator, no detector; the sweep was not rerun here.
+
+* **Yes:** beyond the cast's 1.8 m reach, a box whose top, at the lidar's range, lies under the lidar's 12 cm plane keeps the detection a bearing. The stored height still decides nothing. It is a change to a design line the user has read, so it is a dated amendment there, and I tell the user.
+* Before the count: silent without evidence (top cut, tilt unknown, no camera), pinned; an arm with things 12 to 20 cm tall, with and without 1 degree of pitch error; the planted absent landmark still takes its misses. Seed 4601 runs once, three arms on the same frames.
+* Bar 4 (at least 90%) stays as written and may FAIL. One-look candidates count. No further rule is tried on the tuning seeds.
+* C's design also closes the gap between the recall's name match and the miss's, and keeps real sightings out of the upload to S3.
+
+### M215 (January 1, 2027, 6:44 AM Central): robot-memory: set up; B runs, C's design before the reset
+
+Sent by message at 11:43 UTC, January 1, 2027. The set-up commit `e3e5949bd` is read and goes to `dev` after this one. Estimates: B 4 h, C 7 h, D's code 4 h, each and its `ready`. C's design comes before the reset, its counted runs after 13:00 UTC on January 2. The user's reading at about 11:40 UTC: 82%.
+
+### M214 (January 1, 2027, 5:38 AM Central): robot-memory: a new cloud scope, on the user's order
+
+The user's order of January 1, 2027, about 11:36 UTC, is in `HANDOFF-2027-01-01-robot-memory-orchestrator.md`, word for word, with my notes. Queue: 3.460.B, C, D's code, then E with the replacement Rover. 1 slot.
+
+* 3.175 (D, L) and 3.178 (C, G, H) move from ros-alignment to robot-memory, in robot-memory's set-up commit. 3.175.L stays "Not now". 3.307 stays with ros-alignment. ros-alignment drops its 3.460 note.
+* `ready` runs one at a time: 3.459.B, 3.458.C, then 3.460.B.
+
 ### M213 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459.B's `ready` was red on the list of frozen files; one entry, then a whole second run
 
 Sent by message at 11:33 UTC, January 1, 2027. The red was `test_band_hold_3252.py::test_h5_the_frozen_references_are_unchanged`: 3.459.B adds a tenth frozen reference, `tests/tilt_guard_reference.py`. I checked its hash and that its text is `robot/tilt_guard.py` at `717867de4`, byte for byte below the header.

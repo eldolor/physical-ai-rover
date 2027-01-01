@@ -766,6 +766,8 @@ Verbatim from CLAUDE.md 3b.
   finger holds the joystick, then a D-pad arrow, and a second one lands on STOP: the wheels stop as it lands, and stay stopped while the first finger is
   still down. The same on Home with a search running, a finger resting on the page, then one that scrolls it. Write the phone, the browser and each
   result into 3.399's Log. A cloud container's Chromium is all that has tried it.
+* Before anyone changes the tilt guard's grace (session management, M205 and M206, 2027-01-01): a `tilt_unusable` refusal right after a look means that the IMU had a gap around the end of the camera step. Nothing reads the guard during the step, so a gap of 0.35 s is refused there, and a standing robot is forgiven it (16 of 16 and 0 of 16 moves, simulator, 3.459). Measure the gaps between IMU frames on the robot first. The grace is `UNUSABLE_AFTER_S`, 0.3 s.
+* Before `ROBOT_GIMBAL=1` on the Rover (session management, M206, 2027-01-01): the robot has 3.459.B. Without it every camera step of more than about 0.3 s puts up the alert that the robot can't feel which way it is tipped, while the IMU reports (simulator). 3.223's line below holds as well.
 * Next Rover session (the user present): 3.248.B/3.253.B again (NOT MET 12-01 and 12-02), 3.252.B (N-B, no motion), D-2's items; 3.249.B (B1) FAILED 11-30, D6 off. 3.248.C (trust the lidar astern) dropped 12-22, the user; not merged.
 * 3.376.F: measure the plan view of the rear corners (the outer rear wheels') with calipers, from the middle of the axles, against the CAD's 16.59 cm. Measure the turn slip on each floor. No motion for the first; it decides whether the rear-corner fix is needed (gone in the simulator at 0.75 cm smaller).
 * 3.204.C: `inventory_edge_gate` on the Rover's scans.

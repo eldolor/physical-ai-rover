@@ -1,0 +1,36 @@
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.765, "asked_s": 0.765, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.757, "asked_s": 0.757, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.761, "asked_s": 0.761, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.76, "asked_s": 0.76, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.76, "asked_s": 0.76, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "stops", "how": "plain simulator", "case": "idle", "today_s": 0.759, "asked_s": 0.759, "false_first": false, "oldest_frame_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, plain simulator", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.051, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.048, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.048, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.047, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.048, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, plain simulator", "codes": [200, 200], "hold_s": 0.048, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.03, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.028, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.027, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.032, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.028, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, plain simulator", "codes": [200, 200], "hold_s": 0.028, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, plain simulator", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, plain simulator", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
