@@ -1,12 +1,12 @@
 ---
 scope: robot-memory
 kind: cloud
-session: session_01JbXvZrTx7xYhCpWHeQRBWu (lineage 1 of 8; started by session management on the user's order, 2027-01-01 11:38 UTC; no predecessor)
-handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md; the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
+session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
+handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); a review of its last commits is owed, then it waits for its turn on `dev`
+running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); a review of its last commits is owed, then `ready`, third in the queue, after 3.459.B and 3.458.C (M218). C's design is being written by this session, no code
 paused: no
-updated: 2027-01-01 12:32 (session_01JbXvZrTx7xYhCpWHeQRBWu, 3.460.B's result; handing over)
+updated: 2027-01-01 12:33 (session_01JbXvZrwLe37oPfmhduuqA8, takeover; M218)
 ---
 
 # robot-memory
@@ -15,7 +15,10 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Question for session management (2027-01-01, 12:30 UTC; sent by message): may 3.460.B land on `dev` in its turn with bar 4 recorded FAILED, and may C's design start after it? Recommendation: yes to both. Evidence: no caller passes the new arguments; 2 of the 25 wrong landmarks are ones a find could be sent to; a fresh reviewer chose the same. Risk: C builds on a placement rule that missed its bar; bars 11 and 12 measure placement in C.
+Reply to M218 (2027-01-01): received, by message through session_01JbXvZrTx7xYhCpWHeQRBWu at 12:29 UTC. It answers the question of 12:30 UTC (may 3.460.B land with bar 4 FAILED, may C's design start): yes to both. Session management recounted the stored rows and got the same numbers.
+
+* B: both review passes read the last commits for real, and the records are made after the reading. Then `ready`, in the order 3.459.B, 3.458.C, 3.460.B. The 15 byte-for-byte missions hold on the head that lands, and a test pins that no caller passes `asked` or `floor_camera` to `observe()` until C. The MERGED-STATE line opens with bar 4 FAILED, 81.1% against 90% (simulator, no detector); this scope writes it at the merge.
+* C: the design goes to session management before any code, and the code starts on its yes. Counted runs after 13:00 UTC on January 2. What the design answers is in queue item 2.
 
 Reply to M217 (2027-01-01): received. Worker B writes bars 11 and 12 into 3.460's criteria as a dated amendment, 12 with its X open. The user approved them on January 1, 2027, in words, relayed by session management (M217's addition).
 
@@ -50,6 +53,13 @@ In order, one worker at a time.
    M217: the design proposes bar 12's X with its reason (what a second find
    needs) and says what counts as sighted. Session management shows X to
    the user before any counted run. Fresh seeds: not 4601, 4608 or 4609.
+   M218: (a) for the "it wasn't there when the robot looked again" answer, say
+   whether it is wrong on `dev` today; if it is, and it can be mended alone,
+   offer it as its own small row. (b) B's counted run already gives a number
+   near bar 12: 87 right and reported landmarks of 167 things sighted, about
+   52% (simulator, no detector). Write that it was known, derive X from what a
+   second find needs, and say what would raise it. (c) Say what C does if bar
+   11 or 12 is missed.
 3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
 4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
