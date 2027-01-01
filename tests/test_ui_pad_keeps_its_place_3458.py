@@ -32,7 +32,7 @@ def stack():
 @pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up"])
 def test_no_control_moves_at_any_frame(browser, stack, name):  # noqa: F811
     rows = hold.cell(stack, browser, name, old=False)
-    assert len(rows) == 16
+    assert len(rows) == {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 2 * name.endswith("up")
     assert min(sum(r["n"].values()) for r in rows) >= hold.LEAST_FRAMES, "too few samples to judge"
     assert {r["event"]: hold.faults(r) for r in rows if hold.faults(r)} == {}
 

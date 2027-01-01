@@ -1576,7 +1576,7 @@ The robot server owns the pack's reading and the battery ladder
 its level at the top of every tab, from `GET /battery`, read every 5 s
 (every second once at Reserve):
 
-* **Battery low** -- "Charge the robot soon. A new search can't start until
+* **Battery low: charge it soon** -- "A new search can't start until
   it's charged." A Start tapped then is refused, and the toast says the
   battery is low (or, for a low reading being checked again at rest, to try
   again in a moment).

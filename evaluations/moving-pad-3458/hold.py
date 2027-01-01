@@ -31,6 +31,10 @@ STOPS = ["btn-stop", "btn-joystick-stop", "btn-stop-bar"]
 HOLDING = {"state": "holding", "last_trip": {"end": "front", "drop_cm": 3.1, "held": "forward"}}
 TEST = {"record": True, "record_active": True, "would_trips": 2, "hard_drop_cm": 5.0}
 LEAST_FRAMES = 15
+REASONS = {"std": ("dpad.noWheels", "dpad.rosDrive", "dpad.noAnswer"), "joy": ("joystick.offline", "joystick.asking", "joystick.noAnswer")}
+WORDS = {}
+for key, words in re.findall(r'^ +"((?:dpad|joystick)\.\w+)": "([^"]*)"', (ROOT / "web-twin/strings.js").read_text(), re.M):
+    WORDS.setdefault(key, words)                 # a person's words come first in the file, then Engineer mode's
 
 WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = window.fetch;
   // The environment banner's own read, the page's one with no-store, is answered when the judge says.
@@ -94,6 +98,8 @@ def cell(s, b, name, old):
         kind = request.url.split("?")[0].rsplit("/", 1)[1]
         if request.method != "GET":
             return route.continue_()
+        if plan.get("cut"):
+            return route.abort()
         try:
             got = route.fetch()
             body = got.json()
@@ -166,6 +172,18 @@ def cell(s, b, name, old):
     else:                                        # the line is Engineer mode's: here an edge test, which brings the alert too
         both("edge test", TILT, put(health=TEST), drop("health"))
 
+    # What else stands above or between, its longest and its shortest words put there by hand (the judge's own plant).
+    write = "([id, words]) => { const e = document.getElementById(id); e.hidden = !words; e.textContent = words; }"
+    for what, words in {"header long": ("Not answering", "teleop mode"), "header empty": ("", "")}.items():
+        event(what, lambda w=words: [page.evaluate(write, [i, x]) for i, x in zip(("header-conn-text", "header-mode"), w)], "", True)
+    event("depth strip empty", lambda: page.evaluate("document.getElementById('depth-strip').replaceChildren()"), "", True)
+    if mode != "eng":
+        for key in REASONS[mode]:
+            event("reason " + key, lambda k=key: page.evaluate(write, ["joystick-reason" if mode == "joy" else "dpad-reason", WORDS[k]]), "", True)
+    if mode == "joy":
+        event("reason goes", lambda: page.evaluate(write, ["joystick-reason", ""]), "", True)
+    if finger == "up":                           # a held press ends with its robot
+        both("contact lost", "#drive-note", put(cut=True), drop("cut"))
     event("environment comes", lambda: page.evaluate("held.env()"), "#env-banner", True)
     both("battery and holding under environment", BAT + " " + TILT, put(health=HOLDING, battery="reserve"), drop("health", "battery"))
     event("environment goes", lambda: page.evaluate("document.getElementById('env-banner').classList.remove('visible')"), "#env-banner", False)
