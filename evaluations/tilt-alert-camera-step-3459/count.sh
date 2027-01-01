@@ -8,8 +8,8 @@ cd "$(dirname "$0")/../.."
 D=evaluations/tilt-alert-camera-step-3459
 if [ "${1:-count}" = plants ]; then
   O=$D/uncounted
-  one() { echo "== $1, planted: $2"; python $D/count.py "$1" "$O/planted-$1-$2.jsonl" --plant "$2" --n 3; }
-  one false old; one stops old; one stops never; one stops flicker; one agree never; one gaps observe; one moves slow
+  one() { echo "== $1, planted: $2"; python $D/count.py "$1" "$O/planted-$1-$2.jsonl" --plant "$2" --n "${3:-3}"; }
+  one false old; one stops old; one stops never; one stops flicker; one agree never; one gaps observe; one moves slow 1
   for p in writes keeps observes; do echo "== replay, planted: $p"; python $D/replay.py --plays 20 --threads 4 --plant $p; done
   echo "== page, planted: old"; python $D/page.py $O/planted-page-old.jsonl --n 1 --plant old
   exit 0

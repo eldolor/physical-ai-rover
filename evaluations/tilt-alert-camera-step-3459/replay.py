@@ -212,7 +212,7 @@ def main():
         base = play(rec, random.Random(0)) if not a.plant else {}
         what = {x: base[x] for x in ("calls", "trips", "resume", "backed away", "clears", "would_trips", "tilt_unusable")} if base else {}
         total.update(what)
-        bad += len(red) + two
+        bad += len(red) + two + (body == 0)      # a thread that never asked the body has shown nothing
         print(f"{path.name}: {rec['calls'][-1]['t'] - rec['calls'][0]['t']:.0f} s, {what}; bar 5: {len(red)} of {a.plays} plays differ, {dict(saw)}"
               f"{' ' + red[0] if red else ''}; bar 6: {two} of {a.threads} differ, {asks} status() calls beside them, {body} asked the body", flush=True)
     print("in all", dict(total), "MET" if not bad else "MISSED", f"{time.monotonic() - t0:.0f} s")

@@ -37,7 +37,8 @@ SIDES = ("LOOK_LEFT", "LOOK_RIGHT")
 
 class Rig:
     def __init__(self, drive="direct", dps=SLOW, driver="twin-dpad", **env):
-        self.s, self.turn = stack.Stack(drive, dps, **env), 0
+        # 3.459.A's trials were of the guard before the fix: so are they still
+        self.s, self.turn = stack.Stack(drive, dps, **{"GUARD": "old", **env}), 0
         self.c, self.c2, self.way = self.s.http(driver), self.s.http(driver), 1
         self.look()
 

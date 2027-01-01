@@ -28,7 +28,7 @@ def deg(cm):
 
 def one(seed):
     rng, gate = random.Random(seed), seed == 3463
-    r = m.Rig(RECORD="gate" if gate else "1")
+    r = m.Rig(GUARD="new", RECORD="gate" if gate else "1")
     c = r.c2
 
     def dip(d):

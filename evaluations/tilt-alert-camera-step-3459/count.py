@@ -43,7 +43,12 @@ def again(run, n, out, tag):
     done = tries = 0
     while done < n and tries < 3 * n + 10:
         tries += 1
-        row = {**tag, **run()}
+        try:
+            row = {**tag, **run()}
+        except (IndexError, KeyError) as e:      # the stop never came, or no look was seen: nothing was tested
+            row = {**tag, "void": True, "why": repr(e)}
+        except Exception as e:                   # noqa: BLE001 -- the robot did not answer: that counts, and it is a miss
+            row = {**tag, "fault": repr(e)}
         row["rerun"] = row.get("oldest_frame_s", 0) >= OLDEST or row.pop("void", False)
         done += not row["rerun"]
         out.append(row)
@@ -103,19 +108,26 @@ def stop_once(r, how, name):
             r.c.post("/wheels", json={"left_rad_s": w if what == "straight" else -w, "right_rad_s": w})
             time.sleep(0.08)
         r.c.post("/wheels", json={"left_rad_s": 0, "right_rad_s": 0})
+        time.sleep(0.5)
     elif what == "idle":
         time.sleep(0.2)
         r.imu(how)
-        time.sleep(0.9)
+        time.sleep(1.5)
     else:
         r.imu(how, **({} if at == "before" else {"at": at, "after_s": after}))
         time.sleep(after if at == "before" else 0)
         r.look()
-        time.sleep(0.9)
+        time.sleep(1.5)
+    r.imu("ok")
+    time.sleep(0.3)
     x = r.seen()
-    last, st = x["last"][0], x["status"]
-    ups = [round(t[0] - last, 3) for p, t in zip([[0, 0]] + st, st) if t[1] and not p[1]]
-    return {"told_s": ups[-1] if ups and st[-1][1] else None, "alerts_s": ups, **common(x)}
+    last, back, st = x["last"][0], x["back"][0], x["status"]
+    ups, downs = ([t[0] for p, t in zip([[0, False]] + st, st) if bool(t[1]) is up and bool(p[1]) is not up] for up in (True, False))
+    early = [t for t in downs if t < back - 0.02]                # the body has the frame just before `back` is written
+    stays = len(ups) == 1 and ups[0] >= last and not early
+    up = [t for t in ups if t < back]
+    return {"told_s": round(up[-1] - last, 3) if up and not any(t > up[-1] for t in early) else None, "alerts_s": [round(t - last, 3) for t in ups],
+            "stays": stays, "gone_s": round(downs[-1] - back, 3) if downs and not st[-1][1] else None, **common(x)}
 
 
 def stops(case, a):
@@ -195,23 +207,22 @@ def health(_, a):
             r.look()
     ts = [threading.Thread(target=looks, args=(r,)) for r in rigs.values()]
     try:
-        for r in rigs.values():
-            r.forget()
         for t in ts:
             t.start()
         cs = {s: r.s.http("twin-dpad") for s, r in rigs.items()}
-        for block in range(4):
-            for s, c in cs.items():
-                ms = []
-                for _ in range(a.n or 300):
-                    t = now()
-                    c.get("/health")
-                    ms.append(1000 * (now() - t))
-                    time.sleep(0.01)
-                ms.sort()
-                out.append({"bar": "health", "side": s, "block": block, "ms": [round(x, 3) for x in ms], "rerun": False})
-        for r in out[-2:]:                       # 10 (d): what each side's status() calls were, all blocks
-            r.update(common(rigs[r["side"]].seen()))
+
+        def block(s):
+            rigs[s].forget()
+            ms = []
+            for _ in range(300):
+                t = now()
+                cs[s].get("/health")
+                ms.append(1000 * (now() - t))
+                time.sleep(0.01)
+            return {"ms": [round(x, 3) for x in sorted(ms)], **common(rigs[s].seen())}
+        for _ in range(a.n or 4):
+            for s in cs:
+                again(lambda: block(s), 1, out, {"bar": "health", "side": s})
     finally:
         off.set()
         for t in ts:
@@ -255,33 +266,48 @@ JOBS = {"false": (false, list(FALSE), 7), "stops": (stops, m.STOP_CASES, 4), "ag
         "moves": (moves, m.REFUSED, 4)}
 
 
+NEED = {"false": 40, "stops": 20, "agree": 20, "gaps": 20, "noimu": 10, "health": 4, "moves": 20}             # a case, a side
+
+
 # ---- the bars, as the section has them
 def med(v):
     return statistics.median(v)
 
 
-def judge(rows):
-    bad = []
+def judge(rows, job, n=None):
+    """`n`: the runs a case was asked for, when not the bar's own number."""
+    bad, need = [], n or NEED[job]
 
     def bar(ok, text):
         print(("met    " if ok else "MISSED ") + text)
         bad.append(not ok)
-    void = sum(r["rerun"] for r in rows)
-    rows = [r for r in rows if not r["rerun"]]
-    print(f"{len(rows)} runs that count, {void} run again")
+    void, faults = sum(r["rerun"] for r in rows), [r for r in rows if "fault" in r]
+    why = collections.Counter(r.get("why", "its case did not happen, or a frame was old") for r in rows if r["rerun"])
+    rows = [r for r in rows if not r["rerun"] and "fault" not in r]
+    print(f"{len(rows)} runs that count, {void} run again {dict(why) or ''}")
+    if faults:
+        bar(False, f"{len(faults)} runs in which the robot did not answer: {faults[0]['fault']}")
     looped = [r for r in rows if "on_loop" in r]
     bar(not sum(r["on_loop"] for r in looped), f"10 (d): {sum(r['on_loop'] for r in looped)} of {sum(r['calls'] for r in looped)} status() calls on the event loop")
     by = collections.defaultdict(list)
     for r in rows:
         by[(r["bar"], r.get("how"), r.get("case"), r.get("kind"), r.get("gap_s"), r.get("after_step"))].append(r)
+    sizes = {(k, s): sum(r.get("side", "new") == s for r in g) for k, g in by.items() for s in (("old", "new") if job in ("stops", "gaps", "health", "moves") else ("new",))}
+    bar(len(by) == len(JOBS[job][1]) and all(v == need for v in sizes.values()),
+        f"runs: {len(by)} of {len(JOBS[job][1])} cases, {min(sizes.values(), default=0)} to {max(sizes.values(), default=0)} each, {need} asked for")
     agree = [0, 0, 0]
     for k, g in by.items():
         o, n = ([r for r in g if r.get("side", "new") == s] for s in ("old", "new"))
         name = ", ".join(str(x) for x in k[1:] if x is not None)
+        if not n or ("old" in [x[1] for x in sizes] and not o):
+            bar(False, f"{k[0]}: {name}: no run to judge")
+            continue
         if k[0] == "false":
             f = sum(r["false"] > 0 for r in n)
             bar(not f, f"1: {name}: {f} of {len(n)} runs with a false spell; step {med([r['step_s'] for r in n]):.2f} s; {sum(r['aside'] for r in n)} samples set aside")
         elif k[0] == "stops":
+            bar(all(r["stays"] for r in n), f"3: {name}: {sum(r['stays'] for r in n)} of {len(n)} with one alert that stays (old {sum(r['stays'] for r in o)}); "
+                f"gone {max([r['gone_s'] for r in n if r['gone_s'] is not None], default=9):.3f} s at most after the IMU is back")
             vo, vn = ([r["told_s"] for r in x] for x in (o, n))
             if None in vo + vn:
                 bar(False, f"2: {name}: never told, old {vo.count(None)}, new {vn.count(None)}")
@@ -290,8 +316,6 @@ def judge(rows):
             ok = not late or (med(vn) <= med(vo) + 0.025 and max(vn) <= max(vo) + 0.05)
             bar(ok, f"2: {name}: new {med(vn):.3f} ({min(vn):.3f} to {max(vn):.3f}), old {med(vo):.3f} ({min(vo):.3f} to {max(vo):.3f}); "
                     f"{len(late)} of {len(vn)} over 0.30")
-            one = [r for r in n if len(r["alerts_s"]) == 1 and r["alerts_s"][0] >= 0]
-            bar(len(one) == len(n), f"3: {name}: {len(one)} of {len(n)} with one alert that stays (old {sum(len(r['alerts_s']) == 1 and r['alerts_s'][0] >= 0 for r in o)})")
         elif k[0] == "agree":
             agree = [x + sum(r["agrees"][i] for r in n) for i, x in enumerate(agree)]
             print(f"       4: {name}: {[sum(r['agrees'][i] for r in n) for i in range(3)]} [the veto said quiet, status() too, set aside]")
@@ -310,7 +334,7 @@ def judge(rows):
                 f"of {len(n)} ran; {vn:.3f} s, old {vo:.3f} ({100 * (vn / vo - 1):+.1f}%)")
     if any(k[0] == "agree" for k in by):
         said, same, aside = agree
-        bar(said >= 100 and same + aside == said and aside <= 0.02 * said, f"4: {same} of {said} agree, {aside} set aside")
+        bar(said >= 5 * need and same + aside == said and aside <= 0.02 * said, f"4: {same} of {said} agree, {aside} set aside")
     print("ALL MET" if not any(bad) else f"{sum(bad)} MISSED")
     return not any(bad)
 
@@ -328,12 +352,21 @@ def main():
     if a.job != "judge":
         t0, (fn, cases, lanes) = now(), JOBS[a.job]
         i, n = (int(x) for x in a.part.split("/"))
-        with concurrent.futures.ThreadPoolExecutor(a.lanes or lanes) as pool:
-            got = [r for g in pool.map(lambda c: fn(c, a), cases[i::n]) for r in g]
-        with open(a.rows, "a" if i else "w") as f:
-            f.writelines(json.dumps({**r, "same": a.same, "plant": a.plant}) + "\n" for r in got)
-        print(f"{len(got)} rows in {now() - t0:.0f} s")
-    sys.exit(not judge([json.loads(x) for x in Path(a.rows).read_text().splitlines()]))
+        lock = threading.Lock()
+        with open(a.rows, "a" if i else "w") as f, concurrent.futures.ThreadPoolExecutor(a.lanes or lanes) as pool:
+            def case(c):                         # its rows are on disk as it ends: another that fails loses none of them
+                got = fn(c, a)
+                with lock:
+                    f.writelines(json.dumps({**r, "same": a.same, "plant": a.plant}) + "\n" for r in got)
+                    f.flush()
+                return len(got)
+            over = [pool.submit(case, c) for c in cases[i::n]]
+        print(f"{sum(x.result() for x in over if not x.exception())} rows in {now() - t0:.0f} s")
+        for x in over:
+            if x.exception():
+                print("FAILED", repr(x.exception()))
+    got = [json.loads(x) for x in Path(a.rows).read_text().splitlines()]
+    sys.exit(not judge(got, a.job if a.job != "judge" else got[0]["bar"], a.n))
 
 
 if __name__ == "__main__":

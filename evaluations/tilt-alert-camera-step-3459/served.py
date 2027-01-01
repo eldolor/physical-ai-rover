@@ -79,6 +79,8 @@ def feedback(self, frame):
         return None
     if how == "imu":
         frame = {k: v for k, v in frame.items() if k not in IMU}
+    if how == "ok":                              # counted before the body has it and after: odd, one is on its way in
+        good["n"] = good.get("n", 0) + 1
     out = _feedback(self, frame)
     if how == "ok":
         if good["t"] is not None and not good["stopped"]:
@@ -217,7 +219,8 @@ def note(self, why):
         mine.own = True
         told = self.tilt.status()["unusable"]
         mine.own = False
-    rows["tilt"].append([now(), why, told, good.get("n", 0) - mine.n])
+    n = good.get("n", 0)
+    rows["tilt"].append([now(), why, told, int(n > mine.n or n % 2)])
 
 
 def limit(self, v, omega):
@@ -298,7 +301,7 @@ def sample():
         told, t = guard.status()["unusable"], now()
         att = guard.robot.get_attitude()["usable"]
         rows["read_ms"] = max(rows["read_ms"], 1000 * (now() - t))
-        if told and att and good.get("n", 0) != n:
+        if told and att and (good.get("n", 0) != n or n % 2):
             rows["aside"] += 1
         else:
             rows["false"] += told and att
