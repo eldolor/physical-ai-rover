@@ -876,8 +876,13 @@ commit.
   prompt-free YOLOE pass on keyframes) is not built (closed 2026-10-10), so a real frame has
   no detections and `frame_detections()` returns None. Its criteria 2
   (Jetson budget) and 6 (labelled rig keyframes) are unmeasured. Since
-  3.460.B `observe()` can take a real detector's sightings safely; 3.460.C
+  3.460.B `observe()` can take a real detector's sightings; 3.460.C
   connects them.
+- **One far look can place a low thing wrongly** (3.460.B, bar 4 FAILED). In the
+  simulator, with synthetic boxes and a 0.15 range error, 107 of 132 landmarks
+  of things under the lidar's plane were within 0.5 m (81.1%, bar 90%); 23 of
+  the 25 wrong ones had one look. Of the reported ones 87 of 89 were right. 43
+  of 167 sighted things got no landmark.
 - **The miss rule assumes the camera could have seen the thing** (3.460.B).
   Its near limit is 0.3 m whatever the tilt: with the configured geometry on a 4:3
   frame the nearest floor in view is 0.28 m from the centre at tilt 0, 0.39 m

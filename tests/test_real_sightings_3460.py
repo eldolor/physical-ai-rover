@@ -10,7 +10,9 @@ the bottom are evaluations/real-sightings-3460/'s. Simulator: no detector runs
 here, this is the wiring.
 """
 import json
+import logging
 import math
+import os
 from pathlib import Path
 
 import pytest
@@ -362,3 +364,49 @@ def test_a_merge_keeps_the_newer_height():
     newer = i.landmarks[1].height_m
     i.observe([{"label": "rug", "bearing_deg": 0.0}], _pose(), _scan({0: 1.2}))
     assert len(i.landmarks) == 1 and i.landmarks[0].height_m == newer
+
+
+# ---------- the counted run (seed 4601, run once; bar 4 FAILED) ----------
+
+def _sweep():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("sweep_3460", RECORDS / "sweep.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _records(name):
+    return [json.loads(x) for x in (RECORDS / f"{name}.jsonl").read_text().splitlines()]
+
+
+def test_the_counted_run_is_what_the_section_says():
+    d = _sweep().score(_records("counted-4601"))
+    assert d == json.loads((RECORDS / "counted-4601.json").read_text())
+    assert d["missions"] == 60 and d["seeds"] == [4601]
+    assert d["bar2_lowered_not_asked"] == 0 and d["bar2_met"]
+    assert d["bar2"]["unasked"]["lowered_not_asked"] == 401
+    got = {a: (v["right"], v["landmarks"], v["things_no_landmark"]) for a, v in d["arms"].items()}
+    assert got["floor"] == (107, 132, 43) and not d["bar4"]["met"]
+    assert (got["no_top"], got["lidar"], got["literal"]) == ((117, 164, 29), (32, 285, 12), (121, 274, 9))
+    assert d["arms"]["floor"]["things_sighted"] == 167
+
+
+@pytest.mark.parametrize("house, k", [("complex_house_hazards", 1), ("scaled_house", 3)])
+def test_the_code_still_gives_the_recorded_missions(house, k, monkeypatch):
+    """Two tuning missions run again: bar 2's 0 and bar 4's count hold."""
+    for var in [v for v in os.environ if v.startswith("SIM_")]:
+        monkeypatch.delenv(var)
+    monkeypatch.setenv("SIM_LOW_SCATTER", "")        # the sweep sets it; put back after
+    was = next(r for r in _records("tuning-4608") if (r["house"], r["k"]) == (house, k))
+    level = logging.root.manager.disable
+    try:
+        now = json.loads(json.dumps(_sweep().mission((house, k, 4608))))
+    finally:
+        logging.disable(level)
+    assert now["bar2"]["asked"].get("lowered_not_asked", 0) == 0
+    for arm in ("floor", "lidar"):
+        for what in ("low", "things_sighted", "things_held", "things_no_landmark"):
+            a, b = now["arms"][arm][what], was["arms"][arm][what]
+            assert (len(a), sum(x[0] <= 0.5 for x in a)) == (len(b), sum(x[0] <= 0.5 for x in b)) \
+                if what == "low" else a == b
