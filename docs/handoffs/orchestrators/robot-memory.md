@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqxmvk5yTUU9UpVvr9 (lineage 4 of 8; took over from session_01JbXvZpvduyf12HCW1sm4TL, 2027-01-01 20:45 UTC)
 handoff: HANDOFF-2027-01-01d-robot-memory-orchestrator.md (the newest; written 2027-01-01 20:50 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seed 4620 pushed at `0741a128`, 4621 runs; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seeds 4620 (`0741a128`) and 4621 (`61dd2540`) pushed; the empty arm on 4620 and bar 1's second run go on; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 20:45 (session_01JbXvZqxmvk5yTUU9UpVvr9, took over; M231 passed to worker C)
+updated: 2027-01-01 23:02 (session_01JbXvZqxmvk5yTUU9UpVvr9, M232 queued; 4621 pushed, bar 1 runs again)
 ---
 
 # robot-memory
@@ -14,6 +14,15 @@ updated: 2027-01-01 20:45 (session_01JbXvZqxmvk5yTUU9UpVvr9, took over; M231 pas
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M232 (2027-01-01): received. The object graph is queue item 7. Its section is reserved once 3.460.C has landed, and the number goes to session management. Nothing before the reset.
+
+For session management (2027-01-01), no answer needed unless you disagree: bar 1's first run is not counted, and the instrument changed before the second (`592c6c24`, simulator, no detector).
+
+* 50 of 200 digests differed from `dev`'s. All 50 had the same ticks, outcome and number of landmarks.
+* The worker ran one of the 50 twice on each tree. The two runs of one tree differed too, only in how often two sensors were read. The moves and the saved inventory were equal in all four.
+* The cause named is the thread that brakes at a goal's end (`mission-goal-end`), which reads by the wall clock. Its reads are left out of the digest now. Its code is the same on `dev` and on the branch; I checked the diff.
+* The bar stays 0 of 200, and both trees run again. The cause rests on one of the 50, so a mission that still differs is a miss and comes to you; the digest is not changed again for it.
 
 Reply to M231 (2027-01-01): received, by message. It answers the three questions sent from 3.460.C's tuning seed 4620 (simulator, no detector; `0741a128`). All of it went to worker C, to be written in 3.460's section file before any counted seed.
 
@@ -72,6 +81,13 @@ In order, one worker at a time.
 6. 3.460.E: waits on the replacement Rover (due late January 2027), the
    user's presence, and M231's two: bar 5 measured again, bar 6's row decided. One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
+7. An object graph over the inventory, a section of its own (the user, 2027-01-01,
+   relayed in M232): a read-only view of the rooms, the landmarks with their
+   belief and the saved map. The inventory stays the source of truth. Reserve the
+   number once C has landed and send it to session management. Step A is design
+   and bars, no code, and answers M232's points a to e; the user sees the bars
+   before step B. Then links, then history. Its code comes after D. Hydra is a
+   trigger, not a step.
 
 Waiting, from ros-alignment (M214, 2027-01-01):
 
