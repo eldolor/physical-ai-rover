@@ -1,0 +1,64 @@
+{"kind": "others", "case": "FORWARD, 2 s, direct", "codes": [200, 200], "hold_s": 1.669, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, direct", "codes": [200, 200], "hold_s": 1.676, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, direct", "codes": [200, 200], "hold_s": 1.677, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, direct", "codes": [200, 200], "hold_s": 1.685, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, direct", "codes": [200, 200], "hold_s": 2.618, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, direct", "codes": [200, 200], "hold_s": 2.654, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, direct", "codes": [200, 200], "hold_s": 2.642, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, direct", "codes": [200, 200], "hold_s": 2.64, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, direct", "codes": [200, 200], "hold_s": 0.172, "gap_s": 0.355, "false_spells": 1, "false_s": 0.056, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, direct", "codes": [200, 200], "hold_s": 0.162, "gap_s": 0.354, "false_spells": 1, "false_s": 0.051, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, direct", "codes": [200, 200], "hold_s": 0.172, "gap_s": 0.403, "false_spells": 1, "false_s": 0.103, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 20, direct", "codes": [200, 200], "hold_s": 0.162, "gap_s": 0.354, "false_spells": 1, "false_s": 0.051, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 2, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 2, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 2, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "TILT_STEP 2, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LOOK_CENTER, there already, direct", "codes": [200], "hold_s": 0.669, "gap_s": 0.704, "false_spells": 1, "false_s": 0.402, "busy": 0}
+{"kind": "others", "case": "LOOK_CENTER, there already, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LOOK_CENTER, there already, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LOOK_CENTER, there already, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "STOP, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "STOP, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "STOP, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "STOP, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a light, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a light, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a light, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a light, direct", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a spoken line, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a spoken line, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a spoken line, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a spoken line, direct", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, direct", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, direct", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, direct", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, direct", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, ros", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, ros", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, ros", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, ros", "codes": [200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "LEFT 180, ros", "codes": [200, 200], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, ros", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, ros", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, ros", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "nothing, ros", "codes": [], "hold_s": 0, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "a look, direct, a servo that does not move", "codes": [200], "hold_s": 1.51, "gap_s": 1.558, "false_spells": 1, "false_s": 1.258, "busy": 0}
+{"kind": "others", "case": "a look, direct, a servo that does not move", "codes": [200], "hold_s": 1.508, "gap_s": 1.558, "false_spells": 1, "false_s": 1.259, "busy": 0}
+{"kind": "others", "case": "a look, direct, a servo that does not move", "codes": [200], "hold_s": 1.51, "gap_s": 1.558, "false_spells": 1, "false_s": 1.259, "busy": 0}
+{"kind": "others", "case": "a look, direct, a servo that does not move", "codes": [200], "hold_s": 1.508, "gap_s": 1.558, "false_spells": 1, "false_s": 1.26, "busy": 0}
+{"kind": "others", "case": "a look, fallback", "codes": [200], "hold_s": 1.337, "gap_s": 1.359, "false_spells": 1, "false_s": 1.057, "busy": 0}
+{"kind": "others", "case": "a look, fallback", "codes": [200], "hold_s": 1.337, "gap_s": 1.407, "false_spells": 1, "false_s": 1.11, "busy": 0}
+{"kind": "others", "case": "a look, fallback", "codes": [200], "hold_s": 1.337, "gap_s": 1.358, "false_spells": 1, "false_s": 1.057, "busy": 0}
+{"kind": "others", "case": "a look, fallback", "codes": [200], "hold_s": 1.336, "gap_s": 1.409, "false_spells": 1, "false_s": 1.111, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, fallback", "codes": [200, 200], "hold_s": 1.673, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, fallback", "codes": [200, 200], "hold_s": 1.679, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, fallback", "codes": [200, 200], "hold_s": 1.67, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}
+{"kind": "others", "case": "FORWARD, 2 s, fallback", "codes": [200, 200], "hold_s": 1.674, "gap_s": 0, "false_spells": 0, "false_s": 0, "busy": 0}

@@ -1,0 +1,90 @@
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.539, "asked_s": 0.539, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.523, "asked_s": 0.523, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.508, "asked_s": 0.508, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.544, "asked_s": 0.544, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.527, "asked_s": 0.527, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "idle", "today_s": 0.523, "asked_s": 0.523, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.404, "asked_s": 0.404, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.426, "asked_s": 0.426, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.392, "asked_s": 0.392, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.407, "asked_s": 0.407, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.425, "asked_s": 0.425, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s before a camera step", "today_s": 0.439, "asked_s": 0.439, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.101, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.08, "asked_s": 0.253, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.111, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.096, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.079, "asked_s": 0.25, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.4 s into it", "today_s": -0.113, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.554, "asked_s": 0.554, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.538, "asked_s": 0.538, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.505, "asked_s": 0.505, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.522, "asked_s": 0.522, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.54, "asked_s": 0.54, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "at its end", "today_s": 0.504, "asked_s": 0.504, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.34, "asked_s": 0.34, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.35, "asked_s": 0.35, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.312, "asked_s": 0.312, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.32, "asked_s": 0.32, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.336, "asked_s": 0.336, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.02 s before it", "today_s": 0.346, "asked_s": 0.346, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.53, "asked_s": 0.53, "false_first": false, "oldest_frame_s": 0.053, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.519, "asked_s": 0.519, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.512, "asked_s": 0.512, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.502, "asked_s": 0.502, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.546, "asked_s": 0.546, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "turning", "today_s": 0.537, "asked_s": 0.537, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.319, "asked_s": 0.319, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.341, "asked_s": 0.341, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.354, "asked_s": 0.354, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.32, "asked_s": 0.32, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.335, "asked_s": 0.335, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.02 s before it", "today_s": 0.343, "asked_s": 0.343, "false_first": false, "oldest_frame_s": 0.0, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.605, "asked_s": 0.254, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.583, "asked_s": 0.253, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.618, "asked_s": 0.255, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.593, "asked_s": 0.253, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.623, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.9 s into it", "today_s": -0.603, "asked_s": 0.253, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.517, "asked_s": 0.517, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.533, "asked_s": 0.533, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.548, "asked_s": 0.548, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.518, "asked_s": 0.518, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.533, "asked_s": 0.533, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s after its end", "today_s": 0.548, "asked_s": 0.548, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.076, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.115, "asked_s": 0.254, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.099, "asked_s": 0.25, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.087, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.078, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "0.4 s into it", "today_s": -0.117, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.522, "asked_s": 0.522, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.552, "asked_s": 0.552, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.533, "asked_s": 0.533, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.512, "asked_s": 0.512, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.539, "asked_s": 0.539, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "driving straight", "today_s": 0.516, "asked_s": 0.516, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.243, "asked_s": 0.254, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.21, "asked_s": 0.251, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.227, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.187, "asked_s": 0.253, "false_first": true, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.201, "asked_s": 0.252, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.1 s into it", "today_s": 0.219, "asked_s": 0.255, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.524, "asked_s": 0.524, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.547, "asked_s": 0.547, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.513, "asked_s": 0.513, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.528, "asked_s": 0.528, "false_first": true, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.546, "asked_s": 0.546, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "imu", "case": "0.05 s before its end", "today_s": 0.51, "asked_s": 0.51, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.542, "asked_s": 0.542, "false_first": false, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.525, "asked_s": 0.525, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.509, "asked_s": 0.509, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.539, "asked_s": 0.539, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.518, "asked_s": 0.518, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "idle", "today_s": 0.552, "asked_s": 0.552, "false_first": false, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.519, "asked_s": 0.519, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.534, "asked_s": 0.534, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.503, "asked_s": 0.503, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.521, "asked_s": 0.521, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.539, "asked_s": 0.539, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "stops", "how": "board", "case": "at its end", "today_s": 0.506, "asked_s": 0.506, "false_first": true, "oldest_frame_s": 0.051, "busy": 0}
