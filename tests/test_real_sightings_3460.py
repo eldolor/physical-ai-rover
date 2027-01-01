@@ -1495,7 +1495,7 @@ def test_the_stand_ins_errors_are_the_plans(step_deg, after):
     assert whys.count("seen") == len(missed) - sum(missed)
 
 
-def _find_rows(finds, **more):
+def _find_rows(finds, a_house=60, **more):
     """A whole seed's rows, every find alike."""
     row = {"seed": 1, "low": "on", "s": 100.0, "outcome": "found", "path": "p", "contacts": 0, "wrong_found": False,
            "sight_frames": {"seen": 2, "absent": 1, "moving": 1}, "drawn": {},
@@ -1504,7 +1504,7 @@ def _find_rows(finds, **more):
            "forgot_shadow": [1, 1, 0], "close_pairs": [0, 0], "close_pairs_shadow": [1, 1], "capped": False,
            "longest_read_gap_s": 1.0, **more}
     return [{**row, "house": h, "k": k, "arm": arm, "find": find}
-            for h in finds.HOUSES for k in range(finds.FINDS)
+            for h in finds.HOUSES for k in range(a_house)
             for arm in (("sight", "full") if k < finds.SECONDS else ("sight",))
             for find in (("first", "second") if k < finds.SECONDS else ("first",))]
 
@@ -1526,6 +1526,36 @@ def test_the_finds_are_scored_as_written():
     out = finds.score(rows)
     assert out["bar5"]["found"] == [29, 60] and out["bar5"]["median_s"] == [finds.LIMIT_S, 100.0]
     assert not out["bar5"]["met"]
+
+
+@pytest.mark.parametrize("found, evidence", [(30, True), (29, False)])
+def test_bar_5_needs_half_the_full_arms_finds(found, evidence):
+    finds = _finds()
+    rows = _find_rows(finds)
+    for r in rows:
+        if r["find"] == "second" and r["k"] * 3 + finds.HOUSES.index(r["house"]) >= found:
+            r.update(outcome="out_of_budget", s=1200.0)
+    bar = finds.score(rows)["bar5"]
+    assert (bar["met"], bar["evidence"], bar["found"], bar["both_found"]) == (evidence, evidence, [found] * 2, found)
+    assert bar["both_found_median_s"] == [100.0, 100.0]
+
+
+def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
+    finds = _finds()
+    out = finds.score(_find_rows(finds, 80), 80)
+    assert (out["first_finds"], out["pairs"], out["missing"]) == (240, 60, 0) and out["bar11"]["met"]
+    assert finds.score(_find_rows(finds), 80)["bar11"]["met"] is None
+    firsts = [finds.first_start(k) for k in range(80)]
+    assert firsts[:60] == list(range(60)) and not set(firsts) & {60 + k for k in range(finds.SECONDS)}
+    assert len(set(firsts)) == 80 and max(firsts) < 120
+
+
+def test_why_the_finds_failed():
+    finds = _finds()
+    rows = [{"outcome": o, "drawn": {"detected": n}} for o, n in (
+        ("found", 3), ("out_of_budget", 0), ("out_of_budget", 2), ("arrived_unconfirmed", 2), ("exhausted", 2))]
+    assert finds._why_failed(rows)["causes"] == {
+        "never_sighted": 1, "time_limit": 1, "arrival_refused": 1, "other: exhausted": 1}
 
 
 def test_what_the_sightings_were_lost_to():

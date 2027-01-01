@@ -5,8 +5,8 @@ here. A stand-in makes the answers, so this proves the wiring only. The sample
 and the stand-in's errors were written in the plan (C6, C7, C10) before any of
 this code; what it left open is fixed here, before the first run.
 
-    python evaluations/real-sightings-3460/finds.py run OUT.jsonl --seed S [--low on|off] [--part I/N]
-    python evaluations/real-sightings-3460/finds.py score OUT.jsonl ...
+    python evaluations/real-sightings-3460/finds.py run OUT.jsonl --seed S [--finds 60|80] [--low on|off] [--part I/N]
+    python evaluations/real-sightings-3460/finds.py score OUT.jsonl ... [--finds 60|80]
     python evaluations/real-sightings-3460/finds.py off OUT.json --seed S [--tree DIR] [--part I/N]
 
 Each find is the whole path: MissionRunner, explore, safety, MockRobot, and nav2
@@ -37,7 +37,8 @@ What counts:
   bar 3   a frame that raised, timed out or was `unavailable`, after which
           either store's miss state differs
   bar 5   found, and the time to the end; a find that did not find counts as
-          LIMIT_S. Every pair is kept
+          LIMIT_S. Every pair is kept. Under MIN_FOUND found in the full arm it
+          is not met, for want of evidence (M229)
   bar 6   the simulator's own contacts, driving and turning ("BLOCKED"); `found` farther than
           FOUND_M from every thing of that name
   bar 11  first finds: reported landmarks within MERGE_M of a thing of their name
@@ -76,7 +77,8 @@ sys.path.insert(0, str(ROOT))
 CELL_M = 0.30
 HOUSES = ("complex_house_hazards", "scaled_house", "home_first_floor")
 SCATTER = 8                     # B's: low things laid in a house that has none
-FINDS, SECONDS = 60, 20         # a house
+FINDS, SECONDS = 60, 20         # a house; 80 first finds when M229 d says so
+MIN_FOUND = 30                  # M229 c: of the full arm's second finds
 LIMIT_S, FOUND_M = 1200.0, 0.9  # 3.175's
 TICK_CAP = 20000
 FRAME = "map-3460"
@@ -87,6 +89,11 @@ OVER_FLOOR, UNAVAILABLE, TIMES_OUT = 2 / 3, 1 / 7, 1 / 20
 LOW = ("explore_floor_range", "arrival_low_target")
 # B's errors.
 RANGE_SIGMA, BOX_SIGMA_PX, BEARING_SIGMA_DEG, FOOT_M = 0.15, 2.0, 3.0, 0.10
+
+
+def first_start(k):
+    """The second finds have starts 60 to 79, whatever the sample's size."""
+    return k if k < 60 else k + SECONDS
 
 
 def _sweep():
@@ -251,7 +258,7 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     grid = _house(house, k, seed)
     names = targets(grid)
     target = names[k % len(names)]
-    (cx, cy), theta = _sweep().starts(grid, 2 * FINDS, seed)[start]
+    (cx, cy), theta = _sweep().starts(grid, 120, seed)[start]
     grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
     contacts, record = [], grid._record
 
@@ -384,10 +391,10 @@ def job(args):
     with tempfile.TemporaryDirectory() as tmp:
         for arm in ("sight", "full") if k < SECONDS else ("sight",):
             store = InventoryStore(os.path.join(tmp, arm))
-            row, cells = find(house, k, seed, arm, k, store, low=low)
+            row, cells = find(house, k, seed, arm, first_start(k), store, low=low)
             rows.append(row)
             if k < SECONDS:
-                rows.append(find(house, k, seed, arm, FINDS + k, store, cells, low)[0])
+                rows.append(find(house, k, seed, arm, 60 + k, store, cells, low)[0])
     return rows
 
 
@@ -412,7 +419,20 @@ def _lost(first):
             if frames["detected"] else None}
 
 
-def score(rows):
+def _why_failed(rows):
+    """The finds that did not find, one cause each, and their outcomes."""
+    causes, outcomes = Counter(), Counter()
+    for r in rows:
+        if r["outcome"] == "found":
+            continue
+        seen = r["drawn"].get("detected", 0) > 0
+        causes["never_sighted" if not seen else "arrival_refused" if r["outcome"] == "arrived_unconfirmed"
+               else "time_limit" if r["outcome"] == "out_of_budget" else f"other: {r['outcome']}"] += 1
+        outcomes[f"{r['outcome']}, {'sighted' if seen else 'never sighted'}"] += 1
+    return {"of": len(rows), "causes": dict(causes.most_common()), "outcomes": dict(outcomes.most_common())}
+
+
+def score(rows, finds=FINDS):
     def share(a, b):
         return round(a / b, 4) if b else None
     pick = lambda **w: [r for r in rows if all(r[f] == v for f, v in w.items())]     # noqa: E731
@@ -428,15 +448,18 @@ def score(rows):
     took = lambda r: r["s"] if r["outcome"] == "found" else LIMIT_S                  # noqa: E731
     found = [sum(p[i]["outcome"] == "found" for p in pairs) for i in (0, 1)]
     mid = [statistics.median(took(p[i]) for p in pairs) if pairs else None for i in (0, 1)]
+    both = [p for p in pairs if all(r["outcome"] == "found" for r in p)]
     forgot = lambda rs, f: [sum(c) for c in zip(*(r[f] for r in rs))] or [0, 0, 0]                # noqa: E731
     not_asked = tally["own_lowered_not_asked"] + tally["shadow_lowered_not_asked"]
     contacts, wrong = (sum(r[f] for r in sight) for f in ("contacts", "wrong_found"))
-    want = {(seed, h, k, arm, find) for seed in {r["seed"] for r in rows} for h in HOUSES for k in range(FINDS)
+    want = {(seed, h, k, arm, find) for seed in {r["seed"] for r in rows} for h in HOUSES for k in range(finds)
             for arm in (("sight", "full") if k < SECONDS else ("sight",))
             for find in (("first", "second") if k < SECONDS else ("first",))}
     missing = len(want - {(*key(r), r["arm"], r["find"]) for r in rows})
     out = {
         "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
+        "settings": f"explore_floor_range and arrival_low_target on; a timed-out frame, 1 in 20 by assumption, "
+                    f"costs {TIMEOUT_S:g} s (M229)",
         "seeds": sorted({r["seed"] for r in rows}), "first_finds": len(first), "pairs": len(pairs),
         "missing": missing, "twice": len(rows) - len({(*key(r), r["arm"], r["find"]) for r in rows}),
         "bar2": {"lowered_not_asked": not_asked, "met": not_asked == 0 and tally["shadow_lowered_asked"] > 0,
@@ -445,7 +468,10 @@ def score(rows):
                  "met": tally["no_answer_changed"] == 0 and tally["no_answer_frames"] > 0},
         "bar5": {"found": found, "median_s": mid,
                  "ratio": round(mid[0] / mid[1], 3) if pairs else None,
-                 "met": bool(pairs) and found[0] >= found[1] - 2 and mid[0] <= 1.10 * mid[1],
+                 "met": found[1] >= MIN_FOUND and found[0] >= found[1] - 2 and mid[0] <= 1.10 * mid[1],
+                 "evidence": found[1] >= MIN_FOUND,
+                 "both_found": len(both), "both_found_median_s": [
+                     statistics.median(p[i]["s"] for p in both) if both else None for i in (0, 1)],
                  "with_something_remembered": [sum(p[i]["carried_target"] > 0 for p in pairs) for i in (0, 1)],
                  "full_found_share": share(found[1], len(pairs)),
                  "same_first": sum(fa[i]["path"] == fb[i]["path"] for i in a if i in fa and i in fb)},
@@ -459,6 +485,8 @@ def score(rows):
                   "by_house": {h: [sum(r["things_held"] for r in first if r["house"] == h),
                                    sum(r["things_sighted"] for r in first if r["house"] == h)] for h in HOUSES}},
         "lost": _lost(first),
+        "why_failed": {"first": _why_failed(first), "second_sight": _why_failed(list(a.values())),
+                       "second_full": _why_failed(list(b.values()))},
         "first_outcomes": dict(Counter(r["outcome"] for r in first)),
         "first_median_s": statistics.median(r["s"] for r in first),
         "sight_frames": dict(sorted(frames.items())),
@@ -530,8 +558,10 @@ def off_mission(args):
 
 def main(argv):
     if argv[:1] == ["score"]:
-        rows = [json.loads(x) for p in argv[1:] for x in Path(p).read_text().splitlines()]
-        print(json.dumps(score(rows), indent=1))
+        finds = int(argv[argv.index("--finds") + 1]) if "--finds" in argv else FINDS
+        files = argv[1:argv.index("--finds")] if "--finds" in argv else argv[1:]
+        rows = [json.loads(x) for p in files for x in Path(p).read_text().splitlines()]
+        print(json.dumps(score(rows, finds), indent=1))
         return
     if argv[:1] not in (["run"], ["off"]) or "--seed" not in argv:
         raise SystemExit(__doc__)
@@ -542,7 +572,10 @@ def main(argv):
         jobs = [(h, k, seed) for k in range(67) for h in HOUSES][:200]
     else:
         low = argv[argv.index("--low") + 1] if "--low" in argv else "on"
-        jobs = [(h, k, seed, low) for k in range(FINDS) for h in HOUSES]
+        finds = int(argv[argv.index("--finds") + 1]) if "--finds" in argv else FINDS
+        if finds not in (60, 80):
+            raise SystemExit("--finds: 60 or 80 a house (M229 d)")
+        jobs = [(h, k, seed, low) for k in range(finds) for h in HOUSES]
     if "--part" in argv:
         i, n = (int(x) for x in argv[argv.index("--part") + 1].split("/"))
         if not 0 <= i < n:
