@@ -190,7 +190,7 @@ def noimu(_, a):
     def one():
         r.forget()
         r.look()
-        x, t = r.seen(), r.c.get("/health").json()["tilt"]
+        x, t = r.seen(), r.c.get("/health").raise_for_status().json()["tilt"]
         return {"state": t["state"], "unusable": t["unusable"], "ever": any(s[1] for s in x["status"]), **common(x)}
     try:
         again(one, a.n or 10, out, {"bar": "noimu"})
@@ -216,10 +216,11 @@ def health(_, a):
             ms = []
             for _ in range(300):
                 t = now()
-                cs[s].get("/health")
+                cs[s].get("/health").raise_for_status()
                 ms.append(1000 * (now() - t))
                 time.sleep(0.01)
-            return {"ms": [round(x, 3) for x in sorted(ms)], **common(rigs[s].seen())}
+            x = rigs[s].seen()
+            return {"ms": [round(v, 3) for v in sorted(ms)], "looks": len(x["look"]), "void": not x["look"], **common(x)}
         for _ in range(a.n or 4):
             for s in cs:
                 again(lambda: block(s), 1, out, {"bar": "health", "side": s})
@@ -307,7 +308,8 @@ def judge(rows, job, n=None):
             bar(not f, f"1: {name}: {f} of {len(n)} runs with a false spell; step {med([r['step_s'] for r in n]):.2f} s; {sum(r['aside'] for r in n)} samples set aside")
         elif k[0] == "stops":
             bar(all(r["stays"] for r in n), f"3: {name}: {sum(r['stays'] for r in n)} of {len(n)} with one alert that stays (old {sum(r['stays'] for r in o)}); "
-                f"gone {max([r['gone_s'] for r in n if r['gone_s'] is not None], default=9):.3f} s at most after the IMU is back")
+                f"gone {max([r['gone_s'] for r in n if r['gone_s'] is not None], default=9):.3f} s at most after the IMU is back, "
+                f"{sum(r['gone_s'] is None for r in n)} never")
             vo, vn = ([r["told_s"] for r in x] for x in (o, n))
             if None in vo + vn:
                 bar(False, f"2: {name}: never told, old {vo.count(None)}, new {vn.count(None)}")

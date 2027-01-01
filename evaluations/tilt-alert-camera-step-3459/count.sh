@@ -16,6 +16,7 @@ if [ "${1:-count}" = plants ]; then
 fi
 O=$D/count
 mkdir "$O" || exit 1                     # the count runs once
+exec > >(tee "$O/said.txt") 2>&1
 { git rev-parse HEAD; git status --short -- robot tests $D; uptime; } > $O/at.txt
 for job in false agree gaps noimu health moves stops; do echo "== $job"; python $D/count.py $job $O/$job.jsonl; uptime; done
 echo "== replay"; python $D/replay.py
