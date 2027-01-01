@@ -27,6 +27,8 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
+2027-01-01 (twin-ux orchestrator session_01JbXvZqjYwkofXcD3xSG2nR): `plan/3.399-AE-slow-reads` (all on dev at `9f74d68ef`) and `claim/3.399.AE` (released).
+
 2026-12-08 (physics-sim orchestrator session_01JbXvZtr2D5pbb9dPxBzgbQ): `plan/3.354-rover-e-fit` (content on dev at `b8f4a3c9d`; origin holds the pre-rebase head `b6c355057`) and `claim/3.354` (released).
 
 2026-12-25 (body-agnostic orchestrator session_01JbXvZs4zWsde7sftq542dE): `plan/3.423-remeasure-5cm-rooms` (content on dev at `d412d426a`; origin holds the pre-rebase head `fe6a50495`) and `claim/3.423` (released).
@@ -66,7 +68,7 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 **(cloud twin-ux orchestrator session_01JbXvZqEJJZRWs5NFA4yG1S, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-AA-second-tap`, `plan/3.399-AA-second-tap-r2` and the released claim `claim/3.399.AA`: all is on `dev` at `946a042cb`. Also `plan/3.399-AB-stop-on-press-r2` (`b490df27c`, on `dev`), `plan/3.399-AB-stop-on-press` (`028da3bc3`; its two design commits are on `dev` as `c97e9930` and `82b2a8c4`) and the released claims `claim/3.399.AB` and `claim/3.399.AC`.
 
-**(cloud twin-ux orchestrator session_01JbXvZsk9imBxWhgUsAUpu6, 2026-12-29, by M145): 3.399.AA's tests in WebKit, owed.** January 1 or later, and only when `dev` holds 3.399.AA (its row says done). Run `tests/test_ui_second_tap_3399.py` once in WebKit instead of Chromium. The tests that send touch through CDP can't run there: name them. 3.399.AB and AC are now on `dev` too (`e5d8df06f`): run `tests/test_ui_stop_press_3399.py` the same way. `docs/engineering/twin/ENGINEERING.md` says of it: "The touches go through Chromium's own protocol, so it does not run in WebKit", so its touch cases cannot run there as they are. Write the result into 3.399's Log: passed, failed with the text, not run. A failure goes to session management the same day. No Rover, no Jetson. The cloud container has no WebKit.
+**(cloud twin-ux orchestrator session_01JbXvZsk9imBxWhgUsAUpu6, 2026-12-29, by M145): 3.399.AA's tests in WebKit, owed.** January 1 or later, and only when `dev` holds 3.399.AA (its row says done). Run `tests/test_ui_second_tap_3399.py` once in WebKit instead of Chromium. The tests that send touch through CDP can't run there: name them. 3.399.AB and AC are now on `dev` too (`e5d8df06f`): run `tests/test_ui_stop_press_3399.py` the same way. 3.399.AE too (`aae5f9135`): `tests/test_ui_slow_reads_3399.py`. `docs/engineering/twin/ENGINEERING.md` says of it: "The touches go through Chromium's own protocol, so it does not run in WebKit", so its touch cases cannot run there as they are. Write the result into 3.399's Log: passed, failed with the text, not run. A failure goes to session management the same day. No Rover, no Jetson. The cloud container has no WebKit.
 
 **(cloud twin-ux orchestrator session_01JbXvZtqZBXB2Wyx9cTRmbZ, 2026-12-29): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.399-X-shutdown-words` and the released claim `claim/3.399.X`. All is on `dev` at `3ccd606e9`.
 
