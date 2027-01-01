@@ -383,7 +383,7 @@ def faults(r, today=None):
         return {6: bad} if bad else {}
     if r["cell"].startswith("short"):
         bad = [k for k, ok in {"the column was not scrolled": r["scrolled"] > 0, "the alert is out of sight": r["alert"][0] >= -0.5 and r["alert"][1] >= 0, "lost contact is cut": r["lost contact"][0] >= 2.8,
-                               "the line's foot is out of reach": r["line under_px"] <= 0.5}.items() if not ok]
+                               "the line's foot is out of reach": -40 <= r["line under_px"] <= 0.5}.items() if not ok]
         return {9: bad} if bad else {}
     out, z = {}, r["size"]
     if r["worst"] > 1:
