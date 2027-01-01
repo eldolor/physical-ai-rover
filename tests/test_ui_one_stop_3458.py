@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.458.C: Drive has one STOP, and a swap of joystick and arrows does not move it (docs/plans/ros-alignment/3.458-moving-pad.md).
 
-The judge is `evaluations/moving-pad-3458/one_place.py`; here are 3 of its 48 cells, and its presses and short screens. Each is
+The judge is `evaluations/moving-pad-3458/one_place.py`; here are 5 of its 52 cells, and its presses and short screens. Each is
 red on the page before (`one_place.py --page today`), but for the presses, which a planted fault breaks (`--plant "no wait"`).
 """
 import importlib.util
@@ -35,7 +35,8 @@ def found(rows):
 
 
 # The picture's height at 360 x 640 under the environment banner: as with the joystick before this step, and 13 px more than with the arrows.
-@pytest.mark.parametrize("name, events, picture", [("360/std/top/env", 6, 152), ("390/eng/scrolled/plain", 2, 210), ("844/std/scrolled/plain", 6, 161)])
+@pytest.mark.parametrize("name, events, picture", [("360/std/top/env", 6, 152), ("390/eng/scrolled/plain", 2, 210), ("844/std/scrolled/plain", 6, 161),
+                                                   ("320x390/eng/top/plain", 2, 0), ("360x440/eng/top/env", 2, 0)])
 def test_a_swap_leaves_stop_in_its_place_and_it_stops(browser, stack, name, events, picture):  # noqa: F811
     rows = judge.cell(stack, browser, name, PAGE)
     assert found(rows) == []
@@ -52,6 +53,30 @@ def test_on_a_very_short_screen_every_alert_can_be_read(browser, stack):  # noqa
     rows = judge.short(stack, browser, "320", PAGE)
     assert found(rows) == [] and len(rows) == 2
     assert all(r["scrolled"] > 10 for r in rows), "the column was not scrolled when the alert came"
+
+
+@pytest.mark.parametrize("engineer", [True, False])
+def test_stop_stays_also_where_the_picture_is_folded(browser, stack, engineer):  # noqa: F811
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="joystick", engineer=True, init="" if engineer else ";localStorage.setItem('vp_debug_readouts', '0')")
+    p.ready("#btn-look-left")
+    for height in (390, 420, 440, 460, 500):        # the view is at its lowest up to 460 px: nothing takes up a lower control there
+        p.page.set_viewport_size({"width": 360, "height": height})
+        tops = []
+        for mode in ("joystick", "buttons", "joystick"):
+            p.page.evaluate("(m) => { document.querySelector(`[data-drive-mode=${m}]`).click(); scrollTo(0, 0); }", mode)
+            p.page.wait_for_timeout(250)
+            tops.append(p.page.evaluate("document.getElementById('btn-stop').getBoundingClientRect().top"))
+        assert max(tops) - min(tops) <= 1, (height, tops)
+    p.ctx.close()
+
+
+def test_the_judge_calls_a_page_that_stalls_a_miss_and_a_dead_server_a_void(browser, stack, monkeypatch):  # noqa: F811
+    rows = judge.cell(stack, browser, "360/std/top/plain", PAGE, "asleep")
+    assert [(judge.void(r), sorted(judge.faults(r))) for r in rows] == [(None, []), (None, [0])], "what it saw before is kept"
+    monkeypatch.setattr(judge, "answers", lambda s: False)
+    rows = judge.cell(stack, browser, "360/std/top/plain", PAGE, "asleep")
+    assert [bool(judge.void(r)) for r in rows] == [False, True]
 
 
 @pytest.mark.parametrize("width", [320, 359, 360])
