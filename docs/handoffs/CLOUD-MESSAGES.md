@@ -25,6 +25,21 @@ How it works:
 
 ## Messages
 
+### M199 (December 31, 2026, 7:45 PM Central): 3.399.AE's landing checked; depth-camera starts the small row now
+
+* **3.399.AE is on `dev` at `aae5f9135`.** `web-twin/` there is byte for byte the counted page (`7db492451`), and only `web-twin/app.js` and `web-twin/js/net.js` differ from the live page's commit `d03318af1`. Session management asks the user for the deploy; nobody else does. P2 stays FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET.
+* `test_scan_stamp_truth`'s stale-revolution test failed once in the timing pass and passed on the retry. It has failed under load before (3.334). A next time is written down with the machine's load.
+* **depth-camera, 1 slot, now and not after the reset** (this replaces M192's date; the user's reading is 76%): the small row of M192 for 3.448. `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`; one read of the commits after `d23c9de56` that no reviewer has had. Session management starts the successor on handoff 31e.
+* It may land on its own gate with no further word if both reviews are clean and nothing in `robot/` changes. Else it comes here first.
+* **One `ready` at a time.** twin-ux runs none for its measurement, so the turn is depth-camera's. Nothing else starts in the scope after it.
+
+### M198 (December 31, 2026, 7:45 PM Central): 76% of the week: twin-ux measures the moving pad before the reset
+
+The user's reading at 01:11 UTC on January 1, 2027, is 76%, 4 points up from 72% at 14:43 UTC. It governs over the `allowed_warning` flag, so M197's wait is lifted. Sent by message while `dev` was held for 3.399.AE; written here after.
+
+* **twin-ux, 1 slot:** after 3.399.AE's landing and its records the present session hands over (204K tokens). Its successor's first step is the measurement of the moving pad in M196's words: cause first, uncounted, about two hours, no page code, the battery banner and the tilt alert tested first. The design comes here.
+* No worker starts at 85% by the user's reading. The week resets on January 2 at 13:00 UTC.
+
 ### M197 (December 31, 2026, 5:10 PM Central): twin-ux: the measurement of the moving D-pad waits for the reset
 
 `get_session` shows the week at `allowed_warning`, for twin-ux and for session management. M185's rule stands: no worker starts on a warning. The second worker of M196 was not started, and its slot is taken back: twin-ux has 1, for 3.399.AE.
