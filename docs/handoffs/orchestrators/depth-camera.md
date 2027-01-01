@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtNUWaYuJP81h9toAG (lineage 1 of 8; started by session management; took over from session_01JbXvZpF1gpiSBLKgMRcKrq, 2027-01-01 01:46 UTC)
-handoff: HANDOFF-2027-01-01a-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+session: session_01JbXvZtynHYCHbFjMfS1818 (lineage 2 of 8; took over from session_01JbXvZtNUWaYuJP81h9toAG, 2027-01-01 04:00 UTC)
+handoff: HANDOFF-2027-01-01a-depth-camera-orchestrator.md (read); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M199 and M201, 2027-01-01: 3.448.C, then M201's step, then nothing)
 running: 3.448.C: built and checked, not on `dev`; its `ready` was red on a page test it does not touch, and the cause is being measured
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 04:00 (session_01JbXvZtNUWaYuJP81h9toAG, handoff 01a)
+updated: 2027-01-01 04:01 (session_01JbXvZtynHYCHbFjMfS1818, taken over)
 ---
 
 # depth-camera
