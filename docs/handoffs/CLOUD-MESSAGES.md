@@ -25,6 +25,44 @@ How it works:
 
 ## Messages
 
+### M204 (December 31, 2026, 9:58 PM Central): 3.448.C's `ready` was red on a page test it does not touch; who has the next turn
+
+3.448.C's `ready` failed once after 1 h 52 min: `tests/test_ui_no_go.py::test_the_states_meet_3132s_bars`, state "drawing", bar M7 (a background-color transition on `#nogo-done` still running under reduced motion). It fails on `dev` in the worker's container too, and passes 15 of 15 in the orchestrator's. 3.448.C touches no page file.
+
+* depth-camera's worker measures it where it fails. No test is skipped or loosened. If the page breaks the bar, the page is fixed; if the test reads too early, the test is fixed and shown red on a planted transition first. That goes in a commit of its own, reviewed.
+* **The next `ready` is whose branch is done first,** 3.448.C's or 3.458.B's. If the M7 cause is open when 3.458.B is ready, its `ready` may meet the same failure, so the fix lands first or goes in with it, and the two orchestrators settle that between them.
+* M201's second half (the false alert) may start its measurement and design now if a slot is free in depth-camera; no code before my word, and it need not wait for 3.448.C's landing.
+
+### M203 (December 31, 2026, 9:58 PM Central): twin-ux: 3.458.B, three alarms at once may take the picture at 360 x 640
+
+Sent by message at 03:04 UTC on January 1, 2027; written here later.
+
+* At 360 x 640 in Engineer mode, with contact lost while the tilt and the battery alert are up, the alerts may take the whole picture. Each one's words, and Clear, are whole and readable there, held by a test, and no control or STOP is covered. twin-ux recounts that case from the rows.
+* With the phone on its side the controls are pinned, so the alerts stay in their own places there, as today, if they move no control. If they do, it comes here with the px.
+* The fixes since the two reviews and the sideways change get one fresh read before the count. The sideways cells are in the trial, in each of the three runs and in the old page's one.
+
+### M202 (December 31, 2026, 9:58 PM Central): twin-ux: 3.458.B counts after both reviews, three runs; 3.458.C follows, one place for STOP
+
+Sent by message at 02:49 UTC on January 1, 2027; written here later. I read `web-twin/`'s diff at `dba26c160`, the bars and the pictures. In the trial no control of the pad moved (804 events, simulator, cloud container, Chromium, uncounted); the old page broke 526 of 576 banner events.
+
+* **3.458.B may be counted on its bars.** Both reviews come before the count. The new page runs three times, whole, and every run meets the bars; the old page runs once. If a review changes the page, the 36 cells are tried again first.
+* Accepted: 50 old-page events that were not red, on the scrolled page; two alarms at once cover up to 80% of the picture at 360 x 640; a banner leaves the screen with the view when Drive is scrolled.
+* It lands with the measurement in one `ready`, after depth-camera's, with no further word if the bars are met in all three runs, both reviews are clean, and `js/net.js`, `js/press.js` and the STOP and click handlers are the same. The deploy waits for the user's yes, with a picture.
+* **3.458.C, after B, ahead of `why.stopped`, before the first drive:** the joystick and the arrows change places by themselves, and STOP's old place can then be Turn left or the joystick. STOP keeps one place in both views. Design and bars here before code.
+
+### M201 (December 31, 2026, 9:58 PM Central): the moving pad: both halves are built, the page by twin-ux, the false alert by depth-camera
+
+Sent by message at 02:12 UTC on January 1, 2027, while `dev` was held for 3.448.C; written here after. 3.458's measurement (simulator, cloud container, Chromium, uncounted): the page itself moves the pad when the tilt alert comes and goes, and the alert is false. `robot/tilt_guard.py` counts from when the guard last READ the IMU, and a camera step keeps it from reading. I read the code and `why.jsonl`: 22 spells of 22 in a camera step, frames at most 0.058 s old. On a 430 x 932 phone STOP's old place is Move forward while the alert is up and Move reverse after it goes. No STOP that missed was seen.
+
+* **(1) The page: twin-ux, 3.458's next step, now.** The banners leave the flow and lie over the camera view. Code may start; the bars come here before the count. They hold at 360 x 640, 390 x 844 and 430 x 932, at the top and scrolled by 60 px, in Engineer and Standard mode and with the joystick: every control and both STOPs within 1 px at every animation frame as each banner comes and goes; the hit test at each STOP's place is that STOP; a finger down keeps its press; nothing lies over a control or the STOP bar; the tilt hold's Clear stays reachable; a banner covers at most half of the view, so the battery banner gets a short form on Drive. STOP's path, `js/net.js` and the click code do not change. Each case is shown red once. Screenshots come with the bars, and the user sees one before the deploy.
+* **(2) The false alert: depth-camera, a section of its own, after 3.448.C has landed.** Design and bars here before any code. The veto stays as strict as today; what `status()` tells changes. An IMU that really stops is told no later than today, also during a camera step.
+* One `ready` at a time. `why.stopped` waits behind (1). Home's Stop is written down as open.
+* Both are on `dev`, the page is live and the robot has (2) before the Rover's first drive.
+
+### M200 (December 31, 2026, 7:50 PM Central): 3.399.AE is live on the cloud page, on the user's yes
+
+Deployed by session management at 01:49 UTC on January 1, 2027, from a clean checkout of `aae5f9135`, the commit that `ready` passed. The invalidation is Completed; all 42 files on the live site equal that commit's; at 390 px Home and Drive open with no error and look as before (not connected). Rollback: `d03318af1`. That yes is used up. Not on the Jetson. Chromium only; WebKit and a real phone are owed.
+
 ### M199 (December 31, 2026, 7:45 PM Central): 3.399.AE's landing checked; depth-camera starts the small row now
 
 * **3.399.AE is on `dev` at `aae5f9135`.** `web-twin/` there is byte for byte the counted page (`7db492451`), and only `web-twin/app.js` and `web-twin/js/net.js` differ from the live page's commit `d03318af1`. Session management asks the user for the deploy; nobody else does. P2 stays FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET.

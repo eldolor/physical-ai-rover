@@ -83,7 +83,8 @@ def main():
     env = {k: v for k, v in os.environ.items()
            if k not in ("APP_SHARED_SECRET", "LOCAL_SECRET", "LOCAL_VLM_SECRET")}
     env.update(SIM_MAP=args.house, PICAR_LOG_LEVEL="WARNING", METRICS_URL="",
-               INVENTORY_BUCKET="")
+               INVENTORY_BUCKET="",
+               ROBOT_STOP_FILE="off")     # 3.448.B: never the checkout's own, a real stack's
     logs = Path(os.environ.get("TMPDIR", "/tmp")) / f"demo_local_tier-{int(time.time())}"
     logs.mkdir(parents=True, exist_ok=True)
     procs = [

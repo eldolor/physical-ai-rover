@@ -14,6 +14,7 @@ them (the store's file as the goal state); M2-M5 and M7 are 3.132's probes
 `UI_SHOTS=<dir>` keeps the phone-size screenshots (the simulator's house only).
 """
 
+import contextlib
 import importlib.util
 import json
 import os
@@ -145,10 +146,24 @@ def _toasts_gone(page):
         "() => !document.querySelector('#toast-stack .toast')", timeout=12000)
 
 
+def _animations_ended(page):
+    """3.448.C: wait, at most 2 s, for finite animations to end. The pointer
+    left on a button by one click fades its hover color for 120 ms when the
+    next click moves it away, and M7 read inside that fade. A timeout is not
+    raised: the read that follows names what still moves. Under reduced motion
+    there is no wait: nothing may be moving there, however briefly."""
+    if page.evaluate("() => matchMedia('(prefers-reduced-motion: reduce)').matches"):
+        return
+    with contextlib.suppress(sync_api.TimeoutError):
+        page.wait_for_function(ux.JS_SETTLED, timeout=2000)
+
+
 def _bars(page):
     """M2-M5 and M7 of 3.132's harness, on the page as it is now. M2-M5 still
-    judge any toast on screen; M7 is measured once no toast is showing, so it
-    catches an animation that lasts, not a toast's exit (3.385)."""
+    judge any toast on screen; M7 is measured once no toast is showing (3.385)
+    and, without reduced motion, finite animations have had 2 s to end
+    (3.448.C), so there it catches an animation that lasts, not a toast's exit
+    or a button's fade."""
     page.add_script_tag(content=ux.axe_source())
     found = page.evaluate("async (tags) => (await axe.run(document, {runOnly: {type: 'tag', values: tags}}))"
                           ".violations.filter(v => ['serious','critical'].includes(v.impact))"
@@ -158,6 +173,7 @@ def _bars(page):
     text = page.evaluate(ux.JS_VISIBLE_TEXT)
     jargon = [(k, t) for t in text for k, rx in ux.JARGON if rx.search(t)]
     _toasts_gone(page)
+    _animations_ended(page)
     moving = page.evaluate(ux.JS_MOVING)
     return {"M2": found, "M3": small, "M4": sideways, "M5": jargon, "M7": moving}
 
@@ -300,3 +316,51 @@ def test_the_editors_states_meet_3132s_bars(browser, twin_server, brain, tmp_pat
     assert not bad, bad
     assert not errors, errors
     page.context.close()
+
+
+# ---------- 3.448.C: what M7 of `_bars` still names ----------
+
+_PLANTED = """<!doctype html><html lang="en"><title>m7</title><style>
+@keyframes m7 { to { transform: translateX(10px); } }
+#x { transition: background-color %s linear; background: #fff; }
+.spin { animation: m7 1s linear infinite; }
+.long { animation: m7 10s linear; }
+</style><main><h1>m7</h1><button id="x" class="%s">x</button></main>"""
+
+
+def _planted(browser, css_class="", transition="0s"):
+    page = browser.new_page()
+    page.set_content(_PLANTED % (transition, css_class))
+    return page
+
+
+@pytest.mark.parametrize("css_class", ["spin", "long"])
+def test_m7_names_an_animation_that_lasts(browser, css_class):
+    """An endless one, and a finite one of 10 s."""
+    page = _planted(browser, css_class)
+    assert _bars(page)["M7"] == [{"name": "m7", "target": "#x"}]
+    page.close()
+
+
+@pytest.mark.parametrize("motion, named", [("no-preference", []),
+                                           ("reduce", ["background-color"])])
+def test_m7_waits_out_a_short_fade_only_without_reduced_motion(browser, monkeypatch,
+                                                               motion, named):
+    """A short fade that starts just before the read is not motion that lasts.
+    A person who asked for reduced motion must not see it at all. 1 s, not a
+    button's 120 ms, so a stalled machine does not end it before the read."""
+    page = _planted(browser, transition="1s")
+    page.emulate_media(reduced_motion=motion)
+    toasts_gone, started = _toasts_gone, []
+
+    def then_fade(p):
+        toasts_gone(p)
+        started.append(p.evaluate(
+            "() => { const x = document.querySelector('#x'); getComputedStyle(x).backgroundColor;"
+            " x.style.background = '#000'; getComputedStyle(x).backgroundColor;"
+            " return document.getAnimations().map(a => a.playState); }"))
+
+    monkeypatch.setitem(globals(), "_toasts_gone", then_fade)
+    assert [m["name"] for m in _bars(page)["M7"]] == named
+    assert started == [["running"]]          # the fade was there to be seen
+    page.close()

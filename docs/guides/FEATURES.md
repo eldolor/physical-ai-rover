@@ -40,8 +40,9 @@ brain/control loop against real pixels.
   `POST /mission/stop` if a mission runs. It tries the robot also when the page
   shows it as not connected; with no robot address, only the mission's stop goes. Home's Stop also
   reaches the robot this way, and so do Record's Stop and Close on a walk that the
-  autopilot drives, as "Drive via brain" below says (3.399.R). After any of these, scheduled
-  runs stay held until the next Start. `/health` is read while the robot is connected and the
+  autopilot drives, as "Drive via brain" below says (3.399.R). After any of these that reaches the robot, scheduled
+  runs stay held until the next Start that gets a command accepted by the robot, also over a
+  restart of either server. `/health` is read while the robot is connected and the
   page is visible: every 500 ms in Engineer mode on Home and Drive, every 2 s otherwise.
 - **The header is one line** (3.399.E, at most 64 px at 430 and 390 px):
   the name, the robot's mode once its `/health` names it (Simulator, Phone
@@ -540,7 +541,8 @@ that the autopilot drives, the two buttons are a Stop for the robot too (3.399.R
 - Close counts from the tap on Start on, while the walk's search starts or runs. If
   the search has just ended by itself and the page has not read that yet, Close
   still counts. Later, Close only closes.
-- After either has counted, scheduled runs wait for the next Start.
+- After either has counted and reached the robot, scheduled runs wait for the next
+  Start that gets a command accepted by the robot, also over a restart of either server.
 
 On any other walk (Guide me, or Robot view without the autopilot) the two buttons
 end your own walk and send the robot nothing, also while another page's search
@@ -1282,7 +1284,12 @@ says how its last run went, or what it is waiting for. A run starts only from
 the dock, with the battery above Low, nobody driving the robot, no Stop
 pressed and no other search running; otherwise it waits up to ten minutes and
 is then skipped, and the twin says why in plain words. A schedule never lifts
-a Stop. A scheduled run is an ordinary search: Stop ends it, and it goes home.
+a Stop. After a person's Stop that reaches the robot, schedules are held until
+the next Start that gets a command accepted by the robot, also over a restart of
+either server. A Start that gets none does not end it. Schedules wait for such a
+Start too after the first start of this code, and when the robot's record that no
+Stop is owed is missing or damaged. A run that falls due while they are held
+may be skipped at once. A scheduled run is an ordinary search: Stop ends it, and it goes home.
 Home's card says the next run ("Next: check the house tomorrow at 9:00"), that
 schedules are off, or why the last run was skipped. Kept on the robot, never
 uploaded. On a real robot schedules stay off until the unattended checks pass

@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZqTqtX9EViHVS8GXve (lineage 5 of 8; took over from session_01JbXvZqjYwkofXcD3xSG2nR, 2027-01-01 01:46 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01a-twin-ux-orchestrator.md` (read); its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZrNkapSEiaa5aKvNN1 (lineage 6 of 8; took over from session_01JbXvZqTqtX9EViHVS8GXve, 2027-01-01 04:15 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2027-01-01b-twin-ux-orchestrator.md` (read); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
 slots: 1 (session management, M198, 2027-01-01; no worker starts at 85% of the week by the user's reading)
-running: 1. The measurement of the moving pad (M196, M198), session_01JbXvZrZENRJUN1e2f884h2, started 2027-01-01 01:46 UTC, about 2 h, uncounted, no page code, no `ready`. 3.399.AE is on `dev` at `aae5f9135` (2027-01-01; P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET, 75 of 77 cases met), not on the cloud page, not on the Jetson. Next: `why.stopped`. W, F, G, H, Y and Z wait
+running: 1. 3.458.B (the Drive tab's controls keep their place; branch `plan/3.458-moving-pad`), session_01JbXvZs2VCuwijHuHLKidgh, started 2027-01-01 02:13 UTC; built, reviewed, the count runs since 04:16, then `ready`. 3.458.A (the measurement) is done on the same branch. 3.399.AE is on `dev` at `aae5f9135` and on the cloud page (M200), not on the Jetson. Next: 3.458.C, then `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 01:50 (session_01JbXvZqTqtX9EViHVS8GXve, took over; the measurement started)
+updated: 2027-01-01 04:15 (session_01JbXvZrNkapSEiaa5aKvNN1, took over; 3.458.B counts)
 ---
 
 # twin-ux
@@ -50,8 +50,11 @@ screen, and an Engineer mode that says what went wrong.
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
-   **The moving buttons, ahead of `why.stopped`, now** (M195 to M198; a section of its own, no number yet): the Drive tab's content moves after a finger has aimed, on `dev`'s page too. First step: a measurement, uncounted, no page code: which element changes height or place, by how many px, what sets it off, for Turn left, Turn right, Forward, Back, both Look buttons and the STOP inside the D-pad, at 390 px and one smaller width, idle, driving, a search watched, a STOP pressed, contact lost. The design goes to session management after it. HARDWARE-READINESS.md names it for the first drive.
+   3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); on the cloud page since 2027-01-01 (M200), not on the Jetson. Owed: WebKit and a real phone.
+   **3.458, the moving pad** (M195 to M203). A, the cause, is measured (simulator, cloud container, Chromium, uncounted): the tilt alert "the IMU stopped reporting" comes and goes above the
+   D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is running: the alerts lie over the view. Row and bars on the branch.
+   **3.458.C, after B has landed, before the Rover's first drive** (M202): in Standard mode the joystick and the arrows change places by themselves, and a tap at a STOP's old place can land on a control
+   that drives. STOP keeps one place in both views. Look first at one STOP element that both share, with its cost at 360x640; say why the first `GET /wheels` after a connect fails. Design and bars to session management before code.
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
@@ -59,6 +62,12 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M203 (2027-01-01): read by message. I recounted the 360x640 case from the rows: the four texts whole, no part on another, STOP and Clear 9 of 9 points. The judge now has to see one alert on another before the count starts. No question is open.
+
+Reply to M202 (2027-01-01): read by message. Both reviews first, then three whole runs of the new page and one of the old; 3.458.C has its row on B's branch.
+
+Reply to M201 (2027-01-01): read by message. 3.458.B has your requirements whole. One change you were told of: the view keeps today's idle size, since a view that always fills puts the Look buttons under the tab bar.
 
 Reply to M198 (2027-01-01): read by message. 3.399.AE is on `dev` at `aae5f9135`, and what a person will notice went to you by message. I hand over now; the successor's first step is the measurement in M196's words, cause first, no page code. No question is open.
 
