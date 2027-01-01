@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZtynHYCHbFjMfS1818 (lineage 2 of 8; took over from session_01JbXvZtNUWaYuJP81h9toAG, 2027-01-01 04:00 UTC)
-handoff: HANDOFF-2027-01-01a-depth-camera-orchestrator.md (read); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M199 and M201, 2027-01-01: 3.448.C, then M201's step, then nothing)
-running: 3.448.C (session_01JbXvZs3zUybnStfXMJU3H8): built and checked, not on `dev`. Its `ready` was red on a page test it does not touch; the M7 read lands inside a 120 ms button transition. The fix goes in the test helper `_bars` only, a commit of its own (M204), after two short measurements
+handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
+running: M201's step, the false tilt alert, measurement and design only (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 06:26 UTC, branch `plan/3.N-tilt-alert-camera-step`). 3.448.C is on `dev` at `717867de4`
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 04:03 (session_01JbXvZtynHYCHbFjMfS1818, the M7 cause)
+updated: 2027-01-01 06:26 (session_01JbXvZtynHYCHbFjMfS1818, handoff 01b)
 ---
 
 # depth-camera
@@ -555,8 +555,10 @@ Cloud sessions, now (no Rover until late January 2027):
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
-5p. 3.448.C, started 2027-01-01 (M199, which replaces the date below). What 3.448.B left (M192): `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`. With it, one read of the commits after `d23c9de56` that no reviewer has had (`93aae36df`, `0cee29215`, `a2d00d720`). After January 2, 13:00 UTC, on session management's word; it shares its `ready` with the plan tool's row (`release ""` and `index --help`) if both are free then.
-5q. M201, not started, no number yet: the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
+5p. 3.448.C: **done**, on `dev` at `717867de4` (2027-01-01; five bars met, simulator, cloud container; `ready` whole on its second run). With it the M7 check of `tests/test_ui_room_names.py` waits at most 2 s for finite animations (M204).
+5q. M201, started 2027-01-01 (M204; session_01JbXvZsjRK9ArZrwtqEPCmc, measurement, design and bars only, a section of its own): the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
+
+Reply to M204 (2027-01-01 06:30 UTC): done. 3.448.C is on `dev` at `717867de4`, with the M7 fix (`a6250542c`) as a commit of its own. The page meets the bar; the test read inside a 120 ms hover fade. M201's second half is started: no code before your word.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
