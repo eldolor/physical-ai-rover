@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZqjYwkofXcD3xSG2nR (lineage 4 of 8; took over from session_01JbXvZrMvDqYDkgrQNuPQd4, 2026-12-31 23:10 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01a-twin-ux-orchestrator.md` (for the successor, started 2027-01-01); its plan is `ros-alignment/3.399-twin-ux.md`
+session: session_01JbXvZqTqtX9EViHVS8GXve (lineage 5 of 8; took over from session_01JbXvZqjYwkofXcD3xSG2nR, 2027-01-01 01:46 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2027-01-01a-twin-ux-orchestrator.md` (read); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M198, 2027-01-01; no worker starts at 85% of the week by the user's reading)
-running: none. 3.399.AE is on `dev` at `aae5f9135` (2027-01-01; P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET, 75 of 77 cases met), not on the cloud page, not on the Jetson. Next, by the successor: the measurement of the moving pad (M196, M198), then `why.stopped`. W, F, G, H, Y and Z wait
+running: 1. The measurement of the moving pad (M196, M198), session_01JbXvZrZENRJUN1e2f884h2, started 2027-01-01 01:46 UTC, about 2 h, uncounted, no page code, no `ready`. 3.399.AE is on `dev` at `aae5f9135` (2027-01-01; P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET, 75 of 77 cases met), not on the cloud page, not on the Jetson. Next: `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 01:50 (session_01JbXvZqjYwkofXcD3xSG2nR, 3.399.AE landed; handoff 01a)
+updated: 2027-01-01 01:50 (session_01JbXvZqTqtX9EViHVS8GXve, took over; the measurement started)
 ---
 
 # twin-ux
