@@ -7,6 +7,7 @@ this code; what it left open is fixed here, before the first run.
 
     python evaluations/real-sightings-3460/finds.py run OUT.jsonl --seed S [--finds 60|80] [--low on|off] [--part I/N]
     python evaluations/real-sightings-3460/finds.py score OUT.jsonl ... [--finds 60|80]
+    python evaluations/real-sightings-3460/finds.py same OLD.jsonl NEW.jsonl
     python evaluations/real-sightings-3460/finds.py off OUT.json --seed S [--tree DIR] [--part I/N]
 
 Each find is the whole path: MissionRunner, explore, safety, MockRobot, and nav2
@@ -28,7 +29,8 @@ Arms, for the 20 finds a house that have a second one (bar 5). `sight`: this
 step's store. `full`: the simulator's own inventory, `inventory_sight` off and
 every object it sees fed with no error. The first finds draw the same errors,
 so they drive alike (`same_first`); the second finds start from one other
-place, each with its own first find's store and map.
+place, each with its own first find's store and map. `empty` (M231, not judged):
+the `sight` arm's second finds again with a store that holds nothing.
 
 What counts:
   bar 2   on the store and on a shadow one holding B's earlier mission, given
@@ -40,7 +42,8 @@ What counts:
           LIMIT_S. Every pair is kept. Under MIN_FOUND found in the full arm it
           is not met, for want of evidence (M229)
   bar 6   the simulator's own contacts, driving and turning ("BLOCKED"); `found` farther than
-          FOUND_M from every thing of that name
+          FOUND_M from every thing of that name. `not_judged` splits the
+          contacts by kind, by what was touched and into episodes
   bar 11  first finds: reported landmarks within MERGE_M of a thing of their name
   bar 12  first finds: of the things a joined frame sighted, those with such a
           landmark
@@ -82,6 +85,7 @@ MIN_FOUND = 30                  # M229 c: of the full arm's second finds
 LIMIT_S, FOUND_M = 1200.0, 0.9  # 3.175's
 TICK_CAP = 20000
 FRAME = "map-3460"
+SPOT_M, SPOT_S = 0.05, 5.0      # one episode of contacts
 PERCEIVE_S, TICK_S, TIMEOUT_S = 0.061, 0.25, 2.0
 # C10 point 2 and C7.
 MISSED, REPEAT, REPEAT_M, REPEAT_DEG = 0.22, 0.5, 0.5, 30.0
@@ -239,6 +243,47 @@ def _miss_state(store):
                     dict(lm.not_found), repr(lm._absent)) for lm in store.landmarks}
 
 
+def _touched(grid, event):
+    """What a BLOCKED event was against, from the pose it left: the body is
+    put a hair further on, looked at, and put back. Reads only."""
+    x, y, theta = grid.x, grid.y, grid.theta
+    try:
+        if "turning" in event:
+            grid.theta = theta + math.copysign(math.radians(0.05), float(event.rsplit(" of ", 1)[1].split()[0]))
+        else:
+            # A drive stops half a cell from what its ray meets, short of the chassis.
+            on = (-1 if "backward" in event else 1) * (max(0.0, 0.5 - grid.outline_half_length) + 0.005)
+            grid.x, grid.y = x + on * math.cos(theta), y + on * math.sin(theta)
+        hit = {c for c in grid.solid_cells
+               if grid.footprint_overlaps(grid.x, grid.y, solid=frozenset({c}), walls=False)}
+        if hit & set(grid.low_cells):
+            return "low"
+        if hit:
+            return "tall"
+        return "wall" if grid.footprint_overlaps(grid.x, grid.y, solid=frozenset()) else "unknown"
+    finally:
+        grid.x, grid.y, grid.theta = x, y, theta
+
+
+def _touches(events):
+    """Counts of events and episodes. An episode is a run of one kind at one
+    spot: within SPOT_M of its first event, and no more than SPOT_S after its
+    last one."""
+    out, runs = Counter(), []
+    for kind, x, y, t, what in events:
+        out[f"{kind}_events"] += 1
+        out[f"{kind}_events_{what}"] += 1
+        run = runs[-1] if runs else None
+        if run is None or run[0] != kind or math.hypot(x - run[1], y - run[2]) > SPOT_M or t - run[3] > SPOT_S:
+            runs.append(run := [kind, x, y, t, set()])
+        run[3] = t
+        run[4].add(what)
+    for kind, _x, _y, _t, whats in runs:
+        out[f"{kind}_episodes"] += 1
+        out[f"{kind}_episodes_low"] += "low" in whats
+    return dict(out)
+
+
 def find(house, k, seed, arm, start, store, cells=None, low="on"):
     """One find. Returns (its row, the map it ended with)."""
     from brain import inventory as inv
@@ -260,11 +305,13 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     target = names[k % len(names)]
     (cx, cy), theta = _sweep().starts(grid, 120, seed)[start]
     grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, theta
-    contacts, record = [], grid._record
+    contacts, touches, record = [], [], grid._record
 
     def counted(event):
         if event.startswith("BLOCKED"):
             contacts.append(event)
+            touches.append(("turning" if "turning" in event else "driving", grid.x * CELL_M, grid.y * CELL_M,
+                            grid.sim_time, _touched(grid, event)))
         record(event)
     grid._record = counted
     world = SavedMap(grid)
@@ -283,8 +330,8 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
                            target_object=target, vision_fn=sight,
                            mission_time_limit_s=LIMIT_S, clock=lambda: grid.sim_time, idle=robot.pass_time,
                            return_to_dock=False, **{switch: low for switch in LOW}, floor_camera=_camera(),
-                           inventory_sight="on" if arm == "sight" else "off",
-                           detections_fn=None if arm == "sight" else lambda f: inv.frame_detections(eye.full(f)))
+                           inventory_sight="on" if arm != "full" else "off",
+                           detections_fn=None if arm != "full" else lambda f: inv.frame_detections(eye.full(f)))
     runner.inventory_prior = store.latest_for
     runner.inventory_sink = lambda report: store.save(f"{'second' if second else 'first'}-{arm}", report)
 
@@ -297,7 +344,7 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
         return min(math.hypot(x - (c[0] + .5) * CELL_M, y - (c[1] + .5) * CELL_M) for c in things) <= inv.MERGE_M
 
     def observe(dets, pose, scan, **kw):
-        if arm != "sight":
+        if arm == "full":
             return real(dets, pose, scan, **kw)
         if dets:
             sighted.add(eye.cell)
@@ -326,7 +373,7 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
         try:
             return guarded(frame)
         finally:
-            if arm == "sight" and any(eye.counts[w] > bad.get(w, 0) for w in ("timed_out", "unavailable")):
+            if arm != "full" and any(eye.counts[w] > bad.get(w, 0) for w in ("timed_out", "unavailable")):
                 tally["no_answer_frames"] += 1
                 tally["no_answer_changed"] += held != (_miss_state(runner.inventory), _miss_state(shadow))
     runner._guarded_vision = watched
@@ -381,6 +428,7 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
             "arrivals_refused": len(refused), "wrong_found": status["outcome"] == "found" and off > FOUND_M,
             "longest_read_gap_s": round(max((b - a for a, b in zip(reads, reads[1:])), default=0.0), 2),
             "contacts": len(contacts), "turning_contacts": sum("turning" in c for c in contacts), "path": path.hexdigest()[:16],
+            "touches": _touches(touches),
             "sight_frames": dict(runner.sight_frames), "drawn": dict(eye.counts), "tally": dict(tally),
             "things_sighted": len(sighted),
             "things_held": sum(any(math.hypot(d["x_m"] - (c[0] + .5) * CELL_M, d["y_m"] - (c[1] + .5) * CELL_M)
@@ -389,9 +437,9 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
             "candidates": sum(d["label"] == target for d in report["candidates"]),
             "carried_target": forgot(runner.inventory.landmarks, "own")[0],
             "forgot": forgot(runner.inventory.landmarks, "own"),
-            "forgot_shadow": forgot(shadow.landmarks, "shadow") if arm == "sight" else None,
-            "close_pairs": close_pairs(runner.inventory.landmarks) if arm == "sight" else None,
-            "close_pairs_shadow": close_pairs(shadow.landmarks) if arm == "sight" else None,
+            "forgot_shadow": forgot(shadow.landmarks, "shadow") if arm != "full" else None,
+            "close_pairs": close_pairs(runner.inventory.landmarks) if arm != "full" else None,
+            "close_pairs_shadow": close_pairs(shadow.landmarks) if arm != "full" else None,
             }, list(world._cells)
 
 
@@ -407,6 +455,11 @@ def job(args):
             rows.append(row)
             if k < SECONDS:
                 rows.append(find(house, k, seed, arm, 60 + k, store, cells, low)[0])
+                if arm == "sight":
+                    empty = InventoryStore(os.path.join(tmp, "empty"))       # M231 d
+                    last = find(house, k, seed, "empty", 60 + k, empty, cells, low)[0]
+        if k < SECONDS:
+            rows.append(last)
     return rows
 
 
@@ -439,13 +492,54 @@ def _why_failed(rows):
         if r["outcome"] == "found":
             continue
         seen = r["drawn"].get("detected", 0) > 0
-        causes["never_sighted" if not seen else "arrival_refused" if r["arrivals_refused"]
+        causes["three_vision_failures" if r["outcome"] == "failed" else "never_sighted" if not seen else "arrival_refused" if r["arrivals_refused"]
                else "arrival_unconfirmed" if r["outcome"] == "arrived_unconfirmed" else "time_limit" if r["outcome"] == "out_of_budget" else f"other: {r['outcome']}"] += 1
         outcomes[f"{r['outcome']}, {'sighted' if seen else 'never sighted'}"] += 1
     return {"of": len(rows), "causes": dict(causes.most_common()), "outcomes": dict(outcomes.most_common())}
 
 
+def _bar6_prints(arms, firsts):
+    """Printed beside bar 6, not judged (the orchestrator, January 1, 2027)."""
+    out = {}
+    for arm, rows in arms.items():
+        kept = [r["touches"] for r in rows if "touches" in r]       # the first 4620 and 4621 rows have none
+        if not kept:
+            continue
+        total = sum((Counter(t) for t in kept), Counter())
+        out[arm] = {"finds": len(kept), **{f"finds_{kind}": sum(t.get(f"{kind}_events", 0) > 0 for t in kept)
+                                           for kind in ("driving", "turning")},
+                    **{f"{kind}_{what}": total[f"{kind}_{what}"] for kind in ("driving", "turning")
+                       for what in ("events", "episodes", "episodes_low", "events_low", "events_tall", "events_wall",
+                                    "events_unknown")}}
+    return {**out, "first_pairs_equal_contacts": [sum(a["contacts"] == b["contacts"] for a, b in firsts), len(firsts)]}
+
+
+def _empty(rows, arms):
+    """M231 d, not judged: does the memory help at all."""
+    took = lambda r: r["s"] if r["outcome"] == "found" else LIMIT_S                  # noqa: E731
+    by = {name: {(r["seed"], r["house"], r["k"]): r for r in rs} for name, rs in (("empty", rows), *arms.items())}
+    shared = sorted(set.intersection(*(set(d) for d in by.values())))
+    return {"reads": "not judged; the second finds of all three arms, over the same ones", "finds": len(shared),
+            **{name: {"found": sum(d[i]["outcome"] == "found" for i in shared),
+                      "median_s": statistics.median(took(d[i]) for i in shared) if shared else None,
+                      "mean_s": round(statistics.fmean(took(d[i]) for i in shared), 1) if shared else None}
+               for name, d in by.items()},
+            "sight_only_found": sum(by["sight"][i]["outcome"] == "found" != by["empty"][i]["outcome"] for i in shared),
+            "empty_only_found": sum(by["empty"][i]["outcome"] == "found" != by["sight"][i]["outcome"] for i in shared),
+            "began_with_something": sum(r["carried_target"] > 0 for r in rows)}
+
+
+def same(old, new):
+    """Whether every row of `old` is in `new`, equal on every field it has."""
+    key = lambda r: (r["seed"], r["house"], r["k"], r["arm"], r["find"])             # noqa: E731
+    have = {key(r): r for r in new}
+    differ = [key(r) for r in old if key(r) not in have or any(have[key(r)].get(f) != v for f, v in r.items())]
+    return {"rows": len(old), "same": len(old) - len(differ), "differ": differ[:20]}
+
+
 def score(rows, finds=FINDS):
+    third = [r for r in rows if r["arm"] == "empty"]
+    rows = [r for r in rows if r["arm"] != "empty"]
     def share(a, b):
         return round(a / b, 4) if b else None
     pick = lambda **w: [r for r in rows if all(r[f] == v for f, v in w.items())]     # noqa: E731
@@ -490,7 +584,10 @@ def score(rows, finds=FINDS):
                  "full_found_share": share(found[1], len(pairs)),
                  "same_first": sum(fa[i]["path"] == fb[i]["path"] for i in a if i in fa and i in fb)},
         "bar6": {"contacts": contacts, "wrong_found": wrong, "met": contacts == 0 and wrong == 0,
-                 "full_arm": [sum(r[f] for r in pick(arm="full")) for f in ("contacts", "wrong_found")]},
+                 "full_arm": [sum(r[f] for r in pick(arm="full")) for f in ("contacts", "wrong_found")],
+                 "not_judged": _bar6_prints({"sight": sight, "full": pick(arm="full"), "empty": third},
+                                            [(fa[i], fb[i]) for i in sorted(fb) if i in fa])},
+        "empty_arm": _empty(third, {"sight": list(a.values()), "full": list(b.values())}),
         "bar11": {"reported": reported, "right": good, "share": share(good, reported),
                   "projected": {n: round(reported / len(first) * n) for n in (180, 240)} if first else None,
                   "met": reported >= 100 and good >= 0.95 * reported},
@@ -589,6 +686,10 @@ def main(argv):
         rows = [json.loads(x) for p in argv[1:] for x in Path(p).read_text().splitlines()]
         print(json.dumps(score(rows, finds), indent=1))
         return
+    if argv[:1] == ["same"] and len(argv) == 3:
+        got = same(*([json.loads(x) for x in Path(p).read_text().splitlines()] for p in argv[1:]))
+        print(json.dumps(got))
+        raise SystemExit(0 if got["rows"] and got["same"] == got["rows"] else 1)
     if argv[:1] not in (["run"], ["off"]) or "--seed" not in argv:
         raise SystemExit(__doc__)
     out, seed = Path(argv[1]), int(argv[argv.index("--seed") + 1])

@@ -1555,9 +1555,10 @@ def test_why_the_finds_failed():
     finds = _finds()
     rows = [{"outcome": o, "drawn": {"detected": n}, "arrivals_refused": no} for o, n, no in (
         ("found", 3, 1), ("out_of_budget", 0, 0), ("out_of_budget", 2, 0), ("out_of_budget", 2, 1),
-        ("arrived_unconfirmed", 2, 0), ("exhausted", 2, 0))]
+        ("arrived_unconfirmed", 2, 0), ("exhausted", 2, 0), ("failed", 0, 0))]
     assert finds._why_failed(rows)["causes"] == {"never_sighted": 1, "time_limit": 1, "arrival_refused": 1,
-                                                 "arrival_unconfirmed": 1, "other: exhausted": 1}
+                                                 "arrival_unconfirmed": 1, "other: exhausted": 1,
+                                                 "three_vision_failures": 1}
 
 
 def test_the_sample_size_is_60_or_80_and_loses_no_file():
@@ -1568,6 +1569,79 @@ def test_the_sample_size_is_60_or_80_and_loses_no_file():
     for bad in (["--finds", "20"], ["--finds"]):
         with pytest.raises(SystemExit):
             finds._size(bad)
+
+
+def test_contacts_are_split_into_kinds_and_episodes():
+    finds = _finds()
+    turn = lambda x, t, what="low": ("turning", x, 1.0, t, what)                       # noqa: E731
+    out = finds._touches([turn(1.0, 0.0), turn(1.0, 0.1), turn(1.01, 4.0), turn(1.0, 20.0, "tall"),
+                          turn(2.0, 20.1), ("driving", 2.0, 1.0, 20.2, "wall")])
+    assert (out["turning_events"], out["turning_episodes"], out["turning_episodes_low"]) == (5, 3, 2)
+    assert (out["turning_events_low"], out["turning_events_tall"], out["driving_events_wall"]) == (4, 1, 1)
+    assert finds._touches([]) == {}
+
+
+@pytest.mark.parametrize("low, says", [(True, "low"), (False, "tall")])
+def test_a_contact_says_what_was_touched_and_moves_nothing(monkeypatch, low, says):
+    from sim.grid_world import GridWorld
+    finds = _finds()
+    grid = finds._house("scaled_house", 0, 1)
+    (cx, cy), _ = finds._sweep().starts(grid, 1, 1)[0]
+    grid.x, grid.y, grid.theta = cx + 0.5, cy + 0.5, 0.0
+    cell = (cx + 1, cy)
+    monkeypatch.setattr(GridWorld, "solid_cells", property(lambda self: frozenset({cell})))
+    monkeypatch.setattr(GridWorld, "low_cells", property(lambda self: frozenset({cell} if low else ())))
+    said, record = [], grid._record
+    grid._record = lambda e: (said.append((e, finds._touched(grid, e), (grid.x, grid.y, grid.theta))), record(e))
+    grid.translate(1.0)
+    event, what, pose = said[-1]
+    assert event.startswith("BLOCKED at") and what == says and pose == (grid.x, grid.y, grid.theta)
+    grid.x, grid.y = cx + 0.5, cy + 0.5
+    for way in (1, -1):
+        grid.theta, n = -way * math.pi / 2, len(said)
+        grid.x = cell[0] - grid.outline_half_width - 0.05         # beside it, along it: a corner sweeps in
+        grid.rotate(way * math.pi / 4)
+        assert len(said) == n + 1 and "turning" in said[-1][0] and said[-1][1] == says
+        assert said[-1][2] == (grid.x, grid.y, grid.theta)
+
+
+def _with_empty(finds, **more):
+    rows = _find_rows(finds)
+    return rows, [{**r, "arm": "empty", "carried_target": 0, **more} for r in rows
+                  if r["arm"] == "sight" and r["find"] == "second"]
+
+
+def test_the_empty_arm_is_printed_and_changes_no_bar():
+    finds = _finds()
+    rows, empty = _with_empty(finds, outcome="out_of_budget", s=1200.0, contacts=9, wrong_found=True)
+    before, after = finds.score(rows), finds.score(rows + empty)
+    print_only = {"empty_arm"}
+    assert {k: v for k, v in before.items() if k not in print_only} == \
+        {k: v for k, v in after.items() if k not in print_only}
+    got = after["empty_arm"]
+    assert before["empty_arm"]["finds"] == 0 and got["finds"] == 60
+    assert got["sight"]["found"] == 60 and got["empty"] == {"found": 0, "median_s": 1200.0, "mean_s": 1200.0}
+    assert (got["sight_only_found"], got["empty_only_found"]) == (60, 0)
+
+
+def test_bar_6_prints_what_was_touched_and_is_judged_as_before():
+    finds = _finds()
+    rows = _find_rows(finds, contacts=2, touches={"turning_events": 2, "turning_events_low": 2,
+                                                  "turning_episodes": 1, "turning_episodes_low": 1})
+    bar = finds.score(rows)["bar6"]
+    assert bar["met"] is False and bar["contacts"] == 480
+    sight = bar["not_judged"]["sight"]
+    assert (sight["finds"], sight["finds_turning"], sight["finds_driving"]) == (240, 240, 0)
+    assert (sight["turning_events"], sight["turning_episodes"], sight["turning_events_low"]) == (480, 240, 480)
+    assert bar["not_judged"]["first_pairs_equal_contacts"] == [60, 60]
+
+
+def test_same_reads_every_stored_field():
+    finds = _finds()
+    old = _find_rows(finds)
+    assert finds.same(old, [{**r, "touches": {}} for r in old])["differ"] == []
+    assert finds.same(old, old[1:])["same"] == len(old) - 1
+    assert finds.same(old, [{**old[0], "path": "q"}, *old[1:]])["same"] == len(old) - 1
 
 
 def test_what_the_sightings_were_lost_to():
