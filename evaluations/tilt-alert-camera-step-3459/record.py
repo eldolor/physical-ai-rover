@@ -104,8 +104,8 @@ def one(seed):
     finally:
         r.s.close()
     got["calls"] = [x for x in got["calls"] if x["t"] <= got["calls"][-1]["t"]]
-    (HERE / "recordings").mkdir(exist_ok=True)
-    with gzip.GzipFile(HERE / "recordings" / f"{seed}.json.gz", "wb", mtime=0) as f:
+    (HERE / "calls").mkdir(exist_ok=True)
+    with gzip.GzipFile(HERE / "calls" / f"{seed}.json.gz", "wb", mtime=0) as f:
         f.write(json.dumps(got).encode())
     return seed, len(got["calls"]), n
 

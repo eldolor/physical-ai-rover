@@ -5,7 +5,7 @@
 
     python evaluations/tilt-alert-camera-step-3459/replay.py [--plays 200] [--threads 40] [--plant P]
 
-A recording (`recordings/*.json.gz`, made by `record.py`) holds each call of the guard with the clock, its arguments and
+A recording (`calls/*.json.gz`, made by `record.py`) holds each call of the guard with the clock, its arguments and
 what the body answered in it, and the time of every good IMU frame. In a replay the body answers a recorded call with what it
 answered then, and any other read by the clock: an attitude while the last good frame is at most `FEEDBACK_STALE_S` old,
 else none. Nothing is popped from a queue, so a guard that asks once more gets the same answers.
@@ -29,7 +29,7 @@ from robot import tilt_guard as new  # noqa: E402
 from robot.hardware_robot import FEEDBACK_STALE_S  # noqa: E402
 from tests import tilt_guard_reference as old  # noqa: E402
 
-RECORDINGS = sorted((HERE / "recordings").glob("*.json.gz"))
+RECORDINGS = sorted((HERE / "calls").glob("*.json.gz"))
 LEVEL = {"usable": True, "pitch_deg": 0.0, "roll_deg": 0.0, "pitch_rate_dps": 0.0, "roll_rate_dps": 0.0, "age_s": 0.0}
 GONE = {"usable": False}
 
@@ -116,8 +116,9 @@ def play(rec, rng, cls=None, every=40):
 
 
 def answers(rec, cls=None, beside=False):
-    """Every answer of the new guard to the recorded calls, and its fields at the end; `beside`: another thread calls
-    `status()` as fast as it can meanwhile."""
+    """Every answer of the new guard to the recorded calls, with its state and its last good read after each, and its fields at
+    the end; `beside`: another thread calls `status()` as fast as it can meanwhile, and in each pause of 0.1 s or more (a
+    camera step) the clock stands at three places until it has answered there. Then how often it asked the body, too."""
     b, g = guard(new, rec, cls)
     off, n, fault = threading.Event(), [0], []
 
@@ -132,13 +133,21 @@ def answers(rec, cls=None, beside=False):
     if beside:
         t.start()
     try:
-        out = [call(b, g, row) for row in rec["calls"]]
+        out, was = [], rec["calls"][0]["t"]
+        for row in rec["calls"]:
+            if row["t"] - was >= 0.1 and beside:
+                for share in (0.3, 0.6, 0.99):
+                    b.t, seen = was + share * (row["t"] - was), n[0]
+                    while n[0] < seen + 2 and t.is_alive():
+                        time.sleep(0)
+            was = row["t"]
+            out.append((call(b, g, row), g._last_usable_at, g.state))
     finally:
         off.set()
         if beside:
             t.join(10)
     assert not fault, fault
-    return out, fields(g), n[0]
+    return out, fields(g), n[0], b.asked
 
 
 # ---- planted faults
@@ -152,13 +161,23 @@ class Writes(new.TiltGuard):
         return out
 
 
+class Keeps(new.TiltGuard):
+    """The same, but only when it asked the body and had a good answer."""
+
+    def status(self):
+        out = super().status()
+        if not out["unusable"] and self.unusable():
+            self._last_usable_at = self._clock()
+        return out
+
+
 class Observes(new.TiltGuard):
     def status(self):
         self.observe()
         return super().status()
 
 
-PLANTS = {"": None, "writes": Writes, "observes": Observes}
+PLANTS = {"": None, "writes": Writes, "keeps": Keeps, "observes": Observes}
 
 
 def main():
@@ -182,19 +201,20 @@ def main():
                 saw["taken away"] += one["taken away"]
             except AssertionError as e:
                 red.append(str(e)[:160])
-        alone, two, asks = answers(rec, PLANTS[a.plant])[:2], 0, 0
+        alone, two, asks, body = answers(rec, PLANTS[a.plant])[:2], 0, 0, 0
         sys.setswitchinterval(1e-5)
         for _ in range(a.threads):
             got = answers(rec, PLANTS[a.plant], beside=True)
             two += got[:2] != alone
             asks += got[2]
+            body += got[3]
         sys.setswitchinterval(0.005)
         base = play(rec, random.Random(0)) if not a.plant else {}
         what = {x: base[x] for x in ("calls", "trips", "resume", "backed away", "clears", "would_trips", "tilt_unusable")} if base else {}
         total.update(what)
         bad += len(red) + two
         print(f"{path.name}: {rec['calls'][-1]['t'] - rec['calls'][0]['t']:.0f} s, {what}; bar 5: {len(red)} of {a.plays} plays differ, {dict(saw)}"
-              f"{' ' + red[0] if red else ''}; bar 6: {two} of {a.threads} differ, {asks} status() calls beside them", flush=True)
+              f"{' ' + red[0] if red else ''}; bar 6: {two} of {a.threads} differ, {asks} status() calls beside them, {body} asked the body", flush=True)
     print("in all", dict(total), "MET" if not bad else "MISSED", f"{time.monotonic() - t0:.0f} s")
     sys.exit(bool(bad))
 
