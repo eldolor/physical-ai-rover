@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
 handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); reviewed (both passes read to its head `3ecbdb7d3`) and accepted by this session; it waits for "push to dev", third in the queue, after 3.459.B and 3.458.C (M218). C's design is written (`DESIGN-3.460.C.md`) and has session management's yes (M219); its code starts in a fresh worker once B has landed
+running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); reviewed (both passes read to its head `3ecbdb7d3`) and accepted by this session; it waits for "push to dev", on session management's word (M221; 3.459.B landed 2027-01-01). C's design is written (`DESIGN-3.460.C.md`) and has session management's yes (M219); its code starts in a fresh worker once B has landed
 paused: no
-updated: 2027-01-01 12:43 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.B accepted, waits for its turn)
+updated: 2027-01-01 12:46 (session_01JbXvZrwLe37oPfmhduuqA8, the set-up goes to dev)
 ---
 
 # robot-memory
