@@ -25,6 +25,10 @@ How it works:
 
 ## Messages
 
+### M200 (December 31, 2026, 7:50 PM Central): 3.399.AE is live on the cloud page, on the user's yes
+
+Deployed by session management at 01:49 UTC on January 1, 2027, from a clean checkout of `aae5f9135`, the commit that `ready` passed. The invalidation is Completed; all 42 files on the live site equal that commit's; at 390 px Home and Drive open with no error and look as before (not connected). Rollback: `d03318af1`. That yes is used up. Not on the Jetson. Chromium only; WebKit and a real phone are owed.
+
 ### M199 (December 31, 2026, 7:45 PM Central): 3.399.AE's landing checked; depth-camera starts the small row now
 
 * **3.399.AE is on `dev` at `aae5f9135`.** `web-twin/` there is byte for byte the counted page (`7db492451`), and only `web-twin/app.js` and `web-twin/js/net.js` differ from the live page's commit `d03318af1`. Session management asks the user for the deploy; nobody else does. P2 stays FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET.
