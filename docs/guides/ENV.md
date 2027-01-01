@@ -53,6 +53,7 @@ their own variables and are not listed here.
 | `INTERVENTION_DIR` | Where every mission's intervention line goes (3.99) | `brain.intervention_dir` | unset | `control/brain_config.py` |
 | `INVENTORY_BUCKET` | The private bucket a mission's inventory is uploaded to (3.46) | `brain.inventory_bucket` | *exception* | `control/brain_config.py` |
 | `INVENTORY_DIR` | Where a mission's inventory is written locally | `brain.inventory_dir` | unset | `control/brain_config.py` |
+| `INVENTORY_SIGHT` | off/on: what the on-board detector sees on a find goes into the object inventory (3.460.C) | `brain.inventory_sight` | unset | `control/brain_config.py` |
 | `JUDGE_SAMPLE_FRAMES` | Frames the walk judge samples (8) | no yaml twin | unset | `control/admin_server.py` |
 | `LIDAR_YAW_DEG` | The lidar's mounting yaw; wins over the unit's calibration file (`bodies/rover/calibration/<unit>.yaml`, Y7) | no yaml twin | unset | `robot/body.py` |
 | `LOCAL_VLM_SECRET` | The secret sent to the local VLM | no yaml twin | *exception* | `control/brain_server.py` |

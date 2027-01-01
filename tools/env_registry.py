@@ -422,6 +422,7 @@ ROWS = {
     "STAIRS_WATCH": ("off/on: the stairs watch (3.244)", "brain.stairs_watch"),
     "EXPLORE_DROPS": ("off/on: drop evidence as hazards (3.249)", "brain.explore_drops"),
     "EXPLORE_FELT": ("off/on: felt obstacles (3.263)", "brain.explore_felt"),
+    "INVENTORY_SIGHT": ("off/on: what the on-board detector sees on a find goes into the object inventory (3.460.C)", "brain.inventory_sight"),
     "ARRIVAL_LOW_TARGET": ("off/on: arrival on a target at or under the lidar's height: bottom edge, lidar and camera agreeing, close-in holds and steps small, a per-frame line (3.374)", "brain.arrival_low_target"),
     "EXPLORE_FLOOR_RANGE": ("off/on: a low target ranged by the camera's floor contact, pinned, arrival on it (3.365)", "brain.explore_floor_range"),
     "EXPLORE_HELD": ("off/on: driven and held, marked (3.230.C)", "brain.explore_held"),

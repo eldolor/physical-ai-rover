@@ -5536,12 +5536,12 @@ class MissionRunner:
                 return                        # no reads once the mission has ended
 
             def read():
-                pose = self.world.get_pose()
                 scan = self.robot.get_scan(max_range_m=INVENTORY_RANGE_M + 0.5)
                 x = self._lidar_x_m()
-                return pose, scan, x, self._note_odometry(self.robot.get_odometry())
-            pose, scan, lidar_x_m, measured = self._apart_from_the_tick(read)
-            self._seed_inventory(pose)
+                return scan, x, self._note_odometry(self.robot.get_odometry())
+            pose = self._apart_from_the_tick(self.world.get_pose)
+            self._seed_inventory(pose)        # on the pose alone: no scan is no lost memory
+            scan, lidar_x_m, measured = self._apart_from_the_tick(read)
             pan = float(frame.get("pan_deg") or 0.0)
             if not math.isfinite(pan):
                 raise ValueError(f"the frame's pan is {pan}")

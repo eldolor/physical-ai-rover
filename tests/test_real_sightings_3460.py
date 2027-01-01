@@ -1087,6 +1087,19 @@ def test_a_failed_read_is_not_a_lost_link(monkeypatch):
     b.r._link.end_tick(token)
 
 
+@pytest.mark.parametrize("gone", ["get_scan", "get_odometry", "describe"])
+def test_what_was_remembered_is_carried_without_a_scan(monkeypatch, gone):
+    """The saved map's landmarks come in on the pose alone (code review)."""
+    b = _Bench(monkeypatch)
+
+    def lost(*a, **k):
+        raise ConnectionError("no answer")
+    monkeypatch.setattr(b.r.robot, gone, lost)
+    monkeypatch.setattr(b.r, "_lidar_x", None, raising=False)
+    b.r._gated.get_camera_frame()
+    assert [lm.label for lm in b.r.inventory.landmarks] == ["keys"]
+
+
 @pytest.mark.parametrize("job, sight, fed", [("find", "on", "perception"), ("find", "off", "frame"),
                                              ("survey", "on", "frame")])
 def test_who_feeds_which_mission(monkeypatch, job, sight, fed):
