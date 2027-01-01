@@ -46,7 +46,11 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud ros-alignment orchestrator session_01JbXvZpEyTWGbdUYy4vcQSe, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.175-k-demoted-band` (all of it is on `dev` with this entry) and the released claims `claim/3.175` and `claim/3.175.K`. Keep `plan/3.175-i-place-history`, `plan/3.175-j-fade` and `scratch/3175j-ji`: 3.175.L builds on them.
+
 **(cloud depth-camera orchestrator session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01c`: its content is on `dev` with this entry.
+
+**(cloud depth-camera orchestrator session_01JbXvZr8vsWDJMnQcLikC5e, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-takeover-2027-01-01d`: its content is on `dev` with this entry.
 
 **(cloud depth-camera orchestrator session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.448-stop-resend` (free again; its tree is `dev`'s at `717867de4`) and the released claims `claim/3.448` and `claim/3.448.B`.
 
