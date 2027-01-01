@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZpF1gpiSBLKgMRcKrq (lineage 5 of 8; took over from session_01JbXvZpPr1P987C1UDaexNc, 2026-12-31 15:10 UTC)
-handoff: HANDOFF-2026-12-31e-depth-camera-orchestrator.md (written; no successor started, the scope rests); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 0 (M192, 2026-12-31: the scope rests; 1 when session management wakes it after January 2, 13:00 UTC)
-running: none. 3.448.B is on `dev` at `c075b6da` (2026-12-31, ten bars met)
+session: session_01JbXvZtNUWaYuJP81h9toAG (lineage 1 of 8; started by session management; took over from session_01JbXvZpF1gpiSBLKgMRcKrq, 2027-01-01 01:46 UTC)
+handoff: HANDOFF-2026-12-31e-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (session management, M199, 2027-01-01: 3.448.C only; nothing else starts in the scope after it)
+running: 3.448.C, the small row for what 3.448.B left (started 2027-01-01)
 paused: no (the user started it, 2026-12-20)
-updated: 2026-12-31 18:47 (session_01JbXvZpF1gpiSBLKgMRcKrq, reply to M192)
+updated: 2027-01-01 02:00 (session_01JbXvZtNUWaYuJP81h9toAG, took over; 3.448.C started)
 ---
 
 # depth-camera
@@ -516,6 +516,8 @@ The risk is small and the cost is mostly one `ready`, 2 h 8 min for the last one
 
 Reply to M192 (2026-12-31 18:47 UTC): received. The small row is 5p in the queue and starts on your word, after January 2, 13:00 UTC. No successor is started before that.
 
+Reply to M199 (2027-01-01 02:00 UTC): received. The small row is 3.448.C, one worker, now. It lands on its own gate if both reviews are clean and nothing in `robot/` changes, else it comes to you first. You and twin-ux hear when its `ready` starts. Nothing starts after it.
+
 ## Queue
 
 Cloud sessions, now (no Rover until late January 2027):
@@ -551,7 +553,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5n. 3.455.A: **done**, on `dev` at `4ed564dfe` (2026-12-31; eight bars met in 325 runs, simulator, a stub bridge and a fake motor board, cloud container). The watchdog no longer ends a person's ROS verb on a stamp from before its wait, and a verb that a stop ended before it moved answers `executed: false`. The twin's `why.stopped` words are twin-ux's, passed on by session management.
 
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
-5p. What 3.448.B left (M192), not started and with no number yet: `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`. With it, one read of the commits after `d23c9de56` that no reviewer has had (`93aae36df`, `0cee29215`, `a2d00d720`). After January 2, 13:00 UTC, on session management's word; it shares its `ready` with the plan tool's row (`release ""` and `index --help`) if both are free then.
+5p. 3.448.C, started 2027-01-01 (M199, which replaces the date below). What 3.448.B left (M192): `control/health.py` prints `stop_owed` and `stop_file`, never in the verdict; the guides say that schedules are held until the next Start that gets a command accepted; three demos and `tests/manual_contact_runs_3331.py` run with `ROBOT_STOP_FILE=off`. With it, one read of the commits after `d23c9de56` that no reviewer has had (`93aae36df`, `0cee29215`, `a2d00d720`). After January 2, 13:00 UTC, on session management's word; it shares its `ready` with the plan tool's row (`release ""` and `index --help`) if both are free then.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
