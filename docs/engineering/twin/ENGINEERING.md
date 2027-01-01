@@ -153,7 +153,10 @@ connection readouts: `setConnStatus`, `setVoicedConnStatus`, and since Stage 3B
 
 **The alerts on Drive** (3.458.B): in the page's flow a banner moved the pad by its height, under a finger. So while Drive is
 open `placeAlerts()` (from `switchTab()`) keeps `#tilt-alert`, `#battery-banner` and `#tilt-record-line` in `#drive-over`, over the
-camera view and inside its box, and puts them back at the top on the other tabs. There the battery banner is its title alone, or with a shutdown's words (`data-shutdown`), which say whether the Rover may be
+camera view and inside its box. With the phone on its side, where `.drive-controls` is fixed and nothing can move it, the alert and the battery
+banner stand in `#drive-top`, sticky in the page beside the control, so they stay on the screen when it scrolls; it ends above the STOP bar's row
+and scrolls past that, and `--drive-top-h` keeps `#drive-note` under it (`sizeFpvCanvas()` calls
+`placeAlerts()` too, for a turned phone). It puts them back at the top on the other tabs. There the battery banner is its title alone, or with a shutdown's words (`data-shutdown`), which say whether the Rover may be
 switched off. `#drive-note` is in the same column, under the tilt alert, so no alert hides lost contact; it and a shutdown take at most half of
 the picture and scroll past that. The tilt alert is first and gives way first, with Clear in its place; a folded view stays 48 px
 high for it. The column sticks to the top of the screen while the view is on it. Only the environment

@@ -1087,7 +1087,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     el.dataset.record = recording ? "1" : "";
     document.getElementById("tilt-alert-text").textContent = text;
     // Clear only once it holds: while backing, Stop ends the back-off first.
-    document.getElementById("btn-tilt-clear").hidden = !(s && s.state === "holding");
+    var clear = document.getElementById("btn-tilt-clear"), asks = !!s && s.state === "holding";
+    if (asks && clear.hidden) el.parentNode.scrollTop = 0;       // 3.458.B: seen, if the alerts' column was scrolled
+    clear.hidden = !asks;
     renderTiltRecord();
   }
 
@@ -3999,6 +4001,31 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
       - (beside ? 0 : controls.offsetHeight);
   }
 
+  // ---------- 3.458.B: the alerts lie over the view on Drive ----------
+  // In the page's flow a banner moved the pad by its own height, under a
+  // finger. So on Drive the same elements, with their roles, lie in
+  // #drive-over, over the camera view; on the other tabs they are back in
+  // their places at the top.
+  const ALERTS = ["tilt-alert", "battery-banner", "tilt-record-line"].map(function (id) {
+    const el = document.getElementById(id), home = document.createComment(id);
+    el.before(home);
+    return { el: el, home: home };
+  });
+  // With the phone on its side the control is pinned, so nothing above can move
+  // it, and it stays while the view scrolls away. There the tilt alert and the
+  // battery banner stand in #drive-top, in the flow, and stick to the top.
+  function placeAlerts(tab) {
+    const over = document.getElementById("drive-over"), note = document.getElementById("drive-note"), badge = document.getElementById("pan-badge");
+    const drive = tab === "drive", beside = drive && getComputedStyle(document.getElementById("drive-controls")).position === "fixed";
+    ALERTS.forEach(function (a) {
+      const line = a.el.id === "tilt-record-line";
+      const at = !drive || beside && line ? a.home.parentNode : beside ? document.getElementById("drive-top") : over;
+      if (a.el.parentNode === at) return;
+      if (at === a.home.parentNode) a.home.after(a.el);
+      else at.insertBefore(a.el, at !== over ? null : a.el.id === "tilt-alert" ? note : badge);   // Clear first: nothing pushes it down
+    });
+  }
+
   // STOP and the controls come before the picture, and the picture before the
   // header: short of height, the header goes to one line, then goes, with the
   // banners' padding (twin.css), then the picture folds. Worked out from the
@@ -4017,7 +4044,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
 
   function sizeFpvCanvas() {
     syncTabBarHeight();
+    placeAlerts(document.body.dataset.tab);      // a turned phone
     const view = document.querySelector(".drive-view"), body = document.body.classList;
+    view.style.setProperty("--drive-top-h", document.getElementById("drive-top").offsetHeight + "px");
     const avail = availableWidth(view, 0);
     if (avail <= 0) return false;
     const held = !!joy.pin && getComputedStyle(document.getElementById("drive-controls")).position !== "fixed";
@@ -11646,24 +11675,6 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   // fixes that regardless of which tab a returning user lands on.
   let qrHideTimer = null, qrCountdownTimer = null;
 
-  // ---------- 3.458.B: the alerts lie over the view on Drive ----------
-  // In the page's flow a banner moved the pad by its own height, under a
-  // finger. So on Drive the same elements, with their roles, lie in
-  // #drive-over, over the camera view; on the other tabs they are back in
-  // their places at the top.
-  const ALERTS = ["tilt-alert", "battery-banner", "tilt-record-line"].map(function (id) {
-    const el = document.getElementById(id), home = document.createComment(id);
-    el.before(home);
-    return { el: el, home: home };
-  });
-  function placeAlerts(tab) {
-    const over = document.getElementById("drive-over"), note = document.getElementById("drive-note"), badge = document.getElementById("pan-badge");
-    ALERTS.forEach(function (a) {
-      if (tab !== "drive") { if (a.el.parentNode === over) a.home.after(a.el); }
-      else if (a.el.parentNode !== over) over.insertBefore(a.el, a.el.id === "tilt-alert" ? note : badge);   // Clear first: nothing pushes it down
-    });
-  }
-
   function switchTab(name, opts) {
     holdEnd("tab");     // 3.219: the D-pad being held leaves with its tab
     document.querySelectorAll(".tab-page").forEach(function (el) {
@@ -11753,7 +11764,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
   if (window.ResizeObserver) {
     const canvasObserver = new ResizeObserver(relayoutCanvases);
     // 3.398.B: and whatever takes height from the view.
-    [".drive-view", "header", "#env-banner", "#drive-controls", ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
+    [".drive-view", "header", "#env-banner", "#drive-top", "#drive-controls", ".tab-bar"].forEach(function (sel) { canvasObserver.observe(document.querySelector(sel)); });
     window.addEventListener("resize", relayoutCanvases);      // a height alone changes none of them
   } else {
     window.addEventListener("resize", relayoutCanvases);

@@ -23,7 +23,10 @@ ROOT = HERE.parents[1]
 sys.path[:0] = [str(HERE), str(ROOT)]
 OLD = "0279e4db"
 SIZES = {"360": (360, 640), "390": (390, 844), "430": (430, 932)}
+SIDES = {"844": (844, 390), "640": (640, 360)}      # a phone on its side: the control is pinned at the right, beside the page
 CELLS = ["/".join(c) for c in itertools.product(SIZES, ("eng", "std", "joy"), ("top", "scrolled"), ("up", "down"))]
+CELLS += ["/".join(c) for c in itertools.product(SIDES, ("eng", "std", "joy"), ("top", "scrolled"), ("up",))]
+CELLS += [f"turn/{m}/top/up" for m in ("eng", "std", "joy")]
 LOOKS = ["btn-look-left", "btn-look-center", "btn-look-right", "btn-tilt-up", "btn-tilt-down"]
 ARROWS = ["btn-forward", "btn-left", "btn-right", "btn-reverse", "btn-stop"] + LOOKS
 JOY = ["joystick", "btn-joystick-stop"] + LOOKS
@@ -59,8 +62,31 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
     for (const id of ids) { const e = document.getElementById(id); if (shown(e)) W.base[id] = box(e); }
     W.stops = stops.filter((id) => W.base[id]); W.on = true; };
   W.stop = () => { W.on = false; return {worst: W.worst, missed: W.missed, n: W.n, ids: Object.keys(W.base), stops: W.stops}; };
+  // On its side: every alert's words and Clear are on the screen, whole, seen, and off the pinned control.
+  W.beside = (ids) => { const bad = [], size = {}, foot = box(document.querySelector('.tab-bar'))[1], pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;
+    const meet = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
+    for (const id of ['env-banner', 'battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge']) { const e = document.getElementById(id);
+      if (!shown(e)) { if (id === 'drive-note' && !e.hidden) bad.push(id + ' is hidden with the view'); continue; }
+      const b = box(e); size[id] = Math.round((b[3] - b[1]) * 10) / 10;
+      for (const c of ids) { const k = document.getElementById(c); if (k.closest('#drive-controls, .stop-bar') && shown(k) && meet(b, box(k))) bad.push(id + ' lies on ' + c); }
+      for (const t of id === 'drive-note' ? [e] : e.querySelectorAll('.tilt-alert-text, .battery-title, #btn-tilt-clear')) { if (!shown(t)) continue; const r = box(t), what = t.id === 'btn-tilt-clear' ? 'Clear' : id;
+        if (id === 'drive-note' && scrollY > 0) continue;                        // it goes with the view, as upright
+        if (r[1] < -0.5 || r[3] > foot + 0.5) { bad.push(what + ' is cut: off the screen'); continue; }
+        if (t.scrollHeight > t.clientHeight + 1 && what !== 'Clear') bad.push(id + ' cuts its words');
+        for (const [x, y] of nine(r)) { const g = document.elementFromPoint(x, y); if (!e.contains(g) && getComputedStyle(e).pointerEvents !== 'none') { bad.push(what + ' is covered by ' + at(x, y)); break; } } } }
+    return {bad, size, side: true, picture: Math.round(pic * 10) / 10}; };
   // What is over the view once it is still: inside the view's box, off every control, half of the picture at the most, its words whole.
-  W.over = (ids) => { const bad = [], size = {}, view = box(document.querySelector('.drive-view')), pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;
+  // For a recount from the row alone: each part's box, the view's, the controls', what 9 points of a STOP and of Clear hit, and whether each text is whole.
+  W.detail = (ids) => { const boxes = {}, hits = {}, whole = {}, put = (id, e) => { if (shown(e)) boxes[id] = box(e).map((v) => Math.round(v * 10) / 10); };
+    put('view', document.querySelector('.drive-view')); put('picture', document.getElementById('fpv-canvas')); put('tab bar', document.querySelector('.tab-bar'));
+    for (const id of ['env-banner', 'battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge', 'btn-tilt-clear', ...ids]) put(id, document.getElementById(id));
+    for (const id of ['btn-stop', 'btn-joystick-stop', 'btn-stop-bar', 'btn-tilt-clear']) { const e = document.getElementById(id); if (shown(e)) hits[id] = nine(box(e)).map(([x, y]) => at(x, y)); }
+    for (const s of ['#drive-note', '#tilt-alert-text', '#battery-title', '#tilt-record-line']) { const e = document.querySelector(s); if (!shown(e)) continue; const b = box(e);
+      const words = document.createRange(); words.selectNodeContents(e); const w = words.getBoundingClientRect(), v = box(e.closest('.drive-view') || document.documentElement);
+      whole[s] = e.scrollHeight <= e.clientHeight + 1 && w.left >= b[0] - 0.5 && w.right <= b[2] + 0.5 && w.top >= Math.max(0, v[1]) - 0.5 && w.bottom <= Math.min(v[3], boxes['tab bar'][1]) + 0.5; }
+    return {boxes, hits, whole, words: Object.fromEntries(Object.keys(whole).map((s) => [s, document.querySelector(s).textContent]))}; };
+  W.over = (ids) => { if (getComputedStyle(document.getElementById('drive-controls')).position === 'fixed') return W.beside(ids);
+    const bad = [], size = {}, view = box(document.querySelector('.drive-view')), pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;
     const env = document.getElementById('env-banner'), from = shown(env) ? box(env)[3] : 0;
     const meet = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
     for (const id of ['battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge']) { const e = document.getElementById(id); if (!shown(e)) continue;
@@ -114,7 +140,7 @@ def cell(s, b, name, old):
             body = {**body, "usable": True, "v": 9.9, "level": level, "ladder": {**body.get("ladder", {}), "level": level,
                     "poweroff_in_s": 250.0 if level == "reserve" else None, "reserve_speed": 20}}
         route.fulfill(response=got, json=body)
-    page.set_viewport_size(dict(zip(("width", "height"), SIZES[size])))
+    page.set_viewport_size(dict(zip(("width", "height"), {**SIZES, **SIDES, "turn": SIZES["390"]}[size])))
     page.route("**/health", answer)
     page.route("**/battery", answer)
     if old:
@@ -147,9 +173,10 @@ def cell(s, b, name, old):
         change()
         page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")          # both reads, now
         for one in sel.split():
-            page.wait_for_function("([s, on]) => document.querySelector(s).checkVisibility() === on", arg=[one, shown], timeout=12000)
+            page.wait_for_function("([s, on]) => { const e = document.querySelector(s); return (s === '#drive-note' ? !e.hidden : e.checkVisibility()) === on; }", arg=[one, shown], timeout=12000)
         page.wait_for_timeout(300)
         rows.append({"cell": name, "event": what, **page.evaluate("held.stop()"), "over": page.evaluate("(i) => held.over(i)", ids),
+                     **({"detail": page.evaluate("(i) => held.detail(i)", ids)} if what.endswith("under battery and holding comes") or size == "turn" else {}),
                      "pressed": None if finger == "up" or mode == "std" else page.evaluate(
                          "(j) => j ? document.getElementById('joystick').classList.contains('holding') : document.getElementById('btn-left').classList.contains('holding')", mode == "joy"),
                      "lost": page.evaluate("held.lost")})
@@ -161,6 +188,19 @@ def cell(s, b, name, old):
     put = lambda **k: (lambda: plan.update(k))                                          # noqa: E731
     drop = lambda *k: (lambda: [plan.pop(x) for x in k])                                # noqa: E731
     BAT, TILT = "#battery-banner", "#tilt-alert"
+    if size == "turn":                           # the phone is turned with the alerts up, each way
+        on, off = put(health=HOLDING, battery="reserve"), drop("health", "battery")
+        event("both come, upright", on, BAT + " " + TILT, True)
+        for way, (w, h) in {"on its side": SIDES["844"], "upright again": SIZES["390"]}.items():
+            page.set_viewport_size({"width": w, "height": h})
+            page.wait_for_timeout(500)
+            event("still, turned " + way, lambda: None, BAT + " " + TILT, True)
+            event("both go, " + way, off, BAT + " " + TILT, False)
+            event("both come, " + way, on, BAT + " " + TILT, True)
+        page.unroute_all(behavior="ignoreErrors")
+        assert not p.errors, p.errors
+        p.ctx.close()
+        return rows
     both("battery low", BAT, put(battery="low"), drop("battery"))
     both("battery reserve", BAT, put(battery="reserve"), drop("battery"))
     both("tilt quiet", TILT, put(health={"unusable": True}), drop("health"))
@@ -223,7 +263,8 @@ def lane(args, cells):
 def faults(r):
     """What breaks a bar in this row: {bar: words}."""
     out = {}
-    moved = {i: w for i, w in r["worst"].items() if w[0] > 1}
+    beside = r["over"].get("side")               # on its side the Look buttons are in the page, not with the control
+    moved = {i: w for i, w in r["worst"].items() if w[0] > 1 and not (beside and i in LOOKS)}
     if moved:
         out[1] = f"{max(w[0] for w in moved.values())} px ({len(moved)} of {len(r['ids'])})"
     if r["missed"]:
@@ -235,6 +276,9 @@ def faults(r):
         out.setdefault(6 if "half" in w else 5 if "Clear" in w or "words" in w or "cut" in w or "covered" in w else 4, []).append(w)
     if r["cell"].startswith("360") and r["over"]["picture"] < 120:
         out[7] = r["over"]["picture"]
+    d = r.get("detail")
+    if d and not all(d["whole"].values()) and "scrolled" not in r["cell"]:
+        out.setdefault(5, []).append(f"words not whole: {[k for k, v in d['whole'].items() if not v]}")
     return out
 
 

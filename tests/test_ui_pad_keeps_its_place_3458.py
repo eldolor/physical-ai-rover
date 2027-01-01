@@ -29,11 +29,27 @@ def stack():
     s.close()
 
 
-@pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up"])
+@pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up", "844/joy/scrolled/up", "turn/std/top/up"])
 def test_no_control_moves_at_any_frame(browser, stack, name):  # noqa: F811
     rows = hold.cell(stack, browser, name, old=False)
-    assert len(rows) == {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 4 * name.endswith("up")
+    assert len(rows) == (7 if "turn" in name else {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 4 * name.endswith("up"))
     assert min(sum(r["n"].values()) for r in rows) >= hold.LEAST_FRAMES, "too few samples to judge"
+    assert {r["event"]: hold.faults(r) for r in rows if hold.faults(r)} == {}
+
+
+def test_all_of_the_alerts_at_once_are_whole_and_cover_no_control(browser, stack):  # noqa: F811
+    """M203: at 360 x 640 in Engineer mode they may take all of the picture, if each can be read and no control is covered."""
+    rows = hold.cell(stack, browser, "360/eng/top/up", old=False)
+    row = next(r for r in rows if r["event"] == "contact lost under battery and holding comes")
+    d = row["detail"]
+    assert d["whole"] == dict.fromkeys(["#drive-note", "#tilt-alert-text", "#battery-title", "#tilt-record-line"], True), d
+    assert d["hits"] == {"btn-stop": ["btn-stop"] * 9, "btn-tilt-clear": ["btn-tilt-clear"] * 9}
+    assert "Lost contact" in d["words"]["#drive-note"] and "shutting down" in d["words"]["#battery-title"]
+    for part in ("tilt-alert", "drive-note", "battery-banner", "tilt-record-line"):
+        a = d["boxes"][part]
+        for control in hold.ARROWS:
+            b = d["boxes"][control]
+            assert min(a[2], b[2]) <= max(a[0], b[0]) or min(a[3], b[3]) <= max(a[1], b[1]), (part, control)
     assert {r["event"]: hold.faults(r) for r in rows if hold.faults(r)} == {}
 
 
@@ -89,16 +105,17 @@ def test_lost_contact_a_shutdown_and_clear_are_never_hidden(browser, stack, size
     page = p.page
     page.set_viewport_size({"width": size[0], "height": size[1]})
     page.wait_for_timeout(700)
-    page.evaluate("""() => { for (const [id, words] of [['tilt-alert-text', 'The robot stopped because its front tipped down, as if over an edge. Check the floor ahead, then tap Clear to drive again.'],
+    page.evaluate("""() => { (window.plant = () => { for (const [id, words] of [['tilt-alert-text', 'The robot stopped because its front tipped down, as if over an edge. Check the floor ahead, then tap Clear to drive again.'],
             ['drive-note', 'Lost contact with the robot 2 s ago. If it is still moving, go to it and switch it off.'], ['battery-title', 'The robot is shutting down']]) {
             const e = document.getElementById(id); e.textContent = words; }
         for (const id of ['tilt-alert', 'btn-tilt-clear', 'drive-note', 'battery-banner']) document.getElementById(id).hidden = false;
         document.getElementById('battery-body').textContent = "Don't switch the Rover off until the light on its computer is out.";
-        document.getElementById('battery-banner').dataset.shutdown = 'failed'; }""")
-    got = page.evaluate("""() => { const view = document.querySelector('.drive-view').getBoundingClientRect();
+        document.getElementById('battery-banner').dataset.shutdown = 'failed'; })(); }""")
+    page.wait_for_timeout(300)
+    got = page.evaluate("""() => { plant(); const view = document.querySelector('.drive-view').getBoundingClientRect();
         const hit = (id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); const h = document.elementFromPoint((r.left + r.right) / 2, r.top + 12); return e.contains(h) && r.top + 12 < view.bottom; };
         const out = {clear: hit('btn-tilt-clear')};
-        for (const id of ['drive-note', 'battery-body']) { document.getElementById(id).scrollIntoView({block: 'nearest'}); out[id] = hit(id); }
+        for (const id of ['drive-note', 'battery-body']) { if (!hit(id)) document.getElementById(id).scrollIntoView({block: 'nearest'}); out[id] = hit(id); }
         return out; }""")
     assert got == {"clear": True, "drive-note": True, "battery-body": True}
     p.ctx.close()
@@ -109,3 +126,37 @@ def test_the_judge_names_each_broken_bar():
            "worst": {"btn-stop": [1.5, "frame"]}, "pressed": False, "lost": ["pointercancel"],
            "over": {"bad": ["tilt-alert leaves the view", "Clear is small", "tilt-alert is over half of the picture"], "picture": 110}}
     assert set(hold.faults(row)) == {1, 2, 3, 4, 5, 6, 7}
+
+
+@pytest.mark.parametrize("size", [(568, 320), (640, 360)])
+def test_on_its_side_the_alerts_reach_neither_the_stop_bar_nor_lost_contact(browser, stack, size):  # noqa: F811
+    """A tilt hold, a shutdown's words and the environment banner at once, page scrolled: the tallest column there is."""
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="joystick", engineer=False, init=hold.WATCH)
+    page = p.page
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.wait_for_timeout(500)
+    page.evaluate("""() => { held.env(); (window.plant = () => { const put = (id, words) => { const e = document.getElementById(id); e.textContent = words; };
+        put('tilt-alert-text', 'The robot stopped because its front tipped down, as if over an edge. Check the floor ahead, then tap Clear to drive again.');
+        put('battery-title', "The robot's computer is off. Now switch off the Rover");
+        put('battery-body', "It shut down and has stayed quiet since. This phone can't see the power itself, so if the light on the robot's computer is still on, wait for it to go out first.");
+        document.getElementById('battery-banner').dataset.shutdown = 'safe';
+        for (const id of ['tilt-alert', 'btn-tilt-clear', 'battery-banner']) document.getElementById(id).hidden = false; })(); }""")
+    page.locator("#env-banner").wait_for(state="visible")
+    page.evaluate("document.getElementById('btn-stop-bar').closest('.stop-bar').hidden = false")
+    page.evaluate("document.getElementById('btn-stop-bar').closest('.stop-bar').style.display = 'block'")
+    page.wait_for_timeout(300)
+    hits = """() => { plant(); const r = document.getElementById('btn-stop-bar').getBoundingClientRect(), c = document.getElementById('btn-tilt-clear').getBoundingClientRect();
+        const at = (x, y) => { const e = document.elementFromPoint(x, y); return e && e.id; };
+        return [[0.02, 0.15, 0.3, 0.5, 0.98].flatMap((k) => [r.top + 3, (r.top + r.bottom) / 2].map((y) => at(r.left + k * r.width, y))), at((c.left + c.right) / 2, (c.top + c.bottom) / 2)]; }"""
+    for y in (0, 60, 200):
+        page.evaluate("(y) => window.scrollTo(0, y)", y)
+        page.wait_for_timeout(100)
+        assert page.evaluate(hits) == [["btn-stop-bar"] * 10, "btn-tilt-clear"], y
+    # Lost contact under one alert, the page scrolled while the view is still on the screen.
+    page.evaluate("""() => { const all = plant; window.plant = () => { all(); document.getElementById('battery-banner').hidden = true; window.scrollTo(0, 30);
+        const e = document.getElementById('drive-note'); e.textContent = 'Lost contact with the robot 2 s ago.'; e.hidden = false; }; plant(); }""")
+    page.wait_for_timeout(300)
+    assert page.evaluate("""() => { plant(); const r = document.getElementById('drive-note').getBoundingClientRect(), a = document.getElementById('tilt-alert').getBoundingClientRect(),
+        v = document.querySelector('.drive-view').getBoundingClientRect(); return v.bottom - a.bottom < r.height || r.top >= a.bottom - 0.5; }""")
+    p.ctx.close()

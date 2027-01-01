@@ -369,7 +369,9 @@ inside it, so they cover no control and move none; what must stay in the page
 above the pad is taken from the view's height. The price is part of the
 picture while a banner is up (nearly all of it on a small phone that lost
 contact under two alerts), a battery banner cut to its title there, and no
-banner on the screen once the view is scrolled away.
+banner on the screen once the view is scrolled away. With the phone on its side
+the control is pinned and stays, so there the alerts stand at the top beside it
+and stay too.
 
 ### The battery level is the robot server's, and its last word stays on screen
 
