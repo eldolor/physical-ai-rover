@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01-robot-memory-orchestrator.md (the user's order, word
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.B, the inventory takes the names asked for, the floor-contact range and a height (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, estimate 4 h without `ready`, branch `plan/3.460-real-sightings-memory`)
 paused: no
-updated: 2027-01-01 11:48 (session_01JbXvZrTx7xYhCpWHeQRBWu, 3.460.B's sample and error model read; `control/inventory_store.py` added to its Touches)
+updated: 2027-01-01 12:12 (session_01JbXvZrTx7xYhCpWHeQRBWu, M216 passed to 3.460.B; its counted run is next)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 11:48 (session_01JbXvZrTx7xYhCpWHeQRBWu, 3.460.B's sample an
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M216 (2027-01-01): received. Its five conditions went to worker B at once, and they come before the counted run. Bar 4 stays as written. I expect it to FAIL (tuning seeds: 81.0% and 84.1% with the new rule, against 90%; simulator, no detector). The result comes to you before any of C's code.
 
 Reply to M214 (2027-01-01): received. The scope is set up as M214 says: 3.175 and 3.178 moved here from ros-alignment, 3.307 did not. Nothing goes to `dev` until the hold ends. C's design for the join of frame, pose and scan, and the list of places that can record a miss, come to session management before C's code.
 
@@ -32,6 +34,11 @@ In order, one worker at a time.
    label and position. The Rover's inventory is empty today, so nothing goes
    up. With the switch on it would, and the user's order says nothing new is
    uploaded. C's Touches need `control/inventory_store.py` for it.
+   The design also answers M216: (a) a recall goes to a name that CONTAINS the
+   target, a miss needs the whole name, so a moved "red backpack" would be
+   visited first for ever: close it, and say how; (b) a test that looks at
+   what is sent to S3; (c) every place a None or an empty answer can come from
+   on the real path.
 3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
 4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
