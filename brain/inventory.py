@@ -1058,6 +1058,7 @@ class Inventory:
                 if not any((label == lm.label or _name(label) == target)
                            and abs(_wrap(b - bearing)) <= GROUP_DEG for label, b in unplaced):
                     lm.look_without(target, pose, self.carry_seq)
+                    lm.sight = lm.sight or self.sight
 
     def _misses(self, pose, returns, pan_deg, fov_deg, joined, unplaced=()) -> None:
         for lm in self.landmarks:
@@ -1071,6 +1072,7 @@ class Inventory:
                 continue                      # seen there, just not ranged (3.60)
             if _new_view(lm._miss_pose, pose):
                 lm._miss_pose, lm._miss_frame = dict(pose), self.frames
+                lm.sight = lm.sight or self.sight     # 3.460.C: a look lowers it, so it fed it
                 if lm.carried and lm.seen_seq != self.carry_seq:
                     # 3.175.B: carried, unseen this mission, and looked at:
                     # stale for the chain, before the forgiveness.

@@ -1311,8 +1311,9 @@ path is the one before it and no read is added.
 
 1. **Ask.** `_HaltGate(on_ask=)` calls `_note_ask()` just before the robot is
    asked for a frame, so the moving rule knows when.
-2. **Capture.** `_observe(frame)` runs `_hold_capture(frame)`: pose, scan,
-   then odometry, held with the frame object in `self._capture`. Nothing is
+2. **Capture.** `_observe(frame)` runs `_hold_capture(frame)`: pose
+   (which alone carries in what was remembered, `_seed_inventory`), scan, then
+   odometry, held with the frame object in `self._capture`. Nothing is
    placed. A new frame replaces the held one. These reads run in a copied
    context with a link tally of their own (`_apart_from_the_tick`): one that
    goes unanswered is not the tick's lost link (3.208), and none raises.
@@ -1324,14 +1325,17 @@ path is the one before it and no read is added.
 
 **A moving robot.** A served frame may be `FRAME_AGE_S` (0.5 s,
 `robot/camera_stream.py` `DEFAULT_STALE_S`) old. `_moved_since()` adds up all
-the turning and path between the newest odometry read at least that long before
-the ask and the one read with the capture. Over `SIGHT_TURNED_DEG` (5) or
+the turning (the body's and the camera pan's, together) and path between the
+newest odometry read at least that long before the ask and the one read with the
+capture. Each read keeps the pan of the frame it was read with. Over `SIGHT_TURNED_DEG` (5) or
 `SIGHT_MOVED_M` (0.20 m) the frame is `moving` and no evidence. So is one with
 no read old enough, no usable odometry, or a path that shrank (a robot server
 that started again). Reads come from the capture and from `_guarded_vision`'s
 own, and only those since the one it measures from are kept. The report's
 `sight_frames` counts every frame by what it came to; the table is in
-`docs/engineering/perception/ENGINEERING.md`, "What counts as a look".
+`docs/engineering/perception/ENGINEERING.md`, "What counts as a look". **Known
+gap:** odometry gives a net heading, so a turn and its way back wholly between
+two reads does not show, and that frame is joined.
 
 ### A shutdown right after a mission's end (3.434.B)
 

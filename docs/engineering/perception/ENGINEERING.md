@@ -414,12 +414,13 @@ miss is inferred from it.
 | `absent`, with no crop or a best P under `ABSENT_FLOOR_P` (0.05) | `absent` | a look for the target's name alone |
 | `absent` at or above the floor, or with crops and no score that reads | `borderline` | nothing |
 | a sighting or a look with no capture of that frame | `no_capture` | nothing |
-| the same, and the body moved | `moving` | nothing |
+| the same, and the body or the camera's pan moved | `moving` | nothing |
 | the same, and the picture (`captured_at`) was joined already | `repeat` | nothing |
+| the same, and the pose was unusable or on another map | `no_pose` | nothing |
 | anything after the mission ended | not counted | nothing |
 
-  A joined frame whose pose, scan or pan is not usable is none either
-  (`observe()`, as before; a pan that is not finite is no capture). Three
+  A look with no usable scan misses nothing (`observe()`, as before), and a pan
+  that is not finite is no capture. Three
   `absent` answers look like a real look and are not told apart: a black or
   covered picture, a small target crowded out by the crop cap, and a thing
   under the picture or too far to make out. 3.460.E measures them.
@@ -437,7 +438,8 @@ miss is inferred from it.
   own label clears all of it, one under another name clears the targets that
   name contains. Its row key is absent when empty.
 * **Who fed it** (3.460.C). `Inventory(sight=SIGHT_PERCEPTION)` marks the report
-  and every landmark it places with `sight: perception`. The landmark's mark is
+  and every landmark it places, or looks at without seeing, with
+  `sight: perception`. The landmark's mark is
   saved, carried by `seed()` whoever feeds the next mission, and kept by a
   merge. No mark, no key. `InventoryStore._save()` uploads no report that has
   either (`from_perception()`, asked after a callable report is built): the
@@ -938,6 +940,11 @@ commit.
   at 10 degrees up and 0.59 m at 20, so low things nearer than that would be
   missed wrongly. Its far limit is 3.0 m for every size of thing. The occlusion
   test reads the lidar, which passes over a low thing in front of another.
+- **A wrong thing stays remembered after the arrival check says no** (3.460.C).
+  Frames that read `detected` before the no are sightings under the target's
+  name, and the frames after it are `refused`, which is no miss. So a later
+  find goes there first. 3.460.G is the rule for it. The simulator's stand-in
+  makes no false detections, so no bar of 3.460.C measured this.
 - **Inventory precision costs of the forgiven miss.** 3.46 sweep 3
   (fresh missions) met every bar (recall 96.6%, precision 97.2%); on
   sweep 1's missions the same rule reads precision 91.7%: a 1:1 vote

@@ -1068,8 +1068,8 @@ LOOK_MATCH_DEG = 15.0    # 3.162: a detection this close to a landmark's bearing
 
 # 3.460.C (C1, C10 point 4): a served camera frame may be this old
 # (`robot/camera_stream.py` DEFAULT_STALE_S), so the pose read with it is the
-# frame's only if the body has hardly moved since this long before it was asked
-# for: at most this much turning and path, all of it counted. Chosen to stay
+# frame's only if the robot has hardly moved since this long before it was asked
+# for: at most this much turning (body and camera pan) and path, all counted. Chosen to stay
 # under the inventory's MERGE_M with the range error; 3.460.E checks them.
 FRAME_AGE_S = 0.5
 SIGHT_TURNED_DEG = 5.0
@@ -1391,7 +1391,7 @@ class MissionRunner:
                               if self._sight_on else None)
         self._capture: Optional[Capture] = None
         self._sight_asked_at: Optional[float] = None     # when the last frame was asked for
-        self._sight_odo: collections.deque = collections.deque()    # (clock, path m, heading deg)
+        self._sight_odo: collections.deque = collections.deque()    # (clock, path m, heading, pan)
         self._sight_stamp = None                         # `captured_at` of the last frame joined
         self.sight_frames: collections.Counter = collections.Counter()   # what each frame came to
         self.inventory = (Inventory(edge_gap_m=EDGE_GAP_M if inventory_edge_gate else None,
@@ -3718,7 +3718,7 @@ class MissionRunner:
             self._tick_odometry = frame["odometry"]          # 3.373.I: the step row's
             self._db_call("odometry", frame["odometry"])     # 3.359: distance driven
             if self._sight_on:
-                self._note_odometry(frame["odometry"])
+                self._note_odometry(frame["odometry"], frame.get("pan_deg"))
         except Exception as e:  # noqa: BLE001
             logger.debug("odometry unavailable this frame: %s", e)
         if self.mission_policy.paid_call_per_step:
@@ -5481,34 +5481,37 @@ class MissionRunner:
     def _note_ask(self) -> None:
         self._sight_asked_at = self.clock()
 
-    def _note_odometry(self, odo) -> bool:
-        """Keep one odometry read, stamped after it came back; False when it
-        gives no measure of motion. Path that shrank is a robot server that
+    def _note_odometry(self, odo, pan_deg=None) -> bool:
+        """Keep one odometry read and the pan of the frame it was read with,
+        stamped after it came back; False when it gives no measure of motion. Path that shrank is a robot server that
         started again: nothing before it compares."""
         odo = odo or {}
         path, heading = odo.get("distance_m"), odo.get("heading_deg")
         if not odo.get("usable") or path is None or heading is None:
             return False
-        path, heading = float(path), float(heading)
-        if not (math.isfinite(path) and math.isfinite(heading)):
+        path, heading, pan = float(path), float(heading), float(pan_deg or 0.0)
+        if not all(math.isfinite(v) for v in (path, heading, pan)):
             return False
         if self._sight_odo and path < self._sight_odo[-1][1]:
             self._sight_odo.clear()
-        self._sight_odo.append((self.clock(), path, heading))
+        self._sight_odo.append((self.clock(), path, heading, pan))
         return True
 
     def _moved_since(self, asked_at: float) -> bool:
-        """Whether the body turned or drove too far, up to the last odometry
-        read, since a read at least FRAME_AGE_S before `asked_at`. All the
-        motion between the reads is added up, so a burst and its way back
-        both count. No such read: unknown, so it counts as moved."""
+        """Whether the camera turned or the body drove too far, up to the last
+        odometry read, since a read at least FRAME_AGE_S before `asked_at`.
+        Turning is the body's and the pan's together (a served picture carries
+        the pan of now, not of when it was taken). The motion between the reads
+        is added up, so a turn and its way back both count when a read lies
+        between them; wholly between two reads they do not show. No read old
+        enough: unknown, so it counts as moved."""
         reads, oldest = self._sight_odo, asked_at - FRAME_AGE_S + 1e-6
         while len(reads) > 1 and reads[1][0] <= oldest:
             reads.popleft()                # a later frame is asked for later still
         if not reads or reads[0][0] > oldest:
             return True
         kept = list(reads)
-        turned = sum(abs(_wrap_deg(b[2] - a[2])) for a, b in zip(kept, kept[1:]))
+        turned = sum(abs(_wrap_deg(b[2] - a[2])) + abs(b[3] - a[3]) for a, b in zip(kept, kept[1:]))
         return turned > SIGHT_TURNED_DEG or kept[-1][1] - kept[0][1] > SIGHT_MOVED_M
 
     def _apart_from_the_tick(self, fn: Callable):
@@ -5535,16 +5538,17 @@ class MissionRunner:
             if self._ended():
                 return                        # no reads once the mission has ended
 
+            pan = float(frame.get("pan_deg") or 0.0)
+
             def read():
                 scan = self.robot.get_scan(max_range_m=INVENTORY_RANGE_M + 0.5)
                 x = self._lidar_x_m()
-                return scan, x, self._note_odometry(self.robot.get_odometry())
+                return scan, x, self._note_odometry(self.robot.get_odometry(), pan)
             pose = self._apart_from_the_tick(self.world.get_pose)
             self._seed_inventory(pose)        # on the pose alone: no scan is no lost memory
-            scan, lidar_x_m, measured = self._apart_from_the_tick(read)
-            pan = float(frame.get("pan_deg") or 0.0)
             if not math.isfinite(pan):
                 raise ValueError(f"the frame's pan is {pan}")
+            scan, lidar_x_m, measured = self._apart_from_the_tick(read)
             self._capture = Capture(frame=frame, pose=pose, scan=scan, lidar_x_m=lidar_x_m,
                                     pan_deg=pan, step=self._ticks,
                                     moving=not measured or self._moved_since(self._sight_asked_at))
@@ -5573,15 +5577,18 @@ class MissionRunner:
             with self._lock:
                 if self._ended():
                     return                    # ended meanwhile: the report is saved
-                self.sight_frames[why] += 1
                 if detections is None:
+                    self.sight_frames[why] += 1
                     return
                 self._sight_stamp = stamp
+                before = self.inventory.frames
                 self.inventory.observe(
                     detections, capture.pose, capture.scan, pan_deg=capture.pan_deg,
                     fov_deg=float(frame.get("fov_deg") or DEFAULT_FOV_DEG),
                     room=frame.get("room", "unknown"), step=capture.step,
                     lidar_x_m=capture.lidar_x_m, asked=asked, floor_camera=self._sight_camera)
+                # Not taken: no usable pose, or one on another map.
+                self.sight_frames[why if self.inventory.frames > before else "no_pose"] += 1
         except Exception as e:  # noqa: BLE001
             self._sight_failed(e)
 

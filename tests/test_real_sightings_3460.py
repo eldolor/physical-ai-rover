@@ -731,6 +731,21 @@ def test_a_candidate_alone_is_enough_and_so_is_the_reports_own_mark(tmp_path):
     assert s3.puts == []
 
 
+@pytest.mark.parametrize("row, asked", [(RED, "red backpack"), (RED, "backpack")])
+def test_a_landmark_perception_only_missed_keeps_its_reports_local_too(tmp_path, row, asked):
+    """Its belief, or its `not_found`, came from perception (Thermos)."""
+    s3 = _Bucket()
+    store = _store(tmp_path, s3)
+    store.save("zero", {"frame_id": "f1", "carry_seq": 3, "reported": [dict(row)], "candidates": []})
+    uploaded = len(s3.puts)
+    on = Inventory(sight=inv.SIGHT_PERCEPTION)
+    on.seed("f1", store.latest_for("f1"))
+    _absent(on, asked=(asked,))
+    store.save("one", on.report())
+    _mission_on(store, "two", None, ["sofa"], scan=_scan({0: 3.5}))
+    assert uploaded == 1 and len(s3.puts) == 1
+
+
 def test_an_older_report_in_s3_never_becomes_the_head(tmp_path):
     old = {"frame_id": "f1", "carry_seq": 99, "reported": [{**RED, "label": "old"}]}
     s3 = _Bucket(held=old)
@@ -804,7 +819,7 @@ class _Bench:
         """One frame through the gate and the guard, a second after the last,
         from `at`; returns what the vision call raised, if it did."""
         from control.mission_runner import VisionUnavailable
-        self.r._note_odometry(self.r.robot.get_odometry())       # the last tick's read
+        self.r._note_odometry(self.r.robot.get_odometry(), self.frames.get("pan_deg"))    # the last tick's read
         self.clock += wait
         if at is not None:
             self.x, self.y = at
@@ -899,6 +914,15 @@ def test_low_things_are_ranged_by_the_floor_under_the_box(monkeypatch):
     b.look({**SEEN, "box": d["box"], "image_size": [W, H]})
     row = b.r.inventory_report()["candidates"][0]
     assert -row["y_m"] == pytest.approx(1.2, abs=0.02) and row["range_from"] == "floor"
+
+
+def test_a_frame_with_no_usable_pose_is_counted_as_that(monkeypatch):
+    b = _Bench(monkeypatch)
+    b.look(_says("absent"))
+    b.usable = False
+    b.look(_says("absent"))
+    b.look(SEEN)
+    assert b.r.sight_frames == {"absent": 1, "no_pose": 2} and b.r.inventory.frames == 1
 
 
 @pytest.mark.parametrize("what", ["pose", "scan", "pan", "pose raises", "odometry raises"])
@@ -1027,6 +1051,37 @@ def test_heading_wraps(monkeypatch):
     for b.clock, b.turned in ((0.0, 179.0), (0.6, -179.0)):
         b.r._note_odometry(b.r.robot.get_odometry())
     assert not b.r._moved_since(0.6)
+
+
+@pytest.mark.parametrize("pan, turn, lost", [(4.0, 0.0, False), (6.0, 0.0, True), (-90.0, 0.0, True),
+                                             (3.0, 3.0, True), (3.0, -3.0, True)])
+def test_the_pan_and_the_body_turn_together(monkeypatch, pan, turn, lost):
+    b = _Bench(monkeypatch)
+    b.look(_says("unavailable"))
+    b.frames, b.turned = {"pan_deg": pan}, turn
+    b.clock += 0.6
+    b.answer = {"_perception": _says("absent")}
+    b.r._guarded_vision(b.r._gated.get_camera_frame())
+    assert b.r.sight_frames["moving"] == lost
+    b.look(_says("absent"))                          # a second later, standing there
+    assert b.r.sight_frames["absent"] == 1 + (not lost)
+
+
+@pytest.mark.parametrize("rule", [True, False])
+def test_a_frame_from_before_a_pan(monkeypatch, rule):
+    """Planted: a picture from before the camera swung 90 degrees, stamped with
+    the pan after it. The keys were dead ahead at 2 m."""
+    b = _Bench(monkeypatch, head=False)
+    b.scan = _scan(default=2.0)
+    b.look(_says("unavailable"))
+    if not rule:
+        monkeypatch.setattr(b.r, "_moved_since", lambda asked_at: False)
+    b.frames = {"pan_deg": -90.0}
+    b.clock += 0.6
+    b.answer = {"_perception": {**SEEN, "pan_deg": -90.0, "bearing_deg": -90.0}}
+    b.r._guarded_vision(b.r._gated.get_camera_frame())
+    wrong = [lm for lm in b.r.inventory.landmarks if math.hypot(lm.x, lm.y + 2.0) > inv.MERGE_M]
+    assert len(wrong) == len(b.r.inventory.landmarks) == (0 if rule else 1)
 
 
 @pytest.mark.parametrize("why", ["no read old enough", "no odometry", "the path shrank"])
