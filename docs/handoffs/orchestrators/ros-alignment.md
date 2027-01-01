@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-26a-ros-alignment-orchestrator.md
 slots: 0 (M209, 2027-01-01: the session did 3.175.K itself, docs only; the scope rests)
 running: none. 3.175.K (design) done; 3.175.L (build and run) starts only on the user's own yes, sent by session management
 paused: no (lifted by the user, 2026-12-12 ~14:40 UTC, one worker)
-updated: 2027-01-01 09:58 (session_01JbXvZpEyTWGbdUYy4vcQSe, 3.175.K)
+updated: 2027-01-01 09:55 (session_01JbXvZpEyTWGbdUYy4vcQSe, 3.175.K)
 ---
 
 # ros-alignment
