@@ -186,7 +186,6 @@ body.env-flagged .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--e
 .drive-over .battery-title { font-size: var(--fs-body); }
 .drive-over :is(.battery-body, .battery-detail) { display: none; }
 .drive-over > .tilt-record-line { background: var(--surface); padding: 1px 6px; border-radius: var(--radius-sm); }
-.drive-over > .tilt-alert:not([hidden]) ~ .tilt-record-line { display: none; }   /* the alert says it */
 .drive-view .fpv-wrap { margin-top: 0; }
 .drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
 .fpv-box { position: relative; }

@@ -153,8 +153,7 @@ connection readouts: `setConnStatus`, `setVoicedConnStatus`, and since Stage 3B
 
 **The alerts on Drive** (3.458.B): in the page's flow a banner moved the pad by its height, under a finger. So while Drive is
 open `placeAlerts()` (from `switchTab()`) keeps `#tilt-alert`, `#battery-banner` and `#tilt-record-line` in `#drive-over`, over the
-camera view and inside its box, and puts them back at the top on the other tabs. There the battery banner is its title alone and the
-record line hides while the alert is up. The column sticks to the top of the screen while the view is on it. Only the environment
+camera view and inside its box, and puts them back at the top on the other tabs. There the battery banner is its title alone. The column sticks to the top of the screen while the view is on it. Only the environment
 banner still comes in above the pad: a `MutationObserver` runs `relayoutCanvases()` in the same task, the view gives up its
 height (`envBannerRoom()`), and `body.pad-on-screen` (an `IntersectionObserver` on `#drive-controls`) turns the browser's scroll
 anchoring off while the pad shows. A new thing above the pad must lie over the view or be given up by it in the same way:
