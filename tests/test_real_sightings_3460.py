@@ -790,3 +790,97 @@ def test_the_recall_and_last_seen_pass_over_the_same_rows():
         assert [p["y_m"] for p in said["places"]] == want == [y for _, y in _recalled(head, name)]
     only = last_seen.answer("backpack", {**head, "reported": rows[:1]})
     assert only["status"] == last_seen.DOUBTFUL and only["place"] is None
+
+
+# ---------- C4: nothing new uploaded ----------
+
+class _Bucket:
+    """A fake S3 that keeps every `put_object`, and would serve an old report
+    to anyone who asked it."""
+
+    def __init__(self, held=None):
+        self.puts, self.held, self.reads = [], held, []
+
+    def put_object(self, **kw):
+        self.puts.append(json.loads(kw["Body"]))
+
+    def __getattr__(self, name):
+        def read(**kw):
+            self.reads.append(name)
+            return self.held
+        return read
+
+
+def _store(tmp_path, s3):
+    from control.inventory_store import InventoryStore
+    return InventoryStore(str(tmp_path), bucket="b", robot="r", client=s3)
+
+
+def _mission_on(store, name, sight, dets=(), lazy=False, scan=None):
+    """One mission's inventory on the saved map f1: carried in, one look, saved."""
+    i = Inventory(sight=sight)
+    i.seed("f1", store.latest_for("f1"))
+    i.observe([{"label": d, "bearing_deg": 0.0} for d in dets], {**_pose(), "frame_id": "f1"},
+              scan or _scan({0: 2.0}), asked=None if sight is None else list(dets))
+    out = store.save(name, i.report if lazy else i.report())
+    return i, out
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+def test_a_find_with_the_switch_on_then_one_with_it_off_upload_nothing(tmp_path, lazy):
+    s3 = _Bucket()
+    store = _store(tmp_path, s3)
+    on, out = _mission_on(store, "one", inv.SIGHT_PERCEPTION, ["keys"], lazy)
+    assert out["local"] and out["s3"] is None and not out["errors"]
+    assert on.report()["candidates"][0]["sight"] == "perception"
+    off, out = _mission_on(store, "two", None, ["sofa"], lazy, scan=_scan({0: 3.5}))
+    assert off.carried == 1 and off.report().get("sight") is None and len(off.landmarks) == 2
+    assert out["local"] and out["s3"] is None and s3.puts == []
+
+
+def test_a_candidate_alone_is_enough_and_so_is_the_reports_own_mark(tmp_path):
+    from control.inventory_store import from_perception
+    row = {"label": "keys", "sight": "perception"}
+    for kept in ({"candidates": [row]}, {"reported": [{"label": "sofa"}, row]}, {"sight": "perception"}):
+        assert from_perception(kept)
+    for free in ({}, {"reported": [{"label": "sofa"}], "candidates": None}, {"reported": ["x"]}, None):
+        assert not from_perception(free)
+    s3 = _Bucket()                       # a find that only looked and saw nothing
+    _mission_on(_store(tmp_path, s3), "one", inv.SIGHT_PERCEPTION)
+    assert s3.puts == []
+
+
+def test_an_older_report_in_s3_never_becomes_the_head(tmp_path):
+    old = {"frame_id": "f1", "carry_seq": 99, "reported": [{**RED, "label": "old"}]}
+    s3 = _Bucket(held=old)
+    store = _store(tmp_path, s3)
+    assert store.latest_for("f1") is None
+    _mission_on(store, "one", inv.SIGHT_PERCEPTION, ["keys"])
+    assert [d["label"] for d in store.latest_for("f1")["candidates"]] == ["keys"]
+    assert s3.reads == [] and s3.puts == []
+
+
+def test_with_the_switch_off_the_upload_is_what_it_was(tmp_path):
+    from control.inventory_store import _for_s3
+    s3 = _Bucket()
+    i, out = _mission_on(_store(tmp_path, s3), "one", None, ["sofa"])
+    assert out["s3"] and s3.puts == [json.loads(json.dumps(_for_s3(i.report())))]
+    assert not {"sight", "not_found"} & set(s3.puts[0]["candidates"][0]) and "sight" not in s3.puts[0]
+
+
+@pytest.mark.parametrize("carried_is", ["fed", "joined"])
+def test_the_mark_survives_a_merge(carried_is):
+    i = _carried({**RED, "sight": "perception"} if carried_is == "fed" else RED,
+                 RED | {"y_m": -2.9} | ({} if carried_is == "fed" else {"sight": "perception"}))
+    a, b = i.landmarks
+    i._absorb(a, [b])
+    assert a.sight == "perception"
+
+
+def test_what_not_found_says_stays_local():
+    from control.inventory_store import _for_s3
+    i = _carried(RED)
+    _absent(i)
+    i.landmarks[0].last_step = 1                 # as if this mission had seen it
+    assert "not_found" in i.report()["reported"][0]
+    assert "not_found" not in _for_s3(i.report())["reported"][0]

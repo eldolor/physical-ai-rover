@@ -14,7 +14,8 @@ its own prefix:
 What is stored is `brain.inventory.Inventory.report()`: labels, map
 positions, beliefs and votes -- **never an image**. It is still a list of
 what is in someone's home, which is why it goes to the private bucket and
-nowhere else.
+nowhere else. A report a real detector fed, or that carries one landmark it
+fed, goes nowhere at all but the local file (3.460.C, `from_perception()`).
 
 **A failure here never fails a mission.** The mission is over when this
 runs; `save()` records what went wrong in its return value and the log, and
@@ -108,6 +109,17 @@ _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_
 # estimated height and the range it was read at: nothing new is uploaded.
 # And (3.460.C) the targets two looks did not find there.
 _LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "height_m", "range_from", "not_found")
+
+
+def from_perception(report) -> bool:
+    """3.460.C: whether a real detector fed this report, or any landmark in it
+    (`sight`, set by `Inventory` and carried with the landmark). Real names and
+    places in a home: kept on this disk, never uploaded, so once a chain holds
+    one its later reports stay here too, whoever feeds them."""
+    if not isinstance(report, dict):
+        return False
+    rows = [d for key in ("reported", "candidates") for d in report.get(key) or []]
+    return any(isinstance(d, dict) and d.get("sight") for d in [report, *rows])
 
 
 def _for_s3(report: dict) -> dict:
@@ -257,7 +269,9 @@ class InventoryStore:
             # whether it was written).
             _local_done(out["local"] is not None, "; ".join(out["errors"]) or None)
             _local_done = None
-        if self.bucket:
+        if self.bucket and from_perception(report):
+            logger.info("inventory %s: kept on this disk, real sightings are not uploaded", mission_id)
+        elif self.bucket:
             key = f"{self.prefix}/{self.robot}/{name}"
             try:
                 upload = json.dumps(_for_s3(report), indent=1, sort_keys=True)
