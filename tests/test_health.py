@@ -253,3 +253,19 @@ def test_a_survey_on_the_paid_room_source_is_described_not_judged(patched, capsy
     patched(robot_body=HEALTHY_ROBOT, brain_body={**HEALTHY_BRAIN, "room_label_source": "cloud"})
     assert health.main([]) == 0
     assert "room_label_source" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("stop_owed", [True, False])
+@pytest.mark.parametrize("stop_file", ["ok", "failed", "off"])
+def test_a_stop_owed_and_its_file_are_described_never_judged(patched, stop_owed, stop_file):
+    """3.448.C: a person's Stop still owed is their choice, and a disk that
+    fails is the machine's. Neither is a release fault."""
+    patched(robot_body=HEALTHY_ROBOT, brain_body=HEALTHY_BRAIN)
+    older = health.check_robot(health.DEFAULT_ROBOT_URL)
+    patched(robot_body={**HEALTHY_ROBOT, "stop_owed": stop_owed, "stop_file": stop_file},
+            brain_body=HEALTHY_BRAIN)
+    newer = health.check_robot(health.DEFAULT_ROBOT_URL)
+    assert newer["description"]["stop_owed"] is stop_owed
+    assert newer["description"]["stop_file"] == stop_file
+    assert (older["description"]["stop_owed"], older["description"]["stop_file"]) == (None, None)
+    assert (newer["status"], newer["problems"]) == (older["status"], older["problems"]) == (health.OK, [])
