@@ -167,7 +167,8 @@ anchoring off while the pad shows. A new thing above the pad must lie over the v
 
 **One STOP for both controls** (3.458.C). `#btn-stop` is the first child of `#drive-controls`, a grid of two columns: STOP, and 200 px for
 `#joystick-wrap` or `.dpad`, whichever `applyDriveView()` shows. STOP's foot is 40 px above theirs. In Standard mode, and where the view does not fill, the controls
-are 200 px high with either (`CONTROLS_H` in `app.js` is that and the 8 px under them, as `twin.css` has it); Engineer mode's arrows take 168 px where the view fills, and there the foot is fixed.
+are 200 px high with either (`CONTROLS_H` in `app.js` is that and the 8 px under them, as `twin.css` has it); Engineer mode's arrows take 168 px where the picture is shown and the view fills, and there the foot is fixed.
+Under a folded view the block keeps its height in Engineer mode too, with the arrows at its top: a view at its lowest (48 px) has nothing to take up the 32 px. So `sizeFpvCanvas()` takes `folded` off before it measures, and measures again once it is on.
 `sizeFpvCanvas()` judges whether the view fills with the taller control, so a swap does not change the answer. The handlers are as before: `landOn()` and
 `clickOn()` with `driveStop()`. `evaluations/moving-pad-3458/one_place.py` is the judge, and `tests/test_ui_one_stop_3458.py` runs part of it.
 The alerts' column goes back to its top when a tilt alert comes or says something else (`data-kind` on `#tilt-alert`).

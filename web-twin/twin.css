@@ -177,7 +177,10 @@ html:has(body[data-tab="drive"]) { scroll-padding-bottom: calc(var(--tab-bar-h, 
    (app.js's CONTROLS_H, with the 8 px under them), so a swap moves nothing. */
 .drive-controls { position: relative; display: grid; grid-template-columns: 1fr 200px; column-gap: 12px; align-items: end;
   min-height: 208px; padding-bottom: 8px; }
-body.debug-readouts .drive-stage.fills .drive-controls { min-height: 0; }
+/* Engineer's arrows leave the 32 px to the picture. A folded view has none, and at its 48 px it cannot take them up:
+   there the block keeps its height, for STOP's sake, and the arrows stand at its top, clear of the STOP bar. */
+body.debug-readouts .drive-stage.fills .drive-view:not(.folded) ~ .drive-controls { min-height: 0; }
+body.debug-readouts .drive-view.folded ~ .drive-controls .dpad { align-self: start; }
 #btn-stop { grid-column: 1; grid-row: 1; height: 88px; margin-bottom: 40px; padding: 12px 0; font-size: var(--fs-md); }
 .drive-view { min-width: 0; position: relative; }
 /* 3.458.B: the alerts over the view, out of the flow. They stay inside its box,
@@ -1306,6 +1309,7 @@ body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-t
   .drive-controls.drive-controls { position: fixed; z-index: 9; width: 312px; min-height: 200px; padding-bottom: 0;
     right: calc(max(0px, (100% - 800px) / 2) + 20px + env(safe-area-inset-right));
     bottom: calc(var(--tab-bar-h, 62px + env(safe-area-inset-bottom)) + 68px); }   /* the tab bar and the STOP bar's row (3.408.B) */
+  body.debug-readouts .drive-view.folded ~ .drive-controls .dpad { align-self: end; }
   .drive-note { max-height: 100cqh; }                  /* 3.458.B: alone over the view here, and under #drive-top once scrolled */
   .drive-over-box > .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--drive-top-h, 0px) + 2px); }
   body.env-flagged .drive-over-box > .drive-over { top: calc(env(safe-area-inset-top, 0px) + var(--env-banner-h, 30px) + var(--drive-top-h, 0px) + 2px); }

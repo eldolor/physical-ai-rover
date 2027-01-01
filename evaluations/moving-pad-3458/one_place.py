@@ -11,6 +11,7 @@ from the robot server. `new` is the page in `web-twin/`, `today` the page before
 """
 import argparse
 import collections
+import contextlib
 import itertools
 import json
 import pathlib
@@ -26,6 +27,10 @@ import one_stop  # noqa: E402
 
 SIZES = {"360": (360, 640), "390": (390, 844), "430": (430, 932), "320": (320, 568), "844": (844, 390), "640": (640, 360)}
 CELLS = ["/".join(c) for c in itertools.product(SIZES, ("std", "eng"), ("top", "scrolled"), ("plain", "env"))]
+# Two very short upright screens, where the picture is folded: bars 1 to 4, Engineer mode.
+SIZES.update({"320x390": (320, 390), "360x440": (360, 440)})
+SHORT = [f"{s}/eng/top/{b}" for s in ("320x390", "360x440") for b in ("plain", "env")]
+CELLS += SHORT
 CAUSES = {"std": [("the page's own retry", True), ("drive: ros", False), ("drive: direct", True), ("a reconnect, GET /wheels fails", False),
                   ("the retry after it", True), ("a held joystick is refused", False)],
           "eng": [("the switch", False), ("the switch", True)]}
@@ -36,6 +41,7 @@ PLANTS = {
     "moved": ("twin.css", None, "\nbody.drive-joystick #btn-stop { margin-bottom: 16px; }"),
     "dead": ("app.js", '    document.body.classList.toggle("drive-joystick", view === "joystick");',
              '    document.body.classList.toggle("drive-joystick", view === "joystick"); document.getElementById("btn-left").disabled = true; joy.el.style.pointerEvents = "none";'),
+    "asleep": ("app.js", 'joy.el.setAttribute("aria-disabled", joy.enabled ? "false" : "true");', 'joy.el.setAttribute("aria-disabled", "true");'),
     "no wait": ("app.js", "if (view !== state.driveView && (driveFingers.size || hold.action)) return;   // on release", ""),
     "own row": ("twin.css", None, "\n#btn-stop.danger { grid-column: 1 / -1; grid-row: 1; height: 52px; margin: 0 0 6px; } .joystick-wrap.joystick-wrap, .dpad.dpad { grid-row: 2; }"),
 }
@@ -180,59 +186,81 @@ def took(w, s, since):
     return {"stops": len(stops), "drives": [(r["p"], r["body"][:60]) for r in w.p.net.by.values() if r["m"] == "POST" and r["asked"] >= since and drives(r)]}
 
 
+@contextlib.contextmanager
+def kept(rows, name, p, s):
+    """What a cell has seen stays when it breaks off. A page that does not come round while both servers answer is a miss, not a void cell."""
+    from playwright.sync_api import TimeoutError as Late
+    try:
+        yield
+    except Exception as e:
+        traceback.print_exc()
+        words = f"{type(e).__name__}: {e}"[:400]
+        rows.append({"cell": name, "threw": [words]} if isinstance(e, Late) and answers(s) else {"cell": name, "void": words})
+    if p.errors:
+        rows.append({"cell": name, "threw": p.errors[:3]})
+
+
+def answers(s):
+    import httpx
+    try:
+        return all(httpx.get(at + "/health", timeout=5).status_code < 500 for at in (s.robot, s.body))
+    except httpx.HTTPError:
+        return False
+
+
 def cell(s, b, name, page="new", plant=None):
     from tests import stop_queue as q
     size, mode, scroll, banner = name.split("/")
     w = Swapped(q, s, b, size, mode, banner == "env", page, plant, failing=mode == "std")
     rows, heading = [], q.Heading(s)
     try:
-        for i, (what, joystick) in enumerate(CAUSES[mode]):
-            w.page.evaluate("(y) => scrollTo(0, y)", 60 if scroll == "scrolled" else 0)
-            w.page.wait_for_timeout(150)
-            row = {"cell": name, "event": what, "to": "joystick" if joystick else "arrows"}
-            x0, y0, x1, y1 = w.page.evaluate("place.start()")
-            middle, edge = ((x0 + x1) / 2, (y0 + y1) / 2), (x1 - EDGE, (y0 + y1) / 2)
-            first, second = (("middle", middle), ("edge", edge))[::1 if (i + CELLS.index(name)) % 2 else -1]
-            w.cause(what, joystick)
-            try:
-                w.page.wait_for_function("() => place.swapped !== null", timeout=15000)
-            except Exception:
-                rows.append({**row, "never": True})
-                break
-            since = q.now()
-            landed = finger(w, first[1])
-            w.page.wait_for_timeout(250)
-            row.update(w.page.evaluate("place.stop()"))
-            row["late_ms"] = None if landed is None else round(landed - row["swapped"], 1)
-            row["taps"] = {first[0]: took(w, s, since)}
-            w.p.idle()
-            since = q.now()
-            finger(w, second[1])
-            w.page.wait_for_timeout(250)
-            row["taps"][second[0]] = took(w, s, since)
-            w.p.idle()
-            row.update(w.page.evaluate("(m) => place.sizes(m)", list(MOVING)))
-            # Then it drives: the simulator's own heading, until 5 degrees or 3 s.
-            s.http.post("/stop", json={})
-            w.page.wait_for_timeout(200)
-            t = q.now()
-            if joystick:
-                w.shown(True)
-                x, y = w.p.middle("#joystick")
-                w.p.down(6, (x, y))
-                w.p.move(6, (x - 80, y))
-            else:
-                finger(w, w.p.middle("#btn-left"))
-            while heading.moved(t, q.now()) < TURN + 1 and q.now() - t < 3:
-                w.page.wait_for_timeout(40)
-            row["turned"] = round(heading.moved(t, q.now()), 1)
-            if joystick:
-                w.p.up(6)
-            s.http.post("/stop", json={})
-            w.p.idle()
-            rows.append(row)
-        if w.p.errors:
-            rows.append({"cell": name, "threw": w.p.errors[:3]})
+        with kept(rows, name, w.p, s):
+            for i, (what, joystick) in enumerate(CAUSES[mode]):
+                w.page.evaluate("(y) => scrollTo(0, y)", 60 if scroll == "scrolled" else 0)
+                w.page.wait_for_timeout(150)
+                row = {"cell": name, "event": what, "to": "joystick" if joystick else "arrows"}
+                x0, y0, x1, y1 = w.page.evaluate("place.start()")
+                middle, edge = ((x0 + x1) / 2, (y0 + y1) / 2), (x1 - EDGE, (y0 + y1) / 2)
+                first, second = (("middle", middle), ("edge", edge))[::1 if (i + CELLS.index(name)) % 2 else -1]
+                w.cause(what, joystick)
+                try:
+                    w.page.wait_for_function("() => place.swapped !== null", timeout=15000)
+                except Exception:
+                    rows.append({**row, "never": True})
+                    break
+                since = q.now()
+                landed = finger(w, first[1])
+                w.page.wait_for_timeout(250)
+                row.update(w.page.evaluate("place.stop()"))
+                row["late_ms"] = None if landed is None else round(landed - row["swapped"], 1)
+                row["taps"] = {first[0]: took(w, s, since)}
+                w.p.idle()
+                since = q.now()
+                finger(w, second[1])
+                w.page.wait_for_timeout(250)
+                row["taps"][second[0]] = took(w, s, since)
+                w.p.idle()
+                row.update(w.page.evaluate("(m) => place.sizes(m)", list(MOVING)))
+                row["turned"] = None             # until it has been tried
+                rows.append(row)
+                # Then it drives: the simulator's own heading, until 5 degrees or 3 s.
+                s.http.post("/stop", json={})
+                w.page.wait_for_timeout(200)
+                t = q.now()
+                if joystick:
+                    w.shown(True)
+                    x, y = w.p.middle("#joystick")
+                    w.p.down(6, (x, y))
+                    w.p.move(6, (x - 80, y))
+                else:
+                    finger(w, w.p.middle("#btn-left"))
+                while heading.moved(t, q.now()) < TURN + 1 and q.now() - t < 3:
+                    w.page.wait_for_timeout(40)
+                row["turned"] = round(heading.moved(t, q.now()), 1)
+                if joystick:
+                    w.p.up(6)
+                s.http.post("/stop", json={})
+                w.p.idle()
     finally:
         heading.off.set()
         w.close()
@@ -245,28 +273,27 @@ def held(s, b, size, page="new", plant=None):
     rows = []
     w = Swapped(q, s, b, size, "std", False, page, plant, failing=False)
     try:
-        for on, joystick in itertools.product(("STOP", "the control"), (False, True)):
-            stop = "#btn-stop" if joystick or page != "today" else "#btn-joystick-stop"
-            at = stop if on == "STOP" else "#btn-left" if joystick else "#joystick"
-            since = q.now()
-            w.p.down(5, w.p.middle(at))
-            w.cause("drive", joystick)
-            w.page.wait_for_timeout(2600)        # /health is read every 1 to 2 s
-            row = {"cell": "held/" + size, "event": f"a finger on {on}", "to": "joystick" if joystick else "arrows",
-                   "waited": w.page.evaluate(JOYSTICK, not joystick), "down": took(w, s, since)}
-            lift = q.now()
-            w.p.up(5)
-            try:
-                w.page.wait_for_function(JOYSTICK, arg=joystick, timeout=5000)
-            except Exception:
-                row["never"] = True
-            w.page.wait_for_timeout(300)
-            row["lift"] = took(w, s, lift)
-            rows.append(row)
-            s.http.post("/stop", json={})
-            w.p.idle()
-        if w.p.errors:
-            rows.append({"cell": "held/" + size, "threw": w.p.errors[:3]})
+        with kept(rows, "held/" + size, w.p, s):
+            for on, joystick in itertools.product(("STOP", "the control"), (False, True)):
+                stop = "#btn-stop" if joystick or page != "today" else "#btn-joystick-stop"
+                at = stop if on == "STOP" else "#btn-left" if joystick else "#joystick"
+                since = q.now()
+                w.p.down(5, w.p.middle(at))
+                w.cause("drive", joystick)
+                w.page.wait_for_timeout(2600)        # /health is read every 1 to 2 s
+                row = {"cell": "held/" + size, "event": f"a finger on {on}", "to": "joystick" if joystick else "arrows",
+                       "waited": w.page.evaluate(JOYSTICK, not joystick), "down": took(w, s, since)}
+                lift = q.now()
+                w.p.up(5)
+                try:
+                    w.page.wait_for_function(JOYSTICK, arg=joystick, timeout=5000)
+                except Exception:
+                    row["never"] = True
+                w.page.wait_for_timeout(300)
+                row["lift"] = took(w, s, lift)
+                rows.append(row)
+                s.http.post("/stop", json={})
+                w.p.idle()
     finally:
         w.close()
     return rows
@@ -300,31 +327,31 @@ def short(s, b, size, page="new", plant=None):
         for part in ("#tilt-alert", "#battery-banner"):
             g.locator(part).wait_for(state="visible", timeout=15000)
         g.wait_for_timeout(500)
-        row = {"cell": "short/" + ("joystick" if joystick else "arrows"), "event": "short", "scrolled": g.evaluate("() => { const c = document.getElementById('drive-over'); c.scrollTop = 999; return c.scrollTop; }")}
-        tilt.update(state="backing", unusable=False, backoff_left_cm=4, last_trip={"end": "front", "drop_cm": 3.1, "held": "forward"})
-        g.wait_for_function("() => document.getElementById('tilt-alert').dataset.state === 'backing'", timeout=15000)
-        row["alert"] = g.evaluate("""() => { const c = document.getElementById('drive-over').getBoundingClientRect(), a = document.getElementById('tilt-alert').getBoundingClientRect();
-            return [a.top - c.top, a.top].map((v) => Math.round(v * 10) / 10); }""")
-        tilt.update(state="ok", last_trip=None)
-        g.locator("#tilt-alert").wait_for(state="hidden", timeout=15000)
-        g.route("**/health", lambda r: r.abort())      # no poll writes over the words below
-        g.route("**/battery", lambda r: r.abort())
-        seen = g.evaluate("(w) => { (%s)(w); return (%s)(); }" % (one_stop.PUT, one_stop.SEE), {"note": one_stop.LOST})["drive-note"]
-        row["lost contact"] = [seen["seen"], seen["lines"]]
-        x, y = g.evaluate("(w) => { (%s)(w); const c = document.getElementById('drive-over'); c.scrollTop = 0; const r = c.getBoundingClientRect(); return [r.left + 60, r.top + 30]; }" % one_stop.PUT,
-                          {"battery": one_stop.BATTERY, "line": one_stop.LINE})
-        p.down(3, (x, y))
-        for k in range(1, 9):
-            p.move(3, (x, y - 5 * k))
-            g.wait_for_timeout(16)
-        p.up(3)
-        g.wait_for_timeout(200)
-        row["line cut_px"] = g.evaluate(one_stop.SEE)["tilt-record-line"]["cut_px"]
-        row["line under_px"] = g.evaluate("""() => { const c = document.getElementById('drive-over').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.getElementById('tilt-record-line'));
-            return Math.round((t.getBoundingClientRect().bottom - c.bottom) * 10) / 10; }""")
-        rows.append(row)
-        if p.errors:
-            rows.append({"cell": row["cell"], "threw": p.errors[:3]})
+        name = "short/" + ("joystick" if joystick else "arrows")
+        with kept(rows, name, p, s):
+            row = {"cell": name, "event": "short", "scrolled": g.evaluate("() => { const c = document.getElementById('drive-over'); c.scrollTop = 999; return c.scrollTop; }")}
+            tilt.update(state="backing", unusable=False, backoff_left_cm=4, last_trip={"end": "front", "drop_cm": 3.1, "held": "forward"})
+            g.wait_for_function("() => document.getElementById('tilt-alert').dataset.state === 'backing'", timeout=15000)
+            row["alert"] = g.evaluate("""() => { const c = document.getElementById('drive-over').getBoundingClientRect(), a = document.getElementById('tilt-alert').getBoundingClientRect();
+                return [a.top - c.top, a.top].map((v) => Math.round(v * 10) / 10); }""")
+            tilt.update(state="ok", last_trip=None)
+            g.locator("#tilt-alert").wait_for(state="hidden", timeout=15000)
+            g.route("**/health", lambda r: r.abort())      # no poll writes over the words below
+            g.route("**/battery", lambda r: r.abort())
+            seen = g.evaluate("(w) => { (%s)(w); return (%s)(); }" % (one_stop.PUT, one_stop.SEE), {"note": one_stop.LOST})["drive-note"]
+            row["lost contact"] = [seen["seen"], seen["lines"]]
+            x, y = g.evaluate("(w) => { (%s)(w); const c = document.getElementById('drive-over'); c.scrollTop = 0; const r = c.getBoundingClientRect(); return [r.left + 60, r.top + 30]; }" % one_stop.PUT,
+                              {"battery": one_stop.BATTERY, "line": one_stop.LINE})
+            p.down(3, (x, y))
+            for k in range(1, 9):
+                p.move(3, (x, y - 5 * k))
+                g.wait_for_timeout(16)
+            p.up(3)
+            g.wait_for_timeout(200)
+            row["line cut_px"] = g.evaluate(one_stop.SEE)["tilt-record-line"]["cut_px"]
+            row["line under_px"] = g.evaluate("""() => { const c = document.getElementById('drive-over').getBoundingClientRect(), t = document.createRange(); t.selectNodeContents(document.getElementById('tilt-record-line'));
+                return Math.round((t.getBoundingClientRect().bottom - c.bottom) * 10) / 10; }""")
+            rows.append(row)
         g.unroute_all(behavior="ignoreErrors")
         p.ctx.close()
     return rows
@@ -353,7 +380,7 @@ def faults(r, today=None):
                                "a Stop at the lift": not r["lift"]["stops"], "drove at the lift": "control" in r["event"] or not r["lift"]["drives"]}.items() if not ok]
         return {6: bad} if bad else {}
     if r["cell"].startswith("short"):
-        bad = [k for k, ok in {"the alert is out of sight": r["alert"][0] >= -0.5 and r["alert"][1] >= 0, "lost contact is cut": r["lost contact"][0] >= 2.8,
+        bad = [k for k, ok in {"the column was not scrolled": r["scrolled"] > 0, "the alert is out of sight": r["alert"][0] >= -0.5 and r["alert"][1] >= 0, "lost contact is cut": r["lost contact"][0] >= 2.8,
                                "the line's foot is out of reach": r["line under_px"] <= 0.5}.items() if not ok]
         return {9: bad} if bad else {}
     out, z = {}, r["size"]
@@ -366,7 +393,9 @@ def faults(r, today=None):
     taps = {k: v for k, v in r["taps"].items() if v["stops"] != 1 or v["drives"]}
     if taps:
         out[4] = taps
-    if r["turned"] < TURN:
+    if r["cell"] in SHORT:
+        return out
+    if r["turned"] is not None and r["turned"] < TURN:
         out[5] = r["turned"]
     bad = []
     if z["stop"][3] - z["stop"][1] < 87.5:
@@ -424,10 +453,14 @@ def tell(folder, against):
             red.setdefault((bar, r.get("event", ""), r.get("to", "")), []).append((r["cell"], words))
     swaps = [r for r in good if "taps" in r]
     print(f"{len({r['cell'] for r in rows})} cells, {len(good)} events, {len(voids)} void", f"; {sum(r['n'] for r in swaps)} samples, at least {min(r['n'] for r in swaps)}; STOP moved by up to {max(r['worst'] for r in swaps)} px; "
-          f"the nearest control {min(r['gap'] for r in swaps)} px; first tap {min(r['late_ms'] for r in swaps)} to {max(r['late_ms'] for r in swaps)} ms after the swap; turned at least {min(r['turned'] for r in swaps)} degrees" if swaps else "")
+          f"the nearest control {min(r['gap'] for r in swaps)} px; first tap {min(r['late_ms'] for r in swaps)} to {max(r['late_ms'] for r in swaps)} ms after the swap; turned at least {min((r['turned'] for r in swaps if r['turned'] is not None), default=None)} degrees" if swaps else "")
     print("events that break a bar (0: the page threw, or no swap):", dict(sorted(count.items())) or "none")
     for (bar, what, to), got in sorted(red.items()):
         print(f"  bar {bar} {what} -> {to}: {len(got)}", got[0])
+    if swaps and not against:
+        print("NOT JUDGED: bar 7's picture and STOP's width; give --against and the folder of today's page")
+    if len({r["cell"] for r in voids}) > 3:
+        print("THE RUN IS VOID: more than 3 void cells")
     for r in voids:
         print("VOID", r["cell"], r.get("event", ""), void(r))
 

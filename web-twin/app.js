@@ -4052,11 +4052,12 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     const controls = document.getElementById("drive-controls"), upright = getComputedStyle(controls).position !== "fixed";
     const held = !!joy.pin && upright;
     body.remove("drive-tight", "drive-tighter");
+    view.classList.remove("folded");             // Engineer's arrows are higher under a folded view (twin.css)
     let room = fpvHeightLeft();
     if (room < VIEW_FULL_H) { body.add("drive-tight"); room = fpvHeightLeft(); }
     if (room < VIEW_MIN_H) { body.add("drive-tighter"); room = fpvHeightLeft(); }
     const folded = room < VIEW_MIN_H;
-    view.classList.toggle("folded", folded);
+    if (folded) { view.classList.add("folded"); room = fpvHeightLeft(); }
     // 3.458.B: the whole picture, if there is room. With more than VIEW_SLACK
     // over, the controls follow it; else the view fills. Judged without the
     // environment banner, whose height the view gives up in either case, so the
