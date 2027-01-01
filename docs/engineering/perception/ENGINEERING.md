@@ -385,6 +385,9 @@ miss is inferred from it.
 | within reach | no return, or dropped by the edge gate | the floor contact; under the gate, nothing when it lands more than `FLOOR_PAST_M` past every return there |
 | beyond reach, or no cue | no return | nothing: a bearing |
 
+  A box within `ARRIVAL_BOTTOM_PX` (2 px) of the bottom of the frame is cut:
+  its cast is only the most its range can be. It is placed by a lidar range up
+  to `FLOOR_PAST_M` past that, else left a bearing; never by the cast.
   A bearing with no range spares its landmark a miss, as before.
 * A landmark row then also has `height_m` (its top above the floor, from the
   box's top row at the range used) and `range_from` (`floor` or `lidar`, that

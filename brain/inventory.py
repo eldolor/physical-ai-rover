@@ -140,6 +140,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Iterable, Optional
 
+from brain.arrival import ARRIVAL_BOTTOM_PX as FRAME_EDGE_PX   # a box this near an edge is cut by it
 from brain.arrival import FLOOR_PAST_M, RANGE_FLOOR, RANGE_LIDAR
 from brain.floor_eye import target_floor_range
 from brain.goal_pose import _wrap
@@ -287,14 +288,18 @@ def _asked_names(asked) -> Optional[frozenset]:
 
 def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
     """3.460.B: the detection's floor-contact range from the body centre as
-    (within the cast's reach, at any distance), each None when it has none --
-    both for no camera, no box, an unknown tilt or a ray at the horizon."""
+    (within the cast's reach, at any distance, cut), each range None when it
+    has none -- both for no camera, no box, an unknown tilt or a ray at the
+    horizon. `cut`: the box runs off the bottom of the frame, so its foot is
+    not in the picture and the cast is only the most the range can be (review);
+    it then never places anything, so the first is None."""
     if camera is None or not det.get("box"):
-        return None, None
+        return None, None, False
     near = target_floor_range(det, camera)
-    if near is not None:
-        return near, near
-    return None, target_floor_range(det, {**camera, "max_range_m": math.inf})
+    floor = near if near is not None else target_floor_range(det, {**camera, "max_range_m": math.inf})
+    if floor is not None and float(det["box"][3]) >= float(det["image_size"][1]) - FRAME_EDGE_PX:
+        return None, floor, True
+    return near, floor, False
 
 
 def _top_height_m(det: dict, camera: dict, range_m: float) -> Optional[float]:
@@ -305,7 +310,7 @@ def _top_height_m(det: dict, camera: dict, range_m: float) -> Optional[float]:
     try:
         (_, top, _, _), (w, h) = det["box"], det["image_size"]
         top, w, h = float(top), float(w), float(h)
-        if det.get("tilt_deg") is None or det.get("tilt_known") is False or w <= 0 or not 0 < top < h:
+        if det.get("tilt_deg") is None or det.get("tilt_known") is False or w <= 0 or not FRAME_EDGE_PX < top < h:
             return None
         pitch = math.radians(camera["mount_pitch_deg"] - float(det["tilt_deg"]))
         f = (w / 2.0) / math.tan(math.radians(camera["hfov_deg"]) / 2.0)
@@ -704,16 +709,17 @@ class Inventory:
         rng = range_at(returns, bearing)
         edge = (rng is not None and rng <= MAX_RANGE_M and self.edge_gap_m is not None
                 and straddles_edge(returns, bearing, self.edge_gap_m))
-        near, floor = _floor_casts(det, camera)
+        near, floor, cut = _floor_casts(det, camera)
         if rng is not None and not edge:
             if near is not None:
                 # 3.460.B: well past the floor contact, the lidar is on
                 # something behind it.
                 return ((near, RANGE_FLOOR) if rng > near + FLOOR_PAST_M
                         else (rng, RANGE_LIDAR))
-            if floor is None or abs(rng - floor) <= FLOOR_PAST_M:
+            if (floor is None or abs(rng - floor) <= FLOOR_PAST_M
+                    or (cut and rng < floor)):
                 return rng, RANGE_LIDAR
-            return None, None       # past the cast's reach, and they disagree
+            return None, None       # past the cast's reach (or cut), and they disagree
         # No lidar range: no return, or 3.204.B's edge -- the nearest return
         # may be a jamb in front of it. Only a range that would be placed is
         # dropped for an edge: a far one spares nothing. The floor contact

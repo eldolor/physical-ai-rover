@@ -165,7 +165,7 @@ class Bench:
             camera = None if a in ("lidar", "all_lidar") else CAMERA
             real = inv._floor_casts
             if a == "literal":
-                inv._floor_casts = lambda d, c: (real(d, c)[0],) * 2
+                inv._floor_casts = lambda d, c: (real(d, c)[0],) * 2 + (False,)
             try:
                 for d in dets[a]:
                     if "cell" in d:

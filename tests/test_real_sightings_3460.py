@@ -196,6 +196,23 @@ def test_a_tall_thing_past_the_casts_reach_keeps_the_lidars_range():
     assert _ranges(i) == [pytest.approx(2.5, abs=0.01)]
 
 
+def _cut(label, tilt_deg):
+    """A thing so near that its box runs off the bottom of the frame."""
+    return {"label": label, "bearing_deg": 0.0, "box": [200.0, 50.0, 440.0, H - 1.0],
+            "image_size": [W, H], "tilt_deg": tilt_deg, "tilt_known": True}
+
+
+def test_a_box_cut_by_the_bottom_keeps_a_nearer_lidar_range():
+    """Review: tilted 35 up the bottom row casts to 2 m, the sofa is at 1."""
+    assert _ranges(_seen([_cut("sofa", 35.0)], _scan({0: 1.0}))) == [pytest.approx(1.0, abs=0.01)]
+
+
+@pytest.mark.parametrize("scan", [_scan(), _scan({0: 3.0})])
+def test_a_box_cut_by_the_bottom_is_never_placed_by_its_cast(scan):
+    i = _seen([_cut("table", 30.0)], scan)
+    assert not i.landmarks and i.unplaced == 1
+
+
 @pytest.mark.parametrize("scan", [_scan(), {"usable": False}])
 def test_with_no_return_the_floor_contact_places_it(scan):
     assert _ranges(_seen([_det("keys", 1.2)], scan)) == [pytest.approx(1.2, abs=0.02)]
@@ -237,6 +254,12 @@ def test_the_height_is_the_boxs_top(top, range_m, wall, source):
     i = _seen([_det("thing", range_m, top_m=top)], _scan({0: wall}))
     row = i.report()["candidates"][0]
     assert row["height_m"] == pytest.approx(top, abs=0.015) and row["range_from"] == source
+
+
+def test_a_box_a_pixel_short_of_the_top_edge_is_cut_too():
+    lamp = _det("lamp", 1.5, top_m=0.35)
+    lamp["box"][1] = 0.6
+    assert _seen([lamp], _scan({0: 1.5})).landmarks[0].height_m is None
 
 
 def test_a_box_cut_by_the_frame_gives_no_height_and_keeps_the_last():
