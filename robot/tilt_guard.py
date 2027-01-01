@@ -718,13 +718,20 @@ class TiltGuard:
             return {"cleared": True, "was": was}
 
     def status(self) -> dict:
+        """What `/health` tells. 3.459: while a camera step holds the robot
+        server's `motion_lock` nothing reads this guard, so its own clock says
+        quiet though the IMU reports. When that clock says quiet, and only
+        then, the body is asked too: an attitude it can give now is no quiet
+        IMU. Asked outside `_lock`, as `_update()` does, so a slow body holds
+        no vet. Writes nothing: the veto asks `unusable()`, which still counts
+        from the guard's own last read."""
         with self._lock:
             left = None
             if self.state == BACKING:
                 left = round(100 * max(0.0, self.backoff_m - self._backed_m), 1)
             unusable = (self._last_usable_at is not None
                         and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
-            return {"state": self.state, "unusable": unusable,
+            told = {"state": self.state, "unusable": unusable,
                     # The board's axis map is a placeholder until 3.247.B
                     # reads it off the Rover: a wrong sign misses a dip.
                     "imu_axes_measured": attitude.IMU_AXES_MEASURED,
@@ -745,3 +752,9 @@ class TiltGuard:
                     "hard_drop_cm": round(100 * self.hard_drop_m, 2) if self.record else None,
                     "last_would_trip": dict(self.last_would_trip) if self.last_would_trip else None,
                     "record_refused": self.record_refused}
+        if unusable:
+            try:
+                told["unusable"] = self.robot.get_attitude().get("usable") is not True
+            except Exception:  # noqa: BLE001 -- a body that cannot say: the guard's clock stands
+                pass
+        return told

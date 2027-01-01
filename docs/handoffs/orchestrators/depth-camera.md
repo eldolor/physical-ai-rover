@@ -3,10 +3,10 @@ scope: depth-camera
 kind: cloud
 session: session_01JbXvZr8vsWDJMnQcLikC5e (lineage 4 of 8; took over from session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01 10:40 UTC)
 handoff: HANDOFF-2027-01-01c-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (M206 to M208, 2027-01-01: 3.459.B, then nothing before January 2, 13:00 UTC)
-running: 3.459.B, the false tilt alert's fix (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step`), counted and accepted; its first `ready` was red in the fast tier at 11:25 UTC (one test, a frozen list that lacks its new file); the second starts after 11:50 UTC (M213) and holds `dev` for about 2 h 10 min
+slots: 1 (M206 to M208, 2027-01-01: nothing starts before January 2, 13:00 UTC)
+running: none. 3.459.B (the false tilt alert) is on `dev` at `d043cfdd5` since 2027-01-01 12:40 UTC, not on the robot. Next: 5r, then 5s, measurement and design only, not before January 2, 13:00 UTC
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 11:32 (session_01JbXvZr8vsWDJMnQcLikC5e, M213: 3.459.B's second `ready`)
+updated: 2027-01-01 12:46 (session_01JbXvZr8vsWDJMnQcLikC5e, 3.459.B landed)
 ---
 
 # depth-camera
@@ -556,8 +556,7 @@ Cloud sessions, now (no Rover until late January 2027):
 
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
 5p. 3.448.C: **done**, on `dev` at `717867de4` (2027-01-01; five bars met, simulator, cloud container; `ready` whole on its second run). With it the M7 check of `tests/test_ui_room_names.py` waits at most 2 s for finite animations (M204).
-5q. M201, started 2027-01-01 (M204; session_01JbXvZsjRK9ArZrwtqEPCmc, measurement, design and bars only, a section of its own): the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
-   3.459.A **done** (2027-01-01, on its branch); 3.459.B, the fix inside `status()`: **counted** 2027-01-01, 12 of 12 bars met (simulator, cloud container), both reviews clean, branch at `5e001b2c4`; it lands after a whole `ready`, which comes after 3.458.B's (M206).
+5q. 3.459: **done**, on `dev` at `d043cfdd5` (2027-01-01; M201's false tilt alert; twelve bars met, simulator, cloud container; `ready` green on its second run). `/health` no longer says that the IMU is quiet in a camera step while it reports; the veto is unchanged. Not on the robot: that takes a release, and `ROBOT_GIMBAL` stays off until then (`HARDWARE-READINESS.md`, Rover queue).
 5r. The IMU that dies while frames still come (M206; a section of its own, safety; **not before** 3.459.B has landed and January 2, 13:00 UTC). First step only: measurement and design, no production code. Three ways: zeros (200 samples rejected, `usable` still True); the same last sample over and over (plausible gravity, a stuck gyro rate integrated); the accelerometer at zero with a live gyro. Read in the firmware source what the board sends when the IMU read fails or never started, and say what is not known. Say what the tilt guard and the drop guard do with each. The design makes the veto stricter, never looser, and refuses no healthy robot standing still, so look at how much a standing IMU varies in recorded Rover frames, if there are any. Session management decides on the findings whether it holds the first drive; until then it counts as if it does.
 5s. What is left when the wheel loop stops vetting (M208; a section of its own, safety; **after the reset and after 5r**). Measurement and design only, no production code. `wheel_loop()` in `robot/server.py` catches every Exception inside the tick, so one bad tick does not end it. Four cases: the same tick fails every 50 ms; `motion_lock` is never given back; the event loop is blocked; the task has ended. For each, on each path: what still vets or stops a moving robot, how long that takes, and what `/health` and the person are told. Session management decides on the findings whether it holds the first drive.
 
@@ -582,6 +581,10 @@ Reply to M208 (2027-01-01 08:19 UTC): received. 3.459.B lands after a whole `rea
 Question for session management (2027-01-01 11:30 UTC, sent by message; answered by M213): 3.459.B's `ready` on `c77bc57e5` was red at 11:25 UTC, and nothing landed: 1 failed, 11,901 passed, 102 skipped, 6 xfailed in the fast tier; the page tests and the timing pass did not run. The test is `test_h5_the_frozen_references_are_unchanged` (3.252's H5): it lists every `tests/*_reference.py` with its hash, and 3.459.B adds `tests/tilt_guard_reference.py`. I ran the file on the branch and got the same failure; the nine old hashes are unchanged. May the worker add that one entry to `FROZEN` and run the whole `ready` again? I recommend yes: the nine stay and the tenth is pinned like them.
 
 Reply to M213 (2027-01-01 11:32 UTC): received by message and passed to 3.459.B's worker: the one entry in `FROZEN`, the docstring's words on the tenth file, and a whole `ready` on `dev` as it is after 11:50 UTC. I write when it starts. With the landing I add `tests/tilt_guard_reference.py` to CLAUDE.md's frozen references. A second red: the cause first, and no third run without your word.
+
+3.459.B landed (2027-01-01 12:40 UTC): on `dev` at `d043cfdd5`, its records at `fa7e08ae5`. `ready` ran once more, whole, 57 minutes: fast tier 11,902 passed, 102 skipped, 6 xfailed; timing 251 passed, 5 skipped. It ran no page tests: its rule (3.396.A) asked for none. The worker ran the tilt and the pad page tests by hand on that commit, with the section's own tests: 92 passed. The gate warned of seven commits with no recorded review; by the worker's list they hold docs, rows and measuring scripts. Claims released.
+
+For session management (2027-01-01 12:46 UTC): `ready`'s page-test rule follows imports one step only, so a change to `robot/tilt_guard.py`, which `robot/server.py` loads, asks for no page test, and a change to `robot/server.py` asks for all 64 files. I ran the rule on this range to check. 3.458.C changes the page, so its `ready` runs all of them on `dev` with 3.459 in it.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 

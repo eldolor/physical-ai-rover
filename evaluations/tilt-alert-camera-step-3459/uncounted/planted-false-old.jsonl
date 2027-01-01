@@ -1,0 +1,21 @@
+{"bar": "false", "case": "two TILT_STEP 20", "step_s": 0.308, "false": 11, "aside": 0, "calls": 89, "on_loop": 0, "oldest_frame_s": 0.052, "read_ms": 0.05, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "two TILT_STEP 20", "step_s": 0.31, "false": 10, "aside": 0, "calls": 88, "on_loop": 0, "oldest_frame_s": 0.055, "read_ms": 0.05, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "two TILT_STEP 20", "step_s": 0.32, "false": 20, "aside": 0, "calls": 91, "on_loop": 0, "oldest_frame_s": 0.054, "read_ms": 0.04, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.36 s", "step_s": 0.367, "false": 20, "aside": 0, "calls": 100, "on_loop": 0, "oldest_frame_s": 0.053, "read_ms": 0.05, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.36 s", "step_s": 0.366, "false": 30, "aside": 0, "calls": 100, "on_loop": 0, "oldest_frame_s": 0.057, "read_ms": 0.03, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.36 s", "step_s": 0.356, "false": 20, "aside": 0, "calls": 98, "on_loop": 0, "oldest_frame_s": 0.052, "read_ms": 0.03, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.67 s", "step_s": 0.664, "false": 78, "aside": 0, "calls": 157, "on_loop": 0, "oldest_frame_s": 0.055, "read_ms": 0.08, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.67 s", "step_s": 0.679, "false": 79, "aside": 0, "calls": 160, "on_loop": 0, "oldest_frame_s": 0.054, "read_ms": 0.03, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "0.67 s", "step_s": 0.658, "false": 78, "aside": 0, "calls": 158, "on_loop": 0, "oldest_frame_s": 0.052, "read_ms": 0.03, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a look on the fallback", "step_s": 1.332, "false": 203, "aside": 0, "calls": 285, "on_loop": 0, "oldest_frame_s": 0.054, "read_ms": 0.08, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a look on the fallback", "step_s": 1.337, "false": 216, "aside": 0, "calls": 289, "on_loop": 0, "oldest_frame_s": 0.054, "read_ms": 2.18, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a look on the fallback", "step_s": 1.336, "false": 205, "aside": 0, "calls": 289, "on_loop": 0, "oldest_frame_s": 0.051, "read_ms": 0.07, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.0 s", "step_s": 1.03, "false": 158, "aside": 0, "calls": 229, "on_loop": 0, "oldest_frame_s": 0.054, "read_ms": 0.04, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.0 s", "step_s": 1.023, "false": 147, "aside": 0, "calls": 228, "on_loop": 0, "oldest_frame_s": 0.052, "read_ms": 0.04, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.0 s", "step_s": 1.022, "false": 147, "aside": 0, "calls": 229, "on_loop": 0, "oldest_frame_s": 0.051, "read_ms": 0.04, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.33 s", "step_s": 1.341, "false": 212, "aside": 0, "calls": 285, "on_loop": 0, "oldest_frame_s": 0.055, "read_ms": 0.05, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.33 s", "step_s": 1.327, "false": 207, "aside": 0, "calls": 288, "on_loop": 0, "oldest_frame_s": 0.052, "read_ms": 0.07, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "1.33 s", "step_s": 1.325, "false": 217, "aside": 0, "calls": 288, "on_loop": 0, "oldest_frame_s": 0.051, "read_ms": 0.06, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a servo that does not move", "step_s": 1.503, "false": 242, "aside": 0, "calls": 319, "on_loop": 0, "oldest_frame_s": 0.057, "read_ms": 0.05, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a servo that does not move", "step_s": 1.508, "false": 245, "aside": 0, "calls": 323, "on_loop": 0, "oldest_frame_s": 0.051, "read_ms": 0.07, "rerun": false, "same": false, "plant": "old"}
+{"bar": "false", "case": "a servo that does not move", "step_s": 1.509, "false": 245, "aside": 0, "calls": 323, "on_loop": 0, "oldest_frame_s": 0.051, "read_ms": 0.04, "rerun": false, "same": false, "plant": "old"}
