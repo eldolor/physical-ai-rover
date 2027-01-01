@@ -40,7 +40,7 @@ def explore_events(run_dir):
     return out
 
 
-def main(out, target=TARGET):
+def main(out):
     if os.path.exists(out):
         raise SystemExit(f"{out} exists: never overwritten")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
@@ -57,7 +57,7 @@ def main(out, target=TARGET):
         for which in ("first", "second"):
             began = robot.get("/world/truth").json()
             files = set(glob.glob(f"{inv_dir}/**/*.json", recursive=True))
-            res = de.run_mission(robot, HOUSE, policy="explore", target=target, max_steps=100000)
+            res = de.run_mission(robot, HOUSE, policy="explore", target=TARGET, max_steps=100000)
             if "status_file" not in res:
                 raise RuntimeError(f"mission start refused: {res}")
             time.sleep(4)                                   # the inventory's save thread
@@ -70,7 +70,7 @@ def main(out, target=TARGET):
             report = reports[-1] if reports else {}
             things = [((x + .5) * CELL_M, (y + .5) * CELL_M) for x, y in res["target_at"]]
             rows.append({
-                "find": which, "house": HOUSE, "target": target,
+                "find": which, "house": HOUSE, "target": TARGET,
                 **{f: res.get(f) for f in ("outcome", "seconds", "steps", "travel_m", "min_gap_cm", "contact_samples")},
                 # The second starts at the dock only if the first got home: these two say so.
                 "start_to_target_m": round(min(math.dist((began["x_m"], began["y_m"]), t) for t in things), 2),
@@ -84,7 +84,7 @@ def main(out, target=TARGET):
                 "target_rows": [{"belief": r["belief"], "sight": r.get("sight"), "where": where,
                                  "off_m": round(min(math.dist((r["x_m"], r["y_m"]), t) for t in things), 2)}
                                 for where in ("reported", "candidates") for r in report.get(where, [])
-                                if r["label"] == target]})
+                                if r["label"] == TARGET]})
             print(json.dumps(rows[-1]), flush=True)
     finally:
         de._kill_ports()
@@ -95,4 +95,4 @@ def main(out, target=TARGET):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    main(sys.argv[1])
