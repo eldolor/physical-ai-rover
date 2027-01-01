@@ -6,7 +6,7 @@ handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
 slots: 0 (2026-12-27, session management)
 running: none
 paused: no
-updated: 2026-12-27 07:00
+updated: 2027-01-01 12:45
 ---
 
 # desktop
@@ -41,7 +41,14 @@ Daily nightly triage (this scope's from December 27, 2026; handed over by the ni
 
 Landed 2026-12-27 at `4caa52553` (`ready`: fast 11,022, timing 234, no failures): 3.396.J's two test edits. E4 is dropped, no verdict.
 
-Next: (1) 3.396.J's bar 4: on the nightlies of December 28, 29 and 30, no test of `test_rover_test_day.py` over 1 s (read the probe files). Send session management the result when the third is read. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
+Report to session management (January 1, 2027): this session was down from December 28 to today; the five nights are read in 3.396. 3.396.J's bar 4 is MET. December 28's failure was line 85, the setup, no stop bar (M119's request is done). The nightly has timed out three nights running, so 1,533 to 2,027 tests a night have not run.
+
+Question for session management (January 1, 2027): may I land two small changes today on one `ready`, before the 1:00 AM nightly? I recommend yes to both.
+* The nightly's limit from 17,600 to 24,000 s, with its unit installed again. A whole run is about 18,700 to 19,000 s (estimate from the probe files), and the script's own rule is 1.25 times that. A full night then ends by about 7:40 AM, so the exclusive lock is held up to 1 h 50 min longer. Without it, tonight times out a fourth time.
+* `tests/test_frame_log_3331.py`, test only: compare the log with the order written to the port. Today the test fails 4 of 10 alone (desktop simulator), so it can fail any scope's `ready`. The product is right (3.331's record).
+The cost is one `ready` on the desktop, and a Sonnet review. I write both myself and start no worker. Later, its own step: run the nightly's page tests several at a time, as the gate does.
+
+Next: (1) the answer to the question above. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 
