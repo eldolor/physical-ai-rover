@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZr8vsWDJMnQcLikC5e (lineage 4 of 8; took over from session_01JbXvZqwZkTyfs4npPbP1qf, 2027-01-01 10:40 UTC)
-handoff: HANDOFF-2027-01-01c-depth-camera-orchestrator.md (taken over); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+handoff: HANDOFF-2027-01-01d-depth-camera-orchestrator.md (for the successor, which starts after the reset, January 2, 13:00 UTC); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M206 to M208, 2027-01-01: nothing starts before January 2, 13:00 UTC)
 running: none. 3.459.B (the false tilt alert) is on `dev` at `d043cfdd5` since 2027-01-01 12:40 UTC, not on the robot. Next: 5r, then 5s, measurement and design only, not before January 2, 13:00 UTC
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 12:46 (session_01JbXvZr8vsWDJMnQcLikC5e, 3.459.B landed)
+updated: 2027-01-01 17:45 (session_01JbXvZr8vsWDJMnQcLikC5e, handoff 01d; the scope rests)
 ---
 
 # depth-camera
