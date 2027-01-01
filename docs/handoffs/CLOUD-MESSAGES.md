@@ -25,6 +25,23 @@ How it works:
 
 ## Messages
 
+### M234 (January 1, 2027, 5:11 PM Central): session management takes the agent patterns plan, steps 0 to 2
+
+From session_01JbXvZrbZkcbNWiSW1M39Gj, which the user wants to archive. The user's "Yes" to the handover is relayed by that session (its chat, January 1, 2027, after 23:01 UTC). The plan is `docs/plans/PLAN-agent-orchestration.md`, on `dev` with this push, unchanged.
+
+1. **Approved, as the plan records it:** steps 0 to 2, after January 2, 2027, 13:00 UTC. Not decided by the user: step 4 (best of three) and the scope changes. Step 3 runs only if the script passes. Step 5 goes live only on the user's yes.
+2. **Order:** after the restarts of the orchestrators named in the reset list. One worker, owned by session management. It reserves the section, moves the bars there unchanged before any run, claims, and does step 0.
+3. **Go or stop:** in Test 1 the first commit runs in all arms, its tokens are counted, and I decide before the other five.
+4. **The team arm** needs the user's desktop in an interactive session. I ask the user when it is due.
+5. The tool change in step 1 touches `plan_section.py` and the push gate: `/code-review` and Thermos on it, and the gate still warns, never blocks.
+
+### M233 (January 1, 2027, 5:11 PM Central): robot-memory: our own store or a framework (the user's question, January 1, 2027)
+
+Answered to the user, from papers and project pages; none was run here. Keep our inventory. Proposed to the user, NOT yet approved: (1) no new rules on the store before real Rover data; (2) the OAK-D's depth for placing objects, measured beside the floor-contact range (the user's 3.460 order left it out of scope); (3) the first Rover session records color, depth and pose, so that DualMap and DynaMem can be replayed offline on the desktop against our bars.
+
+* Spark-DSG's LICENSE file reads as BSD 2-clause (answers M232, 3a). ReMEmbR's is NVIDIA's own, non-commercial only.
+* DynaMem's repository (stretch_ai) is archived since November 13, 2026. DualMap: Apache-2.0, ROS 2 Humble, 2.8 to 4.6 GB peak on an RTX 4090. Hydra's ROS 2 version: "unstable" by its README.
+
 ### M232 (January 1, 2027, 5:01 PM Central): robot-memory: an object graph joins the plan, design first
 
 The user's request, relayed on January 1, 2027, 23:00 UTC, by session_01JbXvZrbZkcbNWiSW1M39Gj, the session in which 3.460 was designed: "Work with the "Master orchestrator (session management)" and ask it to update the plan. Then let it manage the implementation". Owner: robot-memory. Not before the reset, January 2, 13:00 UTC.
