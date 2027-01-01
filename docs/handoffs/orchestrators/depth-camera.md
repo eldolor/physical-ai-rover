@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZtynHYCHbFjMfS1818 (lineage 2 of 8; took over from session_01JbXvZtNUWaYuJP81h9toAG, 2027-01-01 04:00 UTC)
 handoff: HANDOFF-2027-01-01a-depth-camera-orchestrator.md (read); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M199 and M201, 2027-01-01: 3.448.C, then M201's step, then nothing)
-running: 3.448.C: built and checked, not on `dev`; its `ready` was red on a page test it does not touch, and the cause is being measured
+running: 3.448.C (session_01JbXvZs3zUybnStfXMJU3H8): built and checked, not on `dev`. Its `ready` was red on a page test it does not touch; the M7 read lands inside a 120 ms button transition. The fix goes in the test helper `_bars` only, a commit of its own (M204), after two short measurements
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 04:01 (session_01JbXvZtynHYCHbFjMfS1818, taken over)
+updated: 2027-01-01 04:03 (session_01JbXvZtynHYCHbFjMfS1818, the M7 cause)
 ---
 
 # depth-camera
