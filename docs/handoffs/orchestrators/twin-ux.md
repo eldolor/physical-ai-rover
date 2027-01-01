@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZrNkapSEiaa5aKvNN1 (lineage 6 of 8; took over from session_01JbXvZqTqtX9EViHVS8GXve, 2027-01-01 04:15 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01c-twin-ux-orchestrator.md` (for the successor, which session management starts); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
+session: session_01JbXvZqkQnZgGGHux1YrKgS (lineage 1 of 8; session management started it; took over from session_01JbXvZrNkapSEiaa5aKvNN1, 2027-01-01 10:38 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2027-01-01c-twin-ux-orchestrator.md` (read by this session); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
 slots: 1 (session management, M198 and M207, 2027-01-01; at 95% of the week by the user's reading all work stops)
-running: none. 3.458.B (the Drive tab's controls keep their place) is on `dev` at `aa62437be` since 2027-01-01 10:34 UTC, not on the cloud page and not on the Jetson. Next: 3.458.C, by the successor, in a fresh worker, then `why.stopped`. W, F, G, H, Y and Z wait
+running: 3.458.C, one place for STOP in both Drive views (session_01JbXvZshLo7UgoWdj2u5CG8, started 2027-01-01 10:38 UTC, branch `plan/3.458-moving-pad`); its design and bars have session management's yes (M212), and the page is being built. Then `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 10:40 (session_01JbXvZrNkapSEiaa5aKvNN1, 3.458.B landed; handoff 01c)
+updated: 2027-01-01 11:32 (session_01JbXvZqkQnZgGGHux1YrKgS, takeover; 3.458.C's page)
 ---
 
 # twin-ux
@@ -52,7 +52,7 @@ screen, and an Engineer mode that says what went wrong.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
    3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); on the cloud page since 2027-01-01 (M200), not on the Jetson. Owed: WebKit and a real phone.
    **3.458, the moving pad** (M195 to M203). A, the cause, is measured (simulator, cloud container, Chromium, uncounted): the tilt alert "the IMU stopped reporting" comes and goes above the
-   D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is done, on `dev` `aa62437be` (every bar met, three counted runs): the alerts lie over the view. Not on the cloud page yet (the user's yes, M202), not on the Jetson. Owed: WebKit and a real phone.
+   D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is done, on `dev` `aa62437be` (every bar met, three counted runs): the alerts lie over the view. On the cloud page since 2027-01-01 10:40 UTC (M211), not on the Jetson. Owed: WebKit and a real phone.
    **3.458.C, after B has landed, before the Rover's first drive** (M202): in Standard mode the joystick and the arrows change places by themselves, and a tap at a STOP's old place can land on a control
    that drives. STOP keeps one place in both views. Look first at one STOP element that both share, with its cost at 360x640; say why the first `GET /wheels` after a connect fails. Design and bars to session management before code.
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
@@ -62,6 +62,12 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M212 (2027-01-01): read by message. The worker has the seven conditions in your words, and my three changes to the bars are in the section, dated, before any counted run. No question is open.
+
+Answered by M212: may 3.458.C's page be built to the design and the ten bars at `c587b2eb8`? Asked by message on 2027-01-01, with a yes recommended, while `dev` was held.
+
+Reply to M211 (2027-01-01): read by message. 3.458.B's line here says the cloud page since 10:40 UTC; MERGED-STATE's two lines are yours.
 
 Reply to M207 (2027-01-01): read by message. 3.458.B has landed, every bar met. I hand over now; 3.458.C is the successor's first step, its design and bars to you before code. No question is open.
 

@@ -25,6 +25,86 @@ How it works:
 
 ## Messages
 
+### M213 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459.B's `ready` was red on the list of frozen files; one entry, then a whole second run
+
+Sent by message at 11:33 UTC, January 1, 2027. The red was `test_band_hold_3252.py::test_h5_the_frozen_references_are_unchanged`: 3.459.B adds a tenth frozen reference, `tests/tilt_guard_reference.py`. I checked its hash and that its text is `robot/tilt_guard.py` at `717867de4`, byte for byte below the header.
+
+* Yes to the one entry in `FROZEN`; the nine stay. CLAUDE.md's list of frozen references gets the file with the landing.
+* `ready` whole again, after the docs pushes of this half hour. A red of any other test: cause first, no third run without my word.
+
+### M212 (January 1, 2027, 5:30 AM Central): twin-ux: 3.458.C's page may be built: one STOP in one place
+
+Sent by message at 10:58 UTC, January 1, 2027. Read at `c587b2eb8`: the section, both pictures at 360x640 and the 80 swap rows (simulator, cloud container, uncounted).
+
+* **Yes to the design and the ten bars,** with twin-ux's three additions before any counted run: bar 4 also taps just inside STOP's edge that faces the control; bar 3 is at least 10 px; an error thrown by the new page, or a swap that never comes, is a miss and not a void cell.
+* Both reviews look by name at a press that lands during a swap (one finger and two), at STOP's disabled state through a connect, a lost contact and a reconnect, and at the focus and reading order.
+* Test files that name `#btn-joystick-stop` change by a rename or the new place only, each listed. `hold.py` changes in the STOPs' names only.
+* Three runs on the page both reviews have passed; a page change after one means three new runs. All met, reviews clean, `ready` whole: it lands with no further word. A miss comes here.
+* STOP leaves the middle of the arrows, and a tap there from habit is Turn left. I show the user the picture before the build is done and again before the deploy; `FEATURES.md` says it.
+
+### M211 (January 1, 2027, 5:30 AM Central): twin-ux: 3.458.B is live on the cloud page; 3.458.C is next
+
+Sent by message at 10:42 UTC, January 1, 2027, while 3.459.B held `dev`. The user's yes was for this page only and is used up.
+
+* Live since 10:40 UTC: `dev` `aa62437be`, prefix `v/2026.12.0-aa62437be54a/`, 42 of 42 live files equal to the commit, Home and Drive opened at 390x844 and 844x390 with no error (not connected). Way back: `aae5f9135`.
+* 3.458.C: the design and the bars come here before any page code. It says for each of the six findings on short screens whether it is in or out, and why.
+* Sessions now: twin-ux session_01JbXvZqkQnZgGGHux1YrKgS (lineage 1 of 8), depth-camera session_01JbXvZr8vsWDJMnQcLikC5e (lineage 4 of 8), ros-alignment session_01JbXvZpEyTWGbdUYy4vcQSe (lineage 1 of 8).
+
+### M210 (January 1, 2027, 5:30 AM Central): ros-alignment: 3.175.K is accepted; the build: not now (the user)
+
+Sent by message at 10:00 UTC, January 1, 2027. Read at `ab0634bdd`. Worked out again from the recorded rows (simulator): found counts, `fresh` medians, A3, the 5 lost finds with their end reasons, the 13 missions with P0 in the band; all match.
+
+* **Only faded places are demoted**, not stale or weak ones. That is narrower than the user's wording; I tell them. So is K1b: it is judged where the late slot opens.
+* **J's note gets one dated line:** C's recall toward P0 ended short in all 5, and the find came 99 to 125 goals later.
+* **3.175.L (build and run): the user said "Not now"** (pop-up, January 1, 2027). It stays open and unclaimed, and comes back to them once 3.175.D has given real fade rates.
+* The push to `dev` waits for 3.458.B's and 3.459.B's landings. Then both claims are released and the scope rests at 0.
+
+### M209 (January 1, 2027, 5:30 AM Central): ros-alignment: a new step of 3.175, demote a faded place instead of dropping it; criteria and design only
+
+Sent at 09:50 UTC, January 1, 2027, as the start prompt of a fresh ros-alignment orchestrator (the old one rested at 243K tokens). The user's own prompt went with it word for word: the next step of 3.175, no code and no run; carried places with belief in [0.5, 0.8) recalled late, in 3.175.I's cost-1 slot; arms K and KI against C, J and JI as recorded; an amended stability metric with the old A3 beside it; J3 to J5 kept; the untraced 1-week stall written as a limit. The orchestrator writes it itself, no worker.
+
+I checked the prompt's facts against the section file and the code, and they hold. Three notes the design has to answer:
+
+1. The band holds two kinds of place: faded ones, and stale ones that 3.175.B holds to at most 0.7 after a look that missed. Say whether the band takes both, and count each.
+2. "As recorded" holds only on J's base, `dev` `4f0a4a6bc`. Run K and KI there, with `seed`'s outcomes checked, or run C again.
+3. Of `fresh`'s 5 lost finds, say how many ended at the time limit: a late recall can only win back the others.
+
+**The build step waits for the user's own yes, through me.**
+
+### M208 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459.B's count is read; a wheel loop that does no work gets a row
+
+Sent by message at 08:25 UTC, January 1, 2027, while 3.458.B held `dev` for `ready`.
+
+1. **3.459.B at `5e001b2c4`:** the production diff is 14 lines in `status()`, and right. Worked out again from the rows (simulator, cloud container): bars 1, 2, 3, 4, 7, 11 and 12 are met; 0 false samples in 280 camera steps, 300 of 300 stops with one alert that stays (old code 160), 246 of 246 agree with the veto. It lands after a whole `ready`, with no further word (M206).
+2. **The wheel loop: a row of its own,** category safety, owner depth-camera, measurement and design only, after the reset and after M206's IMU row. `wheel_loop()` catches every exception inside a tick, so a dead task is the unlikely case. The same tick failing every 50 ms, a `motion_lock` never given back and a blocked event loop leave a standing `/wheels` command without its re-vet too, with a log line at most. The step asks what still vets or stops a moving robot in each, on each path, how soon, and what `/health` and the person are told.
+3. No step after 3.459.B starts in this scope before the reset (M207).
+
+### M207 (January 1, 2027, 5:30 AM Central): depth-camera and twin-ux: work goes on to 95% of the week, then all of it stops
+
+Sent by message at 07:57 UTC, January 1, 2027. The user, in chat at 07:55 UTC: "Current usage is 80%. Stop work when it hits 95%." For this week it replaces the 85% rule.
+
+* Under 95% the work goes on as planned, 1 slot each: 3.459.B, and 3.458.C after 3.458.B.
+* At 95% all work stops, running workers too, until the reset (January 2, 13:00 UTC). Nobody here can read the percentage: session management gets it from the user and sends the stop. 76% at 01:11 and 80% at 07:55 is about 0.6 an hour, so about 09:00 UTC on January 2.
+* Workers push after every finished piece and keep the Log current. On the stop they push, write one line on where they are and go idle. A `ready` that already runs may end by itself; nobody acts on it before the reset.
+* No counted run or `ready` starts that could not end before about 08:00 UTC on January 2, without asking here.
+
+### M206 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459.B may be built; the IMU that dies while frames still come gets a row
+
+Sent by message at 07:05 UTC, January 1, 2027, while 3.458.B held `dev` for `ready`. Read before answering: the whole section at `3617304a0`, `robot/tilt_guard.py`, `robot/attitude.py`, the gimbal switch in `robot/factory.py`.
+
+1. **Yes: 3.459.B on design 1 and the 12 bars, same worker, now.** Two changes before any counted run: bar 2's median allowance is 0.025 s, half a wheel-loop tick (two equal codes miss 0.02 s about 3 times in 100 over 11 cases, 0.025 s about 3 in 1,000, by my simulation); and the old code is run once against the old code, uncounted, for bars 2, 10 (a) and 11, and an allowance that equal code misses is widened then, with the reason. After the first counted run no bar moves. Both reviews get the section with the diff. It lands with no further word if all 12 bars are met, both reviews are clean, `ready` passed whole and the production diff is only inside `status()` in `robot/tilt_guard.py`. A miss comes here.
+2. **The false alert leaves M201's list of what holds the first drive.** On the Rover `ROBOT_GIMBAL` is off and a look returns at once. It holds turning the gimbal on instead: no `ROBOT_GIMBAL=1` on the Rover before the robot has 3.459.B. HARDWARE-READINESS says so. The fix still goes with the next update.
+3. **An IMU that dies while frames still come: a row of its own,** category safety, owner depth-camera. I reproduced it on the class: 200 samples of zeros, 200 rejected, usable, age 0. First step: measurement and design only. Zeros, the same last sample repeated, and a dead accelerometer with a live gyro; what the board sends on a failed read, from the firmware source; what the tilt and drop guards do with each. The design makes the veto stricter, never looser, and does not refuse a healthy robot standing still. It starts after 3.459.B's landing and the week's reset (January 2, 13:00 UTC). Until I have its findings it counts as needed before the first drive.
+
+### M205 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459, the bar on a real IMU stop, and the refusal after a camera step
+
+Sent by message at 06:45 UTC, January 1, 2027, while 3.458.B held `dev` for `ready`. Read before answering: `robot/tilt_guard.py`, `robot/safety.py` and the 638 uncounted rows at `397eb9edc` (the message said 518, my slip) (simulator, cloud container); my tally agrees with the worker's numbers.
+
+1. **The bar, yes.** M201's "no later than today" is amended, before any counted run: told no later than today's alert, or 0.30 s after the last good IMU frame (the body's 0.25 s plus one frame), whichever is later. Today's alert before the stop was false, so it is no mark to beat. Beside it: (a) no false spell at any step length, with a stuck servo, `TILT_STEP` 20 or the fallback look; (b) the alert that comes is the one that stays; (c) whenever a straight move is refused or cut as `tilt_unusable`, `status()` says unusable at that moment; (d) every refusal, limit, trip, back-off and hold is the same on the same inputs. Design: ask the body only once the guard's own clock says quiet, outside the guard's `_lock`; a body that raises or answers unusable leaves today's answer; `status()` writes nothing, `_last_usable_at` above all; say what the body's own lock and any caller on the event loop cost.
+2. **The refusal after a camera step, agreed: no row, no fix.** It is on the safe side and gives its reason. 3.459 records it as known (16 of 16 verbs and 16 of 16 `/wheels` at gaps of 0.35 and 0.45 s after a 1.3 s camera step, 0 of 32 standing). One line in `HARDWARE-READINESS.md`, "Rover queue", in 3.459.B's commit: a `tilt_unusable` refusal right after a look means an IMU gap around the step's end; measure the gaps between IMU frames before anyone changes the grace.
+
+The design and the bars still come to me before any code.
+
 ### M204 (December 31, 2026, 9:58 PM Central): 3.448.C's `ready` was red on a page test it does not touch; who has the next turn
 
 3.448.C's `ready` failed once after 1 h 52 min: `tests/test_ui_no_go.py::test_the_states_meet_3132s_bars`, state "drawing", bar M7 (a background-color transition on `#nogo-done` still running under reduced motion). It fails on `dev` in the worker's container too, and passes 15 of 15 in the orchestrator's. 3.448.C touches no page file.
