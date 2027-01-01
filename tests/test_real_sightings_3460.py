@@ -1553,12 +1553,15 @@ def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
 
 def test_why_the_finds_failed():
     finds = _finds()
-    rows = [{"outcome": o, "drawn": {"detected": n}, "arrivals_refused": no} for o, n, no in (
+    rows = [{"outcome": o, "drawn": {"detected": n}, "arrivals_refused": no,
+             "end_reason": "vision unavailable 3 times in a row"} for o, n, no in (
         ("found", 3, 1), ("out_of_budget", 0, 0), ("out_of_budget", 2, 0), ("out_of_budget", 2, 1),
         ("arrived_unconfirmed", 2, 0), ("exhausted", 2, 0), ("failed", 0, 0))]
     assert finds._why_failed(rows)["causes"] == {"never_sighted": 1, "time_limit": 1, "arrival_refused": 1,
                                                  "arrival_unconfirmed": 1, "other: exhausted": 1,
                                                  "three_vision_failures": 1}
+    crash = {"outcome": "failed", "drawn": {"detected": 1}, "arrivals_refused": 0, "end_reason": "step failed: KeyError"}
+    assert finds._why_failed([crash])["causes"] == {"other: failed": 1}
 
 
 def test_the_sample_size_is_60_or_80_and_loses_no_file():
