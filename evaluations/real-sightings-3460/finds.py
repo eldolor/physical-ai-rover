@@ -55,7 +55,8 @@ A sample with a find missing or twice, two seeds, or `--low off` meets no bar (`
 from 0.
 
 `off` is bar 1: the switch off, today's frames, a digest of each mission's moves
-and saved inventory. Run it on this tree and on `dev`'s, and compare the files.
+and saved inventory, and of how often each sensor was read (but not by the
+thread that brakes at a goal's end: its reads go by the wall clock). Run it on this tree and on `dev`'s, and compare the files.
 """
 from __future__ import annotations
 
@@ -68,6 +69,7 @@ import random
 import statistics
 import sys
 import tempfile
+import threading
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -651,7 +653,10 @@ def off_mission(args):
     robot, calls = MockRobot(grid, render=False, exact_verbs=True), Counter()
     for name in ("get_camera_frame", "get_scan", "get_odometry", "get_depth_grid"):
         def counted(*a, _real=getattr(robot, name), _name=name, **kw):
-            calls[_name] += 1
+            # A goal's end brakes on a thread of its own, by the wall clock: its
+            # reads differ between two runs of one tree, so they are left out.
+            if not threading.current_thread().name.startswith("mission-goal-end"):
+                calls[_name] += 1
             return _real(*a, **kw)
         setattr(robot, name, counted)
     policy = OFF_KINDS[k % 2]

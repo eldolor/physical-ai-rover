@@ -1641,6 +1641,29 @@ def test_bar_6_prints_what_was_touched_and_is_judged_as_before():
     assert bar["not_judged"]["first_pairs_equal_contacts"] == [60, 60]
 
 
+def test_bar_1s_digest_leaves_out_the_goal_ends_own_reads(monkeypatch):
+    """Its thread reads by the wall clock: extra reads there change nothing, one on the mission's thread does."""
+    import threading
+    from control.mission_runner import MissionRunner
+    finds = _finds()
+    tick = MissionRunner.tick
+
+    def digest(thread):
+        def more(self):
+            read = self.robot.get_scan
+            if thread is None:
+                read()
+            elif thread:
+                t = threading.Thread(target=read, name=thread)
+                t.start()
+                t.join()
+            return tick(self)
+        monkeypatch.setattr(MissionRunner, "tick", more)
+        return finds.off_mission(("scaled_house", 5, 4620))["digest"]
+    plain = digest("")
+    assert digest("mission-goal-end") == plain and digest(None) != plain
+
+
 def test_same_reads_every_stored_field():
     finds = _finds()
     old = _find_rows(finds)
