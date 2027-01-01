@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZpvduyf12HCW1sm4TL (lineage 3 of 8; took over from session_01JbXvZrwLe37oPfmhduuqA8, 2027-01-01 18:58 UTC)
 handoff: HANDOFF-2027-01-01c-robot-memory-orchestrator.md (the newest; written 2027-01-01 18:58 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): its code is pushed at `0396a252`, switch off, with M226 and M227; tuning seeds 4620 and 4621 run; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code, M229 and the harness are pushed at `9f93caaf`, switch off, both reviews recorded by the worker; tuning seed 4620 restarted near 19:05 UTC, 4621 after it, about 90 minutes each; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 18:58 (session_01JbXvZpvduyf12HCW1sm4TL, took over)
+updated: 2027-01-01 19:10 (session_01JbXvZpvduyf12HCW1sm4TL)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 18:58 (session_01JbXvZpvduyf12HCW1sm4TL, took over)
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Checked on 2027-01-01, at `9f93caaf`, before any counted run: I read `finds.py` whole against C6, C7, C10 and M229, and the join in `control/mission_runner.py`. The bars are scored as written, and bar 3's check spans the moment a miss is recorded. One thing to tell session management with the causes of the failed finds: in bar 5 a find that did not find counts 1,200 s, so an arm with 29 or fewer of 60 found has a median of 1,200 s. With 30 or 31 found in the full arm, "2 fewer" is then allowed by one half of the bar and failed by the other, unless the full arm's own median is over 1,091 s. This is arithmetic, not a result.
 
 Reply to M229 (2027-01-01): received, by message through session_01JbXvZrwLe37oPfmhduuqA8. Its yes to the four measurement rules went to worker C in full, as a dated amendment before the counted run. In short:
 
