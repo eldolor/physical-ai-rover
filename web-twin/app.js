@@ -4039,7 +4039,8 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // Exactly the height left, so the controls end at the STOP bar's row
     // whatever is above: a banner that comes up mid-hold does not move them.
     const all = room + (held ? STRIP_ROW + STAGE_GAP : VIEW_GAP) - (folded ? 0 : STAGE_GAP);
-    const tall = viewFills || held ? all : Math.round(whole) + STRIP_ROW - env;
+    // Folded, it keeps the room the tilt alert's Clear needs (48 px): the alerts lie in this box.
+    const tall = folded ? Math.max(all, 48) : viewFills || held ? all : Math.round(whole) + STRIP_ROW - env;
     view.style.minHeight = tall > 0 ? tall + "px" : "";
     // Then the next thing down is the look buttons, and a held one brings the
     // STOP bar up: over them, it would end the hold. Its row stays empty.
@@ -11656,10 +11657,10 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     return { el: el, home: home };
   });
   function placeAlerts(tab) {
-    const over = document.getElementById("drive-over"), badge = document.getElementById("pan-badge");
+    const over = document.getElementById("drive-over"), note = document.getElementById("drive-note"), badge = document.getElementById("pan-badge");
     ALERTS.forEach(function (a) {
       if (tab !== "drive") { if (a.el.parentNode === over) a.home.after(a.el); }
-      else if (a.el.parentNode !== over) over.insertBefore(a.el, badge);
+      else if (a.el.parentNode !== over) over.insertBefore(a.el, a.el.id === "tilt-alert" ? note : badge);   // Clear first: nothing pushes it down
     });
   }
 

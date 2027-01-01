@@ -367,7 +367,8 @@ pad pushed it down while a person was tapping, and the next tap at STOP's old
 place could be Move forward. On Drive the banners lie over the camera view and
 inside it, so they cover no control and move none; what must stay in the page
 above the pad is taken from the view's height. The price is part of the
-picture while a banner is up, a battery banner cut to its title there, and no
+picture while a banner is up (nearly all of it on a small phone that lost
+contact under two alerts), a battery banner cut to its title there, and no
 banner on the screen once the view is scrolled away.
 
 ### The battery level is the robot server's, and its last word stays on screen

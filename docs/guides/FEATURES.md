@@ -930,7 +930,7 @@ finished map at mission start; N1's discovered map replaced it.)
   `/action`'s `angle`. Since R0 the pose is continuous, so this is how a phone
   reaches a heading that is not a compass point. Remembered across reloads;
   defaults to 90, what every tap sent before.
-- **What was refused, in words** (3.399.C): one line over the foot of the
+- **What was refused, in words** (3.399.C): a line over the top of the
   camera view says the last refused move and why ("Can't go forward:
   something is too close in front.", "Can't turn left: the autopilot or
   another phone is driving it."). It clears when the robot moves: a move of

@@ -63,13 +63,13 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
   W.over = (ids) => { const bad = [], size = {}, view = box(document.querySelector('.drive-view')), pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;
     const env = document.getElementById('env-banner'), from = shown(env) ? box(env)[3] : 0;
     const meet = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5;
-    for (const id of ['battery-banner', 'tilt-alert', 'tilt-record-line', 'pan-badge']) { const e = document.getElementById(id); if (!shown(e)) continue;
+    for (const id of ['battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge']) { const e = document.getElementById(id); if (!shown(e)) continue;
       const b = box(e), h = b[3] - b[1]; size[id] = Math.round(h * 10) / 10;
       if (b[1] < view[1] - 0.5 || b[3] > view[3] + 0.5 || b[0] < view[0] - 0.5 || b[2] > view[2] + 0.5) bad.push(id + ' leaves the view');
       if (h > pic / 2) bad.push(id + ' is over half of the picture');
       if (b[1] < from - 0.5) bad.push(id + ' is cut at the top');
       for (const c of ids) { const k = document.getElementById(c); if (shown(k) && meet(b, box(k))) bad.push(id + ' lies on ' + c); }
-      for (const t of e.querySelectorAll('.tilt-alert-text, .battery-title')) { const r = box(t);
+      for (const t of id === 'drive-note' ? [e] : e.querySelectorAll('.tilt-alert-text, .battery-title')) { const r = box(t);
         if (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) bad.push(id + ' cuts its words');
         for (const [x, y] of nine(r)) { const g = document.elementFromPoint(x, y); if (getComputedStyle(e).pointerEvents !== 'none' && !e.contains(g)) { bad.push(id + ' is covered by ' + at(x, y)); break; } } } }
     const c = document.getElementById('btn-tilt-clear');
@@ -165,7 +165,10 @@ def cell(s, b, name, old):
     both("battery reserve", BAT, put(battery="reserve"), drop("battery"))
     both("tilt quiet", TILT, put(health={"unusable": True}), drop("health"))
     both("tilt holding", TILT, put(health=HOLDING), drop("health"))
-    both("battery and holding", BAT + " " + TILT, put(health=HOLDING, battery="reserve"), drop("health", "battery"))
+    event("battery and holding comes", put(health=HOLDING, battery="reserve"), BAT + " " + TILT, True)
+    if finger == "up":                           # the most that can lie over the view at once
+        both("contact lost under battery and holding", "#drive-note", put(cut=True), drop("cut"))
+    event("battery and holding goes", drop("health", "battery"), BAT + " " + TILT, False)
     if mode == "eng":
         event("record line goes", put(**{"no tilt": True}), "#tilt-record-line", False)
         event("record line comes", drop("no tilt"), "#tilt-record-line", True)
@@ -245,7 +248,7 @@ def tell(folder, every):
             red.setdefault((bar, r["event"]), []).append((r["cell"], words))
     print(f"{len({r['cell'] for r in good})} cells, {len(good)} events, {sum(sum(r['n'].values()) for r in good)} samples, void {len(voids)}")
     print("the least picture at 360 x 640:", min((r["over"]["picture"] for r in good if r["cell"].startswith("360")), default=None),
-          "; the tallest parts:", {k: max(r["over"]["size"].get(k, 0) for r in good) for k in ("battery-banner", "tilt-alert", "tilt-record-line")} if good else "")
+          "; the tallest parts:", {k: max(r["over"]["size"].get(k, 0) for r in good) for k in ("battery-banner", "tilt-alert", "drive-note", "tilt-record-line")} if good else "")
     print("events that break a bar:", dict(sorted(count.items())) or "none")
     for (bar, what), got in sorted(red.items()):
         print(f"  bar {bar} {what}: {len(got)} cells", got if every else got[:1])

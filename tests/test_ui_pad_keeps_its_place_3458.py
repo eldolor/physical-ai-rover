@@ -32,7 +32,7 @@ def stack():
 @pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up"])
 def test_no_control_moves_at_any_frame(browser, stack, name):  # noqa: F811
     rows = hold.cell(stack, browser, name, old=False)
-    assert len(rows) == {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 2 * name.endswith("up")
+    assert len(rows) == {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 4 * name.endswith("up")
     assert min(sum(r["n"].values()) for r in rows) >= hold.LEAST_FRAMES, "too few samples to judge"
     assert {r["event"]: hold.faults(r) for r in rows if hold.faults(r)} == {}
 
@@ -78,6 +78,29 @@ def test_the_alerts_keep_their_words_their_roles_and_clear(browser, stack):  # n
     assert cleared == ["twin-dpad"]
     page.unroute_all(behavior="ignoreErrors")
     assert not p.errors
+    p.ctx.close()
+
+
+# Found by the two reviews: lost contact lay under the alerts, a shutdown lost its warning, and a short screen cut Clear off.
+@pytest.mark.parametrize("size", [(360, 640), (320, 390), (568, 320)])
+def test_lost_contact_a_shutdown_and_clear_are_never_hidden(browser, stack, size):  # noqa: F811
+    from tests import stop_queue as q
+    p = q.Page(stack, browser, controls="joystick", engineer=False, init=";localStorage.setItem('vp_debug_readouts', '0')")
+    page = p.page
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+    page.wait_for_timeout(700)
+    page.evaluate("""() => { for (const [id, words] of [['tilt-alert-text', 'The robot stopped because its front tipped down, as if over an edge. Check the floor ahead, then tap Clear to drive again.'],
+            ['drive-note', 'Lost contact with the robot 2 s ago. If it is still moving, go to it and switch it off.'], ['battery-title', 'The robot is shutting down']]) {
+            const e = document.getElementById(id); e.textContent = words; }
+        for (const id of ['tilt-alert', 'btn-tilt-clear', 'drive-note', 'battery-banner']) document.getElementById(id).hidden = false;
+        document.getElementById('battery-body').textContent = "Don't switch the Rover off until the light on its computer is out.";
+        document.getElementById('battery-banner').dataset.shutdown = 'failed'; }""")
+    got = page.evaluate("""() => { const view = document.querySelector('.drive-view').getBoundingClientRect();
+        const hit = (id) => { const e = document.getElementById(id), r = e.getBoundingClientRect(); const h = document.elementFromPoint((r.left + r.right) / 2, r.top + 12); return e.contains(h) && r.top + 12 < view.bottom; };
+        const out = {clear: hit('btn-tilt-clear')};
+        for (const id of ['drive-note', 'battery-body']) { document.getElementById(id).scrollIntoView({block: 'nearest'}); out[id] = hit(id); }
+        return out; }""")
+    assert got == {"clear": True, "drive-note": True, "battery-body": True}
     p.ctx.close()
 
 
