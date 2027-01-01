@@ -324,7 +324,7 @@ class Bench:
         dist = math.hypot(c[0] + .5 - self.grid.x, c[1] + .5 - self.grid.y) * CELL_M
         seen = any(d["label"] == lm.label and abs(d["distance_m"] - dist) < 0.01
                    for d in frame.get("detections") or ())
-        if c in self.kept:
+        if c in self.kept:       # seen, and not placed on it: elsewhere, or only a bearing
             return "asked_there_placed_elsewhere"
         return "asked_there_detection_dropped" if seen else "asked_there_not_in_picture"
 

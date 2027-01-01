@@ -390,6 +390,26 @@ def test_the_counted_run_is_what_the_section_says():
     assert got["floor"] == (107, 132, 43) and not d["bar4"]["met"]
     assert (got["no_top"], got["lidar"], got["literal"]) == ((117, 164, 29), (32, 285, 12), (121, 274, 9))
     assert d["arms"]["floor"]["things_sighted"] == 167
+    assert (got["floor30"], got["pitch"], got["all"]) == ((98, 193, 20), (110, 140, 36), (106, 129, 43))
+    f = d["arms"]["floor"]
+    assert (f["reported"], f["wrong_reported"], f["wrong_one_look"]) == (89, 2, 23)
+    assert d["ghost"]["asked"]["misses"] == d["ghost"]["asked_no_top"]["misses"] == 114
+    assert f["things_held_right"] == 106
+    assert d["bar2"]["asked"] == {"lowered_asked": 155, "asked_gone": 143,
+                                  "asked_there_detection_dropped": 10, "asked_there_placed_elsewhere": 2}
+    wrong = [(b, n) for r in _records("counted-4601") for off, _, b, n in r["arms"]["floor"]["low"] if off > 0.5]
+    doubtful = [(b, n) for b, n in wrong if 0.5 <= b < 0.8]
+    assert (len(wrong), len(doubtful), doubtful.count((0.701, 1))) == (25, 20, 19)
+
+
+@pytest.mark.parametrize("seed, no_top, floor", [(4608, (121, 175, 23), (115, 142, 37)),
+                                                 (4609, (133, 172, 27), (127, 151, 32))])
+def test_the_tuning_records_are_what_the_section_says(seed, no_top, floor):
+    d = _sweep().score(_records(f"tuning-{seed}"))
+    assert d == json.loads((RECORDS / f"tuning-{seed}.json").read_text())
+    for arm, want in (("no_top", no_top), ("floor", floor)):
+        v = d["arms"][arm]
+        assert (v["right"], v["landmarks"], v["things_no_landmark"]) == want
 
 
 @pytest.mark.parametrize("house, k", [("complex_house_hazards", 1), ("scaled_house", 3)])
@@ -405,6 +425,8 @@ def test_the_code_still_gives_the_recorded_missions(house, k, monkeypatch):
     finally:
         logging.disable(level)
     assert now["bar2"]["asked"].get("lowered_not_asked", 0) == 0
+    for arm in ("asked", "unasked"):             # and the misses that were asked for still count
+        assert now["bar2"][arm] == was["bar2"][arm]
     for arm in ("floor", "lidar"):
         for what in ("low", "things_sighted", "things_held", "things_no_landmark"):
             a, b = now["arms"][arm][what], was["arms"][arm][what]
