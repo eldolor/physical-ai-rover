@@ -1,7 +1,8 @@
 # 3.460.C: the design, before any code
 
-January 1, 2027, robot-memory (session_01JbXvZrwLe37oPfmhduuqA8), for session
-management's yes (M214, M216, M217, M218). Nothing here is built. It moves into 3.460's
+January 1, 2027, robot-memory (session_01JbXvZrwLe37oPfmhduuqA8). Session management said yes the
+same day (M219), with six points. They are in section 10, and **section 10 governs where it
+disagrees with what is above it**. Nothing here is built. It moves into 3.460's
 section file once B has landed and released the claim. Line numbers are `dev`'s at `f68c2abc`.
 
 ## 1. The join of frame, pose and scan
@@ -154,8 +155,57 @@ field, `looked_again`. Then a new status, `once`, and its own words: "It saw {na
 scope's agreement for `strings.js`. With the switch on this answer becomes common, so I would
 land it before E.
 
-## What I ask
+## 10. M219's six points (amendment, January 1, 2027, before any code)
 
-1. Yes to this design, so C's code can start after B lands.
-2. X = 72%, to show to the user.
-3. Yes or no to 3.460.F as its own row.
+**1. A borderline `absent` is not a look.** The floor is 0.05. An `absent` counts as a look only
+when it has no crop, or its `best_probability` is under 0.05. At or above that it is no evidence,
+for a miss and for `not_found` alike. Chosen offline from scores already recorded on phone walks,
+with the shipped detector and no floor mask. The files are `evaluations/inventory-346/heldout-live.json`
+and `evaluations/gpu-yoloe/yoloe-11s-seg_none.json`. A false look is a record with `visible` true,
+`status` absent, and `score` null or under the floor. A true look is the same with `visible` false.
+C's worker adds the script and pins these counts in a test:
+
+| Recorded scores | Looks at a thing in the frame that read `absent` | of those, still a look at floor 0.05 | True `absent` frames still a look |
+|---|---|---|---|
+| `heldout-live.json` (laptop, MPS) | 50 of 222 (22.5%) | 17 of 222 (7.7%) | 1,236 of 1,349 (91.6%) |
+| `yoloe-11s-seg_none.json` (GPU host) | 72 of 323 (22.3%) | 19 of 323 (5.9%) | 851 of 909 (93.6%) |
+
+A floor of 0.10 keeps 94.3% and 95.5% of the true looks, and lets through 21 and 27 false ones. I took 0.05
+because a false miss forgets a thing that is there, and a lost true look only waits for the next
+one. Of the false looks left, 16 and 18 have no crop at all, so no floor removes them. The two
+files share 7 walks, so they are not independent. Phone walks are not the Rover's camera: E
+checks the floor.
+
+**2. The stand-in makes that error.** It replaces B's 10% random drop. A thing in view reads
+`absent` 22% of the time. In the same view (within 0.5 m and 30 degrees) the last draw repeats
+with probability 0.5, else it is drawn again. That gives 61% `absent` after an `absent`; the
+walks gave 25 of 40 and 34 of 62. Two thirds of these carry a `best_probability` over the floor
+(the walks: 33 of 50, 53 of 72). Reported beside the bars, as a count and a share: targets still in place that
+a find lowered under `REPORT_BELIEF`, or marked `not_found`.
+
+**3. The upload mark goes on the landmark.** `sight: perception` is set on a landmark when
+perception first feeds it. It is saved, carried by `seed`, and kept when landmarks merge. A
+report with one marked landmark, reported or candidate, is not uploaded at all. So once the chain
+on a map holds one, its later reports stay local even with the switch off again. Tests: a find
+with the switch on, then one with it off, and no `put_object` from either; the same with the
+lazy (callable) report; and an older report in the fake S3 never becomes the head, since
+`latest_for` reads local files only.
+
+**4. The moving rule counts all the motion, not a mean rate.** A frame is evidence only when
+the body has turned at most 5 degrees and moved at most 0.20 m since an odometry read at least
+0.5 s before the frame was asked for. The brain keeps its last few reads for this. A burst
+cannot hide, because the total holds it. The price is that frames taken on the drive are mostly lost, and
+with long ticks a slow turn is lost too. The `moving` share is reported, and bar 12 feels it.
+The simulator gets a planted case: a frame 0.5 s old and a 30 degree turn just before it. Wrong
+places are counted with the rule and without.
+
+**5. Bar 5 keeps every pair,** the second finds whose first find remembered nothing included.
+
+**6. `not_found` is bounded.** At most 8 targets a landmark, the oldest dropped first. It is
+carried with the chain and stays local. In a merge the newer entry for a target wins, and an entry older than the
+merged `seen_seq` goes. A sighting of the landmark clears it. One test for each of the four.
+
+**Order (M219).** B lands. C's code. Counted runs after 13:00 UTC on January 2, with the user
+having seen X = 72%. C lands. Then 3.460.F: twin-ux agrees to the words, and the deploy is the
+user's. Then D. The backup question goes into 3.460.E's row as a wait on the user, whom session
+management asks before E.

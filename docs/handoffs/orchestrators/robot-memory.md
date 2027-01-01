@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
 handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); a review of its last commits is owed, then `ready`, third in the queue, after 3.459.B and 3.458.C (M218). C's design is written (`DESIGN-3.460.C.md`) and waits for session management's yes, no code
+running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); a review of its last commits is owed, then `ready`, third in the queue, after 3.459.B and 3.458.C (M218). C's design is written (`DESIGN-3.460.C.md`) and has session management's yes (M219); its code starts in a fresh worker once B has landed
 paused: no
-updated: 2027-01-01 12:33 (session_01JbXvZrwLe37oPfmhduuqA8, takeover; M218)
+updated: 2027-01-01 12:40 (session_01JbXvZrwLe37oPfmhduuqA8, M219: C's design approved)
 ---
 
 # robot-memory
@@ -15,7 +15,7 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Question for session management (2027-01-01; sent by message): is `docs/handoffs/DESIGN-3.460.C.md` a yes, so 3.460.C's code can start after B lands? It proposes X = 72% for bar 12, to show to the user, and a small row of its own, 3.460.F, for the "looked again" words, which are wrong on `dev` today. Recommendation: yes to all three.
+Reply to M219 (2027-01-01): received. It is a yes to C's design, to X = 72% and to 3.460.F as its own row. All six points are in `docs/handoffs/DESIGN-3.460.C.md`, section 10, before any code. None of them cannot be met. The floor for a borderline `absent` is 0.05, from scores already recorded on phone walks. Session management shows X to the user before the counted run.
 
 Reply to M218 (2027-01-01): received, by message through session_01JbXvZrTx7xYhCpWHeQRBWu at 12:29 UTC. It answers the question of 12:30 UTC (may 3.460.B land with bar 4 FAILED, may C's design start): yes to both. Session management recounted the stored rows and got the same numbers.
 
@@ -62,9 +62,16 @@ In order, one worker at a time.
    52% (simulator, no detector). Write that it was known, derive X from what a
    second find needs, and say what would raise it. (c) Say what C does if bar
    11 or 12 is missed.
-3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
+   M219: the design is approved with six points (`DESIGN-3.460.C.md`, section 10). When B
+   has landed: move the design into 3.460's section file, add C's extra Touches,
+   add 3.460.F's row, and add to 3.460.E's row its wait on the user (the board's backup of
+   `recordings/` holds the local inventory; session management asks).
+3. 3.460.F: the "looked again" answer for a place seen once (`looked_again`, a
+   status `once`, its own words). After C lands. twin-ux agrees to the words;
+   the twin deploy is the user's (M219).
+4. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
-4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
+5. 3.460.E: waits on the replacement Rover (due late January 2027) and the
    user's presence. One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
 
