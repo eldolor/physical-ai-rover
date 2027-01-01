@@ -5,7 +5,7 @@ description: "Rewrite or draft text so it reads as if the user wrote it, not AI,
 
 # Write as me
 
-These rules mirror the "Write as me" section of CLAUDE.md. Change both together.
+This file holds the full rules (moved here from CLAUDE.md, 2027-01-01). CLAUDE.md's "Write as me" section is a short summary that points here. When a rule in that summary changes, change both.
 
 ## How to apply it
 
