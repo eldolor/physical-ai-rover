@@ -1,0 +1,65 @@
+---
+scope: robot-memory
+kind: cloud
+session: session_01JbXvZrTx7xYhCpWHeQRBWu (lineage 1 of 8; started by session management on the user's order, 2027-01-01 11:38 UTC; no predecessor)
+handoff: HANDOFF-2027-01-01-robot-memory-orchestrator.md (the user's order, word for word); its plan is `ros-alignment/3.460-real-sightings-memory.md`
+slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
+running: 3.460.B, the inventory takes the names asked for, the floor-contact range and a height (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, estimate 4 h without `ready`, branch `plan/3.460-real-sightings-memory`)
+paused: no
+updated: 2027-01-01 11:45 (session_01JbXvZrTx7xYhCpWHeQRBWu, the scope set up; 3.460.B started)
+---
+
+# robot-memory
+
+The Rover remembers what its own camera saw and where, so a find goes there
+first and "where did you last see it" has an answer (the user, 2027-01-01).
+Today its object inventory stays empty on real frames.
+
+Reply to M214 (2027-01-01): received. The scope is set up as M214 says: 3.175 and 3.178 moved here from ros-alignment, 3.307 did not. Nothing goes to `dev` until the hold ends. C's design for the join of frame, pose and scan, and the list of places that can record a miss, come to session management before C's code.
+
+## Queue
+
+In order, one worker at a time.
+
+1. 3.460.B: the inventory takes the names asked for, the floor-contact range
+   and a height. Bars 2 and 4. Simulator. Running. Its `ready` comes after
+   3.459.B's and 3.458.C's (M214). Step A's documents land on `dev` with it.
+2. 3.460.C: perception into the inventory on finds, behind `inventory_sight`,
+   off. Bars 1, 2, 3, 5 and 6. Simulator. Its design goes to session
+   management before its code (M214).
+3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
+   the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
+4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
+   user's presence. One Rover session with 3.178.C, on the same objects.
+   Prepare its checklist once D is done, then rest at slots 0.
+
+Waiting, from ros-alignment (M214, 2027-01-01):
+
+* 3.178.C, G and H, and 3.175.D: on the Rover. G also needs the path from
+  `Perception.watch` into the inventory, which 3.460.D builds.
+* 3.175.L: the user, 2027-01-01, "Not now". It comes back to session
+  management once 3.175.D has given real fade rates.
+
+## What must hold (the user, 2027-01-01)
+
+* A miss lowers a remembered object only if the detector was asked for that
+  name.
+* A timeout, a wedged model or a dropped frame is no evidence, never a miss.
+* The pose and the scan are the ones from the frame's capture.
+* Things under the lidar's 12 cm plane are ranged by the camera's floor
+  contact (`brain/floor_eye.py`, `target_floor_range`).
+* Switch off means identical to `dev`. `inventory_sight` stays off on the
+  Rover until step E passes. `robot/` is not touched.
+* The simulator runs no detector. B and C prove the wiring only, and every
+  result says so.
+* An amendment to a bar is written before the run it affects and needs
+  session management's yes.
+* Every code step gets `/code-review` and `/thermos-bug-pass`.
+* Labels, positions, crops and maps of the home stay private. Nothing new is
+  uploaded.
+
+Not in scope: search by appearance (3.46 phase C, closed by the user),
+3.175.L, the LLM planner's paid test (3.307.C, on hold), OAK-D depth for
+objects, and lookups by place, time or habit. 3.460 names a trigger for
+each. When one is met it goes to session management with a recommendation,
+and no section is opened for it here.
