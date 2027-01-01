@@ -1,1 +1,75 @@
 == false
+280 rows in 83 s
+280 runs that count, 0 run again 
+met    10 (d): 0 of 58488 status() calls on the event loop
+met    runs: 7 of 7 cases, 40 to 40 each, 40 asked for
+met    1: two TILT_STEP 20: 0 of 40 runs with a false spell; step 0.32 s; 0 samples set aside
+met    1: 0.36 s: 0 of 40 runs with a false spell; step 0.37 s; 0 samples set aside
+met    1: 0.67 s: 0 of 40 runs with a false spell; step 0.67 s; 0 samples set aside
+met    1: 1.0 s: 0 of 40 runs with a false spell; step 1.02 s; 0 samples set aside
+met    1: a look on the fallback: 0 of 40 runs with a false spell; step 1.34 s; 0 samples set aside
+met    1: 1.33 s: 0 of 40 runs with a false spell; step 1.34 s; 0 samples set aside
+met    1: a servo that does not move: 0 of 40 runs with a false spell; step 1.51 s; 0 samples set aside
+ALL MET
+ 07:46:37 up  1:20,  0 user,  load average: 1.90, 2.86, 3.23
+== agree
+240 rows in 103 s
+240 runs that count, 0 run again 
+met    10 (d): 0 of 91918 status() calls on the event loop
+met    runs: 12 of 12 cases, 20 to 20 each, 20 asked for
+       4: verb, 0.6, False: [20, 20, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.6, False: [46, 46, 0] [the veto said quiet, status() too, set aside]
+       4: verb, 0.6, True: [20, 20, 0] [the veto said quiet, status() too, set aside]
+       4: verb, 0.4, True: [20, 20, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.6, True: [75, 75, 0] [the veto said quiet, status() too, set aside]
+       4: verb, 0.4, False: [0, 0, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.4, False: [0, 0, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.4, True: [25, 25, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.35, False: [0, 0, 0] [the veto said quiet, status() too, set aside]
+       4: verb, 0.35, True: [20, 20, 0] [the veto said quiet, status() too, set aside]
+       4: wheels, 0.35, True: [20, 20, 0] [the veto said quiet, status() too, set aside]
+       4: verb, 0.35, False: [0, 0, 0] [the veto said quiet, status() too, set aside]
+met    4: 246 of 246 agree, 0 set aside
+ALL MET
+ 07:48:20 up  1:22,  0 user,  load average: 0.83, 2.26, 2.98
+== gaps
+160 rows in 116 s
+160 runs that count, 0 run again 
+met    10 (d): 0 of 64993 status() calls on the event loop
+met    runs: 4 of 4 cases, 20 to 20 each, 20 asked for
+met    7: wheels, 0.35, False: with a tilt reason, old 0 of 20, new 0 of 20
+met    7: verb, 0.35, True: with a tilt reason, old 20 of 20, new 20 of 20
+met    7: wheels, 0.35, True: with a tilt reason, old 20 of 20, new 20 of 20
+met    7: verb, 0.35, False: with a tilt reason, old 0 of 20, new 0 of 20
+ALL MET
+ 07:50:17 up  1:24,  0 user,  load average: 1.21, 2.04, 2.82
+== noimu
+10 rows in 17 s
+10 runs that count, 0 run again 
+met    10 (d): 0 of 2564 status() calls on the event loop
+met    runs: 1 of 1 cases, 10 to 10 each, 10 asked for
+met    9: 10 camera steps with no IMU
+ALL MET
+ 07:50:34 up  1:24,  0 user,  load average: 1.02, 1.96, 2.78
+== health
+8 rows in 37 s
+8 runs that count, 0 run again 
+met    10 (d): 0 of 8252 status() calls on the event loop
+met    runs: 1 of 1 cases, 4 to 4 each, 4 asked for
+met    10 (a): median new 2.49 ms, old 2.48; p99 (no bar) 3.83, 4.30
+ALL MET
+ 07:51:12 up  1:25,  0 user,  load average: 1.07, 1.86, 2.71
+== moves
+240 rows in 242 s
+240 runs that count, 0 run again 
+met    10 (d): 0 of 131058 status() calls on the event loop
+met    runs: 6 of 6 cases, 20 to 20 each, 20 asked for
+met    11: person, wheels, direct: 20 of 20 ran; 0.313 s, old 0.313 (+0.0%)
+met    11: brain, wheels, direct: 20 of 20 ran; 0.313 s, old 0.313 (+0.0%)
+met    11: brain, verb, direct: 20 of 20 ran; 1.662 s, old 1.663 (-0.1%)
+met    11: person, verb, direct: 20 of 20 ran; 1.670 s, old 1.661 (+0.5%)
+met    11: person, verb, fallback: 20 of 20 ran; 1.672 s, old 1.672 (-0.0%)
+met    11: person, verb, ros: 20 of 20 ran; 2.647 s, old 2.621 (+1.0%)
+ALL MET
+ 07:55:14 up  1:29,  0 user,  load average: 0.54, 1.37, 2.34
+== stops
