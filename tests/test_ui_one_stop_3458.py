@@ -39,7 +39,9 @@ def found(rows):
                                                    ("320x390/eng/top/plain", 2, 0), ("360x440/eng/top/env", 2, 0)])
 def test_a_swap_leaves_stop_in_its_place_and_it_stops(browser, stack, name, events, picture):  # noqa: F811
     rows = judge.cell(stack, browser, name, PAGE)
-    assert found(rows) == []
+    if any(judge.void(r) for r in rows):        # a late first tap or a dead server judges nothing: once more, as in a counted run
+        rows = judge.cell(stack, browser, name, PAGE)
+    assert found(rows) == [] and not [judge.void(r) for r in rows if judge.void(r)]
     assert len(rows) == events and min(r["n"] for r in rows) >= judge.LEAST, "too few swaps or samples to judge"
     assert {r["size"]["picture"] for r in rows} == {picture}
 
@@ -81,17 +83,18 @@ def test_on_a_folded_view_the_battery_shows_under_lost_contact_and_a_new_size_ke
 @pytest.mark.parametrize("engineer", [True, False])
 def test_stop_stays_also_where_the_picture_is_folded(browser, stack, engineer):  # noqa: F811
     from tests import stop_queue as q
-    p = q.Page(stack, browser, controls="joystick", engineer=True, init="" if engineer else ";localStorage.setItem('vp_debug_readouts', '0')")
-    p.ready("#btn-look-left")
-    for height in (390, 420, 440, 460, 500):        # the view is at its lowest up to 460 px: nothing takes up a lower control there
-        p.page.set_viewport_size({"width": 360, "height": height})
-        tops = []
-        for mode in ("joystick", "buttons", "joystick"):
-            p.page.evaluate("(m) => { document.querySelector(`[data-drive-mode=${m}]`).click(); scrollTo(0, 0); }", mode)
-            p.page.wait_for_timeout(250)
-            tops.append(p.page.evaluate("document.getElementById('btn-stop').getBoundingClientRect().top"))
-        assert max(tops) - min(tops) <= 1, (height, tops)
-    p.ctx.close()
+    w = judge.Swapped(q, stack, browser, "360", "eng" if engineer else "std", False, PAGE, None, False)
+    heights, tops = (390, 420, 440, 460, 500), []        # the view is at its lowest up to 460 px: nothing takes up a lower control there
+    for joystick in (True, False):
+        w.cause("the switch" if engineer else "drive", joystick)
+        w.shown(joystick)                                # Standard mode follows the robot, not the switch
+        tops.append([])
+        for height in heights:
+            w.page.set_viewport_size({"width": 360, "height": height})
+            w.page.wait_for_timeout(250)
+            tops[-1].append(w.page.evaluate("scrollTo(0, 0), document.getElementById('btn-stop').getBoundingClientRect().top"))
+    w.close()
+    assert all(abs(a - b) <= 1 for a, b in zip(*tops)), tops
 
 
 def test_the_judge_calls_a_page_that_stalls_a_miss_and_a_dead_server_a_void(browser, stack, monkeypatch):  # noqa: F811
