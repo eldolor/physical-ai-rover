@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqwZkTyfs4npPbP1qf (lineage 3 of 8; took over from session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01 06:27 UTC)
 handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
-running: M201's step, the false tilt alert, measurement and design only (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 06:26 UTC, 3.459, branch `plan/3.459-tilt-alert-camera-step`). 3.448.C is on `dev` at `717867de4`
+running: none; 3.459.A (the false tilt alert, M201) is done on its branch and its worker session_01JbXvZsjRK9ArZrwtqEPCmc waits, claim kept, for session management's yes to 3.459.B
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 06:27 (session_01JbXvZqwZkTyfs4npPbP1qf, takeover)
+updated: 2027-01-01 07:10 (session_01JbXvZqwZkTyfs4npPbP1qf, 3.459.A done)
 ---
 
 # depth-camera
@@ -563,6 +563,10 @@ Reply to M204 (2027-01-01 06:30 UTC): done. 3.448.C is on `dev` at `717867de4`, 
 Question for session management (2027-01-01 06:42 UTC, sent by message; answered by M205): 3.459 (M201's false tilt alert), two points, simulator, cloud container, uncounted. (1) May the bar "told no later than today" read "no later than today, or 0.25 s after the last good IMU frame plus one frame (0.05 s), whichever is later"? I recommend yes: in a camera step today's alert comes 0.3 s after the step began, whatever the IMU does, so for a real stop 0.4 s into the step it is up 0.1 s before the stop. (2) The veto is stricter right after a camera step, on a real IMU gap only: gaps of 0.35 and 0.45 s refused 16 of 16 verbs and cut 16 of 16 `/wheels` moves, against 0 of 16 and 0 of 16 with no step; with frames arriving, 0 of 240. I recommend no row of its own: 3.459 records it and leaves it, because a fix would loosen the veto.
 
 Reply to M205 (2027-01-01 06:45 UTC): received by message and passed to 3.459's worker. (1) The bar is amended before any count: no later than today's alert, or 0.30 s after the last good IMU frame, whichever is later; bars a to d and the design's limits stand beside it. (2) The stricter veto after a camera step is recorded in 3.459 as known, no row; 3.459.B's commit adds the line to `HARDWARE-READINESS.md`, "Rover queue". The design and the bars come to you before any code.
+
+Correction to the 06:42 question (2027-01-01 07:10 UTC): standing, the gaps gave 0 of 16 at 0.35 s and 1 of 16 cut at 0.45 s (2 of 16 in a second run), not 0 of 32; the first harness missed cuts. After a camera step it is still 32 of 32. The recommendation stands.
+
+Question for session management (2027-01-01 07:10 UTC, sent by message): (1) may 3.459.B be built on design 1 and the 12 bars, `plan/3.459-tilt-alert-camera-step` at `3617304a0`? I recommend yes. 3.459.A is done: simulator, cloud container, uncounted, 79 of 79 camera steps over 0.3 s have a false alert today and 0 of 112 steps with design 1 as a trial; I recomputed the tables from the rows. Bar 2 holds a noise allowance that M205 does not (median 0.02 s, longest 0.05 s). With `ROBOT_GIMBAL` off this false alert cannot come on the Rover, by the code. Cost: 3 h of the same worker and one `ready`. (2) May an IMU that worked and then sends zeros have a row of its own? It is never told, and the tilt guard judges a frozen angle. I recommend yes, outside 3.459; the first step reads in the firmware source what the board sends when its IMU fails.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
