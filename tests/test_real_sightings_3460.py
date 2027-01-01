@@ -9,6 +9,7 @@ docs/plans/ros-alignment/3.460-real-sightings-memory.md; the numbers pinned at
 the bottom are evaluations/real-sightings-3460/'s. Simulator: no detector runs
 here, this is the wiring.
 """
+import ast
 import json
 import logging
 import math
@@ -374,6 +375,63 @@ def _sweep():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+ONLY_HERE = ("tests/", "evaluations/real-sightings-3460/")
+# Their stars go to the room labeller's and the battery ladder's `observe()`;
+# only the star is excused there.
+STAR_IS_ANOTHER_OBSERVE = ("evaluations/survey-pins-3413/ablate.py",
+                           "evaluations/fallback-battery-goal-3456/told.py")
+
+
+def _sight_callers(root):
+    """Every `observe()` call under `root`, outside ONLY_HERE, that passes
+    `asked` or `floor_camera`: by name, by position (`asked` is the 9th), by a
+    star that could hide one, or bound first through a `partial`."""
+    found = []
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ("node_modules", "venv")]
+        for path in (Path(folder) / f for f in files if f.endswith(".py")):
+            rel = path.relative_to(root).as_posix()
+            text = "" if rel.startswith(ONLY_HERE) else path.read_text(encoding="utf-8", errors="replace")
+            if "observe" not in text:
+                continue
+            for call in (n for n in ast.walk(ast.parse(text)) if isinstance(n, ast.Call)):
+                direct = "observe" in (getattr(call.func, "attr", None), getattr(call.func, "id", None))
+                bound = any(getattr(a, "attr", None) == "observe" for a in call.args)
+                if not (direct or bound):
+                    continue
+                names = {k.arg for k in call.keywords}          # a ** has the name None
+                star = None in names or any(isinstance(a, ast.Starred) for a in call.args)
+                star = star and rel not in STAR_IS_ANOTHER_OBSERVE
+                if names & {"asked", "floor_camera"} or star or len(call.args) - bound > 8:
+                    found.append(f"{rel}:{call.lineno}")
+    return sorted(found)
+
+
+def test_nothing_uses_the_new_arguments_before_step_c():
+    """M218: B lands with bar 4 failed, so the shipped code must not reach it.
+    Step C removes this test when it connects perception."""
+    import inspect
+    assert list(inspect.signature(Inventory.observe).parameters)[9:] == ["asked", "floor_camera"]
+    assert _sight_callers(RECORDS.parents[1]) == []
+
+
+@pytest.mark.parametrize("call, caught", [
+    ("inv.observe(d, p, s, asked=names)", True),
+    ("self.inventory.observe(d, p, s, floor_camera=cam)", True),
+    ("inv.observe(d, p, s, **kw)", True),
+    ("inv.observe(*a)", True),
+    ("inv.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04, names)", True),
+    ("partial(inv.observe, asked=names)", True),
+    ("observe(d, p, s, asked=names)", True),
+    ("inv.observe(d, p, s, 0.0, 90.0, 'hall', 1, 0.04)", False),
+    ("inv.observe(d, p, s, lidar_x_m=0.04)", False)])
+def test_a_planted_caller_is_caught(tmp_path, call, caught):
+    for home in ("control", "tests", "evaluations/real-sightings-3460"):
+        (tmp_path / home).mkdir(parents=True)
+        (tmp_path / home / "planted.py").write_text(f"x = 1\n{call}\n")
+    assert _sight_callers(tmp_path) == (["control/planted.py:2"] if caught else [])
 
 
 def _records(name):
