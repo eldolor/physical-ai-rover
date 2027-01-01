@@ -104,7 +104,9 @@ class Bench:
         self.stores = {a: inv.Inventory() for a in ARMS}
         self.tally = {a: Counter() for a in ARMS}
         self.sighted = set()
+        self.placed = {a: set() for a in ARMS}       # things with a landmark made from them
         self.frames = 0
+        self.error = None
         self._bar2_start()
 
     # ---- bar 4 ----
@@ -153,6 +155,15 @@ class Bench:
         return out
 
     def __call__(self, frame: dict):
+        """The runner swallows what its frame hook raises, so a raise is kept
+        and `mission` ends on it: the arms would be on different frames."""
+        try:
+            return self._frame(frame)
+        except Exception as e:
+            self.error = self.error or e
+            raise
+
+    def _frame(self, frame: dict):
         self.frames += 1
         pose = self.world.get_pose()
         scan = self.robot.get_scan(max_range_m=inv.MAX_RANGE_M + 0.5)
@@ -187,6 +198,7 @@ class Bench:
             t["unplaced"] += 1
             return
         x, y = inv._place(pose, bearing, r)
+        self.placed[arm].add(d["cell"])
         t[source] += 1
         t[f"{source}_right"] += math.hypot(x - (d["cell"][0] + .5) * CELL_M,
                                            y - (d["cell"][1] + .5) * CELL_M) <= RIGHT_M
@@ -217,6 +229,7 @@ class Bench:
                        for d in rows if "height_m" in d and d["label"] in self.names]
             arms[a] = {"low": low, "tall": tall, "sightings": dict(self.tally[a]),
                        "things_sighted": len(self.sighted), "things_held": len(held),
+                       "things_no_landmark": len(self.sighted - self.placed[a]),
                        "heights": heights}
         return {"frames": self.frames, "arms": arms, "bar2": self.bar2}
 
@@ -283,8 +296,11 @@ class Bench:
         c = here[0]
         if not self.grid.floor_in_view(c[0] + .5, c[1] + .5):
             return "asked_there_outside_vertical_view"
-        seen = any(d["label"] == lm.label for d in frame.get("detections") or ())
-        return "asked_there_detection_dropped" if seen else "asked_there_not_in_picture"
+        dist = math.hypot(c[0] + .5 - self.grid.x, c[1] + .5 - self.grid.y) * CELL_M
+        seen = any(d["label"] == lm.label and abs(d["distance_m"] - dist) < 0.01
+                   for d in frame.get("detections") or ())
+        # In the picture: the detection was dropped, or its range put it elsewhere.
+        return "asked_there_in_picture" if seen else "asked_there_not_in_picture"
 
 
 def mission(job) -> dict:
@@ -305,6 +321,8 @@ def mission(job) -> dict:
     runner.start()
     while runner.tick():
         pass
+    if bench.error is not None:
+        raise bench.error
     return {"house": house, "k": k, "seed": seed, "outcome": runner.status()["outcome"],
             **bench.result()}
 
@@ -332,6 +350,8 @@ def score(rows: list) -> dict:
                          for h in HOUSES},
             "reported": len(rep), "reported_share": share(sum(d <= RIGHT_M for d in rep), len(rep)),
             "things_sighted": things, "things_held_right": held,
+            "things_no_landmark": (none := sum(r["arms"][a]["things_no_landmark"] for r in rows)),
+            "no_landmark_share": share(none, things),
             "sightings": dict(sorted(t.items())),
             "placed_right": share(t["floor_right"] + t["lidar_right"], t["floor"] + t["lidar"]),
             "height_error_median_m": round(errs[len(errs) // 2], 3) if errs else None,

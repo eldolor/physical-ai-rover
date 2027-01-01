@@ -104,8 +104,9 @@ def _sweep_stale_tmp(directory: Path) -> None:
 _LOCAL_ONLY_KEYS = ("frame_id", "carried_from", "carry_seq", "mission_id", "set_aside",
                     "room_labels")
 # A row's chain fields: carried from an earlier mission, and (3.175.B) the
-# `carry_seq` of the mission that last saw it.
-_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq")
+# `carry_seq` of the mission that last saw it. And (3.460.B) a real sighting's
+# estimated height and the range it was read at: nothing new is uploaded.
+_LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "height_m", "range_from")
 
 
 def _for_s3(report: dict) -> dict:

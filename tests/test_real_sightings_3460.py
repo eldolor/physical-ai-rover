@@ -256,6 +256,30 @@ def test_the_height_is_the_boxs_top(top, range_m, wall, source):
     assert row["height_m"] == pytest.approx(top, abs=0.015) and row["range_from"] == source
 
 
+def test_a_nearer_return_gives_no_height():
+    """Review: a jamb at 0.5 m before keys at 1.5 m read as 15 cm tall."""
+    i = _seen([_det("keys", 1.5, top_m=0.03)], _scan({0: 0.5}))
+    assert i.landmarks[0].height_m is None
+
+
+def test_a_nan_in_the_box_is_no_cue():
+    for k in range(4):
+        d = _det("keys", 1.2)
+        d["box"][k] = float("nan")
+        i = _seen([d], _scan())
+        assert not i.landmarks or math.isfinite(i.landmarks[0].x + i.landmarks[0].y)
+
+
+def test_the_height_stays_in_the_local_file():
+    """`_for_s3` copies every row key it does not name: nothing new is uploaded."""
+    from control.inventory_store import _for_s3
+    i = _seen([_det("keys", 1.2, top_m=0.03)], _scan({0: 3.0}))
+    report = json.loads(json.dumps(i.report()))
+    sent = _for_s3(report)
+    assert {"height_m", "range_from"} <= set(report["candidates"][0])
+    assert sent["candidates"] and not {"height_m", "range_from"} & set(sent["candidates"][0])
+
+
 def test_a_box_a_pixel_short_of_the_top_edge_is_cut_too():
     lamp = _det("lamp", 1.5, top_m=0.35)
     lamp["box"][1] = 0.6

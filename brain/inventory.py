@@ -297,6 +297,8 @@ def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
         return None, None, False
     near = target_floor_range(det, camera)
     floor = near if near is not None else target_floor_range(det, {**camera, "max_range_m": math.inf})
+    if floor is not None and not math.isfinite(floor):
+        return None, None, False            # a NaN in the box: no cue (review)
     if floor is not None and float(det["box"][3]) >= float(det["image_size"][1]) - FRAME_EDGE_PX:
         return None, floor, True
     return near, floor, False
@@ -305,8 +307,12 @@ def _floor_casts(det: dict, camera: Optional[dict]) -> tuple:
 def _top_height_m(det: dict, camera: dict, range_m: float) -> Optional[float]:
     """3.460.B: how far above the floor the top of the detection's box is, for
     a thing `range_m` from the body centre -- an estimate, reported only.
-    None for a box cut by the top of the frame (its top is not in the picture)
-    or anything the floor cast would refuse."""
+    None for a box cut by the top of the frame (its top is not in the picture),
+    for anything the floor cast would refuse, and where the range is well short
+    of the floor contact: it may be another thing's (review)."""
+    _, floor, cut = _floor_casts(det, camera)
+    if floor is not None and not cut and floor - range_m > FLOOR_PAST_M:
+        return None
     try:
         (_, top, _, _), (w, h) = det["box"], det["image_size"]
         top, w, h = float(top), float(w), float(h)
