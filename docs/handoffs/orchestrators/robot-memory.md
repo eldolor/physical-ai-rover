@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01c-robot-memory-orchestrator.md (the newest; written 2
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code, M229 and the harness are pushed at `9f93caaf`, switch off, both reviews recorded by the worker; tuning seed 4620 restarted near 19:05 UTC, 4621 after it, about 90 minutes each; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 19:10 (session_01JbXvZpvduyf12HCW1sm4TL)
+updated: 2027-01-01 19:27 (session_01JbXvZpvduyf12HCW1sm4TL; the week read 87% at 19:22 UTC, 95% expected near 08:30 UTC on January 2)
 ---
 
 # robot-memory
