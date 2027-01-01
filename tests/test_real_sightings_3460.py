@@ -1584,8 +1584,19 @@ def test_contacts_are_split_into_kinds_and_episodes():
     assert finds._touches([]) == {}
 
 
+@pytest.fixture
+def own_sim(monkeypatch):
+    """The finds clear `SIM_*`, set the low things' scatter and quiet the log: put back after."""
+    for var in [v for v in os.environ if v.startswith("SIM_")]:
+        monkeypatch.delenv(var)
+    monkeypatch.setenv("SIM_LOW_SCATTER", "")
+    level = logging.root.manager.disable
+    yield
+    logging.disable(level)
+
+
 @pytest.mark.parametrize("low, says", [(True, "low"), (False, "tall")])
-def test_a_contact_says_what_was_touched_and_moves_nothing(monkeypatch, low, says):
+def test_a_contact_says_what_was_touched_and_moves_nothing(monkeypatch, own_sim, low, says):
     from sim.grid_world import GridWorld
     finds = _finds()
     grid = finds._house("scaled_house", 0, 1)
@@ -1641,7 +1652,7 @@ def test_bar_6_prints_what_was_touched_and_is_judged_as_before():
     assert bar["not_judged"]["first_pairs_equal_contacts"] == [60, 60]
 
 
-def test_bar_1s_digest_leaves_out_the_goal_ends_own_reads(monkeypatch):
+def test_bar_1s_digest_leaves_out_the_goal_ends_own_reads(monkeypatch, own_sim):
     """Its thread reads by the wall clock: extra reads there change nothing, one on the mission's thread does."""
     import threading
     from control.mission_runner import MissionRunner

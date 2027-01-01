@@ -43,14 +43,16 @@ def explore_events(run_dir):
 def main(out, target=TARGET):
     if os.path.exists(out):
         raise SystemExit(f"{out} exists: never overwritten")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     from tests import demo_explore as de
     inv_dir = os.path.join(de.LOGDIR, f"inventory-pair-{int(time.time())}")
     os.makedirs(inv_dir)
     os.environ.update(INVENTORY_SIGHT="on", EXPLORE_FLOOR_RANGE="on", ARRIVAL_LOW_TARGET="on",
                       EXPLORE_SIGHT="perception", SIM_DETECTION_BOX="on", SIM_OBJECTS_VISIBLE="off",
                       INVENTORY_DIR=inv_dir, INVENTORY_BUCKET="")
-    robot, rows, had = de.stack(HOUSE), [], 0
+    rows, had = [], 0
     try:
+        robot = de.stack(HOUSE)
         for which in ("first", "second"):
             files = set(glob.glob(f"{inv_dir}/**/*.json", recursive=True))
             res = de.run_mission(robot, HOUSE, policy="explore", target=target, max_steps=100000)
@@ -69,7 +71,7 @@ def main(out, target=TARGET):
                 "find": which, "house": HOUSE, "target": target,
                 **{f: res.get(f) for f in ("outcome", "seconds", "steps", "travel_m", "min_gap_cm", "contact_samples")},
                 "goals": len(goals), "first_goal": goals[0].get("kind") if goals else None,
-                "recalls": sum(e.get("event") == "recall" or e.get("kind") == "recall" for e in mine),
+                "recalls": sum(e.get("event") == "recall" for e in mine) + sum(g.get("kind") == "recall" for g in goals),
                 "sight_frames": report.get("sight_frames"),
                 "frame_id_kept": bool(report.get("frame_id")),
                 # Truth and the map may differ by SLAM's start: read as a hint.
@@ -79,10 +81,10 @@ def main(out, target=TARGET):
                                 if r["label"] == target]})
             print(json.dumps(rows[-1]), flush=True)
     finally:
+        de._kill_ports()
         with open(out, "w") as f:
             json.dump({"note": "simulator, no detector runs here; not judged", "rows": rows}, f, indent=1)
             f.write("\n")
-        de._kill_ports()
 
 
 if __name__ == "__main__":
