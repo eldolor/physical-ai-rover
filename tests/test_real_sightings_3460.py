@@ -995,6 +995,23 @@ def test_a_raise_on_the_way_in_is_counted_and_stays_out_of_the_tick(monkeypatch)
     assert b.look(_says("absent")) is None and b.r.sight_frames == {"failed": 1}
 
 
+@pytest.mark.parametrize("after", ["a raise", "a broken answer"])
+def test_a_failure_after_the_end_is_not_counted(monkeypatch, after):
+    b = _Bench(monkeypatch)
+
+    def ends(frame):
+        b.r.stop("over")
+        if after == "a raise":
+            raise RuntimeError("wedged")
+        return {"_perception": SEEN}
+    b.answer = ends
+    if after != "a raise":
+        import control.mission_runner as mr
+        monkeypatch.setattr(mr, "read_perception", lambda *a, **k: 1 / 0)
+    b.look()
+    assert b.r.sight_frames == {}
+
+
 def test_another_frames_capture_is_never_used(monkeypatch):
     b = _Bench(monkeypatch)
     b.look(_says("unavailable"))

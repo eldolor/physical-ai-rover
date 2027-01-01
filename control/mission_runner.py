@@ -3729,10 +3729,10 @@ class MissionRunner:
             with self._reads.quiet() if self._reads is not None else contextlib.nullcontext():
                 scene = call_with_timeout(self.vision_fn, frame, timeout_s=self.vision_timeout_s)
         except TimeoutError as e:
-            self._no_answer()
+            self._count_frame("no_answer")
             raise VisionUnavailable(f"vision timed out after {self.vision_timeout_s}s") from e
         except Exception as e:  # noqa: BLE001
-            self._no_answer()
+            self._count_frame("no_answer")
             raise VisionUnavailable(f"vision call failed: {e}") from e
         finally:
             self._db_call("vision_wall", time.monotonic() - began)   # 3.359
@@ -5590,13 +5590,15 @@ class MissionRunner:
                 # Not taken: no usable pose, or one on another map.
                 self.sight_frames[why if self.inventory.frames > before else "no_pose"] += 1
         except Exception as e:  # noqa: BLE001
-            self.sight_frames["failed"] += 1
+            self._count_frame("failed")
             self._sight_failed(e)
 
-    def _no_answer(self) -> None:
-        if self._sight_on:
-            with self._lock:
-                self.sight_frames["no_answer"] += 1
+    def _count_frame(self, why: str) -> None:
+        """A frame that came to nothing; not one from after the end, whose
+        report is saved."""
+        with self._lock:
+            if self._sight_on and not self._ended():
+                self.sight_frames[why] += 1
 
     def _sight_failed(self, e: Exception) -> None:
         if not self._inventory_error_logged:
