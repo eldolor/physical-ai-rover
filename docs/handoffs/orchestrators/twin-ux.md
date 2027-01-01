@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZqjYwkofXcD3xSG2nR (lineage 4 of 8; took over from session_01JbXvZrMvDqYDkgrQNuPQd4, 2026-12-31 23:10 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2026-12-31c-twin-ux-orchestrator.md` (read by the successor); its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M185, 2026-12-31; no worker starts at 85% of the week)
-running: 1: 3.399.AE (session_01JbXvZqvAR34516e8YAW5Ad, since 2026-12-31 14:45 UTC). The page is done (`7db492451`, read by session management); its count, 77 cases and 1,800 runs, ran 2026-12-31 18:55 to 22:48 UTC at `7a469fa2c`, records `40f71f441`: every run on the page passed, but S1 `home-touch` passed its void limit (NOT MET). Session management's yes (M193): 200 uncounted runs on the void tries' cause, then the landing. The first set was stopped after 33 runs for a fault of its probe; the second (M194) stopped itself after 10, by its own check. The rows show the Drive tab's buttons moving under a tap, on `dev`'s page too. The third set, with M195's rule (3) pushed before it (`bfac835b`), runs since 23:09 UTC; then `ready` and the landing. P2 FAILED for one case, `turn-remap-r3`. After the reset (January 2, 13:00 UTC) the measurement of the moving buttons (M196, M197), then the `why.stopped` row. W, F, G, H, Y and Z wait. 3.399.AD is on `dev` at `d03318af1` (S1 FAILED, 2 of 3,970 runs), on the cloud page since 2026-12-30, on the user's yes (M193), not on the Jetson
+handoff: `HANDOFF-2027-01-01a-twin-ux-orchestrator.md` (for the successor, started 2027-01-01); its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M198, 2027-01-01; no worker starts at 85% of the week by the user's reading)
+running: none. 3.399.AE is on `dev` at `aae5f9135` (2027-01-01; P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET, 75 of 77 cases met), not on the cloud page, not on the Jetson. Next, by the successor: the measurement of the moving pad (M196, M198), then `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2026-12-31 23:12 (session_01JbXvZqjYwkofXcD3xSG2nR, took over; M197 read)
+updated: 2027-01-01 01:50 (session_01JbXvZqjYwkofXcD3xSG2nR, 3.399.AE landed; handoff 01a)
 ---
 
 # twin-ux
@@ -50,8 +50,8 @@ screen, and an Engineer mode that says what went wrong.
    Wanted: such a tap sends `/stop` and `/mission/stop` and cancels the waiting start; a tap on "Waiting…" with no search running stays the cancel; the design looks for the same early return
    at the other Stop controls. HARDWARE-READINESS.md's line for AB names AC too. Its row comes with AA's branch.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
-   3.399.AE (slow reads), now: the page is done and reviewed; its count comes next (M191).
-   **The moving buttons, ahead of `why.stopped`, after the reset** (M195 to M197; a section of its own, no number yet): the Drive tab's content moves after a finger has aimed, on `dev`'s page too. First step: a measurement, uncounted, no page code: which element changes height or place, by how many px, what sets it off, for Turn left, Turn right, Forward, Back, both Look buttons and the STOP inside the D-pad, at 390 px and one smaller width, idle, driving, a search watched, a STOP pressed, contact lost. The design goes to session management after it. HARDWARE-READINESS.md names it for the first drive.
+   3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); not on the cloud page, not on the Jetson. Owed: WebKit and a real phone.
+   **The moving buttons, ahead of `why.stopped`, now** (M195 to M198; a section of its own, no number yet): the Drive tab's content moves after a finger has aimed, on `dev`'s page too. First step: a measurement, uncounted, no page code: which element changes height or place, by how many px, what sets it off, for Turn left, Turn right, Forward, Back, both Look buttons and the STOP inside the D-pad, at 390 px and one smaller width, idle, driving, a search watched, a STOP pressed, contact lost. The design goes to session management after it. HARDWARE-READINESS.md names it for the first drive.
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
@@ -59,6 +59,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M198 (2027-01-01): read by message. 3.399.AE is on `dev` at `aae5f9135`, and what a person will notice went to you by message. I hand over now; the successor's first step is the measurement in M196's words, cause first, no page code. No question is open.
 
 Reply to M197 (2026-12-31): read on `dev`. The measurement of the moving buttons is the first step after the reset (January 2, 13:00 UTC), in M196's words, with the two banners tested first, then `why.stopped`. Until then only 3.399.AE runs. The question it answers, whole, is in this file at `7f3f4f35`. No question is open.
 
