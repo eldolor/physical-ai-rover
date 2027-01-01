@@ -157,8 +157,8 @@ camera view and inside its box. With the phone on its side, where `.drive-contro
 banner stand in `#drive-top`, sticky in the page beside the control, so they stay on the screen when it scrolls; it ends above the STOP bar's row
 and scrolls past that, and `--drive-top-h` keeps `#drive-note` under it (`sizeFpvCanvas()` calls
 `placeAlerts()` too, for a turned phone). The Look buttons are in the page there, so an alert still moves them. It puts them back at the top on the other tabs. There the battery banner is its title alone, or with a shutdown's words (`data-shutdown`), which say whether the Rover may be
-switched off. `#drive-note` is in the same column, under the tilt alert, so no alert hides lost contact; upright it and a shutdown take at most half of
-the view's box less 9 px, which is half of the picture, and scroll past that; on its side the note may take the whole box. The tilt alert is first and gives way first, with Clear in its place; a folded view stays 48 px
+switched off. `#drive-note` is in the same column, under the tilt alert, so no alert lies on lost contact (in a folded view the column has to be scrolled to it); upright it and a shutdown take at most half of
+the view's box less 9 px, which is half of the picture, and scroll past that; on its side the note may take the whole box, and a shutdown all of `#drive-top`. The tilt alert is first and gives way first, with Clear in its place; a folded view stays 48 px
 high for it. The column sticks to the top of the screen while the view is on it. Only the environment
 banner still comes in above the pad: a `MutationObserver` runs `relayoutCanvases()` in the same task, the view gives up its
 height (`envBannerRoom()`), and `body.pad-on-screen` (an `IntersectionObserver` on `#drive-controls`) turns the browser's scroll

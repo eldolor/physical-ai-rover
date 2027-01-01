@@ -100,7 +100,8 @@ def test_the_alerts_keep_their_words_their_roles_and_clear(browser, stack):  # n
 
 # Found by the two reviews: lost contact lay under the alerts, a shutdown lost its warning, and a short screen cut Clear off.
 @pytest.mark.parametrize("size", [(360, 640), (320, 390), (568, 320)])
-def test_lost_contact_a_shutdown_and_clear_are_never_hidden(browser, stack, size):  # noqa: F811
+def test_lost_contact_a_shutdown_and_clear_can_be_reached(browser, stack, size):  # noqa: F811
+    """Clear is seen at once; the others at once or after a scroll. That all are seen at 360 x 640 is the test of M203."""
     from tests import stop_queue as q
     p = q.Page(stack, browser, controls="joystick", engineer=False, init=";localStorage.setItem('vp_debug_readouts', '0')")
     page = p.page
