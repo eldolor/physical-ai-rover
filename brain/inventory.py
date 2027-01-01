@@ -36,7 +36,8 @@ ranges the wall behind. A detection that carries its `box` (and the frame's
 than the lidar's by more than `arrival.FLOOR_PAST_M`, or when the lidar has
 none (`_range_of`). Past the cast's reach the floor is too coarse to place by,
 but it still says whether the lidar hit this thing: where the two differ by
-more than `FLOOR_PAST_M`, the detection stays a bearing. With no
+more than `FLOOR_PAST_M`, or where the box's top at the lidar's range is under
+the lidar's plane, so that no beam met it, the detection stays a bearing. With no
 camera, as in every caller today, nothing changes.
 
 The pose is the WORLD's (`get_pose()`) at the moment the frame was taken,
@@ -173,6 +174,10 @@ MAX_RANGE_M = 4.0
 # 3.204.B: with the edge gate on (`inventory_edge_gate`, OFF by default), a
 # gate holding two adjacent returns farther apart than this is a depth edge.
 EDGE_GAP_M = 1.0       # chosen on seed 3462 (3.204.B amendment 1)
+# 3.460.B (M216): the lidar's scan plane above the floor: the Rover's CAD, the
+# xacro's `laser_z` over `base_link` (`sim/grid_world.py` LIDAR_Z_M, a test
+# holds them equal). The body file gives the lidar no height.
+LIDAR_PLANE_M = 0.120
 MISS_RANGE_M = 3.0
 MISS_FOV_MARGIN_DEG = 5.0
 OCCLUSION_M = 0.3
@@ -724,6 +729,11 @@ class Inventory:
                         else (rng, RANGE_LIDAR))
             if (floor is None or abs(rng - floor) <= FLOOR_PAST_M
                     or (cut and rng < floor)):
+                # Past the reach two coarse ranges can agree by chance, so the
+                # top is asked too (M216); one it cannot read says nothing.
+                top = None if floor is None or cut else _top_height_m(det, camera, rng)
+                if top is not None and top < LIDAR_PLANE_M:
+                    return None, None
                 return rng, RANGE_LIDAR
             return None, None       # past the cast's reach (or cut), and they disagree
         # No lidar range: no return, or 3.204.B's edge -- the nearest return

@@ -196,6 +196,38 @@ def test_a_tall_thing_past_the_casts_reach_keeps_the_lidars_range():
     assert _ranges(i) == [pytest.approx(2.5, abs=0.01)]
 
 
+@pytest.mark.parametrize("top, placed", [(0.05, False), (0.10, False), (0.14, True), (0.30, True)])
+def test_past_the_reach_the_lidar_must_have_been_able_to_hit_it(top, placed):
+    """M216: the two ranges agree, by chance for a thing under the plane."""
+    i = _seen([_det("thing", 2.5, top_m=top)], _scan({0: 2.6}))
+    assert bool(i.landmarks) is placed and i.unplaced == (not placed)
+
+
+def test_within_the_reach_the_top_decides_nothing():
+    i = _seen([_det("shoe", 1.2, top_m=0.10)], _scan({0: 1.3}))
+    assert _ranges(i) == [pytest.approx(1.3, abs=0.01)]
+
+
+@pytest.mark.parametrize("change", ["top", "tilt", "tilt_known", "camera"])
+def test_with_no_sound_top_the_lidars_range_stands(change):
+    """M216, condition 2: no evidence, no decision."""
+    d = _det("thing", 2.5, top_m=0.05)
+    if change == "top":
+        d["box"][1] = 1.0
+    elif change == "tilt":
+        d["tilt_deg"] = None
+    elif change == "tilt_known":
+        d["tilt_known"] = False
+    i = Inventory()
+    i.observe([d], _pose(), _scan({0: 2.6}), floor_camera=None if change == "camera" else CAMERA)
+    assert _ranges(i) == [pytest.approx(2.6, abs=0.01)]
+
+
+def test_the_plane_is_the_simulators():
+    from sim.grid_world import LIDAR_Z_M
+    assert inv.LIDAR_PLANE_M == LIDAR_Z_M
+
+
 def _cut(label, tilt_deg):
     """A thing so near that its box runs off the bottom of the frame."""
     return {"label": label, "bearing_deg": 0.0, "box": [200.0, 50.0, 440.0, H - 1.0],

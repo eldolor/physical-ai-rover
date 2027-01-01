@@ -380,7 +380,7 @@ miss is inferred from it.
 | no cue (no box, camera or known tilt), or at the horizon | a return | the lidar |
 | within reach (`max_range_m`, 1.8 m) | more than `arrival.FLOOR_PAST_M` (0.30 m) past it | the floor contact |
 | within reach | otherwise | the lidar |
-| beyond reach | within `FLOOR_PAST_M` of it | the lidar |
+| beyond reach | within `FLOOR_PAST_M` of it | the lidar, unless the box's top cast at that range is under `LIDAR_PLANE_M` (0.12 m, the scan plane): then no beam met it and it is a bearing. A top cut by the frame decides nothing |
 | beyond reach | farther from it, either way | nothing: a bearing |
 | within reach | no return, or dropped by the edge gate | the floor contact; under the gate, nothing when it lands more than `FLOOR_PAST_M` past every return there |
 | beyond reach, or no cue | no return | nothing: a bearing |
@@ -392,7 +392,7 @@ miss is inferred from it.
 * A landmark row then also has `height_m` (its top above the floor, from the
   box's top row at the range used) and `range_from` (`floor` or `lidar`, that
   range), from its newest sighting under its own name whose box top is in the
-  frame. Reported only; nothing decides on them. Both keys are absent
+  frame. Reported only; nothing decides on the stored values. Both keys are absent
   otherwise, so a report made without a camera is as before. `seed()` carries
   the pair, and a saved row without a sound one seeds as before.
 

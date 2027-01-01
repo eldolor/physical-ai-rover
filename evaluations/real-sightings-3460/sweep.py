@@ -7,18 +7,21 @@ what counts were written in docs/plans/ros-alignment/3.460-real-sightings-memory
 
     python evaluations/real-sightings-3460/sweep.py run OUT.jsonl --seed S
     python evaluations/real-sightings-3460/sweep.py score OUT.jsonl
+    python evaluations/real-sightings-3460/sweep.py gap      # M216, condition 3
 
 Each mission is the whole path (MissionRunner, frontier policy, safety,
 MockRobot). Its inventories are fed from the runner's frame hook, with the pose
 and scan of that moment, every arm on the same frames and the same draws:
 
   floor     bar 4's arm: the low things, range error 0.15, box edges 2 px
+  no_top    the rule as it was at 1069150a: the box's top not asked (M216)
   lidar     the same sightings with no floor camera
   literal   the design's words: the lidar whenever the floor cast has no range
   floor30   range error 0.30 (3.365's second arm)
   pitch     and a camera pitch wrong by N(0, 1) deg for the whole mission
   all, all_lidar   every object fed, tall ones too, with and without the camera
   asked, unasked   bar 2: one name asked for, over a store carried from before
+  asked_no_top     `asked` with the rule at 1069150a (M216, condition 4)
 """
 from __future__ import annotations
 
@@ -56,7 +59,8 @@ TALL_TOP_M = 0.50               # furniture, for the `all` arms
 RIGHT_M = inv.MERGE_M
 W, H = 640, 480
 CAMERA = floor_camera_of(load_brain_config())
-ARMS = ("floor", "lidar", "literal", "floor30", "pitch", "all", "all_lidar")
+BAR2_ARMS = ("asked", "asked_no_top", "unasked")
+ARMS = ("floor", "no_top", "lidar", "literal", "floor30", "pitch", "all", "all_lidar")
 
 
 def starts(world, n: int, seed: int) -> list:
@@ -136,7 +140,7 @@ class Bench:
                         "box": draw_box(bearing, r, top, FOOT_M, pitch, edges),
                         "image_size": [W, H], "tilt_deg": 0.0, "tilt_known": True}
             one = det(RANGE_SIGMA)
-            for a in ("floor", "lidar", "literal", "all", "all_lidar"):
+            for a in ("floor", "no_top", "lidar", "literal", "all", "all_lidar"):
                 out[a].append(one)
             out["floor30"].append(det(RANGE_SIGMA_HIGH))
             out["pitch"].append(det(RANGE_SIGMA, self.pitch))
@@ -174,7 +178,9 @@ class Bench:
         dets = self._detections(frame)
         for a in ARMS:
             camera = None if a in ("lidar", "all_lidar") else CAMERA
-            real = inv._floor_casts
+            real, plane = inv._floor_casts, inv.LIDAR_PLANE_M
+            if a == "no_top":
+                inv.LIDAR_PLANE_M = -1.0         # no top is under it
             if a == "literal":
                 inv._floor_casts = lambda d, c: (real(d, c)[0],) * 2 + (False,)
             try:
@@ -184,7 +190,7 @@ class Bench:
                 self.stores[a].observe(dets[a], pose, scan, floor_camera=camera,
                                        asked=None if a.startswith("all") else self.names, **kw)
             finally:
-                inv._floor_casts = real
+                inv._floor_casts, inv.LIDAR_PLANE_M = real, plane
         self._bar2(frame, [d for d in dets["floor"]], pose, scan, kw)
         return None            # the runner's own inventory holds nothing: no arm steers
 
@@ -221,7 +227,7 @@ class Bench:
         for a in ARMS:
             rep = self.stores[a].report()
             rows = rep["reported"] + rep["candidates"]
-            low = [(round(self._off(d, True), 3), d["reported"]) for d in rows if d["label"] in self.names]
+            low = [(round(self._off(d, True), 3), d["reported"], d["belief"], d["hits"]) for d in rows if d["label"] in self.names]
             tall = [round(self._off(d, False), 3) for d in rows if d["label"] not in self.names]
             held = {c for c in self.sighted for d in rows if d["label"] == self.low[c]
                     and math.hypot(d["x_m"] - (c[0] + .5) * CELL_M, d["y_m"] - (c[1] + .5) * CELL_M) <= RIGHT_M}
@@ -231,7 +237,7 @@ class Bench:
                        "things_sighted": len(self.sighted), "things_held": len(held),
                        "things_no_landmark": len(self.sighted - self.placed[a]),
                        "heights": heights}
-        return {"frames": self.frames, "arms": arms, "bar2": self.bar2}
+        return {"frames": self.frames, "arms": arms, "bar2": self.bar2, "ghost": self._ghosts()}
 
     # ---- bar 2 ----
 
@@ -254,11 +260,22 @@ class Bench:
             i, j = rng.choice(sorted(empty))
             rows.append({"label": self.name, "x_m": (i + .5) * CELL_M, "y_m": (j + .5) * CELL_M,
                          "belief": 0.98, "votes": {self.name: 3}})
+        self.ghost_id = len(rows) if empty else None
         self.carried = {}
-        for a in ("asked", "unasked"):
+        for a in BAR2_ARMS:
             self.carried[a] = store = inv.Inventory()
             store.seed("sim", {"frame_id": "sim", "carry_seq": 1, "reported": rows})
-        self.bar2 = {a: Counter() for a in ("asked", "unasked")}
+        self.bar2 = {a: Counter() for a in BAR2_ARMS}
+
+    def _ghosts(self) -> dict:
+        """M216, condition 4: what became of the landmark where nothing is."""
+        out = {}
+        for a, store in self.carried.items():
+            lm = next((m for m in store.landmarks if m.id == self.ghost_id), None)
+            out[a] = None if lm is None else {
+                "looked_at": lm._miss_pose is not None, "misses": lm.misses,
+                "belief": round(lm.belief, 3)}
+        return out
 
     def _bar2(self, frame, dets, pose, scan, kw):
         pose = {**pose, "frame_id": "sim"}
@@ -268,8 +285,14 @@ class Bench:
             dets = None
         for a, store in self.carried.items():
             before = {lm.id: (lm.score, lm._pending_miss, lm.label) for lm in store.landmarks}
-            store.observe(dets, pose, scan, floor_camera=CAMERA,
-                          asked=asked if a == "asked" else None, **kw)
+            plane = inv.LIDAR_PLANE_M
+            if a == "asked_no_top":
+                inv.LIDAR_PLANE_M = -1.0
+            try:
+                store.observe(dets, pose, scan, floor_camera=CAMERA,
+                              asked=None if a == "unasked" else asked, **kw)
+            finally:
+                inv.LIDAR_PLANE_M = plane
             t = self.bar2[a]
             for lm in store.landmarks:
                 score, pending, label = before.get(lm.id, (None, None, None))
@@ -339,16 +362,18 @@ def score(rows: list) -> dict:
         tall = [x for r in rows for x in r["arms"][a]["tall"]]
         t = sum((Counter(r["arms"][a]["sightings"]) for r in rows), Counter())
         held, things = (sum(r["arms"][a][f] for r in rows) for f in ("things_held", "things_sighted"))
-        good = sum(d <= RIGHT_M for d, _ in low)
-        rep = [d for d, reported in low if reported]
+        good = sum(d <= RIGHT_M for d, *_ in low)
+        rep = [d for d, reported, *_ in low if reported]
         errs = sorted(abs(z - true) for r in rows for z, true, _ in r["arms"][a]["heights"])
         out["arms"][a] = {
             "landmarks": len(low), "right": good, "share": share(good, len(low)),
             "by_house": {h: share(sum(d <= RIGHT_M for r in rows if r["house"] == h
-                                      for d, _ in r["arms"][a]["low"]),
+                                      for d, *_ in r["arms"][a]["low"]),
                                   sum(len(r["arms"][a]["low"]) for r in rows if r["house"] == h))
                          for h in HOUSES},
             "reported": len(rep), "reported_share": share(sum(d <= RIGHT_M for d in rep), len(rep)),
+            "wrong_one_look": sum(d > RIGHT_M and n == 1 for d, _, _, n in low),
+            "wrong_reported": sum(d > RIGHT_M for d in rep),
             "things_sighted": things, "things_held_right": held,
             "things_no_landmark": (none := sum(r["arms"][a]["things_no_landmark"] for r in rows)),
             "no_landmark_share": share(none, things),
@@ -358,7 +383,14 @@ def score(rows: list) -> dict:
             **({"tall_landmarks": len(tall), "tall_share": share(sum(d <= RIGHT_M for d in tall), len(tall))}
                if tall else {})}
     out["bar2"] = {a: dict(sorted(sum((Counter(r["bar2"][a]) for r in rows), Counter()).items()))
-                   for a in ("asked", "unasked")}
+                   for a in BAR2_ARMS}
+    ghosts = {a: [r["ghost"][a] for r in rows if r["ghost"][a]] for a in BAR2_ARMS}
+    out["ghost"] = {a: {"planted": len(g), "looked_at": sum(x["looked_at"] for x in g),
+                        "misses": sum(x["misses"] for x in g),
+                        "still_reported": sum(x["belief"] >= inv.REPORT_BELIEF for x in g),
+                        "looked_at_still_reported": sum(x["looked_at"] and x["belief"] >= inv.REPORT_BELIEF
+                                                        for x in g)}
+                    for a, g in ghosts.items()}
     out["bar2_lowered_not_asked"] = out["bar2"]["asked"].get("lowered_not_asked", 0)
     f = out["arms"]["floor"]
     out["bar4"] = {"share": f["share"], "landmarks": f["landmarks"],
@@ -368,7 +400,43 @@ def score(rows: list) -> dict:
     return out
 
 
+def gap(draws: int = 4000, seed: int = 4608) -> list:
+    """M216, condition 3: a thing just over the lidar's plane, which the lidar
+    does range rightly. Of its sightings past the cast's reach that were placed
+    right, how many does the box's top turn into bearings? Geometry and the
+    sweep's error model, no house: ranges even over 1.8 to 4 m, the lidar on
+    its near side. Not judged."""
+    rng, out = random.Random(f"gap-{seed}"), []
+    for top in (0.12, 0.15, 0.20):
+        for pitch in (0.0, PITCH_SIGMA_DEG):
+            right = lost = 0
+            for _ in range(draws):
+                true = rng.uniform(1.8, inv.MAX_RANGE_M)
+                r = max(0.2, true * (1 + RANGE_SIGMA * rng.gauss(0, 1)))
+                box = draw_box(0.0, r, top, FOOT_M, rng.gauss(0, 1) * pitch,
+                               (rng.gauss(0, BOX_SIGMA_PX), rng.gauss(0, BOX_SIGMA_PX)))
+                det = {"label": "x", "bearing_deg": 0.0, "box": box, "image_size": [W, H],
+                       "tilt_deg": 0.0, "tilt_known": True}
+                returns, store, plane = [(0.0, true - FOOT_M)], inv.Inventory(), inv.LIDAR_PLANE_M
+                try:
+                    inv.LIDAR_PLANE_M = -1.0
+                    before = store._range_of(det, returns, 0.0, CAMERA)
+                finally:
+                    inv.LIDAR_PLANE_M = plane
+                if before[1] != inv.RANGE_LIDAR or inv._floor_casts(det, CAMERA)[0] is not None:
+                    continue
+                right += 1
+                lost += store._range_of(det, returns, 0.0, CAMERA)[0] is None
+            out.append({"top_m": top, "pitch_error_deg": pitch, "draws": draws,
+                        "placed_right_past_reach": right, "now_a_bearing": lost,
+                        "share": round(lost / right, 4) if right else None})
+    return out
+
+
 def main(argv):
+    if argv[:1] == ["gap"]:
+        print(json.dumps(gap(), indent=1))
+        return
     if argv[:1] == ["score"]:
         print(json.dumps(score([json.loads(x) for x in Path(argv[1]).read_text().splitlines()]), indent=1))
         return
