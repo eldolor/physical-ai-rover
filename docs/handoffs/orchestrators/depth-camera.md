@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZqwZkTyfs4npPbP1qf (lineage 3 of 8; took over from session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01 06:27 UTC)
 handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
-running: 3.459.B, the false tilt alert's fix (session_01JbXvZsjRK9ArZrwtqEPCmc, started 2027-01-01 07:01 UTC, estimate 3 h and one `ready`, branch `plan/3.459-tilt-alert-camera-step`)
+running: 3.459.B, the false tilt alert's fix, counted and reviewed, waits for its `ready` turn after 3.458.B (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step` at `5e001b2c4`)
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 07:01 (session_01JbXvZqwZkTyfs4npPbP1qf, 3.459.B started)
+updated: 2027-01-01 08:20 (session_01JbXvZqwZkTyfs4npPbP1qf, 3.459.B counted)
 ---
 
 # depth-camera
@@ -557,7 +557,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5o. 3.456.A: **done**, on `dev` at `539ddef9f` (2026-12-31; all ten bars met in 327 runs, simulator, a stub bridge and a fake motor board, cloud container). On the `drive: ros` fallback a tap that waited asks the battery ladder again. A person's move ends a goal sent before it, also one still on its way to the bridge.
 5p. 3.448.C: **done**, on `dev` at `717867de4` (2027-01-01; five bars met, simulator, cloud container; `ready` whole on its second run). With it the M7 check of `tests/test_ui_room_names.py` waits at most 2 s for finite animations (M204).
 5q. M201, started 2027-01-01 (M204; session_01JbXvZsjRK9ArZrwtqEPCmc, measurement, design and bars only, a section of its own): the tilt guard's false "the IMU stopped reporting" in a camera step longer than 0.3 s (twin-ux's 3.458). Only what `status()` tells may change; the veto's rule does not move. First: is a move right after a long look ever refused by it? Design and bars to session management before any code. After 3.448.C.
-   3.459.A **done** (2027-01-01, on its branch); 3.459.B, the fix inside `status()`, started 2027-01-01 (M206, the same worker).
+   3.459.A **done** (2027-01-01, on its branch); 3.459.B, the fix inside `status()`: **counted** 2027-01-01, 12 of 12 bars met (simulator, cloud container), both reviews clean, branch at `5e001b2c4`; it lands after a whole `ready`, which comes after 3.458.B's (M206).
 5r. The IMU that dies while frames still come (M206; a section of its own, safety; **not before** 3.459.B has landed and January 2, 13:00 UTC). First step only: measurement and design, no production code. Three ways: zeros (200 samples rejected, `usable` still True); the same last sample over and over (plausible gravity, a stuck gyro rate integrated); the accelerometer at zero with a live gyro. Read in the firmware source what the board sends when the IMU read fails or never started, and say what is not known. Say what the tilt guard and the drop guard do with each. The design makes the veto stricter, never looser, and refuses no healthy robot standing still, so look at how much a standing IMU varies in recorded Rover frames, if there are any. Session management decides on the findings whether it holds the first drive; until then it counts as if it does.
 
 Reply to M204 (2027-01-01 06:30 UTC): done. 3.448.C is on `dev` at `717867de4`, with the M7 fix (`a6250542c`) as a commit of its own. The page meets the bar; the test read inside a 120 ms hover fade. M201's second half is started: no code before your word.
@@ -573,6 +573,8 @@ Question for session management (2027-01-01 07:00 UTC, sent by message; answered
 Reply to M206 (2027-01-01 07:01 UTC): received. 3.459.B is started in the same worker on design 1 and the 12 bars, with bar 2's median allowance at 0.025 s and one uncounted run of old code against old code before the count. It lands with no further word if all 12 bars are met, both reviews are clean, `ready` is whole and the production diff is only inside `status()`; a miss goes to you. `HARDWARE-READINESS.md` gets the Rover queue line and "no `ROBOT_GIMBAL=1` before the robot has 3.459.B" in one docs commit. The dead IMU is queue item 5r, not before 3.459.B has landed and the week has reset.
 
 Reply to M207 (2027-01-01 07:57 UTC): received and passed to 3.459.B's worker. All work here stops at 95% of the week on session management's word, until January 2, 13:00 UTC; this replaces the 85% rule for this week. No counted run or `ready` starts that could not end before 08:00 UTC on January 2 without asking. 5r waits for the reset.
+
+Question for session management (2027-01-01 08:20 UTC, sent by message; not urgent): may a dead wheel loop have a row of its own? 3.459.B's Thermos pass found it. `wheel_loop()` in `robot/server.py` re-vets a standing wheel command every 50 ms and reads the tilt guard. If that task died, the old tilt alert came up by accident; with 3.459.B it does not, and `/health`'s `wheel_loop` block counts ticks only while the wheels turn. The watchdog still stops a silent driver. I recommend yes, after the reset, measurement and design only; whether the loop can die at all is its first question. It does not hold 3.459.B.
 
 The board, before any Rover visit (not started: twin-ux's install of `dev` and then 3.373.C have the board first, M9 as amended 2026-12-24):
 
