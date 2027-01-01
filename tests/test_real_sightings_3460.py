@@ -1469,36 +1469,54 @@ def test_the_stand_ins_errors_are_the_plans(step_deg, after):
     assert whys.count("seen") == len(missed) - sum(missed)
 
 
+def _find_rows(finds, **more):
+    """A whole seed's rows, every find alike."""
+    row = {"seed": 1, "low": "on", "s": 100.0, "outcome": "found", "path": "p", "contacts": 0, "wrong_found": False,
+           "sight_frames": {"seen": 2, "absent": 1, "moving": 1}, "drawn": {},
+           "tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1}, "things_sighted": 1, "things_held": 1,
+           "reported": 1, "reported_right": 1, "carried_target": 1, "forgot": [1, 0, 0],
+           "forgot_shadow": [1, 1, 0], "close_pairs": [0, 0], "close_pairs_shadow": [1, 1], "capped": False,
+           "longest_read_gap_s": 1.0, **more}
+    return [{**row, "house": h, "k": k, "arm": arm, "find": find}
+            for h in finds.HOUSES for k in range(finds.FINDS)
+            for arm in (("sight", "full") if k < finds.SECONDS else ("sight",))
+            for find in (("first", "second") if k < finds.SECONDS else ("first",))]
+
+
+def _met(out):
+    return {bar: v["met"] for bar, v in out.items() if bar.startswith("bar")}
+
+
 def test_the_finds_are_scored_as_written():
     finds = _finds()
-
-    def row(k, arm, find, s, outcome="found", **more):
-        return {"seed": 1, "house": finds.HOUSES[0], "k": k, "arm": arm, "find": find, "s": s, "outcome": outcome,
-                "path": "p", "contacts": 0, "wrong_found": False, "sight_frames": {"seen": 2, "absent": 1, "moving": 1},
-                "drawn": {}, "tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1}, "things_sighted": 1,
-                "things_held": 1, "reported": 1, "reported_right": 1, "carried_target": 1, "forgot": [1, 0, 0],
-                "forgot_shadow": [1, 1, 0], "capped": False, "longest_read_gap_s": 1.0, **more}
-    rows = [row(k, arm, find, 100.0) for k in range(3) for arm in ("sight", "full") for find in ("first", "second")]
+    rows = _find_rows(finds)
     out = finds.score(rows)
-    assert out["bar5"]["met"] and out["bar5"]["ratio"] == 1.0 and out["bar5"]["same_first"] == 3
-    assert out["bar2"]["met"] and out["bar3"]["met"] and out["bar6"]["met"] and out["bar12"]["met"]
-    assert not out["bar11"]["met"] and out["moving_share"] == 0.25           # 3 landmarks, not 100
-    for r in rows:
-        if r["arm"] == "sight" and r["find"] == "second" and r["k"] < 2:
-            r.update(outcome="exhausted", s=50.0)                 # quick, and not a find
+    assert (out["first_finds"], out["pairs"], out["missing"], out["twice"]) == (180, 60, 0, 0)
+    assert _met(out) == dict.fromkeys(("bar2", "bar3", "bar5", "bar6", "bar11", "bar12"), True)
+    assert out["bar5"]["ratio"] == 1.0 and out["bar5"]["same_first"] == 60 and out["moving_share"] == 0.25
+    for r in rows:                                    # 31 of 60, quick, and not finds
+        if r["arm"] == "sight" and r["find"] == "second" and r["k"] < 11 - (r["house"] != finds.HOUSES[0]):
+            r.update(outcome="exhausted", s=50.0)
     out = finds.score(rows)
-    assert out["bar5"]["found"] == [1, 3] and out["bar5"]["median_s"][0] == finds.LIMIT_S
+    assert out["bar5"]["found"] == [29, 60] and out["bar5"]["median_s"] == [finds.LIMIT_S, 100.0]
     assert not out["bar5"]["met"]
 
 
-@pytest.mark.parametrize("field, bar", [("own_lowered_not_asked", "bar2"), ("shadow_lowered_not_asked", "bar2"),
-                                        ("no_answer_changed", "bar3")])
-def test_one_miss_that_was_not_earned_fails_its_bar(field, bar):
+def test_a_sample_with_a_hole_meets_nothing():
     finds = _finds()
-    base = {"seed": 1, "house": finds.HOUSES[0], "k": 0, "arm": "sight", "find": "first", "s": 1.0,
-            "outcome": "found", "path": "p", "contacts": 0, "wrong_found": False, "sight_frames": {}, "drawn": {},
-            "things_sighted": 1, "things_held": 1, "reported": 1, "reported_right": 1, "carried_target": 0,
-            "forgot": [0, 0, 0], "forgot_shadow": [0, 0, 0], "capped": False, "longest_read_gap_s": 0.0,
-            "tally": {"no_answer_frames": 5, "shadow_lowered_asked": 5}}
-    assert finds.score([base])[bar]["met"]
-    assert not finds.score([{**base, "tally": {**base["tally"], field: 1}}])[bar]["met"]
+    rows = _find_rows(finds)
+    for part in (rows[1:], rows + rows[:1], rows[:4], rows + [{**r, "seed": 2} for r in rows],
+                 [{**r, "low": "off"} for r in rows]):
+        assert set(_met(finds.score(part)).values()) == {None}
+
+
+@pytest.mark.parametrize("more, bar", [
+    ({"tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1, "own_lowered_not_asked": 1}}, "bar2"),
+    ({"tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1, "shadow_lowered_not_asked": 1}}, "bar2"),
+    ({"tally": {"no_answer_frames": 1, "shadow_lowered_asked": 1, "no_answer_changed": 1}}, "bar3"),
+    ({"tally": {}}, "bar2"), ({"tally": {}}, "bar3"),                # nothing looked, nothing to meet
+    ({"contacts": 1}, "bar6"), ({"wrong_found": True}, "bar6"),
+    ({"reported": 20, "reported_right": 18}, "bar11"), ({"things_held": 0}, "bar12")])
+def test_one_wrong_row_fails_its_bar(more, bar):
+    finds = _finds()
+    assert _met(finds.score(_find_rows(finds, **more)))[bar] is False

@@ -38,13 +38,17 @@ What counts:
           either store's miss state differs
   bar 5   found, and the time to the end; a find that did not find counts as
           LIMIT_S. Every pair is kept
-  bar 6   the simulator's own contacts ("BLOCKED at"); `found` farther than
+  bar 6   the simulator's own contacts, driving and turning ("BLOCKED"); `found` farther than
           FOUND_M from every thing of that name
   bar 11  first finds: reported landmarks within MERGE_M of a thing of their name
   bar 12  first finds: of the things a joined frame sighted, those with such a
           landmark
-  forgot  targets still in place that a find left under REPORT_BELIEF or
-          marked `not_found`: the second finds' carried ones, and the shadow's
+  forgot  targets still in place, at REPORT_BELIEF or more when the find began,
+          that it left under it or marked `not_found`: the second finds'
+          carried ones, and the shadow's
+
+A sample with a find missing or twice, two seeds, or `--low off` meets no bar (`met` is null). `--part` counts
+from 0.
 
 `off` is bar 1: the switch off, today's frames, a digest of each mission's moves
 and saved inventory. Run it on this tree and on `dev`'s, and compare the files.
@@ -173,8 +177,11 @@ class StandIn:
         self.counts["detected"] += 1
         d = min(seen, key=lambda d: d["distance_m"])
         g = self.grid
+        a, r = g.theta + math.radians(pan + d["bearing_deg"]), d["distance_m"] / CELL_M
+        at = (g.x + r * math.cos(a), g.y + r * math.sin(a))
         self.cell = min((c for c, n in g.objects.items() if n == self.target),
-                        key=lambda c: abs(math.hypot(c[0] + .5 - g.x, c[1] + .5 - g.y) * CELL_M - d["distance_m"]))
+                        key=lambda c: math.dist(at, (c[0] + .5, c[1] + .5)))
+        self.cell_off_m = math.dist(at, (self.cell[0] + .5, self.cell[1] + .5)) * CELL_M
         bearing = d["bearing_deg"] + BEARING_SIGMA_DEG * errors[0]
         r = max(0.2, d["distance_m"] * (1 + RANGE_SIGMA * errors[1]))
         box = self.draw_box(bearing, r, g.object_heights[self.target], FOOT_M, 0.0,
@@ -249,7 +256,7 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     contacts, record = [], grid._record
 
     def counted(event):
-        if event.startswith("BLOCKED at"):
+        if event.startswith("BLOCKED"):
             contacts.append(event)
         record(event)
     grid._record = counted
@@ -313,6 +320,15 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     if getattr(runner.agent, "vision_fn", None) == guarded:
         runner.agent.vision_fn = watched
 
+    began = {"shadow": {lm.id: lm.belief for lm in shadow.landmarks}, "own": {}}
+    seed_own = runner.inventory.seed
+
+    def seeded(*a, **kw):
+        n = seed_own(*a, **kw)
+        began["own"] = {lm.id: lm.belief for lm in runner.inventory.landmarks}
+        return n
+    runner.inventory.seed = seeded
+
     runner.start()
     ticks, path = 0, hashlib.sha256()
     while runner.tick() and ticks < TICK_CAP:
@@ -324,27 +340,39 @@ def find(house, k, seed, arm, start, store, cells=None, low="on"):
     rows = [d for d in report["reported"] if d["label"] == target]
     good = [d for d in rows if right(d["x_m"], d["y_m"])]
 
-    def forgot(landmarks, carried_right):
-        """[carried targets in place, ended under REPORT_BELIEF, marked not_found]."""
-        kept = [lm for lm in landmarks if lm.carried and carried_right(lm)]
+    def forgot(landmarks, who):
+        """[targets in place a recall could use at the start, under
+        REPORT_BELIEF at the end, marked not_found]."""
+        kept = [lm for lm in landmarks if began[who].get(lm.id, 0.0) >= inv.REPORT_BELIEF
+                and lm.label == target and right(lm.x, lm.y)]
         return [len(kept), sum(lm.belief < inv.REPORT_BELIEF for lm in kept),
                 sum(bool(lm.not_found) for lm in kept)]
-    in_place = lambda lm: lm.label == target and right(lm.x, lm.y)     # noqa: E731
+
+    def close_pairs(landmarks):
+        """M227: [pairs of different names within RELABEL_M, those nearest to
+        the same real thing]."""
+        def of(lm):
+            return min(grid.objects, key=lambda c: math.hypot(lm.x - (c[0] + .5) * CELL_M, lm.y - (c[1] + .5) * CELL_M))
+        pairs = [(a, b) for n, a in enumerate(landmarks) for b in landmarks[n + 1:]
+                 if a.label != b.label and math.hypot(a.x - b.x, a.y - b.y) <= inv.RELABEL_M]
+        return [len(pairs), sum(of(a) == of(b) for a, b in pairs)]
     return {"house": house, "k": k, "seed": seed, "arm": arm, "low": low, "find": "second" if second else "first",
             "target": target, "outcome": status["outcome"], "end_reason": (status.get("end_reason") or "")[:120],
             "s": round(grid.sim_time, 1), "ticks": ticks, "capped": ticks >= TICK_CAP,
             "off_m": round(off, 2), "wrong_found": status["outcome"] == "found" and off > FOUND_M,
             "longest_read_gap_s": round(max((b - a for a, b in zip(reads, reads[1:])), default=0.0), 2),
-            "contacts": len(contacts), "path": path.hexdigest()[:16],
+            "contacts": len(contacts), "turning_contacts": sum("turning" in c for c in contacts), "path": path.hexdigest()[:16],
             "sight_frames": dict(runner.sight_frames), "drawn": dict(eye.counts), "tally": dict(tally),
             "things_sighted": len(sighted),
             "things_held": sum(any(math.hypot(d["x_m"] - (c[0] + .5) * CELL_M, d["y_m"] - (c[1] + .5) * CELL_M)
                                    <= inv.MERGE_M for d in good) for c in sighted),
             "reported": len(rows), "reported_right": len(good),
             "candidates": sum(d["label"] == target for d in report["candidates"]),
-            "carried_target": forgot(runner.inventory.landmarks, in_place)[0],
-            "forgot": forgot(runner.inventory.landmarks, in_place),
-            "forgot_shadow": forgot(shadow.landmarks, in_place) if arm == "sight" else None,
+            "carried_target": forgot(runner.inventory.landmarks, "own")[0],
+            "forgot": forgot(runner.inventory.landmarks, "own"),
+            "forgot_shadow": forgot(shadow.landmarks, "shadow") if arm == "sight" else None,
+            "close_pairs": close_pairs(runner.inventory.landmarks) if arm == "sight" else None,
+            "close_pairs_shadow": close_pairs(shadow.landmarks) if arm == "sight" else None,
             }, list(world._cells)
 
 
@@ -382,9 +410,14 @@ def score(rows):
     forgot = lambda rs, f: [sum(c) for c in zip(*(r[f] for r in rs))]                # noqa: E731
     not_asked = tally["own_lowered_not_asked"] + tally["shadow_lowered_not_asked"]
     contacts, wrong = (sum(r[f] for r in sight) for f in ("contacts", "wrong_found"))
-    return {
+    want = {(seed, h, k, arm, find) for seed in {r["seed"] for r in rows} for h in HOUSES for k in range(FINDS)
+            for arm in (("sight", "full") if k < SECONDS else ("sight",))
+            for find in (("first", "second") if k < SECONDS else ("first",))}
+    missing = len(want - {(*key(r), r["arm"], r["find"]) for r in rows})
+    out = {
         "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
         "seeds": sorted({r["seed"] for r in rows}), "first_finds": len(first), "pairs": len(pairs),
+        "missing": missing, "twice": len(rows) - len({(*key(r), r["arm"], r["find"]) for r in rows}),
         "bar2": {"lowered_not_asked": not_asked, "met": not_asked == 0 and tally["shadow_lowered_asked"] > 0,
                  **dict(sorted(tally.items()))},
         "bar3": {"frames": tally["no_answer_frames"], "recorded_a_miss": tally["no_answer_changed"],
@@ -410,11 +443,19 @@ def score(rows):
             frames["moving"], frames["moving"] + frames["seen"] + frames["absent"]),
         "longest_read_gap_s": max(r["longest_read_gap_s"] for r in sight),
         "drawn": dict(sorted(add(sight, "drawn").items())),
-        "forgot": {"columns": "[in place, under REPORT_BELIEF at the end, marked not_found]",
-                   "second_finds": forgot(list(a.values()), "forgot"),
-                   "second_finds_full": forgot(list(b.values()), "forgot"),
-                   "shadow_first_finds": forgot(first, "forgot_shadow")},
+        "forgot": {"columns": "[in place, under REPORT_BELIEF at the end, marked not_found, share of either at most]",
+                   **{name: [*n, share(n[1] + n[2], n[0])] for name, n in (
+                       ("second_finds", forgot(list(a.values()), "forgot")),
+                       ("second_finds_full", forgot(list(b.values()), "forgot")),
+                       ("shadow_first_finds", forgot(first, "forgot_shadow")))}},
+        "close_pairs": {"columns": "[different names within RELABEL_M, of them nearest to one real thing]",
+                        "own": forgot(sight, "close_pairs"), "shadow": forgot(sight, "close_pairs_shadow")},
         "capped": sum(r["capped"] for r in rows)}
+    # A part of the sample, seeds pooled or the other setting: nothing is met.
+    if out["missing"] or out["twice"] or len(out["seeds"]) != 1 or {r["low"] for r in rows} != {"on"}:
+        for bar in (v for f, v in out.items() if f.startswith("bar")):
+            bar["met"] = None
+    return out
 
 
 OFF_KINDS = ("frontier", "explore")
@@ -478,6 +519,8 @@ def main(argv):
         jobs = [(h, k, seed, low) for k in range(FINDS) for h in HOUSES]
     if "--part" in argv:
         i, n = (int(x) for x in argv[argv.index("--part") + 1].split("/"))
+        if not 0 <= i < n:
+            raise SystemExit(f"--part {i}/{n}: I counts from 0")
         jobs = jobs[i::n]
     n = 0
     with ProcessPoolExecutor() as ex, out.open("x") as f:
