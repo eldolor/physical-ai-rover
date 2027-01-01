@@ -197,7 +197,8 @@ body.env-flagged .drive-top { --over-top: calc(env(safe-area-inset-top, 0px) + v
 .drive-over > [data-shutdown] .battery-title { font-size: 13px; line-height: 1.2; }
 .drive-over > [data-shutdown] .battery-body { display: block; margin: 0; font-size: 13px; line-height: 1.2; }
 .drive-over > .tilt-record-line { background: var(--surface); padding: 1px 6px; border-radius: var(--radius-sm); }
-.drive-top > :last-child { margin-bottom: 6px; }
+.drive-top { gap: 0; }
+.drive-top > :is(.battery-banner, .tilt-alert) { margin-bottom: 5px; }
 .drive-top > .battery-banner[data-shutdown] { max-height: none; }
 .drive-view .fpv-wrap { margin-top: 0; }
 .drive-view .depth-strip { height: 10px; margin: 4px auto 0; }
@@ -1274,6 +1275,7 @@ body.drive-tight[data-tab="drive"] .wrap { padding-top: 8px; }
 body.drive-tight[data-tab="drive"] header { margin-bottom: 6px; align-items: center; }
 body.drive-tight[data-tab="drive"] header h1 { display: none; }
 body.drive-tighter[data-tab="drive"] header { display: none; }
+body.drive-tighter[data-tab="drive"] .tilt-record-line { margin-top: 0; }      /* no header to close up to: it slid under an alert (3.458.B) */
 body.drive-tighter[data-tab="drive"] .wrap { padding-top: 2px; }
 body.drive-tighter[data-tab="drive"] .env-banner { margin-bottom: 2px; padding-top: 4px; padding-bottom: 4px; }
 body.drive-tighter[data-tab="drive"] #tab-drive > .panel:first-child { padding-top: 6px; }

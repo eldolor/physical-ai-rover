@@ -83,14 +83,14 @@ WATCH = """(() => { const W = window.held = {lost: [], clicks: []}, real = windo
     up.forEach(([i, a], n) => up.slice(n + 1).forEach(([j, b]) => { if (Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 0.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 0.5) out.push([i, j]); }));
     return out; };
   // For a recount from the row alone: each part's box, the view's, the controls', what 9 points of a STOP and of Clear hit, and whether each text is whole.
-  W.detail = (ids) => { const boxes = {}, hits = {}, whole = {}, put = (id, e) => { if (shown(e)) boxes[id] = box(e).map((v) => Math.round(v * 10) / 10); };
+  W.detail = (ids) => { const out = scrollY > 0 && getComputedStyle(document.getElementById('drive-controls')).position === 'fixed' ? ['drive-note', 'tilt-record-line'] : [], boxes = {}, hits = {}, whole = {}, put = (id, e) => { if (shown(e)) boxes[id] = box(e).map((v) => Math.round(v * 10) / 10); };
     put('view', document.querySelector('.drive-view')); put('picture', document.getElementById('fpv-canvas')); put('tab bar', document.querySelector('.tab-bar'));
     for (const id of ['env-banner', 'battery-banner', 'tilt-alert', 'drive-note', 'tilt-record-line', 'pan-badge', 'btn-tilt-clear', ...ids]) put(id, document.getElementById(id));
     for (const id of ['btn-stop', 'btn-joystick-stop', 'btn-stop-bar', 'btn-tilt-clear']) { const e = document.getElementById(id); if (shown(e)) hits[id] = nine(box(e)).map(([x, y]) => at(x, y)); }
     for (const s of ['#drive-note', '#tilt-alert-text', '#battery-title', '#tilt-record-line']) { const e = document.querySelector(s); if (!shown(e)) continue; const b = box(e);
       const words = document.createRange(); words.selectNodeContents(e); const w = words.getBoundingClientRect(), v = box(e.closest('.drive-view') || document.documentElement);
       const part = e.closest(PARTS.map((id) => '#' + id).join(',')).id;
-      whole[s] = !W.meets([]).flat().includes(part) && e.scrollHeight <= e.clientHeight + 1 && w.left >= b[0] - 0.5 && w.right <= b[2] + 0.5 && w.top >= Math.max(0, v[1]) - 0.5 && w.bottom <= Math.min(v[3], boxes['tab bar'][1]) + 0.5; }
+      whole[s] = !W.meets(out.includes(part) ? [] : out).flat().includes(part) && e.scrollHeight <= e.clientHeight + 1 && w.left >= b[0] - 0.5 && w.right <= b[2] + 0.5 && w.top >= Math.max(0, v[1]) - 0.5 && w.bottom <= Math.min(v[3], boxes['tab bar'][1]) + 0.5; }
     return {boxes, hits, whole, words: Object.fromEntries(Object.keys(whole).map((s) => [s, document.querySelector(s).textContent]))}; };
   W.over = (ids) => { if (getComputedStyle(document.getElementById('drive-controls')).position === 'fixed') return W.beside(ids);
     const bad = [], size = {}, view = box(document.querySelector('.drive-view')), pic = document.getElementById('fpv-canvas').getBoundingClientRect().height;

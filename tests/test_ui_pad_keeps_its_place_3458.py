@@ -29,7 +29,7 @@ def stack():
     s.close()
 
 
-@pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up", "844/joy/scrolled/up", "turn/std/top/up"])
+@pytest.mark.parametrize("name", ["360/std/top/up", "390/eng/scrolled/down", "430/joy/scrolled/down", "430/eng/top/up", "844/joy/scrolled/up", "640/eng/top/up", "turn/std/top/up"])
 def test_no_control_moves_at_any_frame(browser, stack, name):  # noqa: F811
     rows = hold.cell(stack, browser, name, old=False)
     assert len(rows) == (7 if "turn" in name else {"eng": 19, "std": 22, "joy": 23}[name.split("/")[1]] + 4 * name.endswith("up"))
