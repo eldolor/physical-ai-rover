@@ -144,6 +144,11 @@ def check_robot(url: str, secret=None, timeout=DEFAULT_TIMEOUT_S) -> dict:
             "authority_holder": body.get("authority_holder"),
             # 3.163.B: a latched Stop is a person's choice, not a fault.
             "autonomy_latch": body.get("autonomy_latch"),
+            # 3.448.B: a person's Stop that still holds schedules, and the
+            # file that keeps it (`ok`, `failed`, `off`). Description: the
+            # Stop is a person's choice and a failing disk is the machine's.
+            "stop_owed": body.get("stop_owed"),
+            "stop_file": body.get("stop_file"),
             "last_refusal": body.get("last_refusal"),
             # 3.164: why it last stopped, and a hang the watchdog caught.
             # Description, not a verdict input: a brain that hung is that
