@@ -791,6 +791,8 @@ class Inventory:
                     unplaced.append((label, bearing))
                 continue
             x, y = _place(pose, bearing, rng)
+            if self.sight:
+                label = self._kept_name(label, x, y)
             lm = self._match(label, x, y)
             if lm is None:
                 # 3.55: never in the list without a point -- a reader
@@ -978,6 +980,17 @@ class Inventory:
             lm._looks[frame], lm._votes = label, None
         if frame in lm._looks:
             lm._hit_pose = dict(pose)
+
+    def _kept_name(self, label: str, x: float, y: float) -> str:
+        """3.460.C (M226): the name a real detector's sighting counts for. It was
+        asked for the target's words, and a landmark here whose own label ends in
+        them, as whole words ("red backpack" for "backpack"), is one of those: it
+        keeps its name. An exact name here comes first."""
+        words, here = label.split(), [lm for lm in self.landmarks if lm.near(x, y, MERGE_M)]
+        if any(lm.label == label for lm in here):
+            return label
+        ends = [lm for lm in here if words and lm.label.split()[-len(words):] == words]
+        return min(ends, key=lambda lm: math.hypot(lm.x - x, lm.y - y)).label if ends else label
 
     def _match(self, label: str, x: float, y: float) -> Optional[Landmark]:
         same = [lm for lm in self.landmarks if lm.label == label and lm.near(x, y, MERGE_M)]

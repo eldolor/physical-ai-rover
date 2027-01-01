@@ -424,6 +424,15 @@ miss is inferred from it.
   `absent` answers look like a real look and are not told apart: a black or
   covered picture, a small target crowded out by the crop cap, and a thing
   under the picture or too far to make out. 3.460.E measures them.
+* **Whose sighting it is** (3.460.C, M226, `_kept_name()`; only with
+  `Inventory(sight=)`). A find asks for its target's words. A landmark within
+  `MERGE_M` whose label ends in them, as whole words, keeps its name and takes
+  the sighting: "backpack" seen at "red backpack" is a look at the red one. A
+  landmark of the exact name there comes first, then the nearest. Any other
+  label ("cupboard" for "cup", "phone charger" for "phone") does not match, and
+  the sighting stands under the target's own text. The limit: a plain backpack
+  standing in the red one's place refreshes the red one, until a find for "red
+  backpack" looks there and ages it.
 * **A place a find cannot age** (3.460.C). A find recalls a landmark whose label
   contains its target, but a miss needs every one of its names asked. So a
   landmark the miss rule passes over, whose label contains an asked name, gets

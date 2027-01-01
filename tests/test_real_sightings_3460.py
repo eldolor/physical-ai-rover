@@ -1320,3 +1320,79 @@ def test_the_absent_floors_recorded_counts(name, visible, none, no_crop, at_5, t
         assert af.counts(name, floor) == {
             "visible": visible, "false_looks": false_looks, "false_no_crop": no_crop,
             "true_absent": true, "true_looks": true_looks}
+
+
+# ---------- M226: whose sighting it is ----------
+
+def _named(*rows, sight=inv.SIGHT_PERCEPTION):
+    i = Inventory(sight=sight)
+    i.seed("f1", {"frame_id": "f1", "carry_seq": 3, "reported": [
+        {"label": n, "x_m": x, "y_m": -2.0, "belief": 0.9, "votes": {n: 2}, "seen_seq": 3} for n, x in rows]})
+    return i
+
+
+def _sights(i, label, n=3, bearing=0.0):
+    """`n` looks that see `label` 2 m ahead (at x = 0, y = -2), each a new view."""
+    for m in range(n):
+        x = 0.55 * (m % 2)
+        b = math.degrees(math.atan2(0.0 - x, 2.0))
+        i.observe([{"label": label, "bearing_deg": b + bearing}], {**_pose(x=x), "frame_id": "f1"},
+                  _scan({b + bearing: math.hypot(x, 2.0)}), asked=[])
+    return i
+
+
+def _places(i, target):
+    """The names of the places the next find for `target` goes to first."""
+    from tests.test_last_seen import _recalled
+    rep = i.report()
+    rows = {(d["x_m"], d["y_m"]): d["label"] for d in rep["reported"] + rep["candidates"]}
+    return [rows[tuple(at)] for at in _recalled(rep, target)]
+
+
+def test_a_broader_finds_looks_keep_the_longer_name():
+    i = _sights(_named(("red backpack", 0.0)), "backpack", n=5)
+    [lm] = i.landmarks
+    assert lm.label == "red backpack" and dict(lm.votes) == {"red backpack": 7}
+    assert lm.seen_seq == i.carry_seq
+    assert _places(i, "red backpack") == _places(i, "backpack") == ["red backpack"]
+
+
+@pytest.mark.parametrize("there, seen", [("cupboard", "cup"), ("phone charger", "phone"),
+                                         ("backpack", "red backpack"), ("redbackpack", "backpack")])
+def test_any_other_name_takes_no_sighting_of_it(there, seen):
+    """0.4 m apart: nearer than MERGE_M and out of RELABEL_M."""
+    i = _sights(_named((there, 0.4)), seen)
+    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == [(there, {there: 2}), (seen, {seen: 3})]
+    assert there in _places(i, there)
+
+
+def test_the_exact_name_takes_it_first():
+    i = _sights(_named(("red backpack", 0.0), ("backpack", 0.4)), "backpack")
+    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == [
+        ("red backpack", {"red backpack": 2}), ("backpack", {"backpack": 5})]
+
+
+def test_the_simulators_own_names_are_as_before():
+    i = _sights(_named(("red backpack", 0.0), sight=None), "backpack")
+    assert dict(i.landmarks[0].votes) == {"red backpack": 2, "backpack": 3}
+
+
+def test_a_plain_one_in_its_place_refreshes_it_until_it_is_asked_for():
+    """The limit written in the plan."""
+    first = _sights(_named(("red backpack", 0.0)), "backpack").report()
+    i = Inventory(sight=inv.SIGHT_PERCEPTION)
+    i.seed("f1", first)
+    assert _places(i, "red backpack") == ["red backpack"]
+    _absent(i, asked=("red backpack",))
+    assert i.landmarks[0].misses == 2 and i.landmarks[0].belief < inv.STALE_BELIEF + 1e-9
+
+
+@pytest.mark.parametrize("apart, held, charger", [
+    (0.35, [("phone charger", {"phone charger": 2}), ("phone", {"phone": 3})], ["phone charger"]),
+    # Under RELABEL_M (0.3) the older relabel rule still renames it, with the
+    # switch off too. Reported, and waiting on a decision: not what is wanted.
+    (0.25, [("phone", {"phone charger": 2, "phone": 3})], [])])
+def test_a_phone_beside_a_remembered_phone_charger(apart, held, charger):
+    i = _sights(_named(("phone charger", apart)), "phone")
+    assert [(lm.label, dict(lm.votes)) for lm in i.landmarks] == held
+    assert _places(i, "phone charger") == charger
