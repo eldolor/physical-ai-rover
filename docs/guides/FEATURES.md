@@ -881,8 +881,8 @@ finished map at mission start; N1's discovered map replaced it.)
   control. Losing the connection leaves the same control on screen, off.
   Engineer mode has a Buttons / Joystick switch, remembered on the device, and
   the turn sizes; an older saved choice does nothing outside it.
-  **STOP stands at the left of both** and keeps its place when the two change (3.458.C). It is no longer in the middle of the
-  arrows: Turn left is there now, so a tap in the old place turns the robot.
+  **STOP stands at the left of both** and keeps its place when the two change (3.458.C). With the arrows, a tap
+  in the middle from habit is now Turn left or Turn right, so it turns the robot.
 - **D-pad** (the arrow buttons) -- `POST /action` / `POST /stop`, each through `robot/safety.py`'s
   collar on the server, so a person driving over Wi-Fi gets the same
   collision protection an AI decision does. Every command names its driver
