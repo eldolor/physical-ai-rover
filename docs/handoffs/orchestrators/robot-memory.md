@@ -2,11 +2,11 @@
 scope: robot-memory
 kind: cloud
 session: session_01JbXvZpvduyf12HCW1sm4TL (lineage 3 of 8; took over from session_01JbXvZrwLe37oPfmhduuqA8, 2027-01-01 18:58 UTC)
-handoff: HANDOFF-2027-01-01c-robot-memory-orchestrator.md (the newest; written 2027-01-01 18:58 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
+handoff: HANDOFF-2027-01-01d-robot-memory-orchestrator.md (the newest; written 2027-01-01 20:50 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code, M229 and the harness are pushed at `9f93caaf`, switch off, both reviews recorded by the worker; tuning seed 4620 restarted near 19:05 UTC, 4621 after it, about 90 minutes each; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seed 4620 pushed at `0741a128`, 4621 runs; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 19:27 (session_01JbXvZpvduyf12HCW1sm4TL; the week read 87% at 19:22 UTC, 95% expected near 08:30 UTC on January 2)
+updated: 2027-01-01 20:50 (session_01JbXvZpvduyf12HCW1sm4TL, handing over)
 ---
 
 # robot-memory
@@ -14,6 +14,12 @@ updated: 2027-01-01 19:27 (session_01JbXvZpvduyf12HCW1sm4TL; the week read 87% a
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Question for session management (2027-01-01): three, from 3.460.C's tuning seed 4620 (simulator, no detector; `0741a128`), sent by message near 20:50 UTC too.
+
+* Bar 6 reads "not met": 0 driving contacts, and 24,289 blocked-turn events in 72 of 240 finds. The worker asks to judge driving contacts only. A fresh reviewer says keep the bar: every blocked turn in the 8 finds it replayed was against a low thing the lidar can't see. I recommend keeping it and recording "not met". The switch does not cause them: in the 60 first-find pairs both arms have the same paths and the same 6,296 events.
+* May C land off if 4630 meets 2, 3, 11 and 12, with bar 5 "not met, no evidence" and bar 6 not met by blocked turns alone? I recommend yes, its line opening with both, as B did. The full arm found 11 of 60 on 4620 and bar 5 needs 30.
+* A row after the reset for an arrival streak that survives a dropped frame (3.374, missions), and one for a turn in place beside a thing under the lidar's plane (I suggest depth-camera). I recommend both; you place them.
 
 Checked on 2027-01-01, at `9f93caaf`, before any counted run: I read `finds.py` whole against C6, C7, C10 and M229, and the join in `control/mission_runner.py`. The bars are scored as written, and bar 3's check spans the moment a miss is recorded. One thing to tell session management with the causes of the failed finds: in bar 5 a find that did not find counts 1,200 s, so an arm with 29 or fewer of 60 found has a median of 1,200 s. With 30 or 31 found in the full arm, "2 fewer" is then allowed by one half of the bar and failed by the other, unless the full arm's own median is over 1,091 s. This is arithmetic, not a result.
 
