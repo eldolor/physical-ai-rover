@@ -563,11 +563,12 @@ line, not a paragraph; detail goes in the section's file.
 file has the why)
 
 - **Frozen references: keep the code's exact answers; do not "simplify"
-  it.** `tests/frontier_reference.py` (3.77), `tests/frontier_dev.py`
-  (3.130), `tests/goal_features_reference.py` (3.109),
-  `tests/room_cut_reference.py` (3.118), `tests/walk_reference.py` (3.120),
-  `tests/room_features_reference.py` (3.131), `tests/pivot_reference.py`
-  (3.141.B), `tests/vet_reference.py` (3.141.E), `tests/tiered_reference.py` (3.94).
+  it.** In `tests/`: `frontier_reference.py` (3.77), `frontier_dev.py`
+  (3.130), `goal_features_reference.py` (3.109),
+  `room_cut_reference.py` (3.118), `walk_reference.py` (3.120),
+  `room_features_reference.py` (3.131), `pivot_reference.py`
+  (3.141.B), `vet_reference.py` (3.141.E), `tiered_reference.py` (3.94),
+  `tilt_guard_reference.py` (3.459).
 - **A sync route returning a big dict blocks the wheel loop** (3.87):
   return a built `JSONResponse`.
 - **`evaluations/goal-learn-396/train.py` `mission()` collects its cycles

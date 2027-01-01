@@ -1,0 +1,4 @@
+{"kind": "health", "case": "standing", "median_ms": 2.26, "p99_ms": 3.14, "most_ms": 5.11, "busy": 0}
+{"kind": "health", "case": "looking all the time", "median_ms": 2.29, "p99_ms": 3.64, "most_ms": 5.1, "busy": 0}
+{"kind": "health", "case": "standing", "median_ms": 2.32, "p99_ms": 3.05, "most_ms": 7.0, "busy": 0}
+{"kind": "health", "case": "looking all the time", "median_ms": 2.27, "p99_ms": 3.53, "most_ms": 4.57, "busy": 0}
