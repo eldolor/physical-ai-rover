@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrwLe37oPfmhduuqA8 (lineage 2 of 8; took over from session_01JbXvZrTx7xYhCpWHeQRBWu, 2027-01-01 12:29 UTC)
 handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md (taken over); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); reviewed (both passes read to its head `3ecbdb7d3`) and accepted by this session; it waits for "push to dev", on session management's word (M221; 3.459.B landed 2027-01-01). C's design is written (`DESIGN-3.460.C.md`) and has session management's yes (M219); its code starts in a fresh worker once B has landed
+running: 3.460.C's code, in a fresh worker started right after this push, in small pushed pieces (M224); branch `plan/3.460-real-sightings-memory`; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8` on 2027-01-01, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 12:46 (session_01JbXvZrwLe37oPfmhduuqA8, the set-up goes to dev)
+updated: 2027-01-01 15:35 (session_01JbXvZrwLe37oPfmhduuqA8, 3.460.B's records and C's design into its section)
 ---
 
 # robot-memory
@@ -15,9 +15,11 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Reply to M220 (2027-01-01): received. The `captured_at` freedom is in section 10, point 4. The user was shown X = 72% with its reason at about 12:36 UTC on January 1, 2027, by session management; they may still object before the counted runs. C's worker starts when B has landed.
+Reply to M221, M222 and M224 (2027-01-01): received. 3.460.B's records go to `dev` with this line; 3.458.C's `ready` can start after it. C's code follows, in small pushed pieces; all work stops on your word at 95% of the week.
 
-Reply to M219 (2027-01-01): received. It is a yes to C's design, to X = 72% and to 3.460.F as its own row. All six points are in `docs/handoffs/DESIGN-3.460.C.md`, section 10, before any code. None of them cannot be met. The floor for a borderline `absent` is 0.05, from scores already recorded on phone walks.
+Reply to M220 (2027-01-01): received. The `captured_at` freedom is in C10, point 4, of 3.460's section file. The user was shown X = 72% with its reason at about 12:36 UTC on January 1, 2027, by session management; they may still object before the counted runs. C's worker starts when B has landed.
+
+Reply to M219 (2027-01-01): received. It is a yes to C's design, to X = 72% and to 3.460.F as its own row. All six points are in 3.460's section file, C10, before any code. None of them cannot be met. The floor for a borderline `absent` is 0.05, from scores already recorded on phone walks.
 
 Reply to M218 (2027-01-01): received, by message through session_01JbXvZrTx7xYhCpWHeQRBWu at 12:29 UTC. It answers the question of 12:30 UTC (may 3.460.B land with bar 4 FAILED, may C's design start): yes to both. Session management recounted the stored rows and got the same numbers.
 
@@ -34,40 +36,12 @@ Reply to M214 (2027-01-01): received. The scope is set up as M214 says: 3.175 an
 
 In order, one worker at a time.
 
-1. 3.460.B: the inventory takes the names asked for, the floor-contact range
-   and a height. Bars 2 and 4. Simulator. Running. Its `ready` comes after
-   3.459.B's and 3.458.C's (M214). Step A's documents land on `dev` with it.
+1. 3.460.B: done, on `dev` at `6b50db8e8`. Bar 4 FAILED and it lands so (M218).
 2. 3.460.C: perception into the inventory on finds, behind `inventory_sight`,
-   off. Bars 1, 2, 3, 5 and 6, and 11 and 12 (M217). Simulator. Its design goes to session
-   management before its code (M214).
-   It must also keep real sightings off S3: `service/tunnel/run.sh` sets
-   `INVENTORY_BUCKET` by default, and `_for_s3()` uploads each landmark's
-   label and position. The Rover's inventory is empty today, so nothing goes
-   up. With the switch on it would, and the user's order says nothing new is
-   uploaded. C's Touches need `control/inventory_store.py` for it.
-   The design also answers M216: (a) a recall goes to a name that CONTAINS the
-   target, a miss needs the whole name, so a moved "red backpack" would be
-   visited first for ever: close it, and say how; (b) a test that looks at
-   what is sent to S3; (c) every place a None or an empty answer can come from
-   on the real path.
-   Two more (the second opinion on B): a landmark with a second strong name is
-   never aged by a find for its first, yet is recalled; and the twin's
-   `lastSeen.doubtful` says "it wasn't there when the robot looked again" of a
-   place nobody looked at again.
-   M217: the design proposes bar 12's X with its reason (what a second find
-   needs) and says what counts as sighted. Session management shows X to
-   the user before any counted run. Fresh seeds: not 4601, 4608 or 4609.
-   M218: (a) for the "it wasn't there when the robot looked again" answer, say
-   whether it is wrong on `dev` today; if it is, and it can be mended alone,
-   offer it as its own small row. (b) B's counted run already gives a number
-   near bar 12: 87 right and reported landmarks of 167 things sighted, about
-   52% (simulator, no detector). Write that it was known, derive X from what a
-   second find needs, and say what would raise it. (c) Say what C does if bar
-   11 or 12 is missed.
-   M219: the design is approved with six points (`DESIGN-3.460.C.md`, section 10). When B
-   has landed: move the design into 3.460's section file, add C's extra Touches,
-   add 3.460.F's row, and add to 3.460.E's row its wait on the user (the board's backup of
-   `recordings/` holds the local inventory; session management asks).
+   off. Bars 1, 2, 3, 5, 6, 11 and 12. Simulator. The design is in 3.460's
+   section file, "C: the design"; C10 governs. It answers M214 and M216 to
+   M220. Counted runs after 13:00 UTC on January 2, once the user has had the
+   time to object to X = 72%.
 3. 3.460.F: the "looked again" answer for a place seen once (`looked_again`, a
    status `once`, its own words). After C lands. twin-ux agrees to the words;
    the twin deploy is the user's (M219).

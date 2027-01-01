@@ -27,6 +27,8 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
+2027-01-01 (robot-memory orchestrator session_01JbXvZrwLe37oPfmhduuqA8): `claude/robot-memory-setup` (all on dev with this line). Not `plan/3.460-real-sightings-memory` or `claim/3.460`: 3.460.C uses both.
+
 2027-01-01 (twin-ux orchestrator session_01JbXvZrNkapSEiaa5aKvNN1): `plan/3.458-moving-pad` (all on dev at `6356da6e3`), `claim/3.458` and `claim/3.458.B` (released). Check first that no session has claimed 3.458 again for 3.458.C.
 
 2027-01-01 (twin-ux orchestrator session_01JbXvZqjYwkofXcD3xSG2nR): `plan/3.399-AE-slow-reads` (all on dev at `9f74d68ef`) and `claim/3.399.AE` (released).

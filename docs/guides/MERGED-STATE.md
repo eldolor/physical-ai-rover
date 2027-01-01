@@ -59,6 +59,10 @@ section's own file has the numbers, failed criteria and review rounds.
 * 3.178.A: the watch list (keys, wallet, phone, glasses, remote) has 0 labelled frames in 3.92's
   pinned set (`evaluations/watch-list-3178/counts.json`); B1-B6 and C's bars are written. Design: one
   YOLOE prompt and one CLIP encode per crop for target and list; P(target) never sees the list's texts.
+* 3.460.B: **bar 4 FAILED**, 81.1% of low things' landmarks within 0.5 m (107 of 132; bar 90%; simulator, no
+  detector; seed 4601). Bar 2 met for its half, 0. `ObjectInventory.observe()` takes `asked` (a miss needs the
+  name asked for) and `floor_camera` (a low thing ranged by its floor contact). Nothing shipped passes either
+  until 3.460.C; a test pins that. `height_m` and `range_from` stay on the robot, never in S3.
 * 3.167: the sweep's seed-3463 precision 97.1% -> 93.8% is 3.74 B's floor
   band moving the robot (`fc5c2122`), one seed's variance (four seeds pooled
   96.5% -> 96.9%). 3.60's precision bar is judged on seeds 346, 3461,
