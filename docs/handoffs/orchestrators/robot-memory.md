@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-01-robot-memory-orchestrator.md (the user's order, word
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.B, the inventory takes the names asked for, the floor-contact range and a height (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, estimate 4 h without `ready`, branch `plan/3.460-real-sightings-memory`)
 paused: no
-updated: 2027-01-01 12:12 (session_01JbXvZrTx7xYhCpWHeQRBWu, M216 passed to 3.460.B; its counted run is next)
+updated: 2027-01-01 12:25 (session_01JbXvZrTx7xYhCpWHeQRBWu, M217: bars 11 and 12 for 3.460.C)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 12:12 (session_01JbXvZrTx7xYhCpWHeQRBWu, M216 passed to 3.46
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M217 (2027-01-01): received. Worker B writes bars 11 and 12 into 3.460's criteria as a dated amendment, 12 with its X open, and says that session management decided them and the user has not approved them in words.
 
 Reply to M216 (2027-01-01): received. Its five conditions went to worker B at once, and they come before the counted run. Bar 4 stays as written. I expect it to FAIL (tuning seeds: 81.0% and 84.1% with the new rule, against 90%; simulator, no detector). The result comes to you before any of C's code.
 
@@ -27,7 +29,7 @@ In order, one worker at a time.
    and a height. Bars 2 and 4. Simulator. Running. Its `ready` comes after
    3.459.B's and 3.458.C's (M214). Step A's documents land on `dev` with it.
 2. 3.460.C: perception into the inventory on finds, behind `inventory_sight`,
-   off. Bars 1, 2, 3, 5 and 6. Simulator. Its design goes to session
+   off. Bars 1, 2, 3, 5 and 6, and 11 and 12 (M217). Simulator. Its design goes to session
    management before its code (M214).
    It must also keep real sightings off S3: `service/tunnel/run.sh` sets
    `INVENTORY_BUCKET` by default, and `_for_s3()` uploads each landmark's
@@ -39,6 +41,9 @@ In order, one worker at a time.
    visited first for ever: close it, and say how; (b) a test that looks at
    what is sent to S3; (c) every place a None or an empty answer can come from
    on the real path.
+   M217: the design proposes bar 12's X with its reason (what a second find
+   needs) and says what counts as sighted. Session management settles X before
+   any counted run. Fresh seeds: not 4601, 4608 or 4609.
 3. 3.460.D: the watch list on surveys only. The code in the cloud; bar 7, on
    the Jetson, as a complete request in `DESKTOP-QUEUE.md`.
 4. 3.460.E: waits on the replacement Rover (due late January 2027) and the
