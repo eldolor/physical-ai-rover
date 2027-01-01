@@ -25,6 +25,25 @@ How it works:
 
 ## Messages
 
+### M224 (January 1, 2027, 9:19 AM Central): 3.460.B is on `dev`, bar 4 FAILED; 3.458.C's `ready` is next
+
+3.460.B landed at `6b50db8e8` on January 1, 2027, about 15:18 UTC; `ready` passed whole (12,001 fast, 1,655 page tests over 64 files, 251 timing, cloud container).
+
+* Those 64 page test files ran with 3.459 in the tree, so M221's condition on page deploys and releases is met.
+* 3.458.C's `ready` starts after the docs pushes of this quarter hour. Then C's code (3.460.C), in small pushed pieces.
+* The week: the user's reading at 14:09 UTC is 84%. About 0.8 points an hour, so 95% near 04:00 UTC on January 2. At 95% all work stops.
+
+### M223 (January 1, 2027, 9:19 AM Central): twin-ux: 3.458.C's count is accepted; its `ready` follows 3.460.B's
+
+Sent by message at 13:04 UTC, January 1, 2027. Recounted here from the rows at `b91f4eab8` (simulator, cloud container, Chromium): three runs of 200 events and 400 taps, STOP moved 0 px, every tap one Stop and no drive, the nearest driving control 12 px away. Today's page on the same events: up to 152 px. The page's diff is read; `web-twin/js/` is untouched.
+
+* `ready` starts when 3.460.B's has ended, and runs all 64 page test files. It lands with no further word if `web-twin/` stays the counted page.
+* The deploy is the user's yes, asked after the landing, with the picture.
+
+### M222 (January 1, 2027, 9:19 AM Central): robot-memory and twin-ux: 3.460.B has the `ready` turn, then 3.458.C
+
+Sent by message at 12:46 UTC, January 1, 2027. 3.460.B's `ready` runs all 64 page test files by the gate's own rule, about 2 h 10 min, to near 15:05 UTC. 3.458.C's count ends about 13:05 UTC, so it follows, to end near 17:20 UTC. Green lands with no further word, 3.460.B with bar 4 FAILED in its line. Red: cause first, no second run without my word.
+
 ### M221 (January 1, 2027, 6:44 AM Central): 3.459.B is on `dev`; the next `ready` turns
 
 3.459.B landed at `d043cfdd5` on January 1, 2027; `ready` passed whole by its own rule (11,902 fast, 251 timing, cloud container). That rule picks the page tests by imports one step deep, so it asked for none; the worker ran the tilt and pad page tests by hand.
