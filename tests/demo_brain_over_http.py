@@ -15,6 +15,7 @@ run it when you want to watch it happen rather than assert it.
 Run with: python -m tests.demo_brain_over_http
 """
 
+import os
 import subprocess
 import sys
 import time
@@ -49,6 +50,8 @@ def start_robot_server(port=None):
         [sys.executable, "-m", "uvicorn", "robot.server:app",
          "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
         cwd=REPO_ROOT,
+        # 3.448.B: never the checkout's own, a real stack's.
+        env=dict(os.environ, ROBOT_STOP_FILE="off"),
     )
     url = f"http://127.0.0.1:{port}"
     deadline = time.monotonic() + 30
