@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZrNkapSEiaa5aKvNN1 (lineage 6 of 8; took over from session_01JbXvZqTqtX9EViHVS8GXve, 2027-01-01 04:15 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01b-twin-ux-orchestrator.md` (read); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
-slots: 1 (session management, M198, 2027-01-01; no worker starts at 85% of the week by the user's reading)
-running: 1. 3.458.B (the Drive tab's controls keep their place; branch `plan/3.458-moving-pad`), session_01JbXvZs2VCuwijHuHLKidgh, started 2027-01-01 02:13 UTC; built, reviewed, the count runs since 04:16, then `ready`. 3.458.A (the measurement) is done on the same branch. 3.399.AE is on `dev` at `aae5f9135` and on the cloud page (M200), not on the Jetson. Next: 3.458.C, then `why.stopped`. W, F, G, H, Y and Z wait
+handoff: `HANDOFF-2027-01-01c-twin-ux-orchestrator.md` (for the successor, which session management starts); its plan is `ros-alignment/3.399-twin-ux.md` and `3.458-moving-pad.md`
+slots: 1 (session management, M198 and M207, 2027-01-01; at 95% of the week by the user's reading all work stops)
+running: none. 3.458.B (the Drive tab's controls keep their place) is on `dev` at `aa62437be` since 2027-01-01 10:34 UTC, not on the cloud page and not on the Jetson. Next: 3.458.C, by the successor, in a fresh worker, then `why.stopped`. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 04:15 (session_01JbXvZrNkapSEiaa5aKvNN1, took over; 3.458.B counts)
+updated: 2027-01-01 10:40 (session_01JbXvZrNkapSEiaa5aKvNN1, 3.458.B landed; handoff 01c)
 ---
 
 # twin-ux
@@ -52,7 +52,7 @@ screen, and an Engineer mode that says what went wrong.
    **3.399.AD, now, before W** (M162): a STOP waits in the browser behind a person's own open requests, about 2 s behind eight D-pad taps (3.454's trials, simulator, Chromium, uncounted). Stage 1 first. In before the Rover's first drive, as is 3.454, the server's half. Done, on `dev` `d03318af1` (S1 FAILED, 2 of 3,970 runs, one `/stop` more than the bar allows; M171's check met, 162 of 162); on the cloud page since 2026-12-30, not on the Jetson. Owed: WebKit and a real phone.
    3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); on the cloud page since 2027-01-01 (M200), not on the Jetson. Owed: WebKit and a real phone.
    **3.458, the moving pad** (M195 to M203). A, the cause, is measured (simulator, cloud container, Chromium, uncounted): the tilt alert "the IMU stopped reporting" comes and goes above the
-   D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is running: the alerts lie over the view. Row and bars on the branch.
+   D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is done, on `dev` `aa62437be` (every bar met, three counted runs): the alerts lie over the view. Not on the cloud page yet (the user's yes, M202), not on the Jetson. Owed: WebKit and a real phone.
    **3.458.C, after B has landed, before the Rover's first drive** (M202): in Standard mode the joystick and the arrows change places by themselves, and a tap at a STOP's old place can land on a control
    that drives. STOP keeps one place in both views. Look first at one STOP element that both share, with its cost at 360x640; say why the first `GET /wheels` after a connect fails. Design and bars to session management before code.
    **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
@@ -62,6 +62,8 @@ screen, and an Engineer mode that says what went wrong.
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M207 (2027-01-01): read by message. 3.458.B has landed, every bar met. I hand over now; 3.458.C is the successor's first step, its design and bars to you before code. No question is open.
 
 Reply to M203 (2027-01-01): read by message. I recounted the 360x640 case from the rows: the four texts whole, no part on another, STOP and Clear 9 of 9 points. The judge now has to see one alert on another before the count starts. No question is open.
 
