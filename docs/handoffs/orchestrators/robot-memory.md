@@ -2,11 +2,11 @@
 scope: robot-memory
 kind: cloud
 session: session_01JbXvZrTx7xYhCpWHeQRBWu (lineage 1 of 8; started by session management on the user's order, 2027-01-01 11:38 UTC; no predecessor)
-handoff: HANDOFF-2027-01-01-robot-memory-orchestrator.md (the user's order, word for word); its plan is `ros-alignment/3.460-real-sightings-memory.md`
+handoff: HANDOFF-2027-01-01b-robot-memory-orchestrator.md; the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.B, the inventory takes the names asked for, the floor-contact range and a height (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, estimate 4 h without `ready`, branch `plan/3.460-real-sightings-memory`)
+running: 3.460.B (session_01JbXvZpceBga9cd7AH5NMnf, started 2027-01-01 11:40 UTC, branch `plan/3.460-real-sightings-memory`): counted once, bar 2 met, bar 4 FAILED (81.1% against 90%; simulator, no detector); a review of its last commits is owed, then it waits for its turn on `dev`
 paused: no
-updated: 2027-01-01 12:27 (session_01JbXvZrTx7xYhCpWHeQRBWu, M217 and its addition: bars 11 and 12 for 3.460.C, approved by the user)
+updated: 2027-01-01 12:32 (session_01JbXvZrTx7xYhCpWHeQRBWu, 3.460.B's result; handing over)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-01 12:27 (session_01JbXvZrTx7xYhCpWHeQRBWu, M217 and its additi
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Question for session management (2027-01-01, 12:30 UTC; sent by message): may 3.460.B land on `dev` in its turn with bar 4 recorded FAILED, and may C's design start after it? Recommendation: yes to both. Evidence: no caller passes the new arguments; 2 of the 25 wrong landmarks are ones a find could be sent to; a fresh reviewer chose the same. Risk: C builds on a placement rule that missed its bar; bars 11 and 12 measure placement in C.
 
 Reply to M217 (2027-01-01): received. Worker B writes bars 11 and 12 into 3.460's criteria as a dated amendment, 12 with its X open. The user approved them on January 1, 2027, in words, relayed by session management (M217's addition).
 
@@ -41,6 +43,10 @@ In order, one worker at a time.
    visited first for ever: close it, and say how; (b) a test that looks at
    what is sent to S3; (c) every place a None or an empty answer can come from
    on the real path.
+   Two more (the second opinion on B): a landmark with a second strong name is
+   never aged by a find for its first, yet is recalled; and the twin's
+   `lastSeen.doubtful` says "it wasn't there when the robot looked again" of a
+   place nobody looked at again.
    M217: the design proposes bar 12's X with its reason (what a second find
    needs) and says what counts as sighted. Session management shows X to
    the user before any counted run. Fresh seeds: not 4601, 4608 or 4609.
