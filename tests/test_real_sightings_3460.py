@@ -986,6 +986,15 @@ def test_an_answer_is_joined_to_its_own_frames_pose(monkeypatch):
     assert (round(lm.x, 2), round(lm.y, 2)) == (0.0, -2.0)
 
 
+def test_a_raise_on_the_way_in_is_counted_and_stays_out_of_the_tick(monkeypatch):
+    b = _Bench(monkeypatch)
+
+    def broken(*a, **k):
+        raise ValueError("no")
+    monkeypatch.setattr(b.r.inventory, "observe", broken)
+    assert b.look(_says("absent")) is None and b.r.sight_frames == {"failed": 1}
+
+
 def test_another_frames_capture_is_never_used(monkeypatch):
     b = _Bench(monkeypatch)
     b.look(_says("unavailable"))

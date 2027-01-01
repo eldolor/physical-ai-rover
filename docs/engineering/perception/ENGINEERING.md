@@ -417,6 +417,7 @@ miss is inferred from it.
 | the same, and the body or the camera's pan moved | `moving` | nothing |
 | the same, and the picture (`captured_at`) was joined already | `repeat` | nothing |
 | the same, and the pose was unusable or on another map | `no_pose` | nothing |
+| a raise on the way in | `failed` | whatever was in before it |
 | anything after the mission ended | not counted | nothing |
 
   A look with no usable scan misses nothing (`observe()`, as before), and a pan

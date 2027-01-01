@@ -5590,6 +5590,7 @@ class MissionRunner:
                 # Not taken: no usable pose, or one on another map.
                 self.sight_frames[why if self.inventory.frames > before else "no_pose"] += 1
         except Exception as e:  # noqa: BLE001
+            self.sight_frames["failed"] += 1
             self._sight_failed(e)
 
     def _no_answer(self) -> None:

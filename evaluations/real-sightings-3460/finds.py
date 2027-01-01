@@ -443,12 +443,14 @@ def score(rows):
             frames["moving"], frames["moving"] + frames["seen"] + frames["absent"]),
         "longest_read_gap_s": max(r["longest_read_gap_s"] for r in sight),
         "drawn": dict(sorted(add(sight, "drawn").items())),
-        "forgot": {"columns": "[in place, under REPORT_BELIEF at the end, marked not_found, share of either at most]",
-                   **{name: [*n, share(n[1] + n[2], n[0])] for name, n in (
+        "forgot": {"columns": "[in place, under REPORT_BELIEF at the end, marked not_found, share under, share marked]",
+                   **{name: [*n, share(n[1], n[0]), share(n[2], n[0])] for name, n in (
                        ("second_finds", forgot(list(a.values()), "forgot")),
                        ("second_finds_full", forgot(list(b.values()), "forgot")),
                        ("shadow_first_finds", forgot(first, "forgot_shadow")))}},
         "close_pairs": {"columns": "[different names within RELABEL_M, of them nearest to one real thing]",
+                        "reads": "the stand-in knows one name a find, so this is mostly how the things are laid "
+                                 "out (the shadow is seeded with all of them), not what two names for one thing cost",
                         "own": forgot(sight, "close_pairs"), "shadow": forgot(sight, "close_pairs_shadow")},
         "capped": sum(r["capped"] for r in rows)}
     # A part of the sample, seeds pooled or the other setting: nothing is met.
