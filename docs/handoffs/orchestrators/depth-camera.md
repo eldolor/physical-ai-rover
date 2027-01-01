@@ -2,11 +2,11 @@
 scope: depth-camera
 kind: cloud
 session: session_01JbXvZqwZkTyfs4npPbP1qf (lineage 3 of 8; took over from session_01JbXvZtynHYCHbFjMfS1818, 2027-01-01 06:27 UTC)
-handoff: HANDOFF-2027-01-01b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
-slots: 1 (session management, M201 and M204, 2027-01-01: M201's step, then nothing)
-running: 3.459.B, the false tilt alert's fix, counted and reviewed, waits for its `ready` turn after 3.458.B (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step` at `5e001b2c4`)
+handoff: HANDOFF-2027-01-01c-depth-camera-orchestrator.md (for the successor); its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
+slots: 1 (M206 to M208, 2027-01-01: 3.459.B, then nothing before January 2, 13:00 UTC)
+running: 3.459.B, the false tilt alert's fix (session_01JbXvZsjRK9ArZrwtqEPCmc, branch `plan/3.459-tilt-alert-camera-step`), counted and accepted; its `ready` starts about 10:40 UTC and holds `dev` for about 2 h 10 min
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-01 08:30 (session_01JbXvZqwZkTyfs4npPbP1qf; 3.458.B's `ready` started again, expected to end about 10:50 UTC; 3.459.B's follows)
+updated: 2027-01-01 10:40 (session_01JbXvZqwZkTyfs4npPbP1qf, handoff 01c)
 ---
 
 # depth-camera
