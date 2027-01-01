@@ -12,7 +12,7 @@ four cores, and every row says how old the oldest IMU frame was.
     python evaluations/tilt-alert-camera-step-3459/measure.py health ROWS.jsonl     how long GET /health takes today (--lanes 1)
     python evaluations/tilt-alert-camera-step-3459/measure.py table ROWS.jsonl       the tables of a file again
 
-`--busy N` runs N busy processes beside it. Times are seconds from the event the column names.
+`TRY_ASKED=1` in front of it: `status()` is the trial of design 1 in `served.py`. `--busy N` runs N busy processes beside it. Times are seconds from the event the column names.
 """
 import argparse
 import collections
@@ -74,6 +74,12 @@ def said(got):
     return {"executed": got.get("executed"), "tilt": "tilt" in why, "why": why[:140]}
 
 
+def agrees(x):
+    """[times the veto said tilt_unusable, of them with `status()` saying so too, of the rest with a frame in between]."""
+    q = [t for t in x["tilt"] if t[2] is not None]
+    return [len(q), sum(t[2] for t in q), sum(not t[2] and t[3] > 0 for t in q)]
+
+
 def behind_look(r, kind, blip=None):
     """A move sent 0.3 s before the camera step ends, so that it waits for the lock and runs as it is let go."""
     r.forget()
@@ -86,7 +92,7 @@ def behind_look(r, kind, blip=None):
     t.join()
     x = r.seen()
     step = x["look"][-1]
-    return {**said(got), "step_s": round(step[1] - step[0], 3), "oldest_frame_s": round(x["age"], 3)}
+    return {**said(got), "tilt": bool(x["tilt"]), "agrees": agrees(x), "step_s": round(step[1] - step[0], 3), "oldest_frame_s": round(x["age"], 3)}
 
 
 REFUSED = [("person", "direct", "twin-dpad", "verb"), ("person", "direct", "twin-dpad", "wheels"), ("brain", "direct", "brain", "verb"),
@@ -115,7 +121,9 @@ def blips(case, n=8):
                 time.sleep(0.7)
                 r.imu("imu", for_s=gap)          # the same, standing with no camera step
                 time.sleep(0.3)
-                out.append({"kind": "blips", "case": f"{kind}, standing", "blip_s": gap, **said(r.straight(kind))})
+                r.forget()
+                got = said(r.straight(kind))
+                out.append({"kind": "blips", "case": f"{kind}, standing", "blip_s": gap, **got, "tilt": bool((x := r.seen())["tilt"]), "agrees": agrees(x)})
                 time.sleep(0.7)
     finally:
         r.s.close()
@@ -172,7 +180,7 @@ def stops(lane, n=6):
                            for k in (1, 3)]
                 out.append({"kind": "stops", "how": how, "case": name, "today_s": said_at[0] and round(said_at[0] - last, 3),
                             "asked_s": said_at[1] and round(said_at[1] - last, 3),
-                            "false_first": any(a[1] and a[2] for a in st), "oldest_frame_s": round(x["age"], 3)})
+                            "alerts": sum(1 for a, b in zip([[0, 0]] + st, st) if b[1] and not a[1]), "read_ms": round(x["read_ms"], 2), "false_first": any(a[1] and a[2] for a in st), "oldest_frame_s": round(x["age"], 3)})
     finally:
         r.s.close()
     return out
@@ -201,7 +209,7 @@ def steps(case, n=8):
                 got = spells(x["status"], x["now"])
                 out.append({"kind": "steps", "degrees": deg, "dps": dps, "step_s": round(b - a, 3), "false_spells": len(got),
                             "false_s": round(sum(got), 3), "gap_s": round(max([g[1] - g[0] for g in x["gap"]] or [0]), 3),
-                            "asked_false": sum(1 for s in x["status"] if s[3] and s[2]), "oldest_frame_s": round(x["age"], 3)})
+                            "oldest_frame_s": round(x["age"], 3)})
     finally:
         r.s.close()
     return out
@@ -322,16 +330,17 @@ def table(rows):
         if k[0] in ("refused", "blips"):
             print(f"{head} | runs {len(g)} | executed {sum(bool(r['executed']) for r in g)} | tilt {sum(r['tilt'] for r in g)} | "
                   f"{dict(collections.Counter(r['why'] for r in g if r['why']))} | step {span([r.get('step_s') for r in g])} | "
-                  f"oldest frame {max(r.get('oldest_frame_s', 0) for r in g)}")
+                  f"oldest frame {max(r.get('oldest_frame_s', 0) for r in g)} | veto quiet, status too, frame between "
+                  f"{[sum(r['agrees'][i] for r in g) for i in range(3)]}")
         elif k[0] == "health":
             print(head, *({x: r[x] for x in ("median_ms", "p99_ms", "most_ms")} for r in g))
         elif k[0] == "stops":
             print(f"{head} | runs {len(g)} | today {span([r['today_s'] for r in g])} | body asked {span([r['asked_s'] for r in g])} | false first "
-                  f"{sum(r['false_first'] for r in g)} | oldest frame {max(r['oldest_frame_s'] for r in g)}")
+                  f"{sum(r['false_first'] for r in g)} | alerts a run {sorted({r.get('alerts') for r in g}, key=str)} | longest read {max(r.get('read_ms', 0) for r in g)} ms | oldest frame {max(r['oldest_frame_s'] for r in g)}")
         else:
             print(f"{head} | runs {len(g)} | " + " | ".join(f"{x} {span([r[x] for r in g])}" for x in ("step_s", "hold_s", "gap_s", "false_s") if x in g[0])
                   + f" | with a false spell {sum(r['false_spells'] > 0 for r in g)}"
-                  + (f" | body asked {sum(r['asked_false'] for r in g)} | oldest frame {max(r['oldest_frame_s'] for r in g)}" if "asked_false" in g[0] else
+                  + (f" | oldest frame {max(r['oldest_frame_s'] for r in g)}" if k[0] == "steps" else
                      f" | codes {sorted({c for r in g for c in r['codes']})}"))
 
 

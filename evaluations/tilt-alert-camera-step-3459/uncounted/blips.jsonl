@@ -1,96 +1,96 @@
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.327, "oldest_frame_s": 0.054, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.324, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.326, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.308, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.316, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.327, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.336, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.326, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.318, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.366, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.318, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.337, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.325, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.325, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.325, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.326, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.336, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.317, "oldest_frame_s": 0.053, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.347, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.357, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.355, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.356, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.356, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.328, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.345, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.357, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.355, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.356, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.345, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.357, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.328, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.355, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.355, "oldest_frame_s": 0.051, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.357, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
-{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
-{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.334, "oldest_frame_s": 0.054, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.355, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.336, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.336, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.336, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.316, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "step_s": 1.316, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.2, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.314, "oldest_frame_s": 0.053, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.315, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.335, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.336, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.326, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.335, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.317, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.35, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.335, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.337, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.326, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.324, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.325, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.315, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.356, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.335, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.45, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.326, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.332, "oldest_frame_s": 0.053, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.348, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.355, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.357, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "verb, after a camera step", "blip_s": 0.6, "executed": false, "tilt": true, "why": "safety_distance Blocked REVERSE: tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.356, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "verb, standing", "blip_s": 0.6, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.322, "oldest_frame_s": 0.053, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.337, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.345, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.355, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.345, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.35, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [1, 1, 0], "step_s": 1.356, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.35, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.325, "oldest_frame_s": 0.055, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.347, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.345, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.346, "oldest_frame_s": 0.052, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.346, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.357, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}
+{"kind": "blips", "case": "wheels, after a camera step", "blip_s": 0.45, "executed": true, "tilt": true, "why": "tilt_unusable: the IMU stopped reporting", "agrees": [2, 2, 0], "step_s": 1.345, "oldest_frame_s": 0.051, "busy": 0}
+{"kind": "blips", "case": "wheels, standing", "blip_s": 0.45, "executed": true, "tilt": false, "why": "", "agrees": [0, 0, 0], "busy": 0}

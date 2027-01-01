@@ -45,7 +45,7 @@ class Stack:
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
         base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", PYTHONPATH=str(REPO), APP_SHARED_SECRET=probe.CODE,
-                    SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, SERVO_DPS=str(dps))
+                    SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, SERVO_DPS=str(dps), TRY_ASKED=os.environ.get("TRY_ASKED", ""))
         try:
             plain = drive == "sim"
             self.body = None if plain else self._start("slow_body:app", base)

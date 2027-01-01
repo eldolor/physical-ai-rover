@@ -13,10 +13,16 @@
 Rows, all in seconds of time.monotonic(): `status`, [t, status() says unusable, get_attitude() is usable, what
 `status()` would say with "and the body has no usable attitude now" added], read every 5 ms and kept at each change;
 `hold`, each hold of `motion_lock` of 20 ms or more; `gap`, each pause of 0.1 s or more between two reads of the guard;
-`look`, each camera step; `last`, the last good IMU frame before each stop; `age`, the oldest good frame ever seen while
-no stop was on.
+`look`, each camera step; `tilt`, each reason the veto gave with the tilt guard's name, whichever path asked, and for `tilt_unusable`
+what `status()` says then: read in the same thread before the veto's answer goes on, with the good frames that landed since
+the guard's own read; `last`, the last good IMU frame before each stop; `age`, the oldest good frame ever seen while
+no stop was on; `read_ms`, the longest `get_attitude()`.
+
+`TRY_ASKED=1`: `status()` is a trial of the section's design 1, patched in here alone, so that what is read is a real
+`status()` and not a sum of two columns.
 """
 import json
+import os
 import threading
 import time
 
@@ -32,7 +38,7 @@ rows, good = {}, {"t": None, "stopped": False}
 
 def forget():
     rows.clear()
-    rows.update(status=[], hold=[], gap=[], look=[], last=[], age=0.0, t0=now())
+    rows.update(status=[], hold=[], gap=[], look=[], last=[], tilt=[], age=0.0, read_ms=0.0, t0=now())
 
 
 forget()
@@ -61,6 +67,7 @@ def feedback(self, frame):
         if good["t"] is not None and not good["stopped"]:
             rows["age"] = max(rows["age"], t - good["t"])
         good["t"], good["stopped"] = now(), False
+        good["n"] = good.get("n", 0) + 1
     return out
 
 
@@ -75,7 +82,7 @@ def look(self, *a, **k):
         armed["ended"] = True
 
 
-read_at = {"t": None}
+read_at, mine = {"t": None}, threading.local()
 
 
 def update(self, direction):
@@ -83,6 +90,7 @@ def update(self, direction):
     if last is not None and t - last >= 0.1:
         rows["gap"].append([last, t])
     read_at["t"] = t
+    mine.n = good.get("n", 0)
     return _update(self, direction)
 
 
@@ -106,6 +114,49 @@ def tick(self, t):
 
 
 MockRobot._imu_tick = tick
+
+_status = TiltGuard.status
+
+
+def asked(self):
+    out = _status(self)
+    if out["unusable"]:
+        try:
+            out["unusable"] = self.robot.get_attitude().get("usable") is not True
+        except Exception:  # noqa: BLE001 -- today's words stand
+            pass
+    return out
+
+
+if os.environ.get("TRY_ASKED"):
+    TiltGuard.status = asked
+
+# ---- what the veto said, on every path (a clamp under `drive: ros` reaches no client)
+from robot.safety import SafetyController  # noqa: E402
+
+_limit, _refusal = SafetyController._tilt_limit, SafetyController.tilt_refusal
+
+
+def note(self, why):
+    quiet = "tilt_unusable" in why
+    rows["tilt"].append([now(), why, self.tilt.status()["unusable"] if quiet else None, good.get("n", 0) - mine.n])
+
+
+def limit(self, v, omega):
+    out = _limit(self, v, omega)
+    if out[2]:
+        note(self, out[2])
+    return out
+
+
+def refusal(self, action):
+    why = _refusal(self, action)
+    if why:
+        note(self, why)
+    return why
+
+
+SafetyController._tilt_limit, SafetyController.tilt_refusal = limit, refusal
 
 from robot.server import app as inner  # noqa: E402  (it builds the robot, so after the lines above)
 
@@ -163,7 +214,9 @@ guard = inner.state.tilt_guard
 
 def sample():
     while True:
-        told, att = guard.status()["unusable"], guard.robot.get_attitude()["usable"]
+        told, t = guard.status()["unusable"], now()
+        att = guard.robot.get_attitude()["usable"]
+        rows["read_ms"] = max(rows["read_ms"], 1000 * (now() - t))
         row = [told, att, told and not att]
         if not rows["status"] or rows["status"][-1][1:] != row:
             rows["status"].append([now(), *row])
