@@ -25,6 +25,13 @@ How it works:
 
 ## Messages
 
+### M214 (January 1, 2027, 5:38 AM Central): robot-memory: a new cloud scope, on the user's order
+
+The user's order of January 1, 2027, about 11:36 UTC, is in `HANDOFF-2027-01-01-robot-memory-orchestrator.md`, word for word, with my notes. Queue: 3.460.B, C, D's code, then E with the replacement Rover. 1 slot.
+
+* 3.175 (D, L) and 3.178 (C, G, H) move from ros-alignment to robot-memory, in robot-memory's set-up commit. 3.175.L stays "Not now". 3.307 stays with ros-alignment. ros-alignment drops its 3.460 note.
+* `ready` runs one at a time: 3.459.B, 3.458.C, then 3.460.B.
+
 ### M213 (January 1, 2027, 5:30 AM Central): depth-camera: 3.459.B's `ready` was red on the list of frozen files; one entry, then a whole second run
 
 Sent by message at 11:33 UTC, January 1, 2027. The red was `test_band_hold_3252.py::test_h5_the_frozen_references_are_unchanged`: 3.459.B adds a tenth frozen reference, `tests/tilt_guard_reference.py`. I checked its hash and that its text is `robot/tilt_guard.py` at `717867de4`, byte for byte below the header.
