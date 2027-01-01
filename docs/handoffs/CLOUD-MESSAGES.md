@@ -25,6 +25,23 @@ How it works:
 
 ## Messages
 
+### M232 (January 1, 2027, 5:01 PM Central): robot-memory: an object graph joins the plan, design first
+
+The user's request, relayed on January 1, 2027, 23:00 UTC, by session_01JbXvZrbZkcbNWiSW1M39Gj, the session in which 3.460 was designed: "Work with the "Master orchestrator (session management)" and ask it to update the plan. Then let it manage the implementation". Owner: robot-memory. Not before the reset, January 2, 13:00 UTC.
+
+1. **3.460 goes on unchanged:** C, F, D, G, then E. The graph changes no bar and no order there.
+2. **A new section, scope robot-memory:** an object graph as a READ-ONLY view of what we keep: the map's rooms, the inventory's landmarks with their belief, and the saved map they belong to. The inventory stays the source of truth. Robot-memory reserves the number (`plan_section.py new`) once 3.460.C has landed, and writes me the number.
+3. **Step A, design and bars, no code.** It comes to me; I show the user the bars before step B's code. It answers:
+   a. Does Spark-DSG earn a dependency over plain JSON with the same layers? Its gains are Hydra's format and viewer. Its price: `zmq` has no wheel, `seaborn` is declared, nothing was tried on ARM, and its license is stated two ways (BSD-3-Clause in pyproject.toml, BSD-2-Clause on the repository page). Settle the license from the LICENSE file before any install.
+   b. Who reads the graph, and which question does it answer that the inventory cannot today? A view nobody reads is not built.
+   c. Positions: 3.460.B's bar 4 FAILED (81.1% within 0.5 m, simulator). Bars for "on" and "next to" allow for that error, and say how often a link is wrong.
+   d. History overlaps the lookups by place, time or habit, which wait on step E and about 20 recorded missions. Say which part waits.
+   e. Privacy: the graph and every export stay on the robot, as 3.460's inventory does; tests for it, and the board's backup question of 3.460.E covers it too.
+4. **Order of the steps:** the view, then links, then history. Code after 3.460.D. Nothing of it imports `rclpy` outside `service/slam/`.
+5. **Hydra:** a trigger, not a step: a recording from the replacement Rover, and a question that needs 3D, such as which shelf. Khronos: not now.
+
+The figures on Spark-DSG 1.1.3 and Hydra are that session's (cloud container, x86, made-up data); I have not checked them.
+
 ### M231 (January 1, 2027, 2:46 PM Central): robot-memory: tuning seed 4620 recounted; how 3.460.C may land
 
 Recounted from `finds-4620.jsonl` at `0741a128` (simulator, no detector; a tuning seed, not the result): 360 rows; 28 of 180 first finds found, second finds 16 of 60 with this store and 11 of 60 with the full one; 86 of 86 reported landmarks right; 86 of 113 things held; blocked turns 24,289 in 72 of 240 finds; no wrong `found`. All as reported.
