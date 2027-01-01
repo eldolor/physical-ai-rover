@@ -51,10 +51,11 @@ def main(out, target=TARGET):
                       EXPLORE_SIGHT="perception", SIM_DETECTION_BOX="on", SIM_OBJECTS_VISIBLE="off",
                       INVENTORY_DIR=inv_dir, INVENTORY_BUCKET="")
     de.heavy_lock()             # first: the cleanup below must not reach another run's stack
-    rows, had = [], 0
+    rows, had, home = [], 0, None
     try:
         robot = de.stack(HOUSE)
         for which in ("first", "second"):
+            began = robot.get("/world/truth").json()
             files = set(glob.glob(f"{inv_dir}/**/*.json", recursive=True))
             res = de.run_mission(robot, HOUSE, policy="explore", target=target, max_steps=100000)
             if "status_file" not in res:
@@ -71,6 +72,10 @@ def main(out, target=TARGET):
             rows.append({
                 "find": which, "house": HOUSE, "target": target,
                 **{f: res.get(f) for f in ("outcome", "seconds", "steps", "travel_m", "min_gap_cm", "contact_samples")},
+                # The second starts at the dock only if the first got home: these two say so.
+                "start_to_target_m": round(min(math.dist((began["x_m"], began["y_m"]), t) for t in things), 2),
+                "start_to_first_start_m": round(math.dist(
+                    (began["x_m"], began["y_m"]), home := home or (began["x_m"], began["y_m"])), 2),
                 "goals": len(goals), "first_goal": goals[0].get("kind") if goals else None,
                 "recalls": sum(e.get("event") == "recall" for e in mine) + sum(g.get("kind") == "recall" for g in goals),
                 "sight_frames": report.get("sight_frames"),
