@@ -55,6 +55,29 @@ def test_on_a_very_short_screen_every_alert_can_be_read(browser, stack):  # noqa
     assert all(r["scrolled"] > 10 for r in rows), "the column was not scrolled when the alert came"
 
 
+def test_on_a_folded_view_the_battery_shows_under_lost_contact_and_a_new_size_keeps_the_place_read(browser, stack):  # noqa: F811
+    from tests import stop_queue as q
+    s = judge.one_stop
+    p = q.Page(stack, browser, controls="joystick", engineer=True)
+    g = p.page
+    g.set_viewport_size({"width": 320, "height": 390})
+    p.ready("#btn-look-left")
+    for polled in ("**/health", "**/battery"):
+        g.route(polled, lambda r: r.abort())
+    g.wait_for_timeout(300)
+    seen = g.evaluate("(w) => { (%s)(w); return (%s)(); }" % (s.PUT, s.SEE), {"note": s.LOST, "battery": s.BATTERY})
+    assert seen["battery-title"]["seen"] >= 0.5, seen
+    alone = g.evaluate("(w) => { (%s)(w); return (%s)(); }" % (s.PUT, s.SEE), {"note": s.LOST})
+    assert alone["drive-note"]["seen"] >= 2.8, alone
+    scrolled = "(y) => { const c = document.getElementById('drive-over'); if (y) c.scrollTop = y; return c.scrollTop; }"
+    g.evaluate("(w) => (%s)(w)" % s.PUT, {"note": s.LOST, "tilt": s.TILT, "clear": True})
+    at = g.evaluate(scrolled, 30)
+    g.set_viewport_size({"width": 320, "height": 392})
+    g.wait_for_timeout(400)
+    assert at > 10 and g.evaluate(scrolled, 0) == at
+    p.ctx.close()
+
+
 @pytest.mark.parametrize("engineer", [True, False])
 def test_stop_stays_also_where_the_picture_is_folded(browser, stack, engineer):  # noqa: F811
     from tests import stop_queue as q

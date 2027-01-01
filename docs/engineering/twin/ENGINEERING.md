@@ -157,7 +157,7 @@ camera view and inside its box. With the phone on its side, where `.drive-contro
 banner stand in `#drive-top`, sticky in the page beside the control, so they stay on the screen when it scrolls; it ends above the STOP bar's row
 and scrolls past that, and `--drive-top-h` keeps `#drive-note` under it (`sizeFpvCanvas()` calls
 `placeAlerts()` too, for a turned phone). The Look buttons are in the page there, so an alert still moves them. It puts them back at the top on the other tabs. There the battery banner is its title alone, or with a shutdown's words (`data-shutdown`), which say whether the Rover may be
-switched off. `#drive-note` is in the same column, under the tilt alert, so upright no alert lies on lost contact (in a folded view the column has to be scrolled to it, by touch too: there every part takes a finger, and the note may fill the box (3.458.C); on its side and scrolled, a part can lie under `#drive-top`,
+switched off. `#drive-note` is in the same column, under the tilt alert, so upright no alert lies on lost contact (in a folded view the column has to be scrolled to it, by touch too: there every part takes a finger, and the note may fill the box while no battery banner is up (3.458.C); on its side and scrolled, a part can lie under `#drive-top`,
 3.458.B's open point); upright it and a shutdown take at most half of the view's box less 9 px, but at least 29 and 44 px, and scroll past that; on its side the note may take the whole box, and a shutdown all of `#drive-top`. The tilt alert is first and gives way first, with Clear in its place; a folded view stays 48 px
 high for it. The column sticks to the top of the screen while the view is on it. Only the environment
 banner still comes in above the pad: a `MutationObserver` runs `relayoutCanvases()` in the same task, the view gives up its
@@ -168,7 +168,8 @@ anchoring off while the pad shows. A new thing above the pad must lie over the v
 **One STOP for both controls** (3.458.C). `#btn-stop` is the first child of `#drive-controls`, a grid of two columns: STOP, and 200 px for
 `#joystick-wrap` or `.dpad`, whichever `applyDriveView()` shows. STOP's foot is 40 px above theirs. In Standard mode, and where the view does not fill, the controls
 are 200 px high with either (`CONTROLS_H` in `app.js` is that and the 8 px under them, as `twin.css` has it); Engineer mode's arrows take 168 px where the picture is shown and the view fills, and there the foot is fixed.
-Under a folded view the block keeps its height in Engineer mode too, with the arrows at its top: a view at its lowest (48 px) has nothing to take up the 32 px. So `sizeFpvCanvas()` takes `folded` off before it measures, and measures again once it is on.
+Under a folded view the block keeps its height in Engineer mode too, with the arrows at its top: a view at its lowest (48 px) has nothing to take up the 32 px. So `sizeFpvCanvas()` takes `folded` off before it measures, and measures again once it is on; the
+picture shown for that moment would scroll the alerts back to their top, so it puts back what they were scrolled to.
 `sizeFpvCanvas()` judges whether the view fills with the taller control, so a swap does not change the answer. The handlers are as before: `landOn()` and
 `clickOn()` with `driveStop()`. `evaluations/moving-pad-3458/one_place.py` is the judge, and `tests/test_ui_one_stop_3458.py` runs part of it.
 The alerts' column goes back to its top when a tilt alert comes or says something else (`data-kind` on `#tilt-alert`).

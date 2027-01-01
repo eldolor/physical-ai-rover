@@ -4051,6 +4051,9 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     if (avail <= 0) return false;
     const controls = document.getElementById("drive-controls"), upright = getComputedStyle(controls).position !== "fixed";
     const held = !!joy.pin && upright;
+    // What a person has scrolled to in the alerts: the measuring below shows the picture for a moment, and that scrolls them back.
+    const over = document.getElementById("drive-over"), read = [over].concat(Array.from(over.children)).filter(function (e) { return e.scrollTop; })
+      .map(function (e) { return [e, e.scrollTop]; });
     body.remove("drive-tight", "drive-tighter");
     view.classList.remove("folded");             // Engineer's arrows are higher under a folded view (twin.css)
     let room = fpvHeightLeft();
@@ -4078,6 +4081,7 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
     // Then the next thing down is the look buttons, and a held one brings the
     // STOP bar up: over them, it would end the hold. Its row stays empty.
     document.getElementById("drive-stage").classList.toggle("fills", viewFills);
+    read.forEach(function (r) { r[0].scrollTop = r[1]; });
     if (next === FPV_W && fpvCanvas.width) { shiftPad(); return false; }
     FPV_W = next;
     FPV_H = Math.round(FPV_W * FPV_ASPECT);
