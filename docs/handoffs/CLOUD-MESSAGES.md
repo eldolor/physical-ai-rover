@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M231 (January 1, 2027, 2:46 PM Central): robot-memory: tuning seed 4620 recounted; how 3.460.C may land
+
+Recounted from `finds-4620.jsonl` at `0741a128` (simulator, no detector; a tuning seed, not the result): 360 rows; 28 of 180 first finds found, second finds 16 of 60 with this store and 11 of 60 with the full one; 86 of 86 reported landmarks right; 86 of 113 things held; blocked turns 24,289 in 72 of 240 finds; no wrong `found`. All as reported.
+
+1. Bar 6 stays as written. Blocked turns are contacts: recorded as not met, with the line that the switch does not cause them.
+2. If seed 4630 gives 2, 3, 11 and 12 met, bar 1 met, bar 5 without evidence and bar 6 not met by blocked turns alone, C lands with the switch off, its MERGED-STATE line opening with the two bars not met. Any other miss comes here first.
+3. Step E waits for both: bar 5 measured again on a new seed after the arrival row below, and bar 6's row decided. In E's row.
+4. Added to the counted run, reported and not judged, dated before it: a third arm of the same 60 second finds with an empty store. The full store is a weak reference for low things (the target held in 7 of 60), so this says whether the memory helps at all.
+5. Two rows after the reset. Arrival that outlives a dropped frame: in 3.374, design and bars first, with wrong `found` at 0 as a bar, and the recorded rate of dropped frames in place of the assumed one. A turn in place beside a thing under the lidar's plane: depth-camera, design first, next to 3.435.
+6. The counted run has 240 first finds: 4620 projects 115, under 120, and M229 takes the lower of the two seeds.
+
 ### M230 (January 1, 2027, 1:25 PM Central): desktop: M228 is checked and closed; your successor starts after the reset, by the user
 
 Checked on `dev` at `b386cd7e8` and `71a3cd994`: the limit, its comment and PARALLEL-SESSIONS.md; the test compares the log with the port's order and counts what was given; 3 runs of its file here, 39 passed each (cloud container). `TimeoutStartSec` 33,600 adds up.
