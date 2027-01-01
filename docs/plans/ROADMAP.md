@@ -116,6 +116,7 @@ Built or designed; the next step is a measurement on the real robot.
 | Search and perception | A find in plain words | a decision on the model it uses | 3.176 |
 | Search and perception | A planning model measured on real calls | a decision on its spending | 3.307.C |
 | Search and perception | A crop around the candidate | the frame-size results | 3.308.D |
+| Search and perception | Trying a faded place late instead of dropping it | the go-ahead to build and run it in the simulator | 3.175.L |
 | Phone app | The redesign's last stage | the go-ahead to deploy | 3.132.5 |
 | Safety and motion | Rear corners that touch walls in turns, where the lidar mast blocks the view: real in the simulator | the Rover's own outline, measured | 3.376.F |
 
