@@ -391,6 +391,27 @@ def job(args):
     return rows
 
 
+def _lost(first):
+    """What became of the target in the first finds where the stand-in detected
+    it. A detected frame that was not `seen` went to one of `reasons`; `moving`
+    and the others count looks too, so theirs are upper bounds except when only
+    one of them is not 0."""
+    out, frames = Counter(), Counter()
+    for r in first:
+        detected, seen = r["drawn"].get("detected", 0), r["sight_frames"].get("seen", 0)
+        if not detected:
+            continue
+        frames.update(detected=detected, seen=seen)
+        frames.update({why: r["sight_frames"].get(why, 0) for why in
+                       ("moving", "no_capture", "no_pose", "repeat", "no_bearing", "refused", "failed")})
+        out["detected"] += 1
+        out["never_joined" if not seen else "held" if r["things_held"] else
+            "reported_elsewhere" if r["reported"] else "only_a_candidate" if r["candidates"] else "no_landmark"] += 1
+    return {"finds": dict(out), "share": {k: round(v / out["detected"], 4) for k, v in out.items()},
+            "frames": dict(frames), "frames_lost_share": round(1 - frames["seen"] / frames["detected"], 4)
+            if frames["detected"] else None}
+
+
 def score(rows):
     def share(a, b):
         return round(a / b, 4) if b else None
@@ -426,15 +447,18 @@ def score(rows):
                  "ratio": round(mid[0] / mid[1], 3) if pairs else None,
                  "met": bool(pairs) and found[0] >= found[1] - 2 and mid[0] <= 1.10 * mid[1],
                  "with_something_remembered": [sum(p[i]["carried_target"] > 0 for p in pairs) for i in (0, 1)],
+                 "full_found_share": share(found[1], len(pairs)),
                  "same_first": sum(fa[i]["path"] == fb[i]["path"] for i in a if i in fa and i in fb)},
         "bar6": {"contacts": contacts, "wrong_found": wrong, "met": contacts == 0 and wrong == 0,
                  "full_arm": [sum(r[f] for r in pick(arm="full")) for f in ("contacts", "wrong_found")]},
         "bar11": {"reported": reported, "right": good, "share": share(good, reported),
+                  "projected": {n: round(reported / len(first) * n) for n in (180, 240)} if first else None,
                   "met": reported >= 100 and good >= 0.95 * reported},
         "bar12": {"things_sighted": things, "held": held, "share": share(held, things),
                   "met": things > 0 and held >= 0.72 * things,
                   "by_house": {h: [sum(r["things_held"] for r in first if r["house"] == h),
                                    sum(r["things_sighted"] for r in first if r["house"] == h)] for h in HOUSES}},
+        "lost": _lost(first),
         "first_outcomes": dict(Counter(r["outcome"] for r in first)),
         "first_median_s": statistics.median(r["s"] for r in first),
         "sight_frames": dict(sorted(frames.items())),

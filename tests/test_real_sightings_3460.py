@@ -1528,6 +1528,20 @@ def test_the_finds_are_scored_as_written():
     assert not out["bar5"]["met"]
 
 
+def test_what_the_sightings_were_lost_to():
+    finds = _finds()
+    base = {"things_held": 0, "reported": 0, "candidates": 0}
+    rows = [{**base, "drawn": {"detected": 4}, "sight_frames": {"moving": 4}},
+            {**base, "drawn": {"detected": 4}, "sight_frames": {"seen": 2, "moving": 2}, "candidates": 1},
+            {**base, "drawn": {"detected": 2}, "sight_frames": {"seen": 2}, "things_held": 1, "reported": 1},
+            {**base, "drawn": {}, "sight_frames": {"moving": 9}}]
+    out = finds._lost(rows)
+    assert out["finds"] == {"detected": 3, "never_joined": 1, "only_a_candidate": 1, "held": 1}
+    assert out["frames_lost_share"] == 0.6 and out["frames"]["moving"] == 6
+    full = finds.score(_find_rows(finds))
+    assert full["bar11"]["projected"] == {180: 180, 240: 240} and full["bar5"]["full_found_share"] == 1.0
+
+
 def test_a_sample_with_a_hole_meets_nothing():
     finds = _finds()
     rows = _find_rows(finds)
