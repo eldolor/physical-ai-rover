@@ -1,6 +1,6 @@
 # PLAN: build and test the three agent patterns we lack, then update the article
 
-*Proposed January 1, 2027. Nothing is built and no step is claimed. It waits for the user's yes.*
+*Proposed January 1, 2027. Steps 0 to 2 approved by the user that day, to start after the quota resets on January 2, 2027, 13:00 UTC. Nothing is built and no step is claimed yet.*
 
 We use 10 of 13 common patterns: prompt chaining, routing, parallel work in separate worktrees, orchestrator and workers, hierarchy, evaluator loop, review panel, shared task board, fresh context with handoffs, and approval gates. The selection is ours. Each of the 13 is described in Anthropic's "Building effective agents" or the Claude Code documentation.
 
@@ -135,6 +135,6 @@ This is housekeeping and has no bar. Too much else moves the number of handoffs,
 
 One at a time.
 
-1. May steps 0 to 2 start after the reset? I recommend yes.
+1. May steps 0 to 2 start after the reset? Yes (the user, January 1, 2027).
 2. May step 4 follow once Test 1 is read? I recommend yes, early in a week.
 3. May session management make the scope changes? I recommend yes.
