@@ -1,0 +1,231 @@
+{
+ "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
+ "settings": "explore_floor_range and arrival_low_target on; a timed-out frame, 1 in 20 by assumption, costs 2 s (M229)",
+ "seeds": [
+  4621
+ ],
+ "first_finds": 180,
+ "pairs": 60,
+ "missing": 0,
+ "extra": 0,
+ "twice": 0,
+ "bar2": {
+  "lowered_not_asked": 0,
+  "met": true,
+  "no_answer_frames": 23445,
+  "own_lowered_asked": 122,
+  "shadow_lowered_asked": 324
+ },
+ "bar3": {
+  "frames": 23445,
+  "recorded_a_miss": 0,
+  "met": true
+ },
+ "bar5": {
+  "found": [
+   17,
+   13
+  ],
+  "median_s": [
+   1200.0,
+   1200.0
+  ],
+  "ratio": 1.0,
+  "met": false,
+  "evidence": false,
+  "both_found": 12,
+  "both_found_median_s": [
+   175.0,
+   156.1
+  ],
+  "with_something_remembered": [
+   27,
+   6
+  ],
+  "full_found_share": 0.2167,
+  "same_first": 60
+ },
+ "bar6": {
+  "contacts": 18779,
+  "wrong_found": 0,
+  "met": false,
+  "full_arm": [
+   6393,
+   0
+  ]
+ },
+ "bar11": {
+  "reported": 88,
+  "right": 88,
+  "share": 1.0,
+  "projected": {
+   "180": 88,
+   "240": 117
+  },
+  "met": false
+ },
+ "bar12": {
+  "things_sighted": 115,
+  "held": 88,
+  "share": 0.7652,
+  "met": true,
+  "by_house": {
+   "complex_house_hazards": [
+    21,
+    28
+   ],
+   "scaled_house": [
+    37,
+    48
+   ],
+   "home_first_floor": [
+    30,
+    39
+   ]
+  }
+ },
+ "lost": {
+  "finds": {
+   "detected": 118,
+   "held": 86,
+   "only_a_candidate": 20,
+   "never_joined": 6,
+   "no_landmark": 6
+  },
+  "share": {
+   "detected": 1.0,
+   "held": 0.7288,
+   "only_a_candidate": 0.1695,
+   "never_joined": 0.0508,
+   "no_landmark": 0.0508
+  },
+  "frames": {
+   "detected": 4569,
+   "seen": 2188,
+   "moving": 25106,
+   "no_capture": 0,
+   "no_pose": 0,
+   "repeat": 0,
+   "no_bearing": 0,
+   "refused": 0,
+   "failed": 0
+  },
+  "frames_lost_share": 0.5211
+ },
+ "why_failed": {
+  "first": {
+   "of": 180,
+   "causes": {
+    "never_sighted": 62,
+    "time_limit": 47,
+    "other: exhausted": 31,
+    "other: failed": 4
+   },
+   "outcomes": {
+    "out_of_budget, sighted": 47,
+    "exhausted, never sighted": 38,
+    "exhausted, sighted": 31,
+    "out_of_budget, never sighted": 19,
+    "failed, never sighted": 5,
+    "failed, sighted": 4
+   }
+  },
+  "second_sight": {
+   "of": 60,
+   "causes": {
+    "never_sighted": 20,
+    "time_limit": 13,
+    "other: exhausted": 9,
+    "other: failed": 1
+   },
+   "outcomes": {
+    "exhausted, never sighted": 15,
+    "out_of_budget, sighted": 13,
+    "exhausted, sighted": 9,
+    "out_of_budget, never sighted": 4,
+    "failed, sighted": 1,
+    "failed, never sighted": 1
+   }
+  },
+  "second_full": {
+   "of": 60,
+   "causes": {
+    "never_sighted": 21,
+    "time_limit": 16,
+    "other: exhausted": 7,
+    "other: failed": 3
+   },
+   "outcomes": {
+    "out_of_budget, sighted": 16,
+    "exhausted, never sighted": 13,
+    "exhausted, sighted": 7,
+    "out_of_budget, never sighted": 7,
+    "failed, sighted": 3,
+    "failed, never sighted": 1
+   }
+  }
+ },
+ "first_outcomes": {
+  "exhausted": 69,
+  "out_of_budget": 66,
+  "found": 36,
+  "failed": 9
+ },
+ "first_median_s": 507.25,
+ "sight_frames": {
+  "absent": 44532,
+  "borderline": 1046,
+  "moving": 49633,
+  "no_answer": 6120,
+  "seen": 2846,
+  "unavailable": 17325
+ },
+ "moving_share": 0.4085,
+ "moving_share_of_sightings_and_looks": 0.5116,
+ "longest_read_gap_s": 3.61,
+ "drawn": {
+  "absent_false_borderline": 1046,
+  "absent_false_look": 539,
+  "absent_true": 90475,
+  "detected": 5997,
+  "timed_out": 6120,
+  "unavailable": 17325
+ },
+ "forgot": {
+  "columns": "[in place, under REPORT_BELIEF at the end, marked not_found, share under, share marked]",
+  "second_finds": [
+   27,
+   0,
+   0,
+   0.0,
+   0.0
+  ],
+  "second_finds_full": [
+   6,
+   0,
+   0,
+   0.0,
+   0.0
+  ],
+  "shadow_first_finds": [
+   191,
+   4,
+   0,
+   0.0209,
+   0.0
+  ]
+ },
+ "close_pairs": {
+  "columns": "[different names within RELABEL_M, of them nearest to one real thing]",
+  "reads": "the stand-in knows one name a find, so this is mostly how the things are laid out (the shadow is seeded with all of them), not what two names for one thing cost",
+  "own": [
+   0,
+   0
+  ],
+  "shadow": [
+   0,
+   0
+  ]
+ },
+ "capped": 0
+}
