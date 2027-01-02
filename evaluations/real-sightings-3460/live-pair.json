@@ -1,0 +1,65 @@
+{
+ "note": "simulator, no detector runs here; not judged",
+ "rows": [
+  {
+   "find": "first",
+   "house": "complex_house_hazards",
+   "target": "cable",
+   "outcome": "found",
+   "seconds": 243,
+   "steps": 10,
+   "travel_m": 25.8,
+   "min_gap_cm": 2.3,
+   "contact_samples": 0,
+   "start_to_target_m": 9.81,
+   "start_to_first_start_m": 0.0,
+   "goals": 10,
+   "first_goal": "frontier",
+   "recalls": 0,
+   "sight_frames": {
+    "absent": 85,
+    "moving": 170,
+    "seen": 12
+   },
+   "frame_id_kept": true,
+   "target_rows": [
+    {
+     "belief": 0.846,
+     "sight": "perception",
+     "where": "reported",
+     "off_m": 0.23
+    }
+   ]
+  },
+  {
+   "find": "second",
+   "house": "complex_house_hazards",
+   "target": "cable",
+   "outcome": "found",
+   "seconds": 70,
+   "steps": 4,
+   "travel_m": 8.1,
+   "min_gap_cm": 11.0,
+   "contact_samples": 0,
+   "start_to_target_m": 4.28,
+   "start_to_first_start_m": 7.61,
+   "goals": 4,
+   "first_goal": "recall",
+   "recalls": 1,
+   "sight_frames": {
+    "absent": 6,
+    "moving": 13,
+    "seen": 18
+   },
+   "frame_id_kept": true,
+   "target_rows": [
+    {
+     "belief": 0.982,
+     "sight": "perception",
+     "where": "reported",
+     "off_m": 0.28
+    }
+   ]
+  }
+ ]
+}
