@@ -33,5 +33,5 @@ if __name__ == "__main__":
     for (bar, case, side, lanes), rows in sorted(by.items()):
         # from the last new sample where the run knows it, so that the moment of the death in a frame does not blur the comparison
         t = [r[TIMES[bar]] + (r.get("last_new_s") or 0) for r in rows if r.get(TIMES[bar])]
-        print(json.dumps({"bar": bar, "case": case, "side": side, "lanes": lanes, "runs": len(rows), "with_a_time": len(t), "least": round(min(t), 3), "half": round(statistics.median(t), 3), "most": round(max(t), 3),
+        print(json.dumps({"bar": bar, "case": case, "side": side, "lanes": lanes, "runs": len(rows), "with_a_time": len(t), "broke": sum("broke" in r for r in rows), **({"least": round(min(t), 3), "half": round(statistics.median(t), 3), "most": round(max(t), 3)} if t else {}),
                           "late_s": max(r["late_s"] for r in rows), "void": sum(bool(r.get("void")) for r in rows), "load": max(x for r in rows for x in r["load"])}))

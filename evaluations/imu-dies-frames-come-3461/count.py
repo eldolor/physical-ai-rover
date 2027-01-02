@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.461.B's count: bars 1 to 4, 6 to 10, 10c and 12. (5 and 5b: `strict.py --judge`.) Simulator, fake motor board.
 
-    python evaluations/imu-dies-frames-come-3461/count.py run 3,4 ROWS.jsonl --dev WORKTREE_OF_DEV [--lanes 3] [--few]
+    python evaluations/imu-dies-frames-come-3461/count.py run 3,4 ROWS.jsonl --dev WORKTREE_OF_DEV [--lanes 4] [--few]
     python evaluations/imu-dies-frames-come-3461/count.py judge ROWS.jsonl ...
 
 `--dev`: a worktree at the commit before the build; its robot server runs under the same harness. `--few`: a trial, one run a case.
@@ -453,38 +453,80 @@ def tried(job, dev, few):
         return {**row, "broke": f"{type(e).__name__}: {e}"[:400]}
 
 
+def following(job, rows):
+    """What is still to do of a run whose rows so far are `rows`: itself, itself again after a void one, the seed that takes a false trip's
+    place, or None. Only the rows say so, so a count that was killed goes on where it was."""
+    bar, case, side, i = job
+    trips = void = 0
+    for r in rows:
+        if r.get("void"):                        # first, before anything of its result
+            void += 1
+            if void > 2:
+                return None
+        elif bar in ("3", "8") and r.get("false_trip") and trips < 2:
+            trips, void = trips + 1, 0
+        else:
+            return None
+    return bar, case, side, i + 1000 * trips
+
+
+def read(path):
+    """The rows of a count so far. A last line that a kill cut short is no row: it goes to PATH.cut, and its run is done again."""
+    if not os.path.exists(path):
+        return []
+    whole, _, cut = open(path).read().rpartition("\n")
+    if cut:
+        try:
+            json.loads(cut)
+            whole = f"{whole}\n{cut}" if whole else cut            # all there but its end of line: a row
+        except ValueError:
+            print(f"a row cut short, kept in {path}.cut: {cut[:120]}", flush=True)
+            with open(f"{path}.cut", "a") as f:
+                f.write(cut + "\n")
+        with open(path, "w") as f:
+            f.write(whole + "\n" * bool(whole))
+    return [json.loads(x) for x in whole.splitlines()]
+
+
 def run(bars, path, dev, lanes, few):
-    def cases(job):
-        """A run, and another seed for each one that tripped falsely where the bar wants none."""
-        rows, trips, void = [], 0, 0
-        while True:
-            rows.append(one(job, dev, few, lanes))
-            if rows[-1].get("void"):             # first, before anything of its result
-                void += 1
-                if void > 2:
-                    return rows
-            elif job[0] in ("3", "8") and rows[-1].get("false_trip") and trips < 2:
-                trips, void, job = trips + 1, 0, (*job[:3], job[3] + 1000)
-            else:
-                return rows
-    done = {(r["bar"], r["case"], r["side"], r["seed"]) for r in map(json.loads, open(path))} if os.path.exists(path) else set()
-    jobs = [(b, c, side, i) for b in bars for c, n in CASES[b][1].items() for i in range(1 if few else n) for side in CASES[b][2] if (b, c, side, i) not in done]
-    random.Random(3461).shuffle(jobs)            # so that a slow minute of the machine does not fall on one case
-    t0 = now()
-    with concurrent.futures.ThreadPoolExecutor(lanes) as pool, open(path, "a") as f:
-        for got in concurrent.futures.as_completed([pool.submit(cases, j) for j in jobs]):      # written as they end
-            for row in got.result():
+    before, lock = collections.defaultdict(list), threading.Lock()
+    for r in read(path):
+        before[r["bar"], r["case"], r["side"], r["seed"] % 1000].append(r)
+    others = {r["at"] for rows in before.values() for r in rows} - set(AT.values())
+    if others:
+        sys.exit(f"{path} has rows of another build: {others}")
+
+    def chain(job):
+        """A run to its end, each row written as it is made."""
+        rows = before[job]
+        while nxt := following(job, rows):
+            row = one(nxt, dev, few, lanes)
+            with lock:
                 f.write(json.dumps(row) + "\n")
                 f.flush()
                 if few or "broke" in row:
                     print(json.dumps(row), flush=True)
-    print(f"{len(jobs)} runs, {(now() - t0) / 60:.1f} min")
+            rows.append(row)
+    jobs = [(b, c, side, i) for b in bars for c, n in CASES[b][1].items() for i in range(1 if few else n) for side in CASES[b][2]]
+    jobs = [j for j in jobs if following(j, before[j])]
+    random.Random(3461).shuffle(jobs)            # so that a slow minute of the machine does not fall on one case
+    t0 = now()
+    with concurrent.futures.ThreadPoolExecutor(lanes) as pool, open(path, "a") as f:
+        try:
+            for k, got in enumerate(concurrent.futures.as_completed([pool.submit(chain, j) for j in jobs]), 1):
+                got.result()
+                if k % 20 == 0:
+                    print(f"{k} of {len(jobs)}, {(now() - t0) / 60:.0f} min", flush=True)
+        except BaseException:
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise
+    print(f"{len(jobs)} runs, {(now() - t0) / 60:.1f} min", flush=True)
 
 
 # ---- the bars, as the section has them
 def judge(rows):
     void = collections.Counter(f"{r['bar']} {r['case']} {r['side']}" for r in rows if r.get("void"))
-    print(json.dumps({"void, the machine was late": sum(void.values()), "by case": void, "of rows": len(rows), "lanes": {b: sorted({r.get("lanes") or 0 for r in rows if r["bar"] == b}) for b in CASES},
+    print(json.dumps({"void, the machine was late": sum(void.values()), "of them broke": sum("broke" in r for r in rows if r.get("void")), "by case": void, "of rows": len(rows), "lanes": {b: sorted({r.get("lanes") or 0 for r in rows if r["bar"] == b}) for b in CASES},
                       "load": max((x for r in rows for x in r.get("load", [])), default=None), "late_s, not void": max((r.get("late_s", 0) for r in rows if not r.get("void")), default=None)}))
     rows = [r for r in rows if not r.get("void")]
     by = collections.defaultdict(list)
@@ -588,7 +630,7 @@ if __name__ == "__main__":
     p.add_argument("what", choices=("run", "judge"))
     p.add_argument("args", nargs="+")
     p.add_argument("--dev", type=Path)
-    p.add_argument("--lanes", type=int, default=3)
+    p.add_argument("--lanes", type=int, default=4)
     p.add_argument("--few", action="store_true")
     a = p.parse_args()
     if a.what == "run":

@@ -74,6 +74,12 @@ def many(r,rows):
 plant("12","10.25 points more",many)
 plant("3","void and not done again",up(void=True)); plant("7","void and not done again",up(void=True))
 tell(run(base+[{**r,"void":True,"refused_s":None,"told_s":9.} for r in base if r["bar"]=="3"][:5])[1],"3","void rows are left out")
+# what is still to do of a run, from its rows alone
+V,F,G=dict(void=True),dict(false_trip={"end":"front"}),dict(told_s=.4)
+for name,bar,rows,want in (("nothing yet","3",[],3),("good","3",[G],None),("void","3",[V],3),("two void","3",[V,V],3),("three void","3",[V]*3,None),("false trip","3",[F],1003),("trip, void","3",[F,V],1003),("trip, three void","3",[F,V,V,V],None),
+                          ("three trips","3",[F]*3,None),("a void false trip","3",[{**V,**F}],3),("trip, bar 12","12",[F],None),("broke","3",[dict(broke="x")],None),("late and broke","3",[dict(broke="x",void=True)],3)):
+    got=c.following((bar,"a","built",3),rows)
+    tell((got and got[3])==want,"to do:",name,got)
 ONE="one build, committed, and no run twice"
 plant("3","told too soon",up(told_s=.3)); plant("3","told too soon",up(told_s=.3),expect="10, what is told"); plant("3","refused too soon",up(refused_s=.3)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=.3)); plant("10c","too soon",up(told_s=.3))
 plant("4","control went over",up(over=True),case="ok -")
