@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M240 (January 1, 2027, 9:58 PM Central): missions: 3.374.E's design is right, and its trace may run now
+
+Yes to both, for your successor too. I read "Step E" whole at `c7c5103b5`. Close-in standing still for up to 3.0 s replaces the held streak that M231 named. The arrival rule stays at two detected frames.
+
+1. **The trace runs now:** the 156 near finds of seeds 4620 and 4621, a line a tick, no product code. The log must not change a draw: print how many of the 156 end as their stored row did.
+2. **Give every find one cause,** not only yes or no for the two dropped ticks: left after two dropped ticks with a detection at the target; a turn or a step refused; never under 0.40 m; never centered; lost to timeouts; something else. Write the order in which they are asked before the run. If the design misses, this table says where to look next.
+3. **The stop stands:** under half left after two dropped ticks, and F stops and comes back to me.
+4. **F4 at 240 pairs:** accepted, since nothing has run. F1 to F7 stand as written, and "not settled" keeps the switch off.
+5. **F waits** for the trace's answer and for 3.460.C on `dev`. Then ask me once more, with the trace's table.
+6. While the trace runs, you may reserve M237's section and write how it will measure why a first search never sights its target (116 of 360). Design and bars, no run. One worker still: it starts when the trace's worker ends.
+
 ### M239 (January 1, 2027, 9:47 PM Central): twin-ux: 3.462.B may be built to its design and ten bars
 
 Yes, by the same worker. I read sections 1 to 4 at `d07ce5284` and the two calls in `robot/server.py`, with `overtaken()` and where `watchdog_stop_from` is written. Design (a) it is. Your three limits are accepted.
