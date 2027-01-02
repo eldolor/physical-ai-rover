@@ -18,6 +18,7 @@ import collections
 import concurrent.futures
 import importlib.util
 import json
+import os
 import random
 import statistics
 import sys
@@ -162,7 +163,9 @@ def one(s, case, seed, name):
             out["stop_s"] = None
     time.sleep(max(0.0, t0 + max({"stop": 4.0, "stoplate": 11.0}.get(name, 5.0), for_s + 2.0) - now()))
     track = body.get("/__track").json()
-    if kind in ("lock", "hang"):                # given back: does what waited drive on?
+    if kind in ("lock", "hang"):                # given back: does what waited drive on? (a held command is still sent, taps are not)
+        if path == "taps":
+            end.set()
         s.http("twin-dpad").put("/__fault", json={"kind": "ok"})
         n0 = len(track)
         time.sleep(2.0)
@@ -186,7 +189,7 @@ def one(s, case, seed, name):
                contact=track[-1][7] > 0, last_fed_s=round(max(fed) - t0, 3) if fed else None, feeds=rows[-1][6] - rows[0][6],
                sick_s=round(sick[0][1] - t0, 2) if sick else None, sick=f"{sick[0][2]}: {sick[0][3]}"[:160] if sick else None,
                told=next((str(p[2].get("reason")) for p in unheard), None),
-               clamps=sorted({str(p[2].get("clamped"))[:90] for p in posts if p[2] and p[2].get("clamped") and p[1] >= t0})[:3], post_s=round(max((p[1] or now()) - p[0] for p in posts), 2),
+               clamps=sorted({str(p[2].get("clamped"))[:90] for p in posts if p[2] and p[2].get("clamped") and p[1] >= t0})[:3], post_s=round(max((p[1] or now()) - p[0] for p in posts if (p[1] or now()) >= t0), 2),
                late=h.get("wheel_loop"), stop_reason=(h.get("last_stop_reason") or {}).get("reason"), tilt=(h.get("tilt") or {}).get("state"))
     body.close()
     return out
@@ -205,15 +208,17 @@ def lane(job):
         for case in cases:
             for seed in range(n):
                 if (case[2] == "drop" or name == "tilt") and rows:   # these guards keep what they saw; a robot put down elsewhere does not clear it
-                    rows[-1]["vets"] = compared(s, design)
+                    rows[-1].setdefault("vets", compared(s, design))
                     s.close()
                     s = Stack("direct", TRY=design)
-                for again in (True, False):     # a run that never set off is no run
+                for tries in (1, 2):     # a run that never set off is no run
                     try:
-                        rows.append(one(s, case, seed, name))
+                        rows.append({**one(s, case, seed, name), "tries": tries, "heartbeat_ms": int(os.environ.get("HB_MS", 200))})
                         break
                     except RuntimeError as e:
-                        print(f"run again: {e}" if again else f"LOST: {e}", flush=True)
+                        print(f"run again: {e}" if tries == 1 else f"LOST: {e}", flush=True)
+                        if tries == 2:
+                            raise            # a set with a lost run is not a set
         if rows:
             rows[-1]["vets"] = compared(s, design)
     finally:
