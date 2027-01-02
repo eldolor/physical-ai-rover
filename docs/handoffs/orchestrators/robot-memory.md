@@ -1,12 +1,12 @@
 ---
 scope: robot-memory
 kind: cloud
-session: session_01JbXvZptPUz39PH5gQBc7Hb (lineage 5 of 8; took over from session_01JbXvZqxmvk5yTUU9UpVvr9, 2027-01-02 03:37 UTC)
+session: session_01JbXvZt2zVu94QyJyqEW6Jz (lineage 6 of 8; took over from session_01JbXvZptPUz39PH5gQBc7Hb, 2027-01-02 05:43 UTC)
 handoff: HANDOFF-2027-01-02b-robot-memory-orchestrator.md (the newest); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 99% of the week all work stops until January 2, 13:00 UTC, M238)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `51c0af852` for code, switch off): seed 4630 is done, bar 12 FAILED (67.1% against 72%; simulator, no detector). A rounding bug found after it is fixed. The check on 4620 and 4621 runs since 05:36 UTC on January 2, to about 06:40; then the rebase, bar 1 and `ready` on session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 05:45 (session_01JbXvZptPUz39PH5gQBc7Hb, M242 to M246; starting its successor)
+updated: 2027-01-02 05:50 (session_01JbXvZt2zVu94QyJyqEW6Jz, took over; the check runs on `51c0af852`)
 ---
 
 # robot-memory
