@@ -180,12 +180,15 @@ def one(s, case, seed, name):
 
 
 def lane(job):
-    cases, name, n = job
-    s, rows = Stack("ros" if cases[0][1] == "ros" else "direct"), []
+    cases, name, n, design = job
+    s, rows = Stack("ros" if cases[0][1] == "ros" else "direct", TRY=design), []
     try:
         for case in cases:
             for seed in range(n):
                 rows.append(one(s, case, seed, name))
+        if design:                              # the same frame, wheels and command: today's answer and the trial's
+            vets = s.http("twin-dpad").get("/__vets").json()
+            rows[-1]["vets"] = [len(vets), sum(any(abs(g) > abs(t) + 1e-9 or g * t < 0 for g, t in zip(v[2], v[1])) for v in vets), sum(v[1] != v[2] for v in vets)]
     finally:
         s.close()
     return rows
@@ -206,6 +209,12 @@ def table(rows):
               f"| {span(rs, 'gap_cm')} (median {statistics.median(r['gap_cm'] for r in rs):g}) | {sum(r['contact'] for r in rs)} | {span(rs, 'sick_s')} | {', '.join(sorted({str(r['told']) for r in rs}))} | {span(rs, 'stop_s')} |")
 
 
+def looser(rows):
+    got = [r["vets"] for r in rows if "vets" in r]
+    if got:
+        print(f"vets of /wheels posts: {sum(g[0] for g in got)}; looser than today's: {sum(g[1] for g in got)}; changed: {sum(g[2] for g in got)}")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("set", choices=[*SETS, "table"])
@@ -213,6 +222,7 @@ def main():
     p.add_argument("--n", type=int, default=4)
     p.add_argument("--lanes", type=int, default=6)
     p.add_argument("--only", default="")
+    p.add_argument("--design", default="", help="`design` or `looser`: served.py's trial of the design")
     a = p.parse_args()
     if a.set == "table":
         return table([json.loads(x) for x in Path(a.rows).read_text().splitlines()])
@@ -221,12 +231,13 @@ def main():
     for drive in (False, True):                 # a stack serves one drive
         of = [c for c in cases if (c[1] == "ros") == drive]
         k = max(1, round(a.lanes * len(of) / len(cases)))
-        jobs += [(of[i::k], a.set, a.n) for i in range(k) if of[i::k]]
+        jobs += [(of[i::k], a.set, a.n, a.design) for i in range(k) if of[i::k]]
     with concurrent.futures.ThreadPoolExecutor(len(jobs)) as ex:
         rows = [r for rs in ex.map(lane, jobs) for r in rs]
     rows.sort(key=lambda r: [c for c in range(len(cases)) if (f"{cases[c][0][0]} {cases[c][0][1]}" if cases[c][0][1] else cases[c][0][0]) == r["fault"]][0])
     Path(a.rows).write_text("".join(json.dumps(r) + "\n" for r in rows))
     table(rows)
+    looser(rows)
 
 
 if __name__ == "__main__":

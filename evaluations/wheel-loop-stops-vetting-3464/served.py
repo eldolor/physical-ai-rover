@@ -13,8 +13,17 @@ nothing here commands the wheels. The kinds:
 * `dead`: the wheel loop's task is cancelled;
 * `dip`: the pitch the body answers goes down by 12 degrees (the tilt guard trips), alone; `deaddip`: with the task cancelled;
 * `ok`: everything is healed. The wheel loop's task is started again if it ended.
+
+`TRY=design` runs a trial of the design around the robot's code, for a first look at it, never for a count: a non-zero wheel
+command on `/wheels` is vetted as today and then set to zero if the wheel loop has not woken for `LATE_S`, or its last `FAILS`
+ticks raised (`WheelFeedbackLost` left out: the body has zeroed the wheels and says so itself); and no more than `WAITERS`
+requests wait for `motion_lock`. In the trial both answer otherwise than the build would (a clamp, a 500). `TRY=looser` plants
+a fault in it: a command it should stop goes through as asked. `GET /__vets` gives, for each vet of a `/wheels` post,
+[asked, today's answer, the answer given], so that the two can be compared on the same frame, wheels and command.
 """
 import asyncio
+import os
+import sys
 import json
 import threading
 import time
@@ -128,11 +137,75 @@ async def put(kind, for_s):
     return t
 
 
+# ---- the trial of the design
+TRY, LATE_S, FAILS, WAITERS = os.environ.get("TRY", ""), 0.5, 3, 8
+seen, vets = {"woke": now(), "failed": 0, "raised": False, "waiting": 0}, []
+
+
+class Lock:
+    def __init__(self, lock):
+        self.lock = lock
+
+    def locked(self):
+        return self.lock.locked()
+
+    def release(self):
+        self.lock.release()
+
+    def acquire(self, blocking=True, timeout=-1):
+        if blocking or threading.get_ident() != loop_thread["id"]:
+            return self.lock.acquire(blocking, timeout)
+        seen["woke"] = now()                     # only the wheel loop asks without waiting
+        got = self.lock.acquire(blocking=False)
+        if got:                                  # a skipped tick says nothing of the ones before it
+            seen["failed"] = seen["failed"] + 1 if seen["raised"] else 0
+            seen["raised"] = False
+        return got
+
+    def __enter__(self):
+        if seen["waiting"] >= WAITERS:
+            raise RuntimeError("3.464 trial: busy")
+        seen["waiting"] += 1
+        try:
+            self.lock.acquire()
+        finally:
+            seen["waiting"] -= 1
+
+    def __exit__(self, *_):
+        self.lock.release()
+
+
+if TRY:
+    cell_lock.cell_contents = Lock(cell_lock.cell_contents)
+    _exception, _vet = server.logger.exception, SafetyController.vet_wheel_velocity
+
+    def exception(msg, *a, **k):
+        if msg == "wheel loop tick failed" and not isinstance(sys.exc_info()[1], server.WheelFeedbackLost):
+            seen["raised"] = True
+        return _exception(msg, *a, **k)
+
+    def vet(self, left, right, revet=False):
+        today = _vet(self, left, right, revet=revet)
+        if revet or not (left or right):
+            return today
+        given = today
+        # one failed tick is known at once (`raised`), before the next one counts it
+        if now() - seen["woke"] > LATE_S or seen["failed"] + seen["raised"] >= FAILS:
+            given = (left, right, None) if TRY == "looser" else (0.0, 0.0, "the wheel loop is not vetting")
+        vets.append([[left, right], today[:2], given[:2]])
+        return given
+
+    server.logger.exception, SafetyController.vet_wheel_velocity = exception, vet
+
+
 async def app(scope, receive, send):
     loop_thread["id"] = threading.get_ident()
-    if scope["type"] != "http" or scope.get("path") != "/__fault":
+    if scope["type"] != "http" or scope.get("path") not in ("/__fault", "/__vets"):
         return await inner(scope, receive, send)
     body = json.loads((await receive()).get("body") or b"{}")
-    out = json.dumps({"t": await put(body["kind"], body.get("for_s", 0.0))}).encode()
+    if scope["path"] == "/__vets":
+        out = json.dumps(vets).encode()
+    else:
+        out = json.dumps({"t": await put(body["kind"], body.get("for_s", 0.0))}).encode()
     await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
     await send({"type": "http.response.body", "body": out})
