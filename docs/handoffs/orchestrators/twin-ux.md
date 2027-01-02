@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZrg7quohEywW8yUFfT (lineage 1 of 8; session management started it; took over from session_01JbXvZqkQnZgGGHux1YrKgS, 2027-01-02 03:37 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2027-01-01d-twin-ux-orchestrator.md` (M238 replaces its "not before January 2, 13:00 UTC"); its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M238, 2027-01-02; at 99% of the week, by a reading of the user's or session management's estimate, all work stops until 13:00 UTC)
-running: `why.stopped`, a new section, stage 1 only (measure, design, bars; no code): session_01JbXvZqAi1Pq817yGfHm6Ua since 2027-01-02 03:37 UTC, estimate 1.5 h. Design and bars go to session management before code. W, F, G, H, Y and Z wait
+running: none at work. 3.462 (`why.stopped`): stage 1 done January 2, 2027, 03:46 UTC, branch `plan/3.462-stopped-says-who` at `d07ce5284`, no production code; its worker session_01JbXvZqAi1Pq817yGfHm6Ua holds the claim and waits for session management's yes on the design and the ten bars. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-02 03:37 (session_01JbXvZrg7quohEywW8yUFfT, took over; `why.stopped` started)
+updated: 2027-01-02 03:50 (session_01JbXvZrg7quohEywW8yUFfT; 3.462.A checked, B asked)
 ---
 
 # twin-ux
@@ -54,13 +54,15 @@ screen, and an Engineer mode that says what went wrong.
    **3.458, the moving pad** (M195 to M203). A, the cause, is measured (simulator, cloud container, Chromium, uncounted): the tilt alert "the IMU stopped reporting" comes and goes above the
    D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is done, on `dev` `aa62437be` (every bar met, three counted runs): the alerts lie over the view. On the cloud page since 2027-01-01 10:40 UTC (M211), not on the Jetson. Owed: WebKit and a real phone.
    3.458.C, one place for STOP in both Drive views, done, on `dev` `02cf325cc` (every bar met, three counted runs); on the cloud page since 2027-01-01 17:54 UTC (M225), not on the Jetson. Owed: WebKit and a real phone.
-   **Then `why.stopped`** (M181, M185; started 2027-01-02, a section of its own, stage 1 first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
+   **Then `why.stopped`** (M181, M185; 3.462; A done 2027-01-02, B waits for a yes): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Question for session management (2027-01-02): may 3.462.B be built to the design and the ten bars in the section at `d07ce5284`, same worker? I recommend yes. The page reads the server's sentence; `robot/server.py` changes words only, in two `refuse(STOPPED, ...)` calls. Two limits: an open old page still says "a Stop came first" for all, whatever the server says; and where the battery or another person's move ended a goal while a verb waited, the server itself says "a stop was pressed" (by reading, not seen), which I would leave out and note.
 
 Reply to M238 (2027-01-02): read. One worker runs on `why.stopped`, stage 1 only; its design and bars come to you before any code. I ask you for the turn before any `ready`. No question is open.
 
