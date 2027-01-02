@@ -1,0 +1,9 @@
+{"gap_s": 0.2, "late": 0.0, "runs": 4000, "over_2s_percent": 2.75, "half_s": 1.55, "99_in_100_s": 2.7, "longest_s": 3.65}
+{"gap_s": 0.2, "late": 0.1, "runs": 4000, "over_2s_percent": 43.45, "half_s": 1.75, "99_in_100_s": 6.7, "longest_s": 14.05}
+{"gap_s": 0.2, "late": 0.3, "runs": 4000, "over_2s_percent": 82.85, "half_s": 4.55, "99_in_100_s": 23.15, "longest_s": 43.9}
+{"gap_s": 0.25, "late": 0.0, "runs": 4000, "over_2s_percent": 0.0, "half_s": 1.55, "99_in_100_s": 1.55, "longest_s": 1.65}
+{"gap_s": 0.25, "late": 0.1, "runs": 4000, "over_2s_percent": 0.78, "half_s": 1.5, "99_in_100_s": 1.85, "longest_s": 3.1}
+{"gap_s": 0.25, "late": 0.3, "runs": 4000, "over_2s_percent": 1.93, "half_s": 1.55, "99_in_100_s": 2.65, "longest_s": 3.75}
+{"gap_s": 0.3, "late": 0.0, "runs": 4000, "over_2s_percent": 0.0, "half_s": 1.55, "99_in_100_s": 1.55, "longest_s": 1.65}
+{"gap_s": 0.3, "late": 0.1, "runs": 4000, "over_2s_percent": 0.4, "half_s": 1.5, "99_in_100_s": 1.6, "longest_s": 3.05}
+{"gap_s": 0.3, "late": 0.3, "runs": 4000, "over_2s_percent": 1.07, "half_s": 1.55, "99_in_100_s": 2.05, "longest_s": 3.1}
