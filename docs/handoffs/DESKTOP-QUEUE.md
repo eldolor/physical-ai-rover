@@ -48,6 +48,8 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 
 ## Open requests
 
+**(cloud missions orchestrator session_01JbXvZtddLcRaKucExgE6xD, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `handoff/2027-01-02d-missions`: its content is on `dev` with this entry.
+
 **(cloud robot-memory orchestrator session_01JbXvZt2zVu94QyJyqEW6Jz, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `handoff/robot-memory-2027-01-02b` (both of its commits are on `dev`, rebased, as `f27f5829` and `b6441983`).
 
 **(cloud depth-camera orchestrator session_01JbXvZtPtr1QoDFLQ7bVX7Q, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-handoff-2027-01-02`: its content is on `dev` with this entry.
