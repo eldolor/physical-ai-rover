@@ -17,6 +17,7 @@ has rows already is gone on with: what is in it is not done again."""
 import argparse
 import collections
 import concurrent.futures
+import fcntl
 import json
 import logging
 import os
@@ -483,15 +484,28 @@ def read(path):
             print(f"a row cut short, kept in {path}.cut: {cut[:120]}", flush=True)
             with open(f"{path}.cut", "a") as f:
                 f.write(cut + "\n")
-        with open(path, "w") as f:
+        with open(f"{path}.new", "w") as f:
             f.write(whole + "\n" * bool(whole))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f"{path}.new", path)          # in one step: a kill here loses nothing
     return [json.loads(x) for x in whole.splitlines()]
 
 
 def run(bars, path, dev, lanes, few):
-    before, lock = collections.defaultdict(list), threading.Lock()
+    alone = os.open(HERE, os.O_RDONLY)           # held until this process ends
+    try:
+        fcntl.flock(alone, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("another count is running")
+    left = subprocess.run(["pgrep", "-f", f"app-dir .*{HERE.name}"], capture_output=True, text=True).stdout.split()
+    if left:
+        sys.exit(f"stacks of a count that was killed still run, and would slow this one: stop them first, pids {' '.join(left)}")
+    before, lock, stop = collections.defaultdict(list), threading.Lock(), threading.Event()
     for r in read(path):
         before[r["bar"], r["case"], r["side"], r["seed"] % 1000].append(r)
+        if bool(r.get("few")) != few:
+            sys.exit(f"{path} has rows of a trial (--few), or is one: they do not mix")
     others = {r["at"] for rows in before.values() for r in rows} - set(AT.values())
     if others:
         sys.exit(f"{path} has rows of another build: {others}")
@@ -499,8 +513,14 @@ def run(bars, path, dev, lanes, few):
     def chain(job):
         """A run to its end, each row written as it is made."""
         rows = before[job]
-        while nxt := following(job, rows):
+        while not stop.is_set() and (nxt := following(job, rows)):
             row = one(nxt, dev, few, lanes)
+            if few:
+                row["few"] = True
+            if "broke" in row:
+                time.sleep(2)                    # a kill that reached its stack first reaches this process now: no run broke then
+                if stop.is_set():
+                    return
             with lock:
                 f.write(json.dumps(row) + "\n")
                 f.flush()
@@ -511,14 +531,15 @@ def run(bars, path, dev, lanes, few):
     jobs = [j for j in jobs if following(j, before[j])]
     random.Random(3461).shuffle(jobs)            # so that a slow minute of the machine does not fall on one case
     t0 = now()
-    with concurrent.futures.ThreadPoolExecutor(lanes) as pool, open(path, "a") as f:
+    with open(path, "a") as f, concurrent.futures.ThreadPoolExecutor(lanes) as pool:
         try:
             for k, got in enumerate(concurrent.futures.as_completed([pool.submit(chain, j) for j in jobs]), 1):
                 got.result()
                 if k % 20 == 0:
                     print(f"{k} of {len(jobs)}, {(now() - t0) / 60:.0f} min", flush=True)
         except BaseException:
-            pool.shutdown(wait=False, cancel_futures=True)
+            stop.set()                           # the runs under way end and are written, and no other begins
+            pool.shutdown(cancel_futures=True)
             raise
     print(f"{len(jobs)} runs, {(now() - t0) / 60:.1f} min", flush=True)
 
@@ -641,8 +662,9 @@ if __name__ == "__main__":
             sys.exit("--dev has changes that are not committed")
         if "dirty" in stamp() and not a.few:
             sys.exit("commit first: every row names its build")
-        if "NOISE" in os.environ:
-            sys.exit("unset NOISE: the bars set it themselves")
+        ours = {"NOISE", "NOISE_SEED", "LATE", "SEED", "START", "SEEN", "RECORD", "SERVO_DPS", "EDGE_M"} & set(os.environ)
+        if ours:
+            sys.exit(f"unset {ours}: the bars set them themselves")
         AT["built"] = stamp()
         run(a.args[0].split(","), a.args[1], a.dev and a.dev.resolve(), a.lanes, a.few)
     else:

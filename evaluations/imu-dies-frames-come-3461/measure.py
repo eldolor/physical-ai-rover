@@ -20,6 +20,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -32,6 +33,9 @@ now, CODE = time.monotonic, "a-3461"
 DEATHS = {"ok": {"how": "ok"}, "zeros": {"how": "zeros"}, "hold": {"how": "hold"}, "accel0": {"how": "accel0"}, "gyro": {"how": "gyro"},
           **{f"hold{d:+d}": {"how": "hold", "pitch_dps": d} for d in (-20, -5, -1, 5, 20)},
           "turn": {"how": "hold", "yaw_dps": 60}, "reboot": {"how": "zeros", "silent_s": 1.0}}
+
+
+PORTS, given = threading.Lock(), set()
 
 
 class Stack:
@@ -61,9 +65,13 @@ class Stack:
         return httpx.Client(base_url=url, timeout=30, headers={"x-app-secret": CODE, "x-driver": driver})
 
     def _start(self, target, env):
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0))
-            port = s.getsockname()[1]
+        with PORTS:                              # never one that another stack of this process was given: it may not listen yet
+            port = None
+            while port is None or port in given:
+                with socket.socket() as s:
+                    s.bind(("127.0.0.1", 0))
+                    port = s.getsockname()[1]
+            given.add(port)
         p = subprocess.Popen([sys.executable, "-m", "uvicorn", target, "--app-dir", str(HERE), "--host", "127.0.0.1", "--port", str(port),
                               "--log-level", "warning"], cwd=self.repo, env=env, stderr=self.log, stdout=self.log)
         self.procs.append(p)
