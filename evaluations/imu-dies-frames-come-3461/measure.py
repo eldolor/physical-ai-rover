@@ -85,7 +85,9 @@ class Stack:
 
     # ---- what is asked and read
     def imu(self, death):
-        return self.body.put("/__imu", json=DEATHS[death]).json()["died"]
+        got = self.body.put("/__imu", json=DEATHS[death]).json()
+        self.last_new_s = round(got["died"] - got["fresh"], 3)      # how old the last new sample was at the death
+        return got["died"]
 
     def look(self):
         a, t = self.person.get("/__att").json(), self.body.get("/__truth").json()

@@ -100,7 +100,7 @@ def same(s):
 
 # ---- the runs. Each takes a stack's side (a worktree, or None for this one), its case and a seed's random numbers.
 def bar1(repo, case, rng, few):
-    s = m.Stack(repo=repo, **({} if case == "noise" else {"SIM_IMU_NOISE": "0"}))
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, **({} if case == "noise" else {"SIM_IMU_NOISE": "0"}))
     try:
         out, t0, minutes = collections.Counter(), now(), 1 if few else 20
         for i in range(minutes):
@@ -127,7 +127,7 @@ def bar1(repo, case, rng, few):
 
 
 def bar2(repo, case, rng, few):
-    s = m.Stack(repo=repo, SERVO_DPS="270", LATE="0.1" if case == "late" else "0", SEED=str(rng.random()), RECORD="1")
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, SERVO_DPS="270", LATE="0.1" if case == "late" else "0", SEED=str(rng.random()), RECORD="1")
     out, far, t0 = collections.Counter(), 0.0, now()
 
     def heed(got):
@@ -167,7 +167,7 @@ def bar2(repo, case, rng, few):
 def bar3(repo, case, rng, few):
     """And bar 10: the same runs."""
     death, moving = case.split()[0], case.endswith("moving")
-    s = m.Stack(repo=repo)
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
     try:
         end = now() + rng.uniform(1.0, 2.0)
         early = 0
@@ -187,7 +187,7 @@ def bar3(repo, case, rng, few):
                 told, rule = t, g["dead"]
             time.sleep(0.02)
         g = tilt(s)[1]
-        heard = {"told_s": told and round(told - died, 3), "rule": rule, "right_rule": rule in RIGHT[death], "says": says, "dead_before": early}
+        heard = {"told_s": told and round(told - died, 3), "rule": rule, "right_rule": rule in RIGHT[death], "says": says, "dead_before": early, "last_new_s": s.last_new_s}
         if tripped and tripped - died <= 0.60:   # before the answer was due. A later one is a missed answer, and the run counts
             return {"false_trip": g["last_trip"], "tripped_s": round(tripped - died, 3), **heard}
         x1 = s.look()["x_m"]
@@ -203,7 +203,7 @@ def bar3(repo, case, rng, few):
 
 def bar4(repo, case, rng, few):
     death, where = case.split()
-    s = m.Stack(edge=0.90, repo=repo, RECORD="1")
+    s = m.Stack(NOISE_SEED=str(rng.random()), edge=0.90, repo=repo, RECORD="1")
     at = None if death == "ok" else rng.uniform(0.1, 0.6) if where == "far" else rng.uniform(0.0, 0.06)
     try:
         t0, died, says, r, still, over = now(), None, [], s.look(), None, False
@@ -232,7 +232,7 @@ def bar4(repo, case, rng, few):
 
 
 def bar7(repo, case, rng, few):
-    s = m.Stack(repo=repo)
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
     try:
         x0, says = s.look()["x_m"], []
         for _ in range(5):
@@ -253,7 +253,7 @@ def bar7(repo, case, rng, few):
 
 def bar8(repo, case, rng, few):
     death, *more = case.split()
-    s = m.Stack(repo=repo)
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
     try:
         if more == ["blink"]:
             died = s.body.put("/__imu", json={**m.DEATHS[death], "blink": 1.0}).json()["died"]
@@ -306,7 +306,7 @@ def bar8(repo, case, rng, few):
 
 
 def bar9(repo, case, rng, few):
-    s = m.Stack(repo=repo, start=case)
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, start=case)
     try:
         time.sleep(rng.uniform(1.0, 2.0))
         x0, says = s.look()["x_m"], []
@@ -326,7 +326,7 @@ def bar9(repo, case, rng, few):
 
 def bar10c(repo, case, rng, few):
     """A look from side to side takes 1.33 s. The death comes 0.3 s before it at the earliest, and 0.03 s before its end at the latest."""
-    s = m.Stack(repo=repo, SERVO_DPS="135")
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, SERVO_DPS="135")
     try:
         s.person.post("/action", json={"action": "LOOK_LEFT"})
         time.sleep(1.0)
@@ -351,7 +351,7 @@ def bar10c(repo, case, rng, few):
                 told, rule = t, g["dead"]
             time.sleep(0.01)
         th.join()
-        return {"step_s": round(step["until"] - step["from"], 2), "looked": step["got"], "died_into_s": died and round(died - step["from"], 2), "told_s": told and round(told - died, 3), "rule": rule,
+        return {"step_s": round(step["until"] - step["from"], 2), "looked": step["got"], "died_into_s": died and round(died - step["from"], 2), "told_s": told and round(told - died, 3), "rule": rule, "last_new_s": died and s.last_new_s,
                 "right_rule": case != "ok" and rule in RIGHT[case], "alerts": alerts, "polls": polls}
     finally:
         s.close()
@@ -359,7 +359,7 @@ def bar10c(repo, case, rng, few):
 
 def bar12(repo, case, rng, few):
     death, v = case.split()
-    s = m.Stack(repo=repo)
+    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
     try:
         die, t0, died, refused, dead, trip, x = rng.uniform(0.3, 1.3), now(), None, None, None, None, []
         while now() - t0 < die + 3.4:
@@ -373,7 +373,7 @@ def bar12(repo, case, rng, few):
             trip = trip or r["trips"] and [died and round(now() - died, 2), round(r["true_pitch"], 2)]
             x.append(r["x_m"])
             time.sleep(0.03)
-        return {"died_at_s": round(die, 2), "refused_s": refused and round(refused[0], 3), "says": refused and refused[1], "dead_s": dead and round(dead, 3), "false_trip": bool(trip), "trip": trip, "backed_m": round(max(x) - x[-1], 3)}
+        return {"died_at_s": round(die, 2), "refused_s": refused and round(refused[0], 3), "says": refused and refused[1], "dead_s": dead and round(dead, 3), "last_new_s": s.last_new_s, "false_trip": bool(trip), "trip": trip, "backed_m": round(max(x) - x[-1], 3)}
     finally:
         s.close()
 
@@ -411,7 +411,7 @@ def one(job, dev, few):
         if side == "dev" and not dev:
             return {**row, "broke": "no --dev"}
         row.update(CASES[bar][0](dev if side == "dev" else None, case, random.Random(f"{bar} {case} {i}"), few))
-        return row if stamp() == AT["built"] else {**row, "broke": "the code changed while it ran"}
+        return row if stamp() == AT["built"] else {**{k: row[k] for k in ("bar", "case", "side", "seed", "at")}, "broke": "the code changed while it ran"}
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row that says so
         return {**row, "broke": f"{type(e).__name__}: {e}"[:400]}
 
@@ -459,8 +459,8 @@ def judge(rows):
         got = [r[k] for r in v]                  # a miss is None, and no number of the others makes up for it
         return max(got) if got and all(type(x) in (int, float) for x in got) else None
     def soonest(v, k):
-        """No death is told sooner than it can be: 0.40 s from the last new sample, up to 0.1 s old. One that is was told of something else."""
-        return all(r[k] is None or r[k] >= 0.25 for r in v)
+        """No death is told sooner than 0.40 s after the last new sample (1 cs for the clocks). One that is was told of something else."""
+        return all(r[k] is None or r[k] + r["last_new_s"] >= 0.39 for r in v)
 
     def left_out(v):
         """What bars 3 and 8 do not judge, by case: the false trips, and the runs that took their place (seeds from 1000 on)."""
@@ -549,6 +549,8 @@ if __name__ == "__main__":
             sys.exit(f"--dev is at {at[:9]}, not at {BEFORE}")
         if at and subprocess.run(["git", "status", "--porcelain"], cwd=a.dev, capture_output=True, text=True, check=True).stdout:
             sys.exit("--dev has changes that are not committed")
+        if "dirty" in stamp() and not a.few:
+            sys.exit("commit first: every row names its build")
         if "NOISE" in os.environ:
             sys.exit("unset NOISE: the bars set it themselves")
         AT["built"] = stamp()

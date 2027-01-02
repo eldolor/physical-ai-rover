@@ -27,13 +27,13 @@ def good():
                     d=case.split()[0]
                     r.update({"1":dict(minutes=20.1,deaths=0,trips=0,alerts=0,refused=0,moves=20,went=20),
                      "2":dict(minutes=5.1,deaths=0,trips=0,far_m=60.,refused=0,alerts=0,rounds=35,**({"same":dict(frames=6000,angles_differ=0,answers_differ=0,limits=9,trips=0,withheld=0,after_death=0)} if side=="built" else {})),
-                     "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04,dead_before=0),
+                     "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04,dead_before=0,last_new_s=.05),
                      "4":dict(died_m=None if d=="ok" else .3 if case.endswith("far") else .03,over=False,ended=True,trips=int(d=="ok"),left_m=.1,closest_m=-.04,says=["tilt: x"],**({"same":dict(frames=200,angles_differ=0,answers_differ=0,limits=9,trips=int(d=="ok"),withheld=0,after_death=50)} if side=="built" else {})),
                      "7":dict(went=True,told_s=.5),
                      "8":dict(asked=250,free=0,trips=0,lived_frames=14,held_frames=20) if case.endswith("blink") else dict(free_s=1.6,error_deg=.1,true_pitch=-6. if case.endswith("tipped") else 0.,tripped=True,refused_again=0),
                      "9":dict(state="no_imu",dead=None,unusable=False,deaths=0,refusals=0,went=True),
-                     "10c":dict(step_s=1.33,looked=True,died_into_s=None if case=="ok" else .5,told_s=None if case=="ok" else .5,right_rule=case!="ok",alerts=0),
-                     "12":dict(refused_s=.45,dead_s=.45,false_trip=False,trip=0,backed_m=0.)}[bar])
+                     "10c":dict(step_s=1.33,looked=True,died_into_s=None if case=="ok" else .5,told_s=None if case=="ok" else .5,right_rule=case!="ok",alerts=0,last_new_s=.05),
+                     "12":dict(refused_s=.45,dead_s=.45,false_trip=False,trip=0,backed_m=0.,last_new_s=.05)}[bar])
                     rows.append(r)
     return rows
 bad = []
@@ -73,7 +73,7 @@ def many(r,rows):
     for x in [x for x in rows if x["bar"]=="12" and x["side"]=="built"][:41]: x["false_trip"]=True
 plant("12","10.25 points more",many)
 ONE="one build, committed, and no run twice"
-plant("3","told too soon",up(told_s=0.)); plant("3","told too soon",up(told_s=0.),expect="10, what is told"); plant("3","refused too soon",up(refused_s=0.)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=0.)); plant("10c","too soon",up(told_s=0.))
+plant("3","told too soon",up(told_s=.3)); plant("3","told too soon",up(told_s=.3),expect="10, what is told"); plant("3","refused too soon",up(refused_s=.3)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=.3)); plant("10c","too soon",up(told_s=.3))
 plant("4","control went over",up(over=True),case="ok -")
 plant("1","another build",up(at="def"),expect=ONE); plant("1","the same run twice",lambda r,rows:next(x for x in rows if x is not r and x["bar"]=="1" and x["case"]==r["case"]).update(seed=r["seed"]),expect=ONE)
 for r in base: r.update(at="abc-dirty") if r["side"]=="built" else None
@@ -102,7 +102,7 @@ class Stub:
     """A stack whose guard trips LATE s after a death that is never told (bar 3), or LATE s after the IMU is back (bar 8; it is called dead for 1.6 s)."""
     def __init__(self, **_):
         self.died = self.back = None
-        self.trips, self.person, self.body = 0, self, self
+        self.trips, self.person, self.body, self.last_new_s = 0, self, self, 0.05
 
     def imu(self, how):
         t = c.now()
@@ -115,7 +115,7 @@ class Stub:
 
     def look(self):
         self.tick()
-        return {"x_m": 0.0, "heading_deg": 0.0, "trips": self.trips, "pitch": 2.5, "true_pitch": 0.0}
+        return {"x_m": 0.0, "heading_deg": 0.0, "trips": self.trips, "pitch": 2.5, "true_pitch": -6.0 if case.endswith("tipped") else 0.0}
 
     def dead(self):
         return BAR == "8" and self.died and (self.back is None or c.now() - self.back < 1.6)

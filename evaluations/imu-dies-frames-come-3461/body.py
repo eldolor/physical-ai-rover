@@ -28,6 +28,8 @@ from sim.body_server import app as inner  # noqa: E402
 from sim.chassis_tilt import add_bump  # noqa: E402
 
 body, board = inner.state.body, inner.state.board
+if os.environ.get("NOISE_SEED"):
+    body.chassis.rng = random.Random(os.environ["NOISE_SEED"])       # the simulator's own is 0 in every stack: the same noise again each time
 IMU = ("ax", "ay", "az", "gx", "gy", "gz")
 ACCEL, GYRO = IMU[:3], IMU[3:]
 NOISE, LATE = os.environ.get("SIM_IMU_NOISE") == "1", float(os.environ.get("LATE") or 0)
@@ -41,6 +43,17 @@ def dead_now(t):
     """`blink`: dead for so long, alive for so long, in turn."""
     blink = fault.get("blink")
     return fault["how"] != "ok" and not (blink and int((t - fault["t"]) / blink) % 2)
+
+
+def fresh_at():
+    """When the last new sample went out, of the half (accelerometer or gyro) that has had none for longer."""
+    rows, out = list(log), []
+    for half in (slice(1, 4), slice(4, 7)):
+        n = len(rows) - 1
+        while n > 0 and rows[n - 1][half] == rows[n][half]:
+            n -= 1
+        out.append(rows[n][0] if rows else time.monotonic())
+    return min(out)
 
 
 def spoiled(raw, t):
@@ -101,7 +114,7 @@ def truth():
     com = body.com_xy_m()[0]
     return {"now": time.monotonic(), "x_m": round(x, 4), "heading_deg": round(w.heading_deg, 2), "pitch_deg": round(math.degrees(c.pitch), 2), "wheels_down": c.wheels_down,
             "fallen": c.fallen, "to_edge_m": None if line is None else round(line - x, 4),
-            "com_over": line is not None and com >= line, "sent": [x[1:] for x in log], "sent_at": [round(x[0], 4) for x in log], "imu": last["sent"], "how": fault["how"], "died": fault["t"], "back": back["t"]}
+            "com_over": line is not None and com >= line, "sent": [x[1:] for x in log], "sent_at": [round(x[0], 4) for x in log], "imu": last["sent"], "how": fault["how"], "died": fault["t"], "fresh": fault.get("fresh"), "back": back["t"]}
 
 
 async def app(scope, receive, send):
@@ -111,8 +124,9 @@ async def app(scope, receive, send):
     got = json.loads((await receive()).get("body") or b"{}")
     with board.lock:
         if path == "/__imu":
+            fresh = fresh_at()
             fault.clear()
-            fault.update(got, t=time.monotonic())
+            fault.update(got, t=time.monotonic(), fresh=fresh)
             back["t"] = None
             if got.get("silent_s"):
                 board.silent_until = time.monotonic() + got["silent_s"]
