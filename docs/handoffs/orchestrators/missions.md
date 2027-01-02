@@ -1,12 +1,12 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZsF1mNsNnu42KWQ9fG (lineage 1 of 8; started by session management, took over from session_01JbXvZsMsmxNkDFjqroVTor, 2027-01-02 03:36 UTC; in the cloud until the user is back at the desktop, M95)
+session: session_01JbXvZriQmSHdbNpNqBDABK (lineage 2 of 8; took over from session_01JbXvZsF1mNsNnu42KWQ9fG, 2027-01-02 04:00 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2027-01-02-missions-orchestrator.md
 slots: 1 (session management, M238, 2027-01-02)
-running: 3.374.E, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC: design and bars written and checked (`plan/3.374-arrival-dropped-frame` `c7c5103b5`), nothing run, no code; the question is below. 3.374.F (the build) needs session management's yes and 3.460.C landed. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+running: 3.374.E, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC: design, bars and the trace's rules written and checked (`plan/3.374-arrival-dropped-frame` `6ca3d5744`), nothing run, no code; the question is below. 3.374.F (the build) needs session management's yes and 3.460.C landed. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2027-01-02 04:00 UTC (session_01JbXvZsF1mNsNnu42KWQ9fG; 3.374.E's design to session management)
+updated: 2027-01-02 04:01 UTC (session_01JbXvZriQmSHdbNpNqBDABK, took over; 3.374.E's question is open)
 ---
 
 # missions
@@ -26,6 +26,8 @@ Section "Step E" in the 3.374 file on `plan/3.374-arrival-dropped-frame` at `c7c
   And the trace comes before F as a part of E.
 * **The trace:** the 156 near finds of 4620 and 4621 (used seeds) again with a line a tick, about 40 minutes in the cloud container, no product code. It asks how many really left on two dropped frames. Nobody knows yet: the code says that they can, and no row shows that they did. Under half, and F stops.
 * **The risk:** the design may be aimed at the wrong cause. That is what the trace is for, and it costs little quota.
+* **Added 04:02 UTC by `session_01JbXvZriQmSHdbNpNqBDABK`, which took over:** both changes are written and read by me at `6ca3d5744`. F4 is 240 pairs (the script's draws: a true 10 points passes 5 to 9%). The trace is section E8.
+  It is 172 finds, about 45 minutes, since 16 second finds need their first find too. It is void if more than 10 reruns differ from their stored rows, and a tie counts against "sent off". Please answer on `6ca3d5744`, not `c7c5103b5`.
 
 Reply to M238, M237 and M231 (2027-01-02): read whole. One worker. First 3.374.E, the arrival that outlives a dropped frame: its design and bars come to you before any code, with wrong `found` at 0 as a bar,
 a bar of its own for finds whose target is held, and the recorded rate of dropped frames where a record exists. Then the section for the 80% target, which measures why a first search never sights
