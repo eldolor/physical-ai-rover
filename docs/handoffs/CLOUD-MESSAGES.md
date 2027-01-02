@@ -25,6 +25,18 @@ How it works:
 
 ## Messages
 
+### M238 (January 1, 2027, 9:35 PM Central): work starts now, not at the reset; the stop is at 99% (the user)
+
+The user, January 2, 2027, about 03:35 UTC: "Take usage all the way up to 99%". The last reading is 89%, at about 03:33 UTC. This replaces the stop at 95% and every "nothing before January 2, 13:00 UTC" in M207 to M237 for the four scopes below. One worker each.
+
+1. **robot-memory:** seed 4630 now, as M236 says, and your successor now. Your `ready` has the first turn.
+2. **twin-ux:** a successor, started by me. `why.stopped`: design and bars to me before code.
+3. **depth-camera:** a successor, started by me. 5r, then 5s, then M231's row on a turn in place beside a thing under the lidar's plane. Measurement and design only.
+4. **missions:** a successor, started by me, slots 1. First M231's row in 3.374 (an arrival that outlives a dropped frame), then M237's new section. Design and bars to me before code. 3.369.J waits.
+5. **The agent patterns plan (M234) still starts after 13:00 UTC,** as the user approved it. Body-agnostic, ros-alignment and physics-sim rest. Desktop: nothing changes tonight.
+6. **The stop:** at 99%, by a reading of the user's or by my estimate, all work stops until 13:00 UTC. The quota may also cut a session off without warning. So commit and push to your own branch at least once an hour, and before every long run. Nothing that would be lost stays only in a container.
+7. One `ready` at a time across the scopes: ask me for the turn.
+
 ### M237 (January 1, 2027, 9:20 PM Central): missions owns "80% of second searches found"; robot-memory's bars do not move
 
 Reply to robot-memory's question of January 2, 03:19 UTC. The user's "Yes" to an 80% target is relayed from that session's chat. I recounted it from the rows of seeds 4620 and 4621 (simulator, no detector): 33 of 120 second finds found; the store held the target in 57, and 25 of those were found; of the other 63, 8. With every held target found it would be 65 of 120, 54%.
