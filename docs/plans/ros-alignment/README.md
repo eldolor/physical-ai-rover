@@ -463,6 +463,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.458](3.458-moving-pad.md) | The Drive tab's pad moves under a tap: what moves it |
 | [3.459](3.459-tilt-alert-camera-step.md) | The tilt alert is false while the camera moves |
 | [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
+| [3.461](3.461-imu-dies-frames-come.md) | The IMU that dies while frames still come |
 <!-- /sections -->
 
 ## By category
@@ -538,6 +539,7 @@ board --category <name>` lists one category's open steps.
 | [3.455](3.455-watchdog-cuts-waiting-verb.md) | A person's verb that the watchdog cuts while it waits on the bridge (2026-12-31): on `dev`; counted once, all eight bars met |
 | [3.456](3.456-fallback-battery-goal-in-flight.md) | The fallback asks the battery ladder again, and a held press ends a goal still on its way to the bridge: on `dev`; counted once, all ten bars met |
 | [3.459](3.459-tilt-alert-camera-step.md) | The tilt alert is false while the camera moves |
+| [3.461](3.461-imu-dies-frames-come.md) | The IMU that dies while frames still come |
 
 ### `body`: motor board, wheels, sensor drivers, battery, the robot server
 
