@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.374.E, E9: the wait as `wait.py` has it, against E3's words, and its scoring.
-A hand-built agent; runs no find."""
+"""3.374.E, E9: the wait as `wait.py` has it, against E3's words, its scoring, and
+the plan's numbers from the stored rows. A hand-built agent; runs no find."""
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,6 +31,19 @@ class Agent:
 
     def _lidar_range(self, bearing):
         return self.lidar
+
+
+def test_the_plans_numbers():
+    got = wait.score(wait.trace.read(HERE / "wait-e9.jsonl"))
+    rows = ("all", "first", "second", "second_target_held", "second_target_not_held")
+    assert [[got[r][f] for f in ("finds", "off", "on", "gained", "lost")] for r in rows] == [
+        [480, 97, 147, 69, 19], [360, 64, 109, 57, 12], [120, 33, 38, 12, 7], [57, 25, 26, 6, 5], [63, 8, 12, 6, 2]]
+    assert got["wrong_found"] == {"off": 0, "on": 1}
+    assert got["blocked_turns"] == {"off": {"finds": 142, "turns": 43068}, "on": {"finds": 121, "turns": 38516}}
+    assert (got["no_wait"], got["no_wait_but_not_as_stored"], got["left_out"], got["void"]) == (231, [], [], False)
+    assert got["off_first_finds_again"] == [120, 120]
+    assert (got["waits"]["finds_with_one"], got["waits"]["waits"]) == (249, 1200)
+    assert got["net_gain"] == 50 and got["F_stays_planned"] is False
 
 
 def tick(w, agent, now, seen=False, given_up=False):
