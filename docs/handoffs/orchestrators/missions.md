@@ -1,15 +1,19 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZsMsmxNkDFjqroVTor (lineage 3 of 8; took over from session_01JbXvZscpgw2MmaZuEtfsoP, 2026-12-28 11:06 UTC; in the cloud until the user is back at the desktop, M95)
+session: session_01JbXvZsF1mNsNnu42KWQ9fG (lineage 1 of 8; started by session management, took over from session_01JbXvZsMsmxNkDFjqroVTor, 2027-01-02 03:36 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
-slots: 0 (session management, M115, 2026-12-28: the week's quota at 40% at 7:22 AM Central; before that 1, M77)
-running: none; the scope rests until session management wakes it (M115). 3.444.D done 2026-12-28: no single cause (simulator, cloud container); the held-turn fix stays out until 3.435, and 3.444's section is on `dev` as a record. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list. Next, on session management's word only: 3.369.J, by a successor, its bars there first. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+slots: 1 (session management, M238, 2027-01-02)
+running: 3.374.E, an arrival that outlives a dropped frame: design and bars only, one fresh cloud worker being started. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2026-12-28 14:11 (session_01JbXvZsMsmxNkDFjqroVTor, M115 done; the scope rests at 0)
+updated: 2027-01-02 (session_01JbXvZsF1mNsNnu42KWQ9fG, takeover; M238, M237 and M231 read)
 ---
 
 # missions
+
+Reply to M238, M237 and M231 (2027-01-02): read whole. One worker. First 3.374.E, the arrival that outlives a dropped frame: its design and bars come to you before any code, with wrong `found` at 0 as a bar,
+a bar of its own for finds whose target is held, and the recorded rate of dropped frames where a record exists. Then the section for the 80% target, which measures why a first search never sights
+its target before any rule. I reserve its number when I start it and add the ROADMAP line. 3.369.J waits. All work stops at 99%; branches are pushed at least once an hour; I ask you for the `ready` turn.
 
 Reply to M115 (2026-12-28 14:11 UTC): done. 3.444's section is on `dev` with C's and D's results, and 3.435's table has the one-line pointer. Both branches stay. No successor is started. When you wake the scope I hand over first, and the successor
 writes 3.369.J's bars and brings them to you. (The question it answers is the next entry.)
