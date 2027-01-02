@@ -70,9 +70,10 @@ def answers(row):
     known = [cell_of(row["map"], c) != "?" for c in things]
     seen = [cell_of(row["seen"], c) == "1" for c in things]
     done, limit = row["outcome"] == "exhausted", row["outcome"] == "out_of_budget"
-    return {MISSED: any(f[5] for f in row["frames"]),
+    hit = any(f[5] for f in row["frames"])
+    return {MISSED: hit,
             UNSEEABLE: not any(row["viewing"]),
-            COUNTED: any(seen),
+            COUNTED: any(seen) and not hit,
             GIVEN_UP: done and any(k and not s for k, s in zip(known, seen)),
             OFF_MAP: done and not all(known),
             TIME: limit and not all(seen),
@@ -194,6 +195,40 @@ def time_left(rows):
     return out
 
 
+def afterwards(rows, everyone):
+    """Written after the causes were read, so it has no bar: where the robot stood
+    when the goals failed at the frontier on the way to the target of each cause 5
+    find, and whether another logged find stood on that frontier's goal cell."""
+    cell = lambda x, y: (math.floor(x / CELL_M + 1e-6), math.floor(y / CELL_M + 1e-6))       # noqa: E731
+    stood = {}
+    for r in everyone:
+        for f in r["frames"]:
+            stood.setdefault((r["house"], cell(*f[1:3])), set()).add(key(r)[:3])
+    far = lambda r: max(math.dist(r["frames"][0][1:3], f[1:3]) for f in r["frames"])         # noqa: E731
+    out = {}
+    mine = [r for r in rows if cause(r) == OFF_MAP]
+    for house in ("all", *sorted({r["house"] for r in mine})):
+        some, nearest, others = [r for r in mine if house in ("all", r["house"])], [], 0
+        for r in some:
+            goal = r["way_on"]["goal"]
+            times = [c[0] for c in r["charges"] if math.dist(c[2], goal) <= RADIUS_M]
+            nearest.append(min(math.dist(min(r["frames"], key=lambda f: abs(f[0] - t))[1:3], goal) for t in times))
+            others += bool(stood.get((r["house"], cell(*goal)), set()) - {key(r)[:3]})
+        out[house] = {
+            "finds": len(some), "middle_m_from_the_goal_at_the_nearest_failure": round(statistics.median(nearest), 2),
+            "within_0.6_m_of_it": sum(n <= RADIUS_M for n in nearest),
+            "another_find_stood_on_its_goal_cell": others,
+            "middle_m_farthest_from_the_start": round(statistics.median(map(far, some)), 1),
+            "middle_percent_of_reachable_floor_known": middle([100.0 * r["reach"][1] / r["reach"][0] for r in some]),
+            "goals_failed": sum(len(r["charges"]) for r in some),
+            "held_by_the_veto": sum("vetoed" in str(c[7]) for r in some for c in r["charges"]),
+            "at": dict(Counter(str(c[7]).split(", ")[-1] for r in some for c in r["charges"]).most_common())}
+    timed = [r for r in rows if cause(r) == TIME]
+    out["out of time, for comparison"] = {"finds": len(timed), "middle_m_farthest_from_the_start":
+                                          round(statistics.median(map(far, timed)), 1) if timed else None}
+    return out
+
+
 def given(name, ranked):
     """W1: the two causes that the left-out finds are given to, in turn: the
     named one (the largest when none is) and the next. When 4 and 5 are named
@@ -231,6 +266,7 @@ def score(rows):
         "if_the_order_were_reversed": dict(Counter(cause(r, CAUSES[-2::-1] + (OTHER,)) for r in kept).most_common()),
         "several_things_of_the_name": sum(len(r["things"]) > 1 for r in kept),
         "beside": beside(kept), "time_left": time_left(kept),
+        "afterwards": afterwards(kept, rows),
         "apart": {"finds": len(apart), "same": len(kept2), "causes": table(kept2), "time_left": time_left(kept2)}}
 
 

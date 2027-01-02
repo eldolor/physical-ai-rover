@@ -1,0 +1,1165 @@
+[
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 19,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 7,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 19,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 12,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 8,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 5,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 1,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 14,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 1,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 7,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 16,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 12,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 8,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 2,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 16,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 25,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 13,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 36,
+  "find": "first",
+  "cause": 1,
+  "fits": [
+   1
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 42,
+  "find": "first",
+  "cause": 1,
+  "fits": [
+   1,
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 27,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 56,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 6,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 34,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 57,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 20,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 26,
+  "find": "first",
+  "cause": 1,
+  "fits": [
+   1,
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 49,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 15,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 45,
+  "find": "first",
+  "cause": 1,
+  "fits": [
+   1,
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 27,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 16,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 32,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 21,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 30,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 33,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 35,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 3,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 39,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 37,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 27,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 37,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 31,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 28,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 28,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 22,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 56,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 49,
+  "find": "first",
+  "cause": 6,
+  "fits": [
+   6
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 10,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 45,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 45,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 52,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 31,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 47,
+  "find": "first",
+  "cause": 1,
+  "fits": [
+   1
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 14,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 2,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 11,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 43,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 5,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 17,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 5,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 14,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 10,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 21,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 13,
+  "find": "first",
+  "cause": 4,
+  "fits": [
+   4
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 17,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 41,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 53,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 56,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 47,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 17,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 34,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 29,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 15,
+  "find": "first",
+  "cause": 4,
+  "fits": [
+   4
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 16,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 53,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 38,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 58,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 59,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 23,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 37,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 58,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 10,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 23,
+  "find": "first",
+  "cause": 4,
+  "fits": [
+   4
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 39,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 5,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 53,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 22,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 2,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "home_first_floor",
+  "k": 35,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 13,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 8,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "home_first_floor",
+  "k": 57,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 22,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 41,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 22,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 48,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 47,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 46,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 46,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 59,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 50,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 52,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 34,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 2,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 35,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "complex_house_hazards",
+  "k": 29,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "complex_house_hazards",
+  "k": 26,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 33,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 27,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 53,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 40,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 0,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 0,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 41,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4621,
+  "house": "scaled_house",
+  "k": 15,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ },
+ {
+  "seed": 4620,
+  "house": "scaled_house",
+  "k": 17,
+  "find": "first",
+  "cause": 5,
+  "fits": [
+   5
+  ]
+ }
+]

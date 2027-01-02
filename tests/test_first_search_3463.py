@@ -26,7 +26,6 @@ TWO = ((0, 0), (2, 0))          # two things of the name: one on the map, one of
 # For each two causes that one find can fit: a row that fits both, and one that fits the later alone.
 BOTH = {
     (why.MISSED, why.UNSEEABLE): (made_up(hit=[0], viewing=()), made_up(viewing=())),
-    (why.MISSED, why.COUNTED): (made_up(hit=[0], seen="010"), made_up(seen="010")),
     (why.MISSED, why.GIVEN_UP): (made_up(hit=[0]), made_up()),
     (why.MISSED, why.OFF_MAP): (made_up(hit=[0], known=".?."), made_up(known=".?.")),
     (why.MISSED, why.TIME): (made_up(hit=[0], ended="out_of_budget"), made_up(ended="out_of_budget")),
@@ -51,6 +50,11 @@ def test_the_first_cause_that_fits_wins_and_the_order_is_what_decides(pair):
     assert why.cause(both, order=pair[::-1]) == pair[1]         # the other way round
     alone = why.answers(later_alone)
     assert not alone[pair[0]] and why.cause(later_alone) == pair[1]
+
+
+def test_counted_as_seen_is_asked_only_of_a_find_with_no_frame_of_the_target():
+    assert why.cause(made_up(seen="010")) == why.COUNTED
+    assert not why.answers(made_up(hit=[0], seen="010"))[why.COUNTED]
 
 
 def test_given_up_and_out_of_time_never_fit_one_find_and_other_is_what_is_left():
@@ -78,3 +82,61 @@ def test_w1_gives_the_left_out_finds_to_the_named_cause_and_then_to_the_next():
     assert why.given(why.OFF_MAP, ranked) == (why.OFF_MAP, why.GIVEN_UP)
     assert why.given(None, ranked) == (why.OFF_MAP, why.GIVEN_UP)
     assert why.given("4 and 5, given up", ranked) == (why.GIVEN_UP, why.TIME)
+
+
+# ---------- the run's numbers, off the committed rows ----------
+
+@pytest.fixture(scope="module")
+def rows():
+    return why.read(HERE / "why-rows.jsonl.gz")
+
+
+@pytest.fixture(scope="module")
+def got(rows):
+    return why.score(rows)
+
+
+def test_the_committed_score_is_the_rows_own(got):
+    assert json.loads((HERE / "score.json").read_text()) == json.loads(json.dumps(got))
+
+
+def test_w1_and_w2_every_find_repeats_and_the_log_changes_nothing(rows, got):
+    assert len(rows) == len({why.key(r) for r in rows}) == 177
+    assert got["W1"]["met"] and got["W1"]["same"] == got["W1"]["judged"] == 116
+    same = json.loads((HERE / "same.json").read_text())
+    assert same["W2_met"] and len(same["rows"]) == 12
+    assert all(r["on"] == r["off"] == r["stored"] and r["whole_row_same"] for r in same["rows"])
+
+
+def test_w3_a_fresh_readers_own_code_gives_the_same_cause_for_all_116(rows):
+    theirs = {why.key(r): r for r in json.loads((HERE / "reader.json").read_text())}
+    judged = {why.key(r): r for r in rows if r["set"] == "judged"}
+    assert theirs.keys() == judged.keys() and len(judged) == 116
+    for i, r in judged.items():
+        assert int(why.cause(r)[0]) == theirs[i]["cause"]
+        assert [int(c[0]) for c in why.CAUSES[:6] if why.answers(r)[c]] == theirs[i]["fits"]
+
+
+def test_w4_names_given_up_off_the_map(got):
+    w4 = got["W4"]
+    assert w4["named"] == why.OFF_MAP and w4["pairs"] == 25
+    assert list(w4["counts"].values()) == [5, 0, 0, 3, 71, 37, 0]
+    assert w4["largest_in_resamples"][why.OFF_MAP] == 1.0
+    assert {h: (c[why.OFF_MAP], c[why.TIME], sum(c.values())) for h, c in got["by_house"].items()} == {
+        "complex_house_hazards": (42, 20, 64), "home_first_floor": (11, 17, 33), "scaled_house": (18, 0, 19)}
+    assert got["apart"]["same"] == 44 and list(got["apart"]["causes"].values()) == [0, 0, 0, 6, 27, 11, 0]
+
+
+def test_w5_every_second_finds_target_can_be_seen_and_reached():
+    w5 = json.loads((HERE / "ceiling.json").read_text())
+    assert w5["W5_met"] and w5["own_check"] == {"found": 97, "pass": 97, "met": True}
+    assert (w5["can_be_seen_and_reached"], w5["second_finds"]) == (120, 120)
+
+
+def test_the_time_left_and_where_the_robot_stood_when_its_goals_failed(got):
+    left = got["time_left"]
+    assert (left[why.GIVEN_UP]["middle_s"], left[why.OFF_MAP]["middle_s"]) == (716.7, 832.0)
+    after = got["afterwards"]["all"]
+    assert after["within_0.6_m_of_it"] == 0 and after["middle_m_from_the_goal_at_the_nearest_failure"] == 2.51
+    assert after["another_find_stood_on_its_goal_cell"] == 60
+    assert (after["held_by_the_veto"], after["goals_failed"]) == (1931, 1972)

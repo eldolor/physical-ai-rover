@@ -1,0 +1,464 @@
+{
+ "note": "simulator, with 3.460's stand-in for the detector",
+ "W1": {
+  "judged": 116,
+  "same": 116,
+  "needed": 106,
+  "left_out": [],
+  "named_with_the_left_out_given": [
+   "5 off the map, given up",
+   "5 off the map, given up"
+  ],
+  "met": true
+ },
+ "W4": {
+  "named": "5 off the map, given up",
+  "of": 116,
+  "pairs": 25,
+  "counts": {
+   "1 in the picture, missed": 5,
+   "2 cannot be seen": 0,
+   "3 counted as seen": 0,
+   "4 on the map, given up": 3,
+   "5 off the map, given up": 71,
+   "6 out of time": 37,
+   "7 other": 0
+  },
+  "shares": {
+   "1 in the picture, missed": 0.0431,
+   "2 cannot be seen": 0.0,
+   "3 counted as seen": 0.0,
+   "4 on the map, given up": 0.0259,
+   "5 off the map, given up": 0.6121,
+   "6 out of time": 0.319,
+   "7 other": 0.0
+  },
+  "largest_in_resamples": {
+   "1 in the picture, missed": 0.0,
+   "2 cannot be seen": 0.0,
+   "3 counted as seen": 0.0,
+   "4 on the map, given up": 0.0,
+   "5 off the map, given up": 1.0,
+   "6 out of time": 0.0,
+   "7 other": 0.0
+  },
+  "given_up_share": 0.6379,
+  "given_up_half_in_resamples": 1.0
+ },
+ "by_house": {
+  "complex_house_hazards": {
+   "1 in the picture, missed": 2,
+   "2 cannot be seen": 0,
+   "3 counted as seen": 0,
+   "4 on the map, given up": 0,
+   "5 off the map, given up": 42,
+   "6 out of time": 20,
+   "7 other": 0
+  },
+  "home_first_floor": {
+   "1 in the picture, missed": 3,
+   "2 cannot be seen": 0,
+   "3 counted as seen": 0,
+   "4 on the map, given up": 2,
+   "5 off the map, given up": 11,
+   "6 out of time": 17,
+   "7 other": 0
+  },
+  "scaled_house": {
+   "1 in the picture, missed": 0,
+   "2 cannot be seen": 0,
+   "3 counted as seen": 0,
+   "4 on the map, given up": 1,
+   "5 off the map, given up": 18,
+   "6 out of time": 0,
+   "7 other": 0
+  }
+ },
+ "by_pair": {
+  "complex_house_hazards, cable": {
+   "5 off the map, given up": 3
+  },
+  "complex_house_hazards, headphones": {
+   "5 off the map, given up": 6,
+   "6 out of time": 5
+  },
+  "complex_house_hazards, keys": {
+   "5 off the map, given up": 4,
+   "6 out of time": 2
+  },
+  "complex_house_hazards, mug": {
+   "1 in the picture, missed": 1,
+   "5 off the map, given up": 6,
+   "6 out of time": 1
+  },
+  "complex_house_hazards, pet bowl": {
+   "1 in the picture, missed": 1,
+   "5 off the map, given up": 5
+  },
+  "complex_house_hazards, shoes": {
+   "5 off the map, given up": 5,
+   "6 out of time": 4
+  },
+  "complex_house_hazards, slippers": {
+   "5 off the map, given up": 3,
+   "6 out of time": 2
+  },
+  "complex_house_hazards, sock": {
+   "5 off the map, given up": 2,
+   "6 out of time": 1
+  },
+  "complex_house_hazards, towel": {
+   "5 off the map, given up": 3,
+   "6 out of time": 3
+  },
+  "complex_house_hazards, toy car": {
+   "5 off the map, given up": 2,
+   "6 out of time": 1
+  },
+  "complex_house_hazards, tv remote": {
+   "5 off the map, given up": 3,
+   "6 out of time": 1
+  },
+  "home_first_floor, cable": {
+   "1 in the picture, missed": 1,
+   "5 off the map, given up": 4,
+   "6 out of time": 3
+  },
+  "home_first_floor, pet bowl": {
+   "4 on the map, given up": 1,
+   "5 off the map, given up": 2,
+   "6 out of time": 3
+  },
+  "home_first_floor, shoe": {
+   "5 off the map, given up": 1,
+   "6 out of time": 3
+  },
+  "home_first_floor, slippers": {
+   "1 in the picture, missed": 1,
+   "5 off the map, given up": 2,
+   "6 out of time": 2
+  },
+  "home_first_floor, sock": {
+   "5 off the map, given up": 1,
+   "6 out of time": 1
+  },
+  "home_first_floor, towel": {
+   "1 in the picture, missed": 1,
+   "6 out of time": 3
+  },
+  "home_first_floor, toy car": {
+   "4 on the map, given up": 1,
+   "5 off the map, given up": 1,
+   "6 out of time": 2
+  },
+  "scaled_house, cable": {
+   "5 off the map, given up": 3
+  },
+  "scaled_house, pet bowl": {
+   "5 off the map, given up": 3
+  },
+  "scaled_house, shoe": {
+   "4 on the map, given up": 1,
+   "5 off the map, given up": 2
+  },
+  "scaled_house, slippers": {
+   "5 off the map, given up": 3
+  },
+  "scaled_house, sock": {
+   "5 off the map, given up": 2
+  },
+  "scaled_house, towel": {
+   "5 off the map, given up": 3
+  },
+  "scaled_house, toy car": {
+   "5 off the map, given up": 2
+  }
+ },
+ "fits": {
+  "1 in the picture, missed": 5,
+  "2 cannot be seen": 0,
+  "3 counted as seen": 0,
+  "4 on the map, given up": 3,
+  "5 off the map, given up": 71,
+  "6 out of time": 40,
+  "7 other": 116
+ },
+ "if_the_order_were_reversed": {
+  "5 off the map, given up": 71,
+  "6 out of time": 40,
+  "4 on the map, given up": 3,
+  "1 in the picture, missed": 2
+ },
+ "several_things_of_the_name": 6,
+ "beside": {
+  "1 in the picture, missed": {
+   "frames_with_it": [
+    1,
+    1,
+    1,
+    4,
+    5
+   ],
+   "answers": {
+    "m": 6,
+    "u": 4,
+    "t": 2
+   },
+   "finds_by_answers": {
+    "u": 2,
+    "mu": 1,
+    "mt": 1,
+    "m": 1
+   }
+  },
+  "2 cannot be seen": {
+   "has_one_not_joined": 0
+  },
+  "3 counted as seen": {
+   "ended": {},
+   "first_covered_from_m": [],
+   "why_not_in_the_picture": {},
+   "all_ticks": {}
+  },
+  "4 on the map, given up": {
+   "view_there": {
+    "not allowed": 3
+   },
+   "view_goals_there": {
+    "aborted: held 3 s, vetoed: forward, scan_footprint": 2,
+    "aborted: held 3 s, vetoed: forward, floor_band": 1
+   }
+  },
+  "5 off the map, given up": {
+   "to_the_nearest_viewing_place": {
+    "state": {
+     "its frontier was on the list": 45,
+     "the whole way is on the map": 26
+    },
+    "a_cell_of_room_all_the_way": {
+     "False": 67,
+     "True": 4
+    },
+    "charges_for_its_own_goal": {
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, scan_footprint": 82,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, floor_band": 16,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: turn left, scan_footprint": 5,
+     "_goal_ended, frontier aborted: held 3 s, None": 3,
+     "_goal_ended, frontier aborted: no path": 3
+    },
+    "charges_for_goals_beside_it": {
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, scan_footprint": 21,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, floor_band": 3,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: turn left, scan_footprint": 1,
+     "_goal_ended, frontier aborted: no path": 1
+    },
+    "charged_for_its_own_goal": 41,
+    "charged_only_for_goals_beside_it": 4
+   },
+   "to_the_target_itself": {
+    "state": {
+     "its frontier was on the list": 71
+    },
+    "a_cell_of_room_all_the_way": {
+     "False": 69,
+     "True": 2
+    },
+    "charges_for_its_own_goal": {
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, scan_footprint": 124,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, floor_band": 41,
+     "_goal_ended, frontier aborted: no path": 6,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: turn left, scan_footprint": 5,
+     "_goal_ended, frontier aborted: held 3 s, None": 4,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: turn right, scan_footprint": 3
+    },
+    "charges_for_goals_beside_it": {
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, scan_footprint": 27,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: forward, floor_band": 4,
+     "_goal_ended, frontier aborted: held 3 s, vetoed: turn left, scan_footprint": 1,
+     "_goal_ended, frontier aborted: no path": 1
+    },
+    "charged_for_its_own_goal": 68,
+    "charged_only_for_goals_beside_it": 3
+   },
+   "no_frontier_left_at_all": 0
+  },
+  "6 out of time": {
+   "on_the_map": 7,
+   "middle_seconds": {
+    "blocked turn or step": 10.5,
+    "driving": 602.5,
+    "goal live, not moving": 257.6,
+    "turning": 214.0,
+    "waiting": 95.7
+   },
+   "share_of_reachable_floor_known": 63.5
+  },
+  "7 other": {
+   "ended": []
+  }
+ },
+ "time_left": {
+  "4 on the map, given up": {
+   "finds": 3,
+   "middle_s": 716.7,
+   "least_s": 462.4,
+   "most_s": 767.9,
+   "by_house": {
+    "home_first_floor": [
+     2,
+     589.5
+    ],
+    "scaled_house": [
+     1,
+     767.9
+    ]
+   }
+  },
+  "5 off the map, given up": {
+   "finds": 71,
+   "middle_s": 832.0,
+   "least_s": 30.5,
+   "most_s": 1040.9,
+   "by_house": {
+    "complex_house_hazards": [
+     42,
+     746.4
+    ],
+    "home_first_floor": [
+     11,
+     766.4
+    ],
+    "scaled_house": [
+     18,
+     1001.9
+    ]
+   }
+  }
+ },
+ "afterwards": {
+  "all": {
+   "finds": 71,
+   "middle_m_from_the_goal_at_the_nearest_failure": 2.51,
+   "within_0.6_m_of_it": 0,
+   "another_find_stood_on_its_goal_cell": 60,
+   "middle_m_farthest_from_the_start": 3.3,
+   "middle_percent_of_reachable_floor_known": 15.8,
+   "goals_failed": 1972,
+   "held_by_the_veto": 1931,
+   "at": {
+    "scan_footprint": 1529,
+    "floor_band": 400,
+    "no path": 29,
+    "None": 12,
+    "depth_grid": 2
+   }
+  },
+  "complex_house_hazards": {
+   "finds": 42,
+   "middle_m_from_the_goal_at_the_nearest_failure": 3.89,
+   "within_0.6_m_of_it": 0,
+   "another_find_stood_on_its_goal_cell": 35,
+   "middle_m_farthest_from_the_start": 4.2,
+   "middle_percent_of_reachable_floor_known": 11.3,
+   "goals_failed": 1307,
+   "held_by_the_veto": 1283,
+   "at": {
+    "scan_footprint": 1120,
+    "floor_band": 163,
+    "no path": 15,
+    "None": 9
+   }
+  },
+  "home_first_floor": {
+   "finds": 11,
+   "middle_m_from_the_goal_at_the_nearest_failure": 1.5,
+   "within_0.6_m_of_it": 0,
+   "another_find_stood_on_its_goal_cell": 7,
+   "middle_m_farthest_from_the_start": 2.3,
+   "middle_percent_of_reachable_floor_known": 12.1,
+   "goals_failed": 424,
+   "held_by_the_veto": 422,
+   "at": {
+    "scan_footprint": 339,
+    "floor_band": 81,
+    "depth_grid": 2,
+    "None": 2
+   }
+  },
+  "scaled_house": {
+   "finds": 18,
+   "middle_m_from_the_goal_at_the_nearest_failure": 1.94,
+   "within_0.6_m_of_it": 0,
+   "another_find_stood_on_its_goal_cell": 18,
+   "middle_m_farthest_from_the_start": 1.5,
+   "middle_percent_of_reachable_floor_known": 57.8,
+   "goals_failed": 241,
+   "held_by_the_veto": 226,
+   "at": {
+    "floor_band": 156,
+    "scan_footprint": 70,
+    "no path": 14,
+    "None": 1
+   }
+  },
+  "out of time, for comparison": {
+   "finds": 37,
+   "middle_m_farthest_from_the_start": 11.0
+  }
+ },
+ "apart": {
+  "finds": 45,
+  "same": 44,
+  "causes": {
+   "1 in the picture, missed": 0,
+   "2 cannot be seen": 0,
+   "3 counted as seen": 0,
+   "4 on the map, given up": 6,
+   "5 off the map, given up": 27,
+   "6 out of time": 11,
+   "7 other": 0
+  },
+  "time_left": {
+   "4 on the map, given up": {
+    "finds": 6,
+    "middle_s": 526.5,
+    "least_s": 69.2,
+    "most_s": 1044.4,
+    "by_house": {
+     "complex_house_hazards": [
+      2,
+      120.6
+     ],
+     "home_first_floor": [
+      2,
+      526.5
+     ],
+     "scaled_house": [
+      2,
+      985.1
+     ]
+    }
+   },
+   "5 off the map, given up": {
+    "finds": 27,
+    "middle_s": 647.4,
+    "least_s": 156.2,
+    "most_s": 1027.9,
+    "by_house": {
+     "complex_house_hazards": [
+      19,
+      560.6
+     ],
+     "home_first_floor": [
+      4,
+      320.5
+     ],
+     "scaled_house": [
+      4,
+      951.5
+     ]
+    }
+   }
+  }
+ }
+}
