@@ -9,6 +9,7 @@ docs/plans/ros-alignment/3.460-real-sightings-memory.md; the numbers pinned at
 the bottom are evaluations/real-sightings-3460/'s. Simulator: no detector runs
 here, this is the wiring.
 """
+import hashlib
 import json
 import logging
 import math
@@ -1554,8 +1555,13 @@ def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
 def test_the_counted_run_of_seed_4630_is_recorded_and_it_failed_bar_12():
     """A record of the one counted run (January 2, 2027; simulator, no detector), not a pass: bar 12 FAILED."""
     finds = _finds()
-    rows = [json.loads(x) for x in (Path(finds.__file__).parent / "finds-4630.jsonl").read_text().splitlines()]
+    at = Path(finds.__file__).parent
+    raw = (at / "finds-4630.jsonl").read_text()
+    assert hashlib.sha256(raw.encode()).hexdigest() == (
+        "9acfde96af51b52be617c4adc8b3bd9b1d45565b8be665bd71e149cdd218dd6b")
+    rows = [json.loads(x) for x in raw.splitlines()]
     out = finds.score(rows, 80)
+    assert json.loads(json.dumps(out)) == json.loads((at / "finds-4630-score.json").read_text())
     assert len(rows) == 480 and out["seeds"] == [4630]
     assert (out["first_finds"], out["pairs"], out["missing"], out["extra"], out["twice"]) == (240, 60, 0, 0, 0)
     assert _met(out) == {"bar2": True, "bar3": True, "bar5": False, "bar6": False, "bar11": True, "bar12": False}
@@ -1568,6 +1574,17 @@ def test_the_counted_run_of_seed_4630_is_recorded_and_it_failed_bar_12():
     assert out["bar6"]["not_judged"]["sight"]["driving_events"] == 0
     assert (out["bar11"]["right"], out["bar11"]["reported"]) == (106, 107)
     assert [out["empty_arm"][a]["found"] for a in ("empty", "sight", "full")] == [17, 13, 12]
+
+
+@pytest.mark.parametrize("held, met", [(144, True), (143, False)])
+def test_bar_12_is_72_percent_of_the_things_sighted(held, met):
+    finds = _finds()
+    rows = _find_rows(finds)
+    firsts = [r for r in rows if r["arm"] == "sight" and r["find"] == "first"]
+    for i, r in enumerate(firsts):
+        r.update(things_sighted=2 if i < 20 else 1, things_held=int(i < held))      # 200 things
+    bar = finds.score(rows)["bar12"]
+    assert (bar["things_sighted"], bar["held"], bar["met"]) == (200, held, met)
 
 
 def test_why_the_finds_failed():
