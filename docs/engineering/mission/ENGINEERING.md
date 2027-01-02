@@ -1335,7 +1335,8 @@ own, and only those since the one it measures from are kept. The report's
 `sight_frames` counts every frame by what it came to; the table is in
 `docs/engineering/perception/ENGINEERING.md`, "What counts as a look". **Known
 gap:** odometry gives a net heading, so a turn and its way back wholly between
-two reads does not show, and that frame is joined.
+two reads does not show, and that frame is joined. The longest gap between two reads in the
+tuning runs (seeds 4620 and 4621, 480 finds) was 3.61 s (simulator, no detector).
 
 ### A shutdown right after a mission's end (3.434.B)
 
