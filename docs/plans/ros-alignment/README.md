@@ -689,6 +689,7 @@ board --category <name>` lists one category's open steps.
 | [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 | [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
+| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
@@ -719,7 +720,6 @@ board --category <name>` lists one category's open steps.
 | [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
-| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
