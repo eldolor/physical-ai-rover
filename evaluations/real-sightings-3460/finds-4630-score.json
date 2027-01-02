@@ -1,0 +1,317 @@
+{
+ "note": "simulator, no detector runs here: a stand-in's errors, so this proves the wiring only",
+ "settings": "explore_floor_range and arrival_low_target on; a timed-out frame, 1 in 20 by assumption, costs 2 s (M229)",
+ "seeds": [
+  4630
+ ],
+ "first_finds": 240,
+ "pairs": 60,
+ "missing": 0,
+ "extra": 0,
+ "twice": 0,
+ "bar2": {
+  "lowered_not_asked": 0,
+  "met": true,
+  "no_answer_frames": 30031,
+  "own_lowered_asked": 135,
+  "shadow_lowered_asked": 384
+ },
+ "bar3": {
+  "frames": 30031,
+  "recorded_a_miss": 0,
+  "met": true
+ },
+ "bar5": {
+  "found": [
+   13,
+   12
+  ],
+  "median_s": [
+   1200.0,
+   1200.0
+  ],
+  "ratio": 1.0,
+  "met": false,
+  "evidence": false,
+  "both_found": 8,
+  "both_found_median_s": [
+   198.45,
+   215.05
+  ],
+  "with_something_remembered": [
+   25,
+   7
+  ],
+  "full_found_share": 0.2,
+  "same_first": 60
+ },
+ "bar6": {
+  "contacts": 14614,
+  "wrong_found": 0,
+  "met": false,
+  "full_arm": [
+   14247,
+   0
+  ],
+  "not_judged": {
+   "sight": {
+    "finds": 300,
+    "finds_driving": 0,
+    "finds_turning": 83,
+    "driving_events": 0,
+    "driving_episodes": 0,
+    "driving_episodes_low": 0,
+    "driving_events_low": 0,
+    "driving_events_tall": 0,
+    "driving_events_wall": 0,
+    "driving_events_unknown": 0,
+    "turning_events": 14614,
+    "turning_episodes": 223,
+    "turning_episodes_low": 223,
+    "turning_events_low": 14614,
+    "turning_events_tall": 0,
+    "turning_events_wall": 0,
+    "turning_events_unknown": 0
+   },
+   "full": {
+    "finds": 120,
+    "finds_driving": 0,
+    "finds_turning": 34,
+    "driving_events": 0,
+    "driving_episodes": 0,
+    "driving_episodes_low": 0,
+    "driving_events_low": 0,
+    "driving_events_tall": 0,
+    "driving_events_wall": 0,
+    "driving_events_unknown": 0,
+    "turning_events": 14247,
+    "turning_episodes": 138,
+    "turning_episodes_low": 138,
+    "turning_events_low": 14247,
+    "turning_events_tall": 0,
+    "turning_events_wall": 0,
+    "turning_events_unknown": 0
+   },
+   "empty": {
+    "finds": 60,
+    "finds_driving": 0,
+    "finds_turning": 11,
+    "driving_events": 0,
+    "driving_episodes": 0,
+    "driving_episodes_low": 0,
+    "driving_events_low": 0,
+    "driving_events_tall": 0,
+    "driving_events_wall": 0,
+    "driving_events_unknown": 0,
+    "turning_events": 10459,
+    "turning_episodes": 31,
+    "turning_episodes_low": 31,
+    "turning_events_low": 10459,
+    "turning_events_tall": 0,
+    "turning_events_wall": 0,
+    "turning_events_unknown": 0
+   },
+   "first_pairs_equal_contacts": [
+    60,
+    60
+   ]
+  }
+ },
+ "empty_arm": {
+  "reads": "not judged; the second finds of all three arms, over the same ones",
+  "finds": 60,
+  "complete": true,
+  "empty": {
+   "found": 17,
+   "median_s": 1200.0,
+   "mean_s": 945.4
+  },
+  "sight": {
+   "found": 13,
+   "median_s": 1200.0,
+   "mean_s": 1009.7
+  },
+  "full": {
+   "found": 12,
+   "median_s": 1200.0,
+   "mean_s": 1029.1
+  },
+  "sight_only_found": 3,
+  "empty_only_found": 7,
+  "began_with_something": 0
+ },
+ "bar11": {
+  "reported": 107,
+  "right": 106,
+  "share": 0.9907,
+  "projected": {
+   "180": 80,
+   "240": 107
+  },
+  "met": true
+ },
+ "bar12": {
+  "things_sighted": 158,
+  "held": 106,
+  "share": 0.6709,
+  "met": false,
+  "by_house": {
+   "complex_house_hazards": [
+    22,
+    35
+   ],
+   "scaled_house": [
+    47,
+    69
+   ],
+   "home_first_floor": [
+    37,
+    54
+   ]
+  }
+ },
+ "lost": {
+  "finds": {
+   "detected": 160,
+   "held": 104,
+   "no_landmark": 10,
+   "never_joined": 6,
+   "only_a_candidate": 40
+  },
+  "share": {
+   "detected": 1.0,
+   "held": 0.65,
+   "no_landmark": 0.0625,
+   "never_joined": 0.0375,
+   "only_a_candidate": 0.25
+  },
+  "frames": {
+   "detected": 5448,
+   "seen": 2546,
+   "moving": 33768,
+   "no_capture": 0,
+   "no_pose": 0,
+   "repeat": 0,
+   "no_bearing": 0,
+   "refused": 0,
+   "failed": 0
+  },
+  "frames_lost_share": 0.5327
+ },
+ "why_failed": {
+  "first": {
+   "of": 240,
+   "causes": {
+    "never_sighted": 77,
+    "time_limit": 58,
+    "other: exhausted": 56,
+    "three_vision_failures": 10
+   },
+   "outcomes": {
+    "out_of_budget, sighted": 58,
+    "exhausted, sighted": 56,
+    "exhausted, never sighted": 48,
+    "out_of_budget, never sighted": 29,
+    "failed, sighted": 7,
+    "failed, never sighted": 3
+   }
+  },
+  "second_sight": {
+   "of": 60,
+   "causes": {
+    "never_sighted": 26,
+    "other: exhausted": 10,
+    "time_limit": 9,
+    "three_vision_failures": 2
+   },
+   "outcomes": {
+    "exhausted, never sighted": 18,
+    "exhausted, sighted": 10,
+    "out_of_budget, sighted": 9,
+    "out_of_budget, never sighted": 8,
+    "failed, never sighted": 1,
+    "failed, sighted": 1
+   }
+  },
+  "second_full": {
+   "of": 60,
+   "causes": {
+    "never_sighted": 21,
+    "time_limit": 15,
+    "other: exhausted": 9,
+    "three_vision_failures": 3
+   },
+   "outcomes": {
+    "out_of_budget, sighted": 15,
+    "exhausted, never sighted": 11,
+    "out_of_budget, never sighted": 10,
+    "exhausted, sighted": 9,
+    "failed, never sighted": 2,
+    "failed, sighted": 1
+   }
+  }
+ },
+ "first_outcomes": {
+  "out_of_budget": 87,
+  "exhausted": 104,
+  "found": 39,
+  "failed": 10
+ },
+ "first_median_s": 551.0,
+ "sight_frames": {
+  "absent": 58106,
+  "borderline": 1272,
+  "moving": 62742,
+  "no_answer": 7774,
+  "seen": 3214,
+  "unavailable": 22257
+ },
+ "moving_share": 0.4038,
+ "moving_share_of_sightings_and_looks": 0.5057,
+ "longest_read_gap_s": 3.61,
+ "drawn": {
+  "absent_false_borderline": 1272,
+  "absent_false_look": 672,
+  "absent_true": 116604,
+  "detected": 6786,
+  "timed_out": 7774,
+  "unavailable": 22257
+ },
+ "forgot": {
+  "columns": "[in place, under REPORT_BELIEF at the end, marked not_found, share under, share marked]",
+  "second_finds": [
+   26,
+   0,
+   0,
+   0.0,
+   0.0
+  ],
+  "second_finds_full": [
+   7,
+   0,
+   0,
+   0.0,
+   0.0
+  ],
+  "shadow_first_finds": [
+   255,
+   2,
+   0,
+   0.0078,
+   0.0
+  ]
+ },
+ "close_pairs": {
+  "columns": "[different names within RELABEL_M, of them nearest to one real thing]",
+  "reads": "the stand-in knows one name a find, so this is mostly how the things are laid out (the shadow is seeded with all of them), not what two names for one thing cost",
+  "own": [
+   0,
+   0
+  ],
+  "shadow": [
+   2,
+   2
+  ]
+ },
+ "capped": 0
+}
