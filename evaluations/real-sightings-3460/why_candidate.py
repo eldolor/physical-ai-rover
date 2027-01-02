@@ -230,7 +230,7 @@ def one(want):
 
 
 def main(argv):
-    if len(argv) != 1 and argv[1:] != ["--fixed"]:
+    if not argv or argv[0].startswith("-") or argv[1:] not in ([], ["--fixed"]):
         raise SystemExit(__doc__)
     with ProcessPoolExecutor() as ex, Path(argv[0]).open("x") as f:
         rows = []

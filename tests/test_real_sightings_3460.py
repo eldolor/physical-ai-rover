@@ -1848,3 +1848,6 @@ def test_what_put_the_one_wrong_report_there_is_recorded():
     for r in rows:                      # each find's first joined frame was dropped before the fix, by the rounding
         first = next(f for f in r["log"] if f["why"] == "seen")
         assert 0 < first["motion"]["drove"] - 0.20 < 1e-12
+    assert 0 < hits[0]["motion"]["drove"] - 0.20 < 1e-12        # and so was the one that made the wrong report
+    with pytest.raises(SystemExit):
+        why.main(["--fixed"])                                   # the output's name forgotten
