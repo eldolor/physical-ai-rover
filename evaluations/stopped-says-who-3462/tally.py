@@ -134,7 +134,7 @@ def judge(rows, wheels):
         else:
             print("NOT SEEN 8 wheels:", said)
     print("void runs:", dict(collections.Counter(f"{r['arm']}/{r['cell']}: {r['void']}" for r in rows if r["void"])))
-    print("commits:", {r["sha"] for r in rows}, "misses:", bad)
+    print("commits:", {json.dumps(r["sha"]) for r in rows}, "misses:", bad)
     return bool(bad)
 
 
