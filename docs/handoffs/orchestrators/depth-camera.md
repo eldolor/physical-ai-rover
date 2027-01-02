@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZtPtr1QoDFLQ7bVX7Q (lineage 2 of 8; took over from session_01JbXvZqBLTZLKVu6EfSTi7J, 2027-01-02 05:31 UTC)
+session: session_01JbXvZrtheUPdHm7Bwb9wSq (lineage 3 of 8; took over from session_01JbXvZtPtr1QoDFLQ7bVX7Q, 2027-01-02 07:18 UTC)
 handoff: HANDOFF-2027-01-02b-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M238, 2027-01-02: work starts now; at 99% of the week all work stops until January 2, 13:00 UTC)
 running: 3.461.B (5r) in session_01JbXvZpYdLX6sMkPUwwtTKQ on `plan/3.461-imu-dies-frames-come`, started 2027-01-02 05:31 UTC, estimate 6 h and a `ready`. 3.461.A and 3.464.A are done on their branches, not on `dev`. Next: 3.464.B from `plan/3.464-wheel-loop-stops-vetting`, then 5t
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-02 07:20 (session_01JbXvZtPtr1QoDFLQ7bVX7Q, 3.461.B built, before its count; handoff 2027-01-02b)
+updated: 2027-01-02 07:18 (session_01JbXvZrtheUPdHm7Bwb9wSq, took over; 3.461.B runs, its count not started)
 ---
 
 # depth-camera
