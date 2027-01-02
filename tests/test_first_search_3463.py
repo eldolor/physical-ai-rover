@@ -205,3 +205,46 @@ def test_a_wall_hold_needs_three_seconds_without_a_gap():
     assert mod.runs([0, .9, 1.8, 2.9, 3.8]) == []
     at = [{"goal": [0, 0]}, {"goal": [0.5, 0]}, {"goal": [0, 0.5]}]
     assert mod.lost(at) == 1 and mod.lost(at[:2]) == 0
+
+
+def _module(name):
+    spec_ = importlib.util.spec_from_file_location(f"{name}_3463", HERE / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return mod
+
+
+def test_half_of_the_held_places_are_at_a_cells_corner():
+    """3.463.C: B's rows (simulator, in process). A corner is a quarter of the floor."""
+    mod = _module("corners")
+    assert mod.at_corner(0.60, 0.95) and not mod.at_corner(0.60, 0.75)
+    got = mod.main().values()
+    assert (sum(v["spots"] for v in got), sum(v["at_a_corner"] for v in got)) == (2300, 1222)
+
+
+def test_the_pilots_table_is_its_rows():
+    """3.463.C's pilot (simulator, in process, no bar): only the plan on 5 cm cells drives like nav2."""
+    mod, kept = _module("pilot"), json.loads((HERE / "pilot.json").read_text())
+    assert mod.table(kept["rows"]) == kept["table"]
+    got = {(r["arm"], r["house"]): (r["reached_percent"], round(r["held_an_hour"])) for r in kept["table"]}
+    assert len(kept["rows"]) == 2 * kept["starts"] * len(mod.ARMS) == 128
+    told = {"today": ((6, 348), (9, 325)), "nav2's own plan on 5 cm cells": ((84, 28), (76, 39)),
+            "nav2's own plan on 5 cm cells, 5 cm stop": ((29, 109), (46, 88)),
+            "nav2's own plan, 5 cm stop, explore's stop 20": ((67, 63), (79, 34))}
+    for arm, numbers in told.items():
+        assert tuple(got[arm, h] for h in mod.HOUSES) == numbers
+
+
+def test_the_pilots_plan_keeps_off_a_wall_and_ends_within_nav2s_tolerance():
+    import numpy as np
+    mod = _module("pilot")
+    price = np.ones((20, 40))
+    price[:, 20] = np.inf
+    price[15:, 20] = 1.0
+    way = mod.fine_way(price, (5, 5), (35, 5))
+    assert way[0] == (5, 5) and way[-1] == (35, 5) and all(y >= 15 for x, y in way if x == 20)
+    price[5, 35] = np.inf
+    x, y = mod.fine_way(price, (5, 5), (35, 5))[-1]
+    assert 0 < (x - 35) ** 2 + (y - 5) ** 2 <= 4
+    price[:, 20] = np.inf
+    assert mod.fine_way(price, (5, 5), (35, 5)) is None
