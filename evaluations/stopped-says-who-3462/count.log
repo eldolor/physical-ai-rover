@@ -159,3 +159,10 @@ new-page-old-server brain-stop 17 ok
 new-page-old-server brain-stop 18 ok
 new-page-old-server pressed 19 ok
 new-page-old-server brain-stop 19 ok
+old-page-new-server watchdog 0 ok
+old-page-new-server ended 0 ok
+old-page-new-server pressed 0 ok
+old-page-new-server ended 1 ok
+old-page-new-server watchdog 1 ok
+old-page-new-server ended 2 ok
+old-page-new-server ended 3 ok
