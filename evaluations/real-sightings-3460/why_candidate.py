@@ -68,6 +68,31 @@ def causes(log, ends, top):
     return sorted(fits, key=ORDER.index)
 
 
+def why_no_range(det, returns, bearing, camera, edge_gap_m):
+    """Which row of B's range table this sighting fell in, and its numbers."""
+    from brain import inventory as inv
+    lidar = inv.range_at(returns, bearing)
+    near, floor, cut = inv._floor_casts(det, camera)
+    edge = (lidar is not None and lidar <= inv.MAX_RANGE_M and edge_gap_m is not None
+            and inv.straddles_edge(returns, bearing, edge_gap_m))
+    nums = {"lidar": lidar and round(lidar, 2), "floor": floor and round(floor, 2), "cut": cut}
+    if near is not None:
+        row = "near"
+    elif lidar is None:
+        row = "no_return_and_" + ("cut" if cut else "no_cue" if floor is None else "floor_past_reach")
+    elif edge:
+        row = "edge"
+    elif floor is None:
+        row = "no_cue"
+    elif cut:
+        row = "cut_lidar_past_it" if lidar - floor > inv.FLOOR_PAST_M else "cut_lidar_short"
+    elif abs(lidar - floor) > inv.FLOOR_PAST_M:
+        row = "past_reach_lidar_" + ("farther" if lidar > floor else "nearer")
+    else:
+        row = "past_reach_agree"
+    return {"row": row, **nums}
+
+
 def one(want):
     import logging
     from brain import inventory as inv
@@ -76,7 +101,7 @@ def one(want):
     logging.disable(logging.WARNING)
     log, at, held = [], {}, {"top": 0.0}
     made, join = finds.StandIn.__init__, MissionRunner._join_sight
-    perceive = finds.StandIn.perceive
+    perceive, range_of, moved = finds.StandIn.perceive, inv.Inventory._range_of, MissionRunner._moved_since
 
     def spots(eye):
         return [((c[0] + .5) * finds.CELL_M, (c[1] + .5) * finds.CELL_M)
@@ -106,9 +131,28 @@ def one(want):
         finally:
             entry["said"] = next(iter(Counter(self.counts) - before), None)
 
+    def ranged(self, det, returns, bearing, camera):
+        got = range_of(self, det, returns, bearing, camera)
+        if self is held.get("own"):
+            eye = held["eye"]
+            held["range"] = {**why_no_range(det, returns, bearing, camera, self.edge_gap_m),
+                             "used": got[0] and round(got[0], 2), "from": got[1],
+                             "true": round(min(math.dist(at[log[-1]["n"]][:2], s) for s in spots(eye)), 2)}
+        return got
+
+    def motion(self, asked_at):
+        """The reads `_moved_since` measured from, after it dropped the older ones."""
+        said = moved(self, asked_at)
+        reads = list(self._sight_odo)
+        held["motion"] = {"moving": said, "since_s": round(asked_at - reads[0][0], 2) if reads else None,
+                          "turned": round(sum(abs(finds._wrap(b[2] - a[2])) for a, b in zip(reads, reads[1:])), 1),
+                          "panned": round(sum(abs(b[3] - a[3]) for a, b in zip(reads, reads[1:])), 1),
+                          "drove": round(reads[-1][1] - reads[0][1], 2) if reads else None}
+        return said
+
     def joined(self, capture, frame, scene):
         own = self.inventory
-        held["own"] = own
+        held["own"], held["range"] = own, None
         frames, unplaced = Counter(self.sight_frames), own.unplaced
         looks = {lm.id: len(lm._looks) for lm in own.landmarks}
         join(self, capture, frame, scene)
@@ -118,15 +162,20 @@ def one(want):
         entry["why"] = next(iter(Counter(self.sight_frames) - frames), None)
         entry["ranged"] = entry["why"] == "seen" and own.unplaced == unplaced
         entry["hit"] = [lm.id for lm in own.landmarks if len(lm._looks) > looks.get(lm.id, 0)]
+        entry["range"], entry["motion"] = held["range"], held.get("motion")
+        entry["marks"] = [[lm.id, len(lm._looks), round(lm.score, 2), round(lm.x, 2), round(lm.y, 2)]
+                          for lm in own.landmarks]
         held["top"] = max([held["top"]] + [lm.belief for lm in own.landmarks if right(held["eye"], lm)])
 
     finds.StandIn.__init__, finds.StandIn.perceive, MissionRunner._join_sight = init, looked, joined
+    inv.Inventory._range_of, MissionRunner._moved_since = ranged, motion
     try:
         with tempfile.TemporaryDirectory() as tmp:
             row, _ = finds.find(want["house"], want["k"], want["seed"], "sight",
                                 finds.first_start(want["k"]), InventoryStore(tmp))
     finally:
         finds.StandIn.__init__, finds.StandIn.perceive, MissionRunner._join_sight = made, perceive, join
+        inv.Inventory._range_of, MissionRunner._moved_since = range_of, moved
     eye = held["eye"]
     ends = [{"belief": round(lm.belief, 3), "hits": lm.hits, "misses": lm.misses, "right": right(eye, lm),
              "off_m": round(min(math.dist((lm.x, lm.y), s) for s in spots(eye)), 2)} for lm in held["own"].landmarks]
