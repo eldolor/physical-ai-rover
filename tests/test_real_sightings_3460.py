@@ -15,6 +15,7 @@ import logging
 import math
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -1065,6 +1066,21 @@ def test_all_the_motion_since_half_a_second_before_counts(monkeypatch, turn, dri
     assert b.r.sight_frames["moving"] == lost and b.r.sight_frames["absent"] == (not lost)
 
 
+@pytest.mark.parametrize("path, heading, moved", [
+    ((12.1, 12.3), (0.0, 0.0), False),          # 12.3 - 12.1 is 0.20000000000000107
+    ((12.1, 12.301), (0.0, 0.0), True),
+    ((12.1, 12.1), (251.1, 256.1), False),      # and 256.1 - 251.1 is over 5
+    ((12.1, 12.1), (251.1, 256.11), True)])
+def test_exactly_at_a_limit_is_not_over_it(path, heading, moved):
+    """C10 point 4: at most 0.20 m and 5 degrees, whatever a float's last digit says."""
+    import collections
+    from control.mission_runner import SIGHT_MOVED_M, SIGHT_TURNED_DEG, MissionRunner
+    if not moved:
+        assert path[1] - path[0] > SIGHT_MOVED_M or heading[1] - heading[0] > SIGHT_TURNED_DEG
+    reads = collections.deque([(0.0, path[0], heading[0], 0.0), (1.0, path[1], heading[1], 0.0)])
+    assert MissionRunner._moved_since(SimpleNamespace(_sight_odo=reads), 0.5) is moved
+
+
 def test_a_turn_and_its_way_back_both_count(monkeypatch):
     b = _Bench(monkeypatch)
     b.r._note_odometry(b.r.robot.get_odometry())
@@ -1463,7 +1479,6 @@ def _finds():
 
 def _stand_in(finds, step_deg):
     """20,000 frames of a thing in view 1.5 m off, the robot turning `step_deg` each."""
-    from types import SimpleNamespace
     import random
     grid = SimpleNamespace(x=5.0, y=5.0, theta=0.0, objects={(9, 4): "sock"}, object_heights={"sock": 0.05})
     robot = SimpleNamespace(pass_time=lambda s: None, get_camera_frame=lambda: {

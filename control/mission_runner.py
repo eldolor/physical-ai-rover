@@ -1074,6 +1074,7 @@ LOOK_MATCH_DEG = 15.0    # 3.162: a detection this close to a landmark's bearing
 FRAME_AGE_S = 0.5
 SIGHT_TURNED_DEG = 5.0
 SIGHT_MOVED_M = 0.20
+SIGHT_ROUNDING = 1e-6      # 12.3 - 12.1 is over 0.20: takes up a float's rounding, no motion
 
 
 @dataclass
@@ -5512,7 +5513,8 @@ class MissionRunner:
             return True
         kept = list(reads)
         turned = sum(abs(_wrap_deg(b[2] - a[2])) + abs(b[3] - a[3]) for a, b in zip(kept, kept[1:]))
-        return turned > SIGHT_TURNED_DEG or kept[-1][1] - kept[0][1] > SIGHT_MOVED_M
+        return (turned > SIGHT_TURNED_DEG + SIGHT_ROUNDING
+                or kept[-1][1] - kept[0][1] > SIGHT_MOVED_M + SIGHT_ROUNDING)
 
     def _apart_from_the_tick(self, fn: Callable):
         """`fn()` with its robot requests in a tally of their own (3.208): one

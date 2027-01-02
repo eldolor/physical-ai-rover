@@ -1328,7 +1328,7 @@ path is the one before it and no read is added.
 the turning (the body's and the camera pan's, together) and path between the
 newest odometry read at least that long before the ask and the one read with the
 capture. Each read keeps the pan of the frame it was read with. Over `SIGHT_TURNED_DEG` (5) or
-`SIGHT_MOVED_M` (0.20 m) the frame is `moving` and no evidence. So is one with
+`SIGHT_MOVED_M` (0.20 m), by more than a float's rounding (`SIGHT_ROUNDING`, 1e-6), the frame is `moving` and no evidence. So is one with
 no read old enough, no usable odometry, or a path that shrank (a robot server
 that started again). Reads come from the capture and from `_guarded_vision`'s
 own, and only those since the one it measures from are kept. The report's

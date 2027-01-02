@@ -82,7 +82,7 @@ def over_by_rounding(rows):
     no_read = [d for d in dropped if d[2]["since_s"] is None or d[2]["since_s"] < 0.5]
     rest = [(n, f, m["drove"] - SIGHT_MOVED_M, m["turned"] + m["panned"] - SIGHT_TURNED_DEG)
             for n, f, m in dropped if (n, f, m) not in no_read]
-    only = [d for d in rest if max(d[2:]) <= ROUNDING]
+    only = [d for d in rest if 0 < max(d[2:]) <= ROUNDING]
     other = {n for n, f, *_ in only if all(other_view(h["at"], f["at"]) for h in rows[n]["log"] if h["hit"])}
     above = [max(d[2:]) for d in rest if max(d[2:]) > ROUNDING]
     return {"detections_dropped": len(dropped), "no_read_old_enough": len(no_read),
