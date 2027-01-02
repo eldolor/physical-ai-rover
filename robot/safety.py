@@ -1785,7 +1785,7 @@ class SafetyController:
 
     def tilt_refusal(self, action: str) -> Optional[str]:
         """3.247: why a motion verb may not start (or go on) now: tripped,
-        or the IMU quiet for a straight one. None to go ahead."""
+        or the IMU quiet or dead for a straight one. None to go ahead."""
         if self.tilt is None or action not in _VERBS:
             return None
         straight = action in FORWARD_ACTIONS or action in REVERSE_ACTIONS
@@ -1797,8 +1797,8 @@ class SafetyController:
                 # judged as a resume would be (review: verbs skipped it).
                 why = self.tilt.confirm(VERB_RESUME_M_S if action in FORWARD_ACTIONS
                                         else -VERB_RESUME_M_S)
-            if why is None and straight and self.tilt.unusable():
-                why = "tilt_unusable: the IMU stopped reporting"
+            if why is None and straight:
+                why = self.tilt.straight_refusal()      # 3.461: quiet, or dead
             return why
         except Exception:  # noqa: BLE001
             logger.exception("tilt guard failed")

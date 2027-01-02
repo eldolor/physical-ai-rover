@@ -66,9 +66,16 @@ def guard(mod, rec, cls=None):
     return b, (cls or mod.TiltGuard)(b, clock=b.clock, **gated)
 
 
+def no_dead(d, names):
+    """`d` without `names`, which 3.461 added and the frozen reference has not. No recording here has a dead IMU, so each must be None."""
+    for name in names:
+        assert d.get(name) is None, (name, d[name])
+    return {k: v for k, v in d.items() if k not in names}
+
+
 def fields(g):
     """All that the guard holds, but for the parts it was built from."""
-    return {k: (str(v) if k == "_gate_seq" else copy.deepcopy(v)) for k, v in vars(g).items() if k not in ("robot", "_lock", "_clock", "_record_gate")}
+    return {k: (str(v) if k == "_gate_seq" else copy.deepcopy(v)) for k, v in no_dead(vars(g), ("_dead",)).items() if k not in ("robot", "_lock", "_clock", "_record_gate")}
 
 
 def call(b, g, row):
@@ -95,7 +102,7 @@ def play(rec, rng, cls=None, every=40):
     for i, row in enumerate(rec["calls"]):
         for t in at.get(i, ()):
             bo.t = bn.t = t
-            a, z = go.status(), gn.status()
+            a, z = go.status(), no_dead(gn.status(), ("dead",))
             assert not (z["unusable"] and not a["unusable"]), (i, t, "a new alert")
             saw["status"] += 1
             saw["taken away"] += a.pop("unusable") and not z.pop("unusable", True)
@@ -177,7 +184,16 @@ class Observes(new.TiltGuard):
         return super().status()
 
 
-PLANTS = {"": None, "writes": Writes, "keeps": Keeps, "observes": Observes}
+class Dead(new.TiltGuard):
+    """3.461's new field and key, not None: `no_dead()` must see them."""
+
+    def _update(self, direction):
+        out = super()._update(direction)
+        self._dead = "planted"
+        return out
+
+
+PLANTS = {"": None, "writes": Writes, "keeps": Keeps, "observes": Observes, "dead": Dead}
 
 
 def main():

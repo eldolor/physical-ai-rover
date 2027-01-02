@@ -248,6 +248,7 @@ class FakeEsp32:
         self.feedback_continuous = True           # bool baseFeedbackFlow = 1;
         self.feedback_interval_ms = DEFAULT_FEEDBACK_INTERVAL_MS
         self._last_feedback_at = -math.inf
+        self._imu_flip = 0                       # 3.461: a live IMU's last count
         self._note_setpoint(0.0, 0.0, "boot")
         self.setpoint = [0.0, 0.0]                # m/s, the PID's targets
         self.battery.driving(False)
@@ -541,6 +542,13 @@ class FakeEsp32:
             # (gravity, the body's own acceleration, rotation), in the board's
             # axes; the magnetometer stays zero (nothing reads it).
             frame.update(imu_raw())
+            if frame["ax"] or frame["ay"] or frame["az"]:
+                # 3.461: a live IMU never sends one sample twice for long. The
+                # simulated one without noise does, standing, and would count
+                # as dead. One count of `az` is 1/8192 g; nothing reads `gz`'s.
+                self._imu_flip ^= 1
+                frame["az"] += self._imu_flip
+                frame["gz"] += self._imu_flip
         if self.module_type == MODULE_GIMBAL:
             # baseInfoFeedback(): case 2: pan/tilt from the servos' positions
             pan, tilt = self.gimbal_angles

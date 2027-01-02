@@ -5,57 +5,93 @@
 `PUT /__imu {"how", "pitch_dps"}`. `how`: `ok`; `zeros` (every field 0); `hold` (the last sample over and over: what the
 firmware's source shows; `pitch_dps` puts that nose-up rate in the held gyro, as if the sample were taken in the middle of a
 pitch, `yaw_dps` a turn's rate: the sim's own gyro has no yaw); `accel0` (the accelerometer 0, the gyro live); `gyro` (the gyro held, the accelerometer live). `silent_s`: the
-board says nothing for so long first, as in a reboot. `START=zeros` or `hold`: it is dead before the robot server starts. A healthy IMU has a new sample every 0.1 s, so most go out in two frames, as the Rover's did.
+board says nothing for so long first, as in a reboot. `START=zeros` or `hold`: it is dead before the robot server starts. A healthy IMU has a new sample every 0.1 s, so most go out in two frames, as the Rover's did; `LATE`: the
+share of samples that come 0.1 s late. With `SIM_IMU_NOISE=0` the healthy frames are the fake board's own. `missing`: the frames have no
+IMU fields. `blink`: dead and alive in turn, so many seconds each. `PUT /__tip {"deg"}`: the nose goes down by about so much.
+3.461.A's file was in front of the fake board; this one is behind it, where the wire is.
 `GET /__truth`: the chassis as it is, whatever the IMU says."""
 import collections
 import json
 import math
 import os
+import random
 import time
 
 import room
 
 room.patch(with_drop=True)
 from robot.attitude import GYRO_LSB_PER_DPS  # noqa: E402
+from sim import fake_esp32  # noqa: E402
+
+fake_esp32.GIMBAL_DEG_PER_S = float(os.environ.get("SERVO_DPS") or fake_esp32.GIMBAL_DEG_PER_S)      # 135: a look takes 1.33 s (3.459)
 from sim.body_server import app as inner  # noqa: E402
+from sim.chassis_tilt import add_bump  # noqa: E402
 
 body, board = inner.state.body, inner.state.board
-real, REFRESH_S = body.imu_raw, 0.1
-fault, last = {"how": "ok", "t": None}, {"raw": real(), "sent": None, "at": 0.0}
+IMU = ("ax", "ay", "az", "gx", "gy", "gz")
+ACCEL, GYRO = IMU[:3], IMU[3:]
+NOISE, LATE = os.environ.get("SIM_IMU_NOISE") == "1", float(os.environ.get("LATE") or 0)
+REFRESH_S = 0.09                                 # a new sample every second frame, 0.1 s: under it, so that a frame a little early does not wait for the next
+fault, last, back = {"how": "ok", "t": None}, {"raw": None, "sent": None, "at": 0.0, "due": REFRESH_S}, {"t": None}
+log, _write = collections.deque(maxlen=400), board._write      # the IMU fields as the board sent them
 
 
-def imu_raw():
-    how = fault["how"]
-    if how in ("ok", "accel0", "gyro") and time.monotonic() - last["at"] >= REFRESH_S:      # by time: the sim's own tick asks here too
-        held = {k: last["raw"][k] for k in ("gx", "gy", "gz")} if how == "gyro" else {}
-        last.update(raw={**real(), **held}, at=time.monotonic())
-    out = dict(last["raw"])
+def dead_now(t):
+    """`blink`: dead for so long, alive for so long, in turn."""
+    blink = fault.get("blink")
+    return fault["how"] != "ok" and not (blink and int((t - fault["t"]) / blink) % 2)
+
+
+def spoiled(raw, t):
+    """What the board sends for the healthy sample `raw`."""
+    how = fault["how"] if dead_now(t) else "ok"
     if how == "zeros":
-        out = {k: 0 for k in out}
-    elif how == "accel0":
-        out.update(ax=0, ay=0, az=0)
-    elif how == "hold":
+        return dict.fromkeys(IMU, 0)
+    if how == "accel0":
+        return {**raw, **dict.fromkeys(ACCEL, 0)}
+    if how == "gyro":
+        return {**raw, **{k: fault["held"][k] for k in GYRO}}
+    if how == "hold":
+        out = dict(fault["held"])
         if fault.get("pitch_dps") is not None:
             out["gy"] = int(round(-fault["pitch_dps"] * GYRO_LSB_PER_DPS))
         if fault.get("yaw_dps") is not None:
             out["gz"] = int(round(fault["yaw_dps"] * GYRO_LSB_PER_DPS))
-    last["sent"] = out
-    return out
+        return out
+    return raw
+
+
+def write(frame):
+    """The last thing before the wire, so the fake board's own moving counts (3.461.B) cannot bring a held sample to life."""
+    if frame.get("T") == 1001:
+        t, own = time.monotonic(), {k: frame[k] for k in IMU}
+        if not NOISE:
+            last["raw"] = own                    # the fake board as it is: a new sample in every frame
+        elif last["raw"] is None or t - last["at"] >= last["due"]:
+            last.update(raw=own, at=t, due=REFRESH_S + (0.1 if random.random() < LATE else 0.0))
+        if fault.get("held") is None:
+            fault["held"] = dict(last["sent"] or last["raw"])
+        if fault["how"] == "missing" and dead_now(t):
+            frame = {k: v for k, v in frame.items() if k not in IMU}
+        else:
+            last["sent"] = spoiled(last["raw"], t)
+            frame = {**frame, **last["sent"]}
+            log.append([t, *(last["sent"][k] for k in IMU)])
+            if fault["how"] == "ok" and back["t"] is None:
+                back["t"] = t                    # the first good frame since the IMU was told to live
+    return _write(frame)
 
 
 if os.environ.get("START"):
     fault.update(how=os.environ["START"], t=time.monotonic())
-body.imu_raw = imu_raw
-log, _write = collections.deque(maxlen=400), board._write      # the IMU fields as the board sent them
-
-
-def write(frame):
-    if frame.get("T") == 1001:
-        log.append([frame[k] for k in ("ax", "ay", "az", "gx", "gy", "gz")])
-    return _write(frame)
-
-
 board._write = write
+
+
+def tip(deg):
+    """A strip under the rear axle: the nose goes down by about `deg`. The robot faces east (`room.py`)."""
+    w = body.world
+    x, y = w.x * room.CELL_M - 0.0855, w.y * room.CELL_M
+    add_bump(w, (x, y - 0.2), (x, y + 0.2), 0.05, 0.171 * math.sin(math.radians(deg)))
 
 
 def truth():
@@ -64,20 +100,23 @@ def truth():
     com = body.com_xy_m()[0]
     return {"now": time.monotonic(), "x_m": round(x, 4), "pitch_deg": round(math.degrees(c.pitch), 2), "wheels_down": c.wheels_down,
             "fallen": c.fallen, "to_edge_m": None if line is None else round(line - x, 4),
-            "com_over": line is not None and com >= line, "sent": list(log), "imu": last["sent"], "how": fault["how"], "died": fault["t"]}
+            "com_over": line is not None and com >= line, "sent": [x[1:] for x in log], "sent_at": [round(x[0], 4) for x in log], "imu": last["sent"], "how": fault["how"], "died": fault["t"], "back": back["t"]}
 
 
 async def app(scope, receive, send):
     path = scope.get("path")
-    if scope["type"] != "http" or path not in ("/__imu", "/__truth"):
+    if scope["type"] != "http" or path not in ("/__imu", "/__truth", "/__tip"):
         return await inner(scope, receive, send)
     got = json.loads((await receive()).get("body") or b"{}")
     with board.lock:
         if path == "/__imu":
             fault.clear()
             fault.update(got, t=time.monotonic())
+            back["t"] = None
             if got.get("silent_s"):
                 board.silent_until = time.monotonic() + got["silent_s"]
+        if path == "/__tip":
+            tip(got["deg"])
         out = json.dumps(truth()).encode()
     await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
     await send({"type": "http.response.body", "body": out})

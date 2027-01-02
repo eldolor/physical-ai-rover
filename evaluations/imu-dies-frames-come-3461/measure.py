@@ -35,14 +35,16 @@ DEATHS = {"ok": {"how": "ok"}, "zeros": {"how": "zeros"}, "hold": {"how": "hold"
 
 
 class Stack:
-    def __init__(self, edge=None, seen=False, design=False, start=""):
+    def __init__(self, edge=None, seen=False, design=False, start="", repo=REPO, **more):
         self.procs, self.shm, self.log = [], f"p3461_{uuid.uuid4().hex[:8]}", tempfile.TemporaryFile("w+")
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
-        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE=os.environ.get("NOISE", "1"), PYTHONPATH=f"{REPO}:{HERE}", APP_SHARED_SECRET=CODE,
+        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE=os.environ.get("NOISE", "1"), PYTHONPATH=f"{repo}:{HERE}", APP_SHARED_SECRET=CODE,
                     SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, WORLD_MODE="none",
                     ROBOT_DRIVE="direct", OMP_NUM_THREADS="1", **({"EDGE_M": str(edge)} if edge else {}), SEEN="1" if seen else "0", START=start)
+        base.update(more)
+        self.repo = repo
         try:
             self.body = self.http(self._start("body:app", base), "sim")
             sensors = self._start("sensors:app", base)
@@ -63,7 +65,7 @@ class Stack:
             s.bind(("127.0.0.1", 0))
             port = s.getsockname()[1]
         p = subprocess.Popen([sys.executable, "-m", "uvicorn", target, "--app-dir", str(HERE), "--host", "127.0.0.1", "--port", str(port),
-                              "--log-level", "warning"], cwd=REPO, env=env, stderr=self.log, stdout=self.log)
+                              "--log-level", "warning"], cwd=self.repo, env=env, stderr=self.log, stdout=self.log)
         self.procs.append(p)
         url, end = f"http://127.0.0.1:{port}", now() + 60
         while now() < end and p.poll() is None:

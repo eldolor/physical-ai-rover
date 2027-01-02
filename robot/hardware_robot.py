@@ -88,7 +88,7 @@ from robot.frame_log import FrameLog, stamp
 from robot.interface import (
     RobotInterface, WheelFeedbackLost, unusable_attitude, unusable_battery, unusable_grid,
     unusable_odometry, unusable_scan, unusable_wheels)
-from robot.attitude import AttitudeEstimator
+from robot.attitude import AttitudeEstimator, ImuAlive
 from robot.serial_port import open_serial  # moved 3.266; tests import it from here too
 from robot.body import BodyDescription, load_body, nominal as _nominal_body
 
@@ -378,6 +378,7 @@ class HardwareRobot(RobotInterface):
         # (`ax`..`gz`), on the host (robot/attitude.py); `imu_frames` counts
         # the frames that carried a usable reading.
         self._attitude = AttitudeEstimator()
+        self._imu_alive = ImuAlive()    # 3.461: an IMU can die while frames come
         self.imu_frames = 0
         self.imu_dropped = 0
         self.last_imu_drop: Optional[str] = None
@@ -579,6 +580,7 @@ class HardwareRobot(RobotInterface):
                     "imu_frames": self.imu_frames,          # 3.247
                     "imu_dropped": self.imu_dropped,
                     "last_imu_drop": self.last_imu_drop,
+                    "imu_deaths": self._imu_alive.deaths,   # 3.461
                     "track_scrub": self.track_scrub,
                     "link_error": self.link_error,
                     "command_route": "serial" if self._http is None else "http",
@@ -736,6 +738,8 @@ class HardwareRobot(RobotInterface):
             try:
                 if self._attitude.update(frame, now, (speed[0] + speed[1]) / 2.0):
                     self.imu_frames += 1
+                # 3.461: after the estimator, which gets every sample as before.
+                self._imu_alive.feed(frame, now)
             except (KeyError, TypeError, ValueError, OverflowError) as e:
                 self.imu_dropped += 1
                 self.last_imu_drop = f"{type(e).__name__}: {e}"[:120]
@@ -941,11 +945,13 @@ class HardwareRobot(RobotInterface):
     def get_attitude(self) -> dict:
         """3.247: pitch and roll from the board's IMU, while its frames are
         fresh; `age_s` since the frame it is from. A board with no IMU (its
-        accelerometer reads no gravity) answers unusable."""
+        accelerometer reads no gravity) answers unusable. `dead` (3.461): why
+        the IMU counts as dead though its frames still come, else None; the
+        angle is still told, held or half live, for the tilt guard to judge."""
         with self._lock:
-            if not self._fresh():
-                return unusable_attitude()
-            return self._attitude.reading(time.monotonic(), FEEDBACK_STALE_S)
+            out = (self._attitude.reading(time.monotonic(), FEEDBACK_STALE_S)
+                   if self._fresh() else unusable_attitude())
+            return {**out, "dead": self._imu_alive.why}
 
     def get_odometry(self) -> dict:
         with self._lock:

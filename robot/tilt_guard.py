@@ -51,6 +51,12 @@ is judged without the allowance (`confirm()`, asked by
 An IMU that has reported and stops: straight moves are refused
 (`tilt_unusable`), turns are not -- as for a blind lidar.
 
+**Dead** (3.461). An IMU can die while its frames still come (`dead` in the
+attitude, `robot/attitude.py`'s `ImuAlive`). Its angle is judged all the same,
+so what it still feels trips as before, on a turn too. Then straight moves are
+refused as above, and there is no braking allowance: the stop that the refusal
+makes would earn one and raise the trip just then.
+
 **Record mode** (3.331.G, the user 2026-12-04: "Record below 2 cm hard
 limit"), for the attended edge runs only. A second threshold,
 `HARD_DROP_M` (2.0 cm). A read that would trip as above but whose dipped
@@ -268,6 +274,13 @@ def dips(pitch_dev_deg: float, roll_dev_deg: float, half_track: float, axles: tu
     return -(front_x * s) + side, -(rear_x * s) + side
 
 
+def _dead_now(att: dict, kept: Optional[str]) -> Optional[str]:
+    """3.461: why the IMU is dead, after the body answered `att`. Only a
+    usable answer that says nothing of a death takes one back: a read that
+    failed or is unusable never does."""
+    return att.get("dead") or (None if att.get("usable") is True else kept)
+
+
 class TiltGuard:
     """The attitude veto. One per robot server, shared by its controllers;
     the wheel loop and a verb read it from two threads, so every read and
@@ -304,6 +317,7 @@ class TiltGuard:
         self.front_allow = 0.0
         self.rear_allow = 0.0
         self._last_att: Optional[tuple] = None   # (pitch, roll) of the last usable read
+        self._dead: Optional[str] = None         # 3.461: why the IMU is dead, by the last read
         # 3.331.G: record mode (`record_at_start()`); off, none of it acts.
         self.record = bool(record)
         self.hard_drop_m = HARD_DROP_M
@@ -466,7 +480,9 @@ class TiltGuard:
         wheels = self._wheels()
         now = self._clock()
         with self._lock:
-            self.front_allow, self.rear_allow = self._allowances(now, wheels)
+            self._dead = _dead_now(att, self._dead)
+            allow = self._allowances(now, wheels)          # its history goes on when dead (3.461)
+            self.front_allow, self.rear_allow = (0.0, 0.0) if self._dead else allow
             if not att.get("usable"):
                 return self.state
             self._last_usable_at = now
@@ -633,6 +649,17 @@ class TiltGuard:
             return (self._last_usable_at is not None
                     and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
 
+    def straight_refusal(self) -> Optional[str]:
+        """Why a straight move is refused though nothing tripped: the IMU
+        went quiet, or it is dead though its frames come (3.461, by the last
+        read: every vet reads first). None: it may go."""
+        if self.unusable():
+            return "tilt_unusable: the IMU stopped reporting"
+        with self._lock:
+            if self._dead and self._last_usable_at is not None:
+                return f"tilt_unusable: the IMU is dead ({self._dead})"
+        return None
+
     # -- the veto --------------------------------------------------------
 
     def _backoff_left_m(self) -> float:
@@ -643,15 +670,15 @@ class TiltGuard:
 
     def limit(self, v_m_s: float, omega: float) -> tuple:
         """(v, omega, reason): what a motion may do now. Watching: as asked
-        (or a straight move refused if the IMU went quiet). Backing: only a
+        (or a straight move refused if the IMU went quiet or died). Backing: only a
         straight move away from the dip, at most `BACKOFF_M_S` and what is
         left of `backoff_m` in one period. Holding: nothing."""
-        quiet = self.unusable()
+        gone = self.straight_refusal()
         with self._lock:
             state = self.state
             if state in (OFF, WATCHING):
-                if quiet and v_m_s:
-                    return 0.0, omega, "tilt_unusable: the IMU stopped reporting"
+                if gone and v_m_s:
+                    return 0.0, omega, gone
                 return v_m_s, omega, None
             why = self._why()
             if state == HOLDING:
@@ -724,14 +751,18 @@ class TiltGuard:
         then, the body is asked too: an attitude it can give now is no quiet
         IMU. Asked outside `_lock`, as `_update()` does, so a slow body holds
         no vet. Writes nothing: the veto asks `unusable()`, which still counts
-        from the guard's own last read."""
+        from the guard's own last read. 3.461: `dead` names the rule by which
+        the IMU is dead though its frames come, and then `unusable` is True. It
+        is the guard's last read's, or the body's when the body is asked."""
         with self._lock:
             left = None
             if self.state == BACKING:
                 left = round(100 * max(0.0, self.backoff_m - self._backed_m), 1)
             unusable = (self._last_usable_at is not None
                         and self._clock() - self._last_usable_at > UNUSABLE_AFTER_S)
+            known = self._last_usable_at is not None       # else there is no IMU, and none to be dead
             told = {"state": self.state, "unusable": unusable,
+                    "dead": self._dead if known else None,
                     # The board's axis map is a placeholder until 3.247.B
                     # reads it off the Rover: a wrong sign misses a dip.
                     "imu_axes_measured": attitude.IMU_AXES_MEASURED,
@@ -754,7 +785,11 @@ class TiltGuard:
                     "record_refused": self.record_refused}
         if unusable:
             try:
-                told["unusable"] = self.robot.get_attitude().get("usable") is not True
+                att = self.robot.get_attitude()
+                told["unusable"] = att.get("usable") is not True
+                told["dead"] = _dead_now(att, told["dead"])
             except Exception:  # noqa: BLE001 -- a body that cannot say: the guard's clock stands
                 pass
+        if told["dead"]:
+            told["unusable"] = True
         return told

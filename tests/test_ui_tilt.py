@@ -75,6 +75,26 @@ def test_a_trip_is_shown_with_clear_and_clear_clears_it(browser, twin_server, ta
     page.close()
 
 
+def test_a_dead_imu_is_said_and_goes_when_it_lives(browser, twin_server):
+    """3.461, bar 10: the IMU is dead though its frames come. The sentence is the one of an IMU that stopped."""
+    holder = {"now": {**WATCHING, "unusable": True, "dead": "accel_repeats"}}
+    page, errors = open_twin(browser, twin_server, engineer=False, tab="drive")
+    _rig(page, holder, [])
+    alert = page.locator("#tilt-alert")
+    sync_api.expect(alert).to_be_visible(timeout=5000)
+    sync_api.expect(alert).to_contain_text("can't feel which way it's tipped right now, so it won't drive straight. It can still turn.")
+    sync_api.expect(page.locator("#btn-tilt-clear")).to_be_hidden()  # nothing to clear: it comes back by itself
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    d = os.environ.get("UI_SHOTS")
+    if d:
+        Path(d).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(d) / "twin-3.461-dead-imu.png"), full_page=False)
+    holder["now"] = {**WATCHING, "dead": None}
+    sync_api.expect(alert).to_be_hidden(timeout=5000)
+    assert errors == []
+    page.close()
+
+
 def test_backing_away_is_shown_too_and_watching_is_not(browser, twin_server):
     holder, asked = {"now": {**HOLDING, "state": "backing", "backoff_left_cm": 9.5}}, []
     page, errors = open_twin(browser, twin_server, engineer=False, tab="drive")

@@ -162,7 +162,7 @@ def test_the_veto_is_the_same_on_a_live_servers_calls(path):
     for _ in range(3):
         taken += replay.play(rec, rng)["taken away"]
     assert taken                                                 # and there `status()` did ask the body
-    for plant in ("writes", "keeps", "observes"):
+    for plant in ("writes", "keeps", "observes", "dead"):        # "dead": 3.461's own field and key are None in these
         with pytest.raises(AssertionError):
             for _ in range(5):
                 replay.play(rec, rng, replay.PLANTS[plant])

@@ -66,6 +66,18 @@ MAX_GAP_S = 0.5
 # steps), so a derivative over one 50 ms frame would be mostly that step.
 ACCEL_WINDOW_S = 0.25
 ACCEL_CLAMP_M_S2 = 1.5
+# 3.461: an IMU that dies while the board's frames go on. The stock firmware
+# sends the last sample again when a read fails, and nothing in the frame says
+# how old it is. So: dead when for this long, and for at least this many
+# frames, no frame brought a new accelerometer triple, or a new gyro triple, or
+# a plausible gravity.
+DEAD_S = 0.40                  # [PLACEHOLDER] until the Rover's recording (3.461, bar 11)
+DEAD_FRAMES = 5
+# Alive again after this long in which none of the three was missing for
+# DEAD_S / 2: three times FILTER_TAU_S, so the angle held while it was dead
+# has faded to 5%.
+ALIVE_S = 1.5
+DEAD_RULES = ("accel_repeats", "gyro_repeats", "no_gravity")
 
 
 def _axis(raw: dict, prefix: str, body_axis: str) -> float:
@@ -94,6 +106,63 @@ def raw_from_body(f_g: tuple, w_dps: tuple) -> dict:
             key, sign = IMU_AXES[axis]
             out[prefix + key] = int(round(sign * v * scale))
     return out
+
+
+class ImuAlive:
+    """3.461: does the IMU still measure? It looks at the same raw samples as
+    the estimator and never changes them. `why` is None, or the rule of
+    `DEAD_RULES` that says dead. An IMU that never gave a plausible gravity is
+    no IMU, not a dead one. One thread feeds it; the caller holds its own lock."""
+
+    def __init__(self, dead_s: float = DEAD_S, dead_frames: int = DEAD_FRAMES,
+                 alive_s: float = ALIVE_S):
+        self.dead_s, self.dead_frames, self.alive_s = dead_s, dead_frames, alive_s
+        self.why: Optional[str] = None
+        self.deaths = 0
+        self._good: Optional[dict] = None      # rule -> [t of the last frame that met it, frames since]
+        self._accel: Optional[tuple] = None
+        self._gyro: Optional[tuple] = None
+        self._ok_since: Optional[float] = None
+        self._last_t: Optional[float] = None
+
+    def feed(self, raw: dict, t: float) -> Optional[str]:
+        """Look at one frame's IMU fields, taken at `t` (the estimator's
+        clock). Raises on what `body_reading()` raises on."""
+        accel = tuple(float(raw[k]) for k in ("ax", "ay", "az"))
+        gyro = tuple(float(raw[k]) for k in ("gx", "gy", "gz"))
+        norm = math.sqrt(sum(a * a for a in accel)) / ACCEL_LSB_PER_G
+        gravity = PLAUSIBLE_G[0] <= norm <= PLAUSIBLE_G[1]
+        if self._good is None:
+            if not gravity:
+                return None
+            self._good = {rule: [t, 0] for rule in DEAD_RULES}
+        met = {"accel_repeats": accel != self._accel, "gyro_repeats": gyro != self._gyro,
+               "no_gravity": gravity}
+        self._accel, self._gyro = accel, gyro
+        # A silence between two frames is missing time for all three.
+        missing = self._last_t is not None and t - self._last_t >= self.dead_s / 2
+        self._last_t = t
+        bad = None
+        for rule in DEAD_RULES:
+            good = self._good[rule]
+            if met[rule]:
+                good[:] = [t, 0]
+                continue
+            good[1] += 1
+            missing = missing or t - good[0] >= self.dead_s / 2
+            if bad is None and t - good[0] >= self.dead_s and good[1] >= self.dead_frames:
+                bad = rule
+        if bad:
+            self.deaths += self.why is None
+            self.why, self._ok_since = bad, None
+        elif self.why is not None:
+            if missing:
+                self._ok_since = t if all(met.values()) else None
+            elif self._ok_since is None:
+                self._ok_since = t
+            if self._ok_since is not None and t - self._ok_since >= self.alive_s:
+                self.why = None
+        return self.why
 
 
 class AttitudeEstimator:

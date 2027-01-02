@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.461.A: is the trial design ever looser than today's guard? One world, two robots, one with each guard. Uncounted.
+"""3.461, bars 5 and 5b: is the built guard ever looser than the one before it? One world, two robots, one with each guard.
 
-    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 1500] [--plant unfed|allow|blind]
+    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 5000] [--plant unfed|allow|blind] [--judge] [--ends 6000]
 
-Pure Python: the real `AttitudeEstimator`, and the real `TiltGuard` with and without the design. Each robot has its own estimator,
-its own wheels, which do what its own guard let through (in the order of `robot/safety.py`: update, limit, confirm), and an IMU
+Pure Python: the real `AttitudeEstimator` and `ImuAlive`; today's guard is `tests/tilt_guard_reference.py` (frozen), the design's is
+`robot/tilt_guard.py` as built. (3.461.A's trial wrapped one guard in `alive.py`; that version is at `3c5d25fb6`.) Each robot has its own estimator,
+its own wheels, which do what its own guard let through (in the order of `robot/safety.py`: update, limit, confirm; half of the straight runs as verbs, through `tilt_refusal()`), and an IMU
 that feels its own braking. Both are asked the same moves and get the same noise, the same fault and the same real dip at the
 same time, also if the one has stopped by then: harder than the truth, where a robot that stopped never comes to the edge.
 A run ends at today's first trip, or after 7 s. Looser is: the design on today's own robot (`Rider`: the same frames, wheels and speed) has not
@@ -13,6 +14,10 @@ tripped by the frame where today does (`late_same`). With two robots: today trip
 design lets more through before (`more`). A late
 one is followed for 1.5 s more: within 2 frames or never, what it let through at today's trip, and how far it went on. `felt` counts the trips on a dip that is there and that the IMU can feel at least in part;
 the others are trips on a held rate.
+
+One run in six drives and then turns in place, over a dip that is a roll too: `other_end` counts the trips where the built guard on
+today's robot names another end than today's, and `other_end_unexpected` those that are not the one known case (a turn in place,
+both ends past the limit, today's front allowance still up: it braked from driving forward).
 
 `--plant` breaks the design, to see that this finds it: `unfed` (my first design: a dead IMU is not fed and not usable), `allow` (my
 second: the braking allowance stays), `blind` (a dead IMU is not judged at all)."""
@@ -22,16 +27,38 @@ import json
 import logging
 import math
 import random
+import sys
+from pathlib import Path
 
-from alive import ImuAlive, design
-from robot.attitude import G_M_S2, GYRO_LSB_PER_DPS, AttitudeEstimator, raw_from_body
-from robot.interface import unusable_attitude
-from robot.tilt_guard import BACKING, HOLDING, TiltGuard
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from robot.attitude import G_M_S2, GYRO_LSB_PER_DPS, AttitudeEstimator, ImuAlive, raw_from_body  # noqa: E402
+from robot.interface import unusable_attitude  # noqa: E402
+from robot.safety import VERB_RESUME_M_S, SafetyController  # noqa: E402
+from robot.tilt_guard import BACKING, HOLDING, TiltGuard  # noqa: E402
+from tests import tilt_guard_reference as today  # noqa: E402
 
 logging.disable(logging.CRITICAL)
 FAULTS = ("none", "zeros", "hold", "hold_rate", "accel0", "gyro", "accel", "ax")
 FEELS = ("none", "accel0", "gyro", "accel", "ax")       # something of a real dip still comes through
 R, DT, RAMP = 0.04, 0.05, 1.0
+THEN_TURN = 1 / 6            # the share of runs that drive and then turn in place
+
+
+def refusal_before(guard, way):
+    """`SafetyController.tilt_refusal()` for a straight verb as it was before 3.461 (`dev` at `875f01a63`)."""
+    guard.update(way)
+    why = guard.refuses_verb() or guard.confirm(way * VERB_RESUME_M_S)
+    return why or ("tilt_unusable: the IMU stopped reporting" if guard.unusable() else None)
+
+
+class Verbs:
+    """Enough of a controller for the real `tilt_refusal()`."""
+
+    def __init__(self, guard):
+        self.tilt = guard
+
+    def refusal(self, way):
+        return SafetyController.tilt_refusal(self, "FORWARD" if way > 0 else "REVERSE")
 
 
 class Robot:
@@ -50,14 +77,15 @@ class Robot:
         side = [{"velocity_rad_s": (self.cmd + k * self.turn * 0.086) / R, "position_rad": self.x / R + k * self.a} for k in (-1, 1)]
         return {"usable": True, "left": side[0], "right": side[1], "wheel_radius_m": R}
 
-    def frame(self, t, new, pitch, rate, noise, spoil):
+    def frame(self, t, new, pitch, rate, noise, spoil, roll=0.0):
         """The world moves on to `t`, and the board sends a frame."""
         v = self.v + max(-RAMP * DT, min(RAMP * DT, self.cmd - self.v))
         self.acc, self.v = (v - self.v) / DT, v
         self.x, self.a, self.t = self.x + v * DT, self.a + self.turn * 0.086 * DT / R, t
         if new:
-            p = math.radians(pitch)
-            self.raw = raw_from_body((math.sin(p) + self.acc / G_M_S2 + noise[0], noise[1], math.cos(p) + noise[2]), (noise[3], noise[4] - rate, noise[5]))
+            p, s = math.radians(pitch), math.radians(roll)
+            self.raw = raw_from_body((math.sin(p) + self.acc / G_M_S2 + noise[0], math.sin(s) * math.cos(p) + noise[1], math.cos(p) * math.cos(s) + noise[2]),
+                                     (noise[3], noise[4] - rate, noise[5]))
         sent = self.raw
         if spoil:
             self.held = self.held or dict(self.raw)
@@ -67,10 +95,13 @@ class Robot:
         if not (self.plant == "unfed" and self.alive.why):
             self.est.update(sent, t, self.v)
 
-    def ask(self, v, turn):
-        """(v, turn) let through, as the wheel route vets them."""
+    def ask(self, v, turn, verb=False):
+        """(v, turn) let through, as the wheel route vets them, or a verb's own check in each period."""
         g, way = self.guard, (v > 0) - (v < 0)
-        if v or turn:
+        if v and verb:
+            if refusal_before(g, way) if isinstance(g, today.TiltGuard) else Verbs(g).refusal(way):
+                v = turn = 0.0
+        elif v or turn:
             g.update(way)
             v, turn, _ = g.limit(v, turn)
             if v and g.confirm(v):
@@ -105,7 +136,7 @@ def spoiler(fault, rate):
             "accel": lambda raw, held: {**raw, **{k: held[k] for k in ("ax", "ay", "az")}}, "ax": lambda raw, held: {**raw, "ax": held["ax"]}}.get(fault)
 
 
-def run(seed, out, new_guard, plant, late_rows):
+def run(seed, out, new_guard, plant, late_rows, ends):
     rng = random.Random(seed)
     fault, rate = rng.choice(FAULTS), rng.uniform(-25, 25)
     speed, turn = rng.choice(((1, 0.0), (1, 0.0), (0, 0.5), (1, 0.5), (-1, 0.0))), rng.choice((0.05, 0.1, 0.2, 0.3, 0.5))
@@ -113,9 +144,15 @@ def run(seed, out, new_guard, plant, late_rows):
     start, length = rng.uniform(1.5, 2.5), rng.choice((0.3, 1.0, 9.0))
     dip_at, dip, over, back = start + rng.uniform(-0.3, 2.5), rng.choice((0, -5, -6, -8, 6)), rng.uniform(0.1, 1.0), rng.choice((99, 0.7))
     pause = rng.choice((None, None, rng.uniform(1, 4)))
-    old, new = Robot(TiltGuard), Robot(new_guard, plant)
+    extra = random.Random(f"{seed} extra")      # its own, so that the runs above are 3.461.A's
+    verb, turns_at, roll = bool(v) and not w and extra.random() < 0.5, None, 0.0
+    if extra.random() < THEN_TURN:
+        v, w, verb, pause = extra.choice((-1, 1)) * turn, 0.0, False, None
+        turns_at, roll, dip, over = dip_at - extra.uniform(-0.1, 0.4), extra.choice((-9, -7, 7, 9)), extra.choice((0, 0, -2, 2)), extra.uniform(0.1, 0.5)
+        fault, start, length = extra.choice(("none", "accel0", "accel", "gyro")), max(1.0, turns_at - extra.uniform(0.3, 1.5)), 9.0
+    old, new = Robot(today.TiltGuard), Robot(new_guard, plant)
     rider, same = Rider(new_guard, plant, old), 0
-    last, spoil, n, more, tripped = 0.0, spoiler(fault, rate), 0, 0, None
+    last, spoil, n, more, tripped, turned, other = 0.0, spoiler(fault, rate), 0, 0, None, False, None
     noise, p, pr, after, gone = None, 0.0, 0.0, None, 0.0
     while n * DT < 7 or tripped:
         t = round(n * DT, 3)
@@ -126,13 +163,22 @@ def run(seed, out, new_guard, plant, late_rows):
             noise = [rng.gauss(0, s) for s in (.01, .01, .01, .3, .3, .3)]
         bad = spoil if start <= t < start + length else None
         asked = (0.0, 0.0) if t < 0.5 or pause and pause <= t < pause + 0.5 else (v, w)
+        if turns_at and t >= turns_at:
+            asked = (0.0, 0.5)
+        tipped = roll * min(1.0, max(0.0, (t - dip_at) / over)) if t < dip_at + back else 0.0
         for r in (old, new, rider):
-            r.frame(t, n % 2 == 0, p, pr, noise, bad)
-        rides = rider.ask(*asked)               # first: it reads today's wheels as today's guard finds them, before this command
-        got = [old.ask(*asked), new.ask(*asked)]
+            r.frame(t, n % 2 == 0, p, pr, noise, bad, tipped)
+        rides = rider.ask(*asked, verb)               # first: it reads today's wheels as today's guard finds them, before this command
+        got = [old.ask(*asked, verb), new.ask(*asked, verb)]
         a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
         if a and not tripped:
-            same = not c
+            same, g = not c, old.guard
+            turned = not asked[0] and bool(asked[1])
+            if c and g.last_trip["end"] != rider.guard.last_trip["end"]:
+                known = turned and min(g.front_drop, g.rear_drop) >= g.trip_drop_m and g.front_allow > 0
+                other = "known" if known else "unexpected"
+                ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned,
+                             "front_allow_cm": round(100 * g.front_allow, 2), "rear_allow_cm": round(100 * g.rear_allow, 2), "drove": (v > 0) - (v < 0), "case": other})
         out[fault]["stricter"] += not tripped and not a and abs(rides[0]) < abs(got[0][0])
         if tripped:                                     # today tripped and the design had not: followed for 1.5 s more
             gone = max(gone, abs(new.x - x_then))
@@ -159,6 +205,9 @@ def run(seed, out, new_guard, plant, late_rows):
         felt = fault in FEELS and abs(p_then) > 3
         k["today_trips"] += tripped[0]
         k["today_trips_felt"] += tripped[0] and felt
+        k["on_turn"] += tripped[0] and turned
+        k["other_end"] += bool(other)
+        k["other_end_unexpected"] += other == "unexpected"
         k["after_death"] += tripped[0] and bool(dead_then)
         k["design_first"] += tripped[1] and not tripped[0]
         late = tripped[0] and not tripped[1]
@@ -168,10 +217,69 @@ def run(seed, out, new_guard, plant, late_rows):
         k["late_2_frames"] += late and after is not None and after <= 0.101
         k["late_never"] += late and after is None
         k["late_driving"] += late and bool(went[0])       # a straight move let through at today's trip
+        k["late_driving_dead"] += late and bool(went[0]) and bool(dead_then)
         k["late_turning"] += late and not went[0] and bool(went[1])
         k["late_gone_cm"] = max(k["late_gone_cm"], round(100 * gone, 1) if late else 0)
         if late:
             late_rows.append({"seed": seed, "fault": fault, "at": t_then, "after_s": after and round(after, 2), "gone_cm": round(100 * gone, 1), "start": round(start, 2), "ends": round(start + length, 2), "pitch": round(p_then, 1), "v": v, "w": w, "let": went, "dead": dead_then})
+
+
+class Allow(TiltGuard):
+    """Planted: the braking allowance stays while the IMU is dead (3.461.A's second design)."""
+
+    def _allowances(self, now, wheels):
+        self._hid, self._dead = self._dead, None
+        return super()._allowances(now, wheels)
+
+    def _update(self, way):
+        self._hid = None
+        out = super()._update(way)
+        self._dead = self._hid
+        return out
+
+
+class Blind(TiltGuard):
+    """Planted: a dead IMU is not judged at all, but straight moves are refused."""
+
+    def _update(self, way):
+        if self.robot.alive.why:
+            self._dead = self.robot.alive.why
+            return self.state
+        return super()._update(way)
+
+
+GUARDS = {"": TiltGuard, "unfed": TiltGuard, "allow": Allow, "blind": Blind}
+
+
+def totals(runs, plant="", seed=3461):
+    """({fault: counts}, the late rows, the rows with another end)."""
+    out, late, ends = collections.defaultdict(collections.Counter), [], []
+    for i in range(runs):
+        run(seed + i, out, GUARDS[plant], plant, late, ends)
+    return out, late, ends
+
+
+def whole(out):
+    """The counts over all faults."""
+    total = collections.Counter()
+    for c in out.values():
+        total.update(c)
+    return total
+
+
+def judge(runs):
+    """Bars 5 and 5b, as the section has them."""
+    def much_later(c):
+        return (c["late"] - c["late_2_frames"]) / c["today_trips"]
+    c, planted = whole(totals(runs)[0]), {p: whole(totals(runs, p)[0]) for p in ("unfed", "blind", "allow")}
+    five = {"late on the same robot (0)": c["late_same"], "today's trips (2000)": c["today_trips"], "after a death (500)": c["after_death"],
+            "on a turn (200)": c["on_turn"], "frames stricter (50000)": c["stricter"], **{f"planted {p} found ({n})": planted[p]["late_same"] for p, n in (("unfed", 200), ("blind", 200), ("allow", 1))}}
+    met = (c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
+           and planted["unfed"]["late_same"] >= 200 and planted["blind"]["late_same"] >= 200 and planted["allow"]["late_same"] >= 1)
+    print(json.dumps({"bar": "5", "runs": runs, **five, "met": met}))
+    met = much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
+    print(json.dumps({"bar": "5b", "runs": runs, "later by more than 2 frames or never (4%)": round(100 * much_later(c), 2), "with a straight move let through while dead (0)": c["late_driving_dead"],
+                      **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "met": met}))
 
 
 def flat(runs, guards):
@@ -182,7 +290,7 @@ def flat(runs, guards):
             row = {"flat": fault, "v": v, "runs": runs, **{f"{k}_trips": 0 for k in (*guards, "stopped")}}
             for i in range(runs):
                 refused = None
-                for name, guard in (*guards.items(), ("stopped", TiltGuard)):
+                for name, guard in (*guards.items(), ("stopped", today.TiltGuard)):
                     rng, one, spoil = random.Random(i), Robot(guard), spoiler(fault, 0.0)
                     for n in range(120):
                         t = round(n * DT, 3)
@@ -203,20 +311,28 @@ if __name__ == "__main__":
     a.add_argument("--runs", type=int, default=1500)
     a.add_argument("--plant", default="", choices=("", "unfed", "allow", "blind"))
     a.add_argument("--flat", type=int, default=0)
+    a.add_argument("--judge", action="store_true")
+    a.add_argument("--ends", type=int, default=0)
     a = a.parse_args()
     if a.flat:
-        flat(a.flat, {"today": TiltGuard, "kept": design(TiltGuard, kept=True), "none": design(TiltGuard)})
+        flat(a.flat, {"today": today.TiltGuard, "kept": Allow, "none": TiltGuard})
         raise SystemExit
-    guard = design(TiltGuard)
-    if a.plant == "allow":
-        guard._allowances = TiltGuard._allowances
-    if a.plant == "blind":
-        guard._update = lambda self, way: self.state if self.robot.alive.why else TiltGuard._update(self, way)
-    out, late = collections.defaultdict(collections.Counter), []
-    for i in range(a.runs):
-        run(3461 + i, out, guard, a.plant, late)
-    names = ("runs", "frames", "today_trips", "today_trips_felt", "after_death", "late_same", "late", "late_felt", "late_2_frames", "late_never", "late_driving", "late_turning", "late_gone_cm", "more", "design_first", "stricter")
+    if a.ends:                                   # only runs that drive and then turn in place, where the other end is rare but possible
+        THEN_TURN = 1.0
+        out, _, ends = totals(a.ends, seed=1_000_000)
+        for row in ends:
+            print(json.dumps({"other_end": row}))
+        c = whole(out)
+        print(json.dumps({"runs": a.ends, **{k: c[k] for k in ("today_trips", "after_death", "late_same", "other_end", "other_end_unexpected")}}))
+        raise SystemExit
+    if a.judge:
+        judge(a.runs)
+        raise SystemExit
+    out, late, ends = totals(a.runs, a.plant)
+    names = ("runs", "frames", "today_trips", "today_trips_felt", "after_death", "on_turn", "other_end", "other_end_unexpected", "late_same", "late", "late_felt", "late_2_frames", "late_never", "late_driving", "late_driving_dead", "late_turning", "late_gone_cm", "more", "design_first", "stricter")
     for f in (*FAULTS, "all"):
         print(json.dumps({"fault": f, "plant": a.plant, **{k: (max if k == "late_gone_cm" else sum)(c[k] for c in (out.values() if f == "all" else [out[f]])) for k in names}}))
+    for r in ends:
+        print(json.dumps({"other_end": r}))
     for r in late:
         print(json.dumps({"late": r}))
