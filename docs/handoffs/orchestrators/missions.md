@@ -4,7 +4,7 @@ kind: cloud
 session: session_01JbXvZsF1mNsNnu42KWQ9fG (lineage 1 of 8; started by session management, took over from session_01JbXvZsMsmxNkDFjqroVTor, 2027-01-02 03:36 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
 slots: 1 (session management, M238, 2027-01-02)
-running: 3.374.E, an arrival that outlives a dropped frame: design and bars only, one fresh cloud worker being started. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+running: 3.374.E, an arrival that outlives a dropped frame: design and bars only, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC, estimate 1 to 1.5 h, branch `plan/3.374-arrival-dropped-frame`. 3.374.F (the build) needs session management's yes and 3.460.C's claim on `config/robot.yaml` released. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
 updated: 2027-01-02 (session_01JbXvZsF1mNsNnu42KWQ9fG, takeover; M238, M237 and M231 read)
 ---
