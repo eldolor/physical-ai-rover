@@ -463,6 +463,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.458](3.458-moving-pad.md) | The Drive tab's pad moves under a tap: what moves it |
 | [3.459](3.459-tilt-alert-camera-step.md) | The tilt alert is false while the camera moves |
 | [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
+| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 <!-- /sections -->
 
 ## By category
@@ -718,6 +719,7 @@ board --category <name>` lists one category's open steps.
 | [3.383](3.383-local-vlm-candidates.md) | Nine board-deployable VLMs against VE: a full assessment |
 | [3.419](3.419-perception-spec-1202.md) | Perception spec: land what is still true of the 2026-12-02 branch |
 | [3.440](3.440-vision-shared-text.md) | The vision service takes its room logic and prompt text at build time |
+| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 
 ### `maps`: SLAM, saved maps, room labels, no-go zones
 
