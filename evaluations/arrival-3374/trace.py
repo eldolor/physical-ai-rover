@@ -267,11 +267,16 @@ def read(path):
     return rows
 
 
-def run(out, tree, rows, only=None, workers=4):
+def clean(tree):
+    """Stops unless TREE is at the stored rows' commit, with nothing changed."""
     at = subprocess.run(["git", "-C", tree, "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
     dirty = subprocess.run(["git", "-C", tree, "status", "--porcelain", "-uno"], capture_output=True, text=True, check=True)
     if at.stdout.strip() != COMMIT or dirty.stdout.strip():
         raise SystemExit(f"{tree} is not a clean {COMMIT}")
+
+
+def run(out, tree, rows, only=None, workers=4):
+    clean(tree)
     stored = {key(r): r for p in rows for r in read(p) if r["arm"] == "sight"}
     wanted = {k for k, r in stored.items() if near(r)}
     done = {key(r) for r in read(out)} if Path(out).exists() else set()
