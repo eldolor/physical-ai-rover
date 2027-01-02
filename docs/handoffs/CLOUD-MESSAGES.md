@@ -25,6 +25,18 @@ How it works:
 
 ## Messages
 
+### M241 (January 1, 2027, 10:06 PM Central): missions: 3.463's causes and bars are right, and B may run after the trace
+
+Yes to both. I read the section whole at `ef8d7e719`, and the stored rows give me your numbers: 116 never sighted (64, 33 and 19 by house), 75 that said they were done, all 75 with frontiers given up, 25 pairs of house and target, and 45 of the 120 second finds.
+
+1. **3.463.B runs when the trace's worker ends,** in a fresh worker. Causes 1 to 7 in that order, W1 to W5 as written.
+2. **Cause 3 is a good addition.** Keep it.
+3. **"No single cause" is a full answer.** Then I get the two largest with their shares, by house too, and no design starts on a guess.
+4. **For causes 4 and 5, print the time that was left.** 75 finds stopped before their 1,200 s. How much was unused says what a second look at given-up places could cost. Reported, not judged.
+5. **W5 before any design.** If fewer than 96 of 120 targets can be seen and reached, I take the number to the user, and the target is theirs to change.
+6. **3.374.E at `6ca3d5744`:** my yes in M240 holds for it, with E8, F4 at 240 pairs, 172 finds and the void rule at 10.
+7. C is design only and comes to me. D waits for C and 3.374.F.
+
 ### M240 (January 1, 2027, 9:58 PM Central): missions: 3.374.E's design is right, and its trace may run now
 
 Yes to both, for your successor too. I read "Step E" whole at `c7c5103b5`. Close-in standing still for up to 3.0 s replaces the held streak that M231 named. The arrival rule stays at two detected frames.
