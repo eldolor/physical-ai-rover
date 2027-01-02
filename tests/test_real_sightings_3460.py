@@ -1824,3 +1824,27 @@ def test_the_check_on_the_fixed_code_is_recorded():
         assert ((g["before"]["bar11"], g["before"]["bar12"]), (g["after"]["bar11"], g["after"]["bar12"])) == (before, after)
         assert (g["before"]["detections_moving"], g["after"]["detections_moving"]) == moving
         assert g["changed"] == {"path": 0, "outcome": 0} and g["held"] == {"gained": gained, "lost": 0}
+    assert [(got[s]["after"]["bar3_frames"], got[s]["after"]["detections"]) for s in fixed.SEEDS] == [(18601, 4449),
+                                                                                                      (17670, 4569)]
+
+
+def test_what_put_the_one_wrong_report_there_is_recorded():
+    """Simulator, no detector. 4621's finds with a wrong report, or a thing
+    newly sighted and not held: the stand-in's short ranges, not the join."""
+    import importlib.util
+    here = Path(__file__).resolve().parents[1] / "evaluations" / "real-sightings-3460"
+    spec = importlib.util.spec_from_file_location("why_candidate_3460", here / "why_candidate.py")
+    why = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(why)
+    rows = [json.loads(x) for x in (here / "why-fixed-4621.jsonl").read_text().splitlines()]
+    three = [("home_first_floor", 7), ("scaled_house", 14), ("home_first_floor", 34)]
+    assert [(r["house"], r["k"]) for r in rows] == [(r["house"], r["k"]) for r in why.after_the_fix()] == three
+    assert all(set(r["changed"]) <= {"s", "off_m"} for r in rows)
+    wrong, late, far = rows
+    assert [(e["right"], e["off_m"], e["hits"]) for e in wrong["ends"]] == [(False, 0.52, 2), (True, 0.23, 1)]
+    hits = [f for f in wrong["log"] if f["hit"] == [1]]
+    assert [(f["range"]["true"], f["drew_m"], f["range"]["used"]) for f in hits] == [(2.11, 1.52, 1.44), (1.48, 1.23, 1.11)]
+    assert [(e["right"], e["hits"]) for e in late["ends"]] == [(True, 1)] and far["ends"] == []
+    for r in rows:                      # each find's first joined frame was dropped before the fix, by the rounding
+        first = next(f for f in r["log"] if f["why"] == "seen")
+        assert 0 < first["motion"]["drove"] - 0.20 < 1e-12

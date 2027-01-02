@@ -5,6 +5,7 @@ them. Simulator, no detector: a stand-in's errors. The causes and their order
 are in the section file, written before the run. Nothing here is judged.
 
     python evaluations/real-sightings-3460/why_candidate.py OUT.jsonl
+    python evaluations/real-sightings-3460/why_candidate.py OUT.jsonl --fixed   # the three rows of the check
 """
 import json
 import math
@@ -28,6 +29,18 @@ def stored():
     rows = [json.loads(x) for s in SEEDS for x in (HERE / f"finds-{s}.jsonl").read_text().splitlines()]
     return [r for r in rows if r["arm"] == "sight" and r["find"] == "first"
             and finds._lost([r])["finds"].get("only_a_candidate")]
+
+
+def after_the_fix():
+    """The finds of `fixed-4621.jsonl` with a wrong report, or with a thing
+    sighted that the stored row had not sighted and that is not held."""
+    def first(name):
+        rows = [json.loads(x) for x in (HERE / name).read_text().splitlines()]
+        return {(r["house"], r["k"]): r for r in rows if r["arm"] == "sight" and r["find"] == "first"}
+    was = first("finds-4621.jsonl")
+    return [{f: v for f, v in r.items() if f != "code"} for at, r in first("fixed-4621.jsonl").items()
+            if r["reported"] > r["reported_right"]
+            or r["things_sighted"] > max(was[at]["things_sighted"], r["things_held"])]
 
 
 def other_view(a, b):
@@ -136,7 +149,12 @@ def one(want):
 
     def init(self, robot, grid, target, rng):
         made(self, robot, grid, target, rng)
-        held["eye"], frame = self, robot.get_camera_frame
+        held["eye"], frame, draw = self, robot.get_camera_frame, self.draw_box
+
+        def drawn(bearing, range_m, *a):
+            log[-1]["drew_m"] = round(range_m, 2)
+            return draw(bearing, range_m, *a)
+        self.draw_box = drawn
 
         def noted():
             f = frame()
@@ -212,11 +230,11 @@ def one(want):
 
 
 def main(argv):
-    if len(argv) != 1:
+    if len(argv) != 1 and argv[1:] != ["--fixed"]:
         raise SystemExit(__doc__)
     with ProcessPoolExecutor() as ex, Path(argv[0]).open("x") as f:
         rows = []
-        for r in ex.map(one, stored()):
+        for r in ex.map(one, after_the_fix() if argv[1:] else stored()):
             rows.append(r)
             f.write(json.dumps(r) + "\n")
             f.flush()
