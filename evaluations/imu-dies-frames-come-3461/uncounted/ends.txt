@@ -1,0 +1,35 @@
+{"other_end": {"seed": 1000283, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.0, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1000542, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.3, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1001094, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.15, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1001134, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.15, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1002048, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.15, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1003207, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.3, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1003445, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.3, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1003979, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.0, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1004007, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.3, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1004092, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.3, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1004291, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.0, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1004935, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.15, "drove": -1, "case": "unexpected"}}
+{"other_end": {"seed": 1005162, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.3, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1005532, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.3, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1005752, "fault": "gyro", "dead": "gyro_repeats", "today": "rear", "built": "front", "turn": true, "front_allow_cm": 0.15, "rear_allow_cm": 0.0, "drove": 1, "case": "known"}}
+{"other_end": {"seed": 1005852, "fault": "gyro", "dead": "gyro_repeats", "today": "front", "built": "rear", "turn": true, "front_allow_cm": 0.0, "rear_allow_cm": 0.15, "drove": -1, "case": "unexpected"}}
+{"runs": 6000, "today_trips": 3223, "after_death": 1749, "late_same": 0, "other_end": 16, "other_end_unexpected": 7}
+
+# both guards at their own first trip: (front drop, rear drop, front allowance, rear allowance) in cm
+1000283 drove -1 | built trips rear 3.1 its f,r,fa,ra (0.48, 0.64, 0.0, 0.0) | today then (0.48, 0.64, 0.0, 0.3) | today trips front 3.2 (0.61, 0.79, 0.0, 0.0) asked (0.0, 0.5)
+1000542 drove 1 | built trips front 4.3 its f,r,fa,ra (0.64, 0.6, 0.0, 0.0) | today then (0.64, 0.6, 0.3, 0.0) | today trips rear 4.3 (0.64, 0.6, 0.3, 0.0) asked (0.0, 0.5)
+1001094 drove 1 | built trips front 2.9 its f,r,fa,ra (0.63, 0.66, 0.0, 0.0) | today then (0.63, 0.66, 0.15, 0.0) | today trips rear 2.9 (0.63, 0.66, 0.15, 0.0) asked (0.0, 0.5)
+1001134 drove 1 | built trips front 2.7 its f,r,fa,ra (0.63, 0.63, 0.0, 0.0) | today then (0.63, 0.63, 0.15, 0.0) | today trips rear 2.7 (0.63, 0.63, 0.15, 0.0) asked (0.0, 0.5)
+1002048 drove 1 | built trips front 4.55 its f,r,fa,ra (0.66, 0.61, 0.0, 0.0) | today then (0.66, 0.61, 0.15, 0.0) | today trips rear 4.55 (0.66, 0.61, 0.15, 0.0) asked (0.0, 0.5)
+1003207 drove 1 | built trips front 2.0 its f,r,fa,ra (0.62, 0.61, 0.0, 0.0) | today then (0.62, 0.61, 0.3, 0.0) | today trips rear 2.0 (0.62, 0.61, 0.3, 0.0) asked (0.0, 0.5)
+1003445 drove -1 | built trips rear 4.15 its f,r,fa,ra (0.32, 0.61, 0.0, 0.0) | today then (0.32, 0.61, 0.0, 0.3) | today trips front 4.3 (0.67, 0.73, 0.0, 0.3) asked (0.0, 0.5)
+1003979 drove -1 | built trips rear 4.55 its f,r,fa,ra (0.53, 0.63, 0.0, 0.0) | today then (0.53, 0.63, 0.0, 0.3) | today trips front 4.65 (0.65, 0.77, 0.0, 0.0) asked (0.0, 0.5)
+1004007 drove -1 | built trips rear 2.45 its f,r,fa,ra (0.27, 0.64, 0.0, 0.0) | today then (0.27, 0.64, 0.0, 0.3) | today trips front 2.6 (0.63, 0.91, 0.0, 0.3) asked (0.0, 0.5)
+1004092 drove 1 | built trips front 4.05 its f,r,fa,ra (0.62, 0.61, 0.0, 0.0) | today then (0.62, 0.61, 0.3, 0.0) | today trips rear 4.05 (0.62, 0.61, 0.3, 0.0) asked (0.0, 0.5)
+1004291 drove -1 | built trips rear 4.85 its f,r,fa,ra (0.57, 0.67, 0.0, 0.0) | today then (0.57, 0.67, 0.0, 0.15) | today trips front 4.9 (0.61, 0.77, 0.0, 0.0) asked (0.0, 0.5)
+1004935 drove -1 | built trips rear 3.3 its f,r,fa,ra (0.57, 0.6, 0.0, 0.0) | today then (0.57, 0.6, 0.0, 0.15) | today trips front 3.35 (0.62, 0.67, 0.0, 0.15) asked (0.0, 0.5)
+1005162 drove 1 | built trips front 4.4 its f,r,fa,ra (0.61, 0.5, 0.0, 0.0) | today then (0.61, 0.5, 0.3, 0.0) | today trips rear 4.5 (0.75, 0.64, 0.3, 0.0) asked (0.0, 0.5)
+1005532 drove 1 | built trips front 2.75 its f,r,fa,ra (0.62, 0.61, 0.0, 0.0) | today then (0.62, 0.61, 0.3, 0.0) | today trips rear 2.75 (0.62, 0.61, 0.3, 0.0) asked (0.0, 0.5)
+1005752 drove 1 | built trips front 1.8 its f,r,fa,ra (0.61, 0.6, 0.0, 0.0) | today then (0.61, 0.6, 0.15, 0.0) | today trips rear 1.8 (0.61, 0.6, 0.15, 0.0) asked (0.0, 0.5)
+1005852 drove -1 | built trips rear 2.7 its f,r,fa,ra (0.57, 0.64, 0.0, 0.0) | today then (0.57, 0.64, 0.0, 0.15) | today trips front 2.75 (0.61, 0.68, 0.0, 0.15) asked (0.0, 0.5)
