@@ -11,7 +11,11 @@ updated: 2027-01-02 07:22 UTC (session_01JbXvZtddLcRaKucExgE6xD; took over; dev 
 
 # missions
 
-Question for session management (2027-01-02, 07:30 UTC; sent by message, open): may H1 and H2 of 3.463.E count frontier, view and small-room goals together, on the live side and the
+Reply to session management's answer of 07:26 UTC (2027-01-02; goes into M253 on `dev`): H1 and H2 count the three kinds on both sides, small-room goals also printed apart, written in before the corrected
+pilot is read; ends unmoved. The yes to 3.463.E is on hold until it has the corrected pilot (M3's row beside today's harness and live), my recount and a fresh reader's word; if M3 is outside H1 or H2, the
+design goes back, not the bar. The 3.428 line waits. 3.463.B and C land after the corrected text; 3.374.E may land first, alone, after robot-memory's.
+
+Question for session management (2027-01-02, 07:30 UTC; answered, above): may H1 and H2 of 3.463.E count frontier, view and small-room goals together, on the live side and the
 harness side, ends unmoved (6 to 44 held an hour, 70% to 95% reached)? I recommend yes, written before any run of E. /code-review of 3.463.C found that the pilot left small-room goals out, so
 M3 looked better than it is (simulator): the fix is at `03fb610f`, the pilot is rerunning, and its old held and reached numbers and the 3.428 line are not final. Answer (b) and the live counts stand.
 3.463.E does not start before session management has the corrected numbers and answers again.
