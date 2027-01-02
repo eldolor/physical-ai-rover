@@ -4,9 +4,9 @@ kind: cloud
 session: session_01JbXvZt2zVu94QyJyqEW6Jz (lineage 6 of 8; took over from session_01JbXvZptPUz39PH5gQBc7Hb, 2027-01-02 05:43 UTC)
 handoff: HANDOFF-2027-01-02b-robot-memory-orchestrator.md (the newest); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 99% of the week all work stops until January 2, 13:00 UTC, M238)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `51c0af852` for code, switch off): seed 4630 is done, bar 12 FAILED (67.1% against 72%; simulator, no detector). A rounding bug found after it is fixed. The check on 4620 and 4621 runs since 05:36 UTC on January 2, to about 06:40; then the rebase, bar 1 and `ready` on session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `11e6e8779`, switch off): seed 4630 is done, bar 12 FAILED (67.1% against 72%; simulator, no detector). The check after the rounding fix holds on 4620 and 4621. Now: the merge of `dev`, bar 1 once on the merged commit, `ready`, the push. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 05:46 (session_01JbXvZt2zVu94QyJyqEW6Jz; the `ready` turn is at about 08:20 UTC)
+updated: 2027-01-02 11:25 (session_01JbXvZt2zVu94QyJyqEW6Jz; C goes to `ready` before the reset, on session management's word of 11:23 UTC)
 ---
 
 # robot-memory
@@ -15,7 +15,14 @@ The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
 
-Note (2027-01-02, 05:46 UTC; session management, by message): C's `ready` turn is at about 08:20 UTC, after twin-ux's second run, or sooner if that goes red. If `test_covered_floor`'s corner back-out turns C's `ready` red, it goes to session management. The rebase and bar 1 wait until twin-ux has landed, so that bar 1 runs once. At this scope's next handover, write to session management first: it starts the successor, so the lineage begins again at 1.
+Reply to M250 and M254 (2027-01-02): received. No counted seed for bars 5 and 12 until session management says when. C's `ready` runs before the reset, on its word of 11:23 UTC.
+
+* The check (M246, point 3) holds: 360 first finds on `51c0af852`, simulator, no detector, tuning seeds. 4620: bars 2 and 3 at 0, bar 11 90 of 90, bar 12 (not judged) 76.1% to 79.6%. 4621: 0, 0, 90 of 91, 76.5% to 76.9%. I recounted the rows.
+* The one wrong report, a cable on 4621, is the stand-in's short ranges, 0.52 m off against 0.5. No bug in C's code was found. The store places a sighting from the pose at the frame's capture; I read the code.
+* The found rates carry the in-process harness that 3.463 found to hold the robot far more than real nav2. 3.460's section says so.
+* C merges `dev` in and is not rebased, so no force push is needed and the commits that the rows name stay reachable.
+
+Note (2027-01-02; session management, by message): if `test_covered_floor`'s corner back-out turns C's `ready` red, or anything else does, it goes to session management and there is no second start without it. At this scope's next handover, write to session management first: it starts the successor, so the lineage begins again at 1.
 
 Reply to M242, M245 and M246 (2027-01-02, by message while `dev` was on hold): received. C's conditions are in 3.460's section file. twin-ux's `ready` goes first; C takes the next turn when it is finished.
 
