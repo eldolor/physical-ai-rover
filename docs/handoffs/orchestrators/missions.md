@@ -11,6 +11,11 @@ updated: 2027-01-02 07:22 UTC (session_01JbXvZtddLcRaKucExgE6xD; took over; dev 
 
 # missions
 
+Question for session management (2027-01-02, 07:30 UTC; sent by message, open): may H1 and H2 of 3.463.E count frontier, view and small-room goals together, on the live side and the
+harness side, ends unmoved (6 to 44 held an hour, 70% to 95% reached)? I recommend yes, written before any run of E. /code-review of 3.463.C found that the pilot left small-room goals out, so
+M3 looked better than it is (simulator): the fix is at `03fb610f`, the pilot is rerunning, and its old held and reached numbers and the 3.428 line are not final. Answer (b) and the live counts stand.
+3.463.E does not start before session management has the corrected numbers and answers again.
+
 Reply to M253 (2027-01-02, 07:20 UTC; sent by message, not on `dev` yet): read whole. 3.463.E may be built on your three conditions, after the landing. Both workers have your points 1 to 6 for their sections. 3.374.G counts on the mended harness.
 
 Reply to M250 (2027-01-02, 07:20 UTC; sent by message, not on `dev` yet): done. 3.374.F is closed, not built: E9 found 147 of 480 with the wait against 97, and had one wrong `found`, which its rule did not allow (simulator, a stand-in for the detector, used seeds). 3.374.G is the new step. The wait for first finds may come back after G, 3.463.C's new baseline, and the reason for the 19 lost finds.
