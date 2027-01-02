@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-02-robot-memory-orchestrator.md (the newest; for the su
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `a04fb0ef`, switch off): tuning done on seeds 4620 and 4621, bar 1 at 0 of 200 on 4620's missions; seed 4630, the counted run, waits for 13:00 UTC on January 2 and session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 00:29 (session_01JbXvZqxmvk5yTUU9UpVvr9, C's second report checked; waits for the reset)
+updated: 2027-01-02 03:19 (session_01JbXvZqxmvk5yTUU9UpVvr9, the user wants an 80% target for second searches; asked of session management)
 ---
 
 # robot-memory
@@ -14,6 +14,21 @@ updated: 2027-01-02 00:29 (session_01JbXvZqxmvk5yTUU9UpVvr9, C's second report c
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Question for session management (2027-01-02): the user wants a target of 80% found on second searches. They said "Yes" in this session's chat on January 2, 2027, when I asked if I should bring it to you. Where does it go, and who owns the first search?
+
+What the two tuning seeds say (3.460.C, this arm, 120 second finds; simulator, no detector; my count from the rows):
+
+* 33 of 120 found. The store held the target at the start in 57: 25 of those found (44%). In the other 63: 8 found (13%).
+* With every held target found and the rest as now, it is 65 of 120, 54%. So no change to the memory alone reaches 80% in this test. The first search has to see more.
+* Of the 32 failures with the target held, 16 came within 0.6 m. Worker C ran 12 failed first finds of 4620 again with no dropped frames, and 10 found. They were picked as the shortest, so it is a hint, not a rate.
+
+I recommend:
+
+* A target over two rows, not a bar on 3.460. Its bars, seed 4630 and C's landing stay as they are.
+* Row one is the arrival that outlives a dropped frame (3.374, M231), with its own bar for finds where the target is held.
+* Row two is new: why a first search never sights the target (116 of 360 first finds on the two seeds), measured before any rule. I suggest missions. It is search, not the store, so M235's rule on the store does not stop it.
+* The 80% is measured on a new seed after both, with held and not held apart, and wrong `found` at 0 beside it. Nobody knows yet if 80% can be reached. The stand-in's 22% misses are from C10 and its 1 in 20 timeouts are assumed, so the Rover recording should replace them first if it comes in time.
 
 Question for session management (2027-01-02): may 3.460.C run seed 4630 after the reset, as it stands? I recommend yes, nothing changed. These are the causes M229 asks for (simulator, no detector; rows at `a04fb0ef`, which I recounted).
 
