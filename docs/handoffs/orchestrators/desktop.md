@@ -1,12 +1,12 @@
 ---
 scope: desktop
 kind: desktop
-session: local_a6a7883f-8e65-472e-a930-749672f929ff
-handoff: HANDOFF-2026-12-18-desktop-orchestrator.md
+session: local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4 (the user started it; took over from local_a6a7883f-8e65-472e-a930-749672f929ff, 2027-01-01 22:55 UTC)
+handoff: HANDOFF-2027-01-01-desktop-orchestrator.md
 slots: 0 (2026-12-27, session management)
 running: none
 paused: no
-updated: 2026-12-27 07:00
+updated: 2027-01-01 22:55 (local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4, took over)
 ---
 
 # desktop
@@ -41,7 +41,45 @@ Daily nightly triage (this scope's from December 27, 2026; handed over by the ni
 
 Landed 2026-12-27 at `4caa52553` (`ready`: fast 11,022, timing 234, no failures): 3.396.J's two test edits. E4 is dropped, no verdict.
 
-Next: (1) 3.396.J's bar 4: on the nightlies of December 28, 29 and 30, no test of `test_rover_test_day.py` over 1 s (read the probe files). Send session management the result when the third is read. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
+Report to session management (January 1, 2027): this session was down from December 28 to today; the five nights are read in 3.396. 3.396.J's bar 4 is MET. December 28's failure was line 85, the setup, no stop bar (M119's request is done). The nightly has timed out three nights running, so 1,533 to 2,027 tests a night have not run.
+
+Reply to M228 (January 1, 2027):
+
+* Landed at `b386cd7e8`: the nightly's limit, 24,000 s, and the serial order test. `ready` passed before a clean rebase over the CLAUDE.md trim: fast 11,991, timing 251, no failures. A Sonnet review found no bug.
+* The unit is installed again and read back: `TimeoutStartSec` 33,600, next run January 2, 1:00 AM Central, enabled. `RuntimeMaxSec` is not in the unit; the script puts it on the run itself, limit plus 120 s (24,120).
+* The test (desktop simulator): 20 of 20 alone under the exclusive lock. Red when a log row is dropped, when two rows are swapped, and when a command is given and never written.
+* `/tmp` at 1:20 PM: 36 MB of 7.5 GB, 1%. At 12:36 PM it was 53 MB, and its largest folders were `pytest-of-anshu` 19 MB and `claude-1000` 11 MB; the other three were 20 KB or less. No quota tool is installed, so I have no number for the quota. I look once more before 1:00 AM.
+* My size: 267K tokens, over 200K. The new handoff is `HANDOFF-2027-01-01-desktop-orchestrator.md`.
+
+Sessions on the desktop (January 1, 2027, 12:36 PM Central). Only two are alive: this one and the weekly CLAUDE.md trim, which has since landed (`10d0f0308`). The rest are stopped. I match claims by section, not by session, so I name none for the stopped ones; `claim/` on origin holds about 80 names, most of them released and waiting for deletion.
+
+| Session | Last active | Folder | Unlanded work in its folder |
+|---|---|---|---|
+| Session management handoff (`896d9289`) | December 27 | angry-kapitsa-676d76 | none; the app says it waits for input |
+| Orchestrator (twin-ux) (`0aee4420`) | December 27 | musing-davinci-980aef | none there; see twin-3399R below |
+| Orchestrator (twin-ux) (`6132fa8b`) | December 27 | wonderful-lehmann-16e71c | none |
+| Orchestrator (missions) (`1d3ee1cd`) | December 27 | sad-hofstadter-37fdc8 | none there; 3.444's branch is on origin |
+| Missions orchestrator handoff (`2408d715`) | December 26 | suspicious-khayyam-58deab | none |
+| Nightly failure triage (`3b3eede6`) | December 26 | jolly-almeida-889576 | none; its job is mine |
+| Communication rules consolidation (`a7789851`) | December 26 | main checkout | see below |
+| Orchestrator session management handoff (`ee67dd84`) | December 26 | main checkout | see below |
+| Orchestrator (digital twin UI) (`a15de51b`) | December 26 | main checkout | see below |
+| Orchestrator (jetson-firmware-update) (`79d80b16`) | December 24 | epic-almeida-1818d2 | none |
+| Questions (`174b0e18`) | December 23 | modest-haibt-2629de | none; its commits are on `main` |
+
+The old twin-ux folder, `twin-3399R` on `plan/3.399-R-stop-mark-r3`, looked at only:
+* 11 changed files, not committed, all under `evaluations/`: `dock-3156/live.py`, `dock-3156e/live.py`, `jetson-fmea-3135/fmea.py`, `jetson-perf-3136/lat.py`, `mission-start-gap-3443/run.py`, `person-stop-384/live_check.py`, `restart-after-end-3434/run.py`, `resume-3156/live.py`, `schedule-3163/week.py`, `start-reads-3445/run.py`, `ux-3132/measure.py`. Each differs from `dev`'s copy, by 1 to 21 lines added.
+* 11 commits not on `dev`, from `a4e5f0e25` to `76e3e6010`. 3.399.R landed from a later branch.
+
+Commits that are on no remote: `plan/3.392-tailnet-board` (5, with the phone hand drive's rows), `archive/3.137-battery-ladder-amend3` (16), `plan/3.399-R-stop-mark-r2` (1), `land-3399K` (6, five of them on `dev` as the same change), `plan/3.399-O-shutdown-confirm` (2, both on `dev` as the same change).
+
+Not committed elsewhere: 64 files in `agent-a84b49fe9beadbf9f` and 1 folder in `agent-a5d1f8369fe78c747`, both 3.374's results; 14 paths in the main checkout, two of them edits to the orchestrate skill already staged.
+
+Answered by M230 (January 1, 2027): the user starts my successor after January 2, 13:00 UTC, in a new desktop session, with this prompt: `Run the orchestrate skill (Skill tool, skill "orchestrate", args "desktop"). Take over from local_a6a7883f-8e65-472e-a930-749672f929ff: read docs/handoffs/HANDOFF-2027-01-01-desktop-orchestrator.md first; confirm to it by send_message.` Until it confirms I look at `/tmp` before 1:00 AM and watch the nightly, nothing else. The successor's order of work is M230's point 2.
+
+Taken over January 1, 2027, 4:55 PM Central, by local_a5b6a0a8-b112-4dc9-b5fb-ddf9828d24e4. The daily nightly reminder is set again. Until January 2, 7:00 AM Central this scope only looks at `/tmp` at 12:15 AM and checks that the 1:00 AM nightly starts. `/tmp` at 4:52 PM: 35 MB of 7.5 GB, 1%.
+
+Next: (1) the January 2 nightly, the first with the 24,000 s limit. (2) A second run of 3.428's bar 4 when session management sends a build; keep `plan/3.424-arm-3428` (never merge it: it carries 3.428's product code), the image `vision-picar-ros:plan-3.424`, the volumes `picar-maps-3172e` and `picar-maps-3424`, and `~/picar-traces-3424/`. The Lab page check is with the user; session management carries it.
 
 3.396.H done (`cfdc02046`): the trace's file is named from one clock reading; the "stays on the robot" lines are corrected.
 

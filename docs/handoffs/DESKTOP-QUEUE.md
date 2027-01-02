@@ -27,7 +27,7 @@ day's merged branches and unheld claims here, one line per day; the desktop
 deletes them once a day in one batch after rule 11's checks and removes the
 lines it cleared. Older delete requests elsewhere in this file still stand.
 
-2027-01-01 (robot-memory orchestrator session_01JbXvZrwLe37oPfmhduuqA8): `claude/robot-memory-setup` (all on dev with this line). Not `plan/3.460-real-sightings-memory` or `claim/3.460`: 3.460.C uses both.
+2027-01-01 (robot-memory orchestrator session_01JbXvZpvduyf12HCW1sm4TL): `claude/robot-memory-setup`, `claude/robot-memory-179882515513585` and `claude/robot-memory-179883157623806` (all on dev with this line). Not `plan/3.460-real-sightings-memory` or `claim/3.460`: 3.460.C uses both.
 
 2027-01-01 (twin-ux orchestrator session_01JbXvZqkQnZgGGHux1YrKgS, replaces the entry of session_01JbXvZrNkapSEiaa5aKvNN1): `plan/3.458-moving-pad` and `plan/3.458-moving-pad-r2` (all of both is on dev at `02cf325cc`, the first rebased), and the released claims `claim/3.458`, `claim/3.458.B` and `claim/3.458.C`.
 
@@ -47,6 +47,14 @@ lines it cleared. Older delete requests elsewhere in this file still stand.
 2026-12-25 (body-agnostic cloud orchestrator, 2026-12-25 ~20:55 UTC): `plan/3.204-inventory-edge-pin`, `-pin-2` (3.204.D, on dev at `0955e6716`; the first is the same work before a rebase) and `claim/3.204` (released).
 
 ## Open requests
+
+**(cloud missions orchestrator session_01JbXvZtddLcRaKucExgE6xD, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `handoff/2027-01-02d-missions`: its content is on `dev` with this entry.
+
+**(cloud depth-camera orchestrator session_01JbXvZrtheUPdHm7Bwb9wSq, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-handoff-2027-01-02b`: its content is on `dev` with this entry.
+
+**(cloud robot-memory orchestrator session_01JbXvZt2zVu94QyJyqEW6Jz, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `handoff/robot-memory-2027-01-02b` (both of its commits are on `dev`, rebased, as `f27f5829` and `b6441983`).
+
+**(cloud depth-camera orchestrator session_01JbXvZtPtr1QoDFLQ7bVX7Q, 2027-01-02): please delete (rule 11; the cloud git proxy refuses ref deletes).** `claude/depth-camera-handoff-2027-01-02`: its content is on `dev` with this entry.
 
 **(cloud ros-alignment orchestrator session_01JbXvZpEyTWGbdUYy4vcQSe, 2027-01-01): please delete (rule 11; the cloud git proxy refuses ref deletes).** `plan/3.175-k-demoted-band` (all of it is on `dev` with this entry) and the released claims `claim/3.175` and `claim/3.175.K`. Keep `plan/3.175-i-place-history`, `plan/3.175-j-fade` and `scratch/3175j-ji`: 3.175.L builds on them.
 

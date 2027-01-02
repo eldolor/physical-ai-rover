@@ -6435,17 +6435,24 @@ import { createNet, createTaps, STOP_ROOM, TAP_ROOM, TAPS_OPEN } from "./js/net.
 
   // Why a move was refused, for a person; the server's own text in Engineer mode.
   var WHY_KEYS = {
-    preempted: "why.preempted", stopped: "why.stopped", person_stop: "why.stopped",
+    preempted: "why.preempted", person_stop: "why.stopped",
     no_feedback: "why.noFeedback", ros_unavailable: "why.rosDown", watchdog: "why.watchdog",
     battery_reserve: "why.battery", battery_poweroff: "why.battery", battery_check: "why.battery",
     shutting_down: "plain.shuttingDown", unreachable: "why.noAnswer",
   };
+  // 3.462: `stopped` is any stop's: the robot server's sentence begins with who
+  // made it, when it knows (`SAID` in tests/test_stopped_says_who.py).
+  function stoppedKey(detail) {
+    if (/^the watchdog stopped /.test(detail || "")) return "why.watchdog";
+    return /^a (?:stop was pressed|person's stop) /.test(detail || "") ? "why.stopped" : "why.stoppedFirst";
+  }
   function refusalWhy(reason, detail) {
     if (engineerMode()) return detail || reason || "refused";
     if (refusalKind(reason) === "veto") {
       const said = detail ? plain(detail) : null;
       return said && said !== detail && said !== t("plain.other") ? said : t("why.safety");
     }
+    if (reason === "stopped") return t(stoppedKey(detail));
     if (WHY_KEYS[reason]) return t(WHY_KEYS[reason]);
     if (reason === "rejected" && detail) {
       const said = plain(detail);

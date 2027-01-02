@@ -52,11 +52,21 @@ def _threads_named(name):
 
 
 class _Counting(HardwareRobot):
-    """Counts what `_send()` was given, so the log can be checked against it."""
+    """Keeps what `_send()` was given and what went to the port, so the log can
+    be checked against both. Two threads send (3.451.A), and `given` is added to
+    before `_log_lock`, so only `written`, added to under it, has the wire's order."""
 
     def _send(self, obj):
         self.__dict__.setdefault("given", []).append(obj)
         return super()._send(obj)
+
+    def _write_line(self, obj):
+        self.__dict__.setdefault("written", []).append(dict(obj))
+        return super()._write_line(obj)
+
+
+def _counted(cmds):
+    return Counter(json.dumps(c, sort_keys=True) for c in cmds)
 
 
 def _car(tmp_path, http=False, delay_s=0.0, log=True):
@@ -169,7 +179,6 @@ def test_serial_every_frame_and_command_once_in_order(tmp_path):
         _drive(robot, 1.5)
         time.sleep(0.2)
         frames = robot.frames
-        given = list(robot.given)
     finally:
         _close(made)
     rows = _rows(flog.path)
@@ -181,8 +190,8 @@ def test_serial_every_frame_and_command_once_in_order(tmp_path):
     assert all(json.loads(r["raw"])["T"] == 1001 for r in rx if r["frame"])
     assert all("ax" in json.loads(r["raw"]) for r in rx if r["frame"])     # the IMU record
     tx = [r for r in rows if r["dir"] == "tx"]
-    assert [r["cmd"] for r in tx][:len(given)] == given
-    assert len(tx) == len(robot.given)          # close()'s stop included
+    assert [r["cmd"] for r in tx] == robot.written            # close()'s stop included
+    assert _counted(robot.given) == _counted(robot.written)    # none given and never written
     for r in tx:
         assert r["route"] == "serial" and r["ok"] is True
         assert r["mono"] <= r["written"]

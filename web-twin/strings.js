@@ -553,6 +553,7 @@
     "why.ahead": "something in front keeps stopping it",
     "why.preempted": "the autopilot or another phone is driving it",
     "why.stopped": "a Stop came first",
+    "why.stoppedFirst": "the robot was stopped first",
     "why.noFeedback": "its wheels aren't reporting",
     "why.rosDown": "its navigation isn't running",
     "why.battery": "the battery is low",

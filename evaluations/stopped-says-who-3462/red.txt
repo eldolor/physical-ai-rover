@@ -1,0 +1,24 @@
+The new tests on dev's robot/server.py and web-twin/ (4a9949449's code), January 2, 2027, simulator, cloud container, Chromium.
+
+Server (tests/test_stopped_says_who.py, tests/test_watchdog_waiting_verb.py): 8 failed, 29 passed
+test_a_verb_that_never_drove_says_who_ended_it[person]
+test_a_persons_stop_beside_the_watchdogs_is_the_persons[both orders]
+test_a_wheel_post_says_who_stopped_it_once_the_wheels_are_at_zero[person; watchdog; both orders together]
+test_watchdog_waiting_verb.py::test_a_verb_a_stop_ended_before_it_moved_says_so (its one changed line)
+Each failed on the sentence alone, e.g. 'a stop landed while this command was applied' != 'the watchdog stopped this command as it was applied'.
+The others pin what does not change, and passed on both.
+
+Page (tests/test_ui_stopped_says_who_3462.py):
+6 failed, 7 passed in 23.12s
+E       assert "Can't turn l...p came first." == "Can't turn l...for a moment."
+E       assert "Can't turn l...p came first." == "Can't turn l...for a moment."
+E       assert "Can't turn l...p came first." == "Can't turn l...topped first."
+E       assert "Can't turn l...p came first." == "Can't turn l...topped first."
+E       assert "Can't turn l...p came first." == "Can't turn l...topped first."
+E       assert "Can't turn l...p came first." == "Can't turn l...topped first."
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-none]
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-unknown]
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-verb-other]
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-verb-watchdog]
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-wheels-other]
+FAILED tests/test_ui_stopped_says_who_3462.py::test_the_page_says_who_ended_the_move[chromium-wheels-watchdog]

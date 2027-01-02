@@ -88,7 +88,9 @@ and the "not answering" reading, a brain URL change drops
 robot connect resets `vetoSeen`, `vetoAt` and `lastVeto`, and
 `renderDriveNote()` draws `#drive-note` and Engineer mode's Safety line from
 it, never a green OK without a robot that answers. `refusalWhy()` gives a
-refusal's words; 3.399.J: `refreshOdometry()` redraws the card when the reading
+refusal's words, and for `stopped` reads who made the stop from how the robot
+server's sentence begins (`stoppedKey()`, 3.462: a person, the watchdog, else
+"the robot was stopped first", which an older server's sentence gets too); 3.399.J: `refreshOdometry()` redraws the card when the reading
 that lands ends the stuck words, and `readWhileStuck()` asks for the next one
 soon after each answer while `renderMissionCard()` last said stuck
 (`state.stuckSaid`), Home is the open tab, the page is seen, it is not

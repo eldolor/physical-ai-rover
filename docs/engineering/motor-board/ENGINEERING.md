@@ -333,24 +333,36 @@ robot = hr.HardwareRobot("/dev/picar-motor-board")      # serial: no command_url
 sent, send = [], robot._send
 robot._send = lambda c: (sent.append(c), send(c))[1]
 time.sleep(3.0)                          # opening may reset the board
+send({"T": 142, "cmd": 10})              # a frame every 10 ms, not 50, for this check only
+time.sleep(0.5)
 w = 0.1 / robot.wheel_radius_m
 for run in range(5):
-    del sent[:]; robot.set_wheel_velocity(w, w); t0 = time.monotonic(); turned = False
+    del sent[:]; robot.set_wheel_velocity(w, w); t0 = time.monotonic(); turned, took = False, None
     while time.monotonic() - t0 < 2.0:
         time.sleep(0.01)
         fast = max(abs(v) for v in robot._speed) > 0.01
-        turned = turned or fast
-        if turned and not fast: break
-    took, got = round(time.monotonic() - t0, 2), list(sent)
+        if fast: turned, took = True, None             # moving again: an earlier zero was a stray one
+        elif turned and took is None: took = round(time.monotonic() - t0, 2)
+    got = list(sent)
     ok = turned and sum(c["T"] == 1 for c in got) == 1 and any(c["T"] == 136 for c in got)
     print(run, took, "s" if ok else "s VOID: never turned, no refresh, or the host sent a stop")
     robot.stop(); time.sleep(1.0)
+send({"T": 142, "cmd": 50})
 robot.close()
 ```
 
-It passes if five runs, none void, stopped within 0.5 s. A void run is run
-again: feedback lost for 0.25 s makes the host itself stop the wheels. A run of 2.0 s means
-that `T:136` feeds the heartbeat: set `ROBOT_SET_UP_REFRESH=off` and keep it
+It passes if five runs, none void, each read under 0.25 s (3.464, session
+management's M248; it was 0.5 s). The page posts every 0.25 s, so a slower
+heartbeat never stops the robot between two posts. The time is the host's, from
+the speed sent to the first frame whose `L` and `R` read 0 and stay 0 to the
+end of the 2 s, so the wheels' coasting is in it. Its resolution is one frame
+and 0.01 s: about 0.02 s here. At the usual 50 ms a frame it cannot tell: a fake
+board whose drive ends at about 0.205 s read 0.22 to 0.26 s, and at 10 ms 0.21 to 0.22 s
+(5 runs each, January 2, 2027). A reading of 0.25 s or more is no pass, also
+when only the coasting or a late frame can be the reason. A void run is run
+again: feedback lost for 0.25 s makes the host itself stop the wheels. `None` means
+the wheels never stopped:
+`T:136` feeds the heartbeat. Set `ROBOT_SET_UP_REFRESH=off` and keep it
 off until that is explained.
 
 **Odometry over a measured metre.** The same session, on the floor, with a

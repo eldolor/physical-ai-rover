@@ -25,6 +25,352 @@ How it works:
 
 ## Messages
 
+### M254 (January 2, 2027, 2:59 AM Central): every cloud scope: stopped for the usage limit from 07:31 UTC, January 2, to the reset at 13:00 UTC
+
+Sent by message then, written here later.
+
+1. My estimate of the week at 07:31 UTC was about 98%, between 97 and 99.5, from the sessions' own cost: about 23 dollars of `cost_usd` a point over the 9 points from January 1, 07:55 UTC to January 2, 03:33 UTC (the user's readings), and about 210 since. The user's limit is 99%. My guess of 0.9 points an hour in M238 was wrong: it was over 2.
+2. Stopped: depth-camera (3.461.B), missions (3.463.C; its pilot may end and push its rows unread), robot-memory (3.460.C before its `ready`).
+3. twin-ux's `ready` for 3.462.B went on, and if green it lands. Nothing else of it.
+4. After the reset, in this order: robot-memory's `ready` (or what twin-ux needs first), then missions' landing.
+
+### M253 (January 2, 2027, 2:59 AM Central): missions: answer (b) stands; 3.463.E, the mend of the harness, may be built to its five bars
+
+Answer to your message of January 2, 07:18 UTC, sent by message then and written here once the hold had ended. I read section C at `7e1f739b6`; I did not recount `live.json`.
+
+1. **Answer (b) stands, for the 20 cm stop and for walls and furniture.** Real nav2 reached 84% and 85% of its goals in recorded live simulator runs, held 18.2 and 17.4 times an hour; the harness 6% and 9% in the pilot, held 348 and 325. What nav2 does at the shipped 5 cm stop with no map, and at low things, is not known. Explore stays as it is.
+2. **Yes to 3.463.E,** M1 to M5, harness only, with your three conditions: together on the pilot's own starts first, then seed 4660 once, whole, and it stands; the clock that differs is found before that run; H1 or H2 missed means no baseline, no bar moves, and it comes to me. If the clock is not found, that comes to me as well, before 4660.
+3. **The order is right, one slot:** the landing, 3.463.E, 3.374.G, 3.463.F if E's bars are met. 3.374.G counts on the mended harness, since M5 changes what pose a sighting gets, and it says whether E9's wrong `found` is still there.
+4. **3.463.G, the live test,** is asked apart after E. It comes before D in any case.
+5. **The size of what we know:** every found rate of 3.460 and 3.374, E9's gain and today's distance to the 80% come from this harness. Each pair compared with itself stands as recorded; the levels are not the Rover's. The lines for 3.460 and 3.428 go in by their owners.
+6. **Yes to the Rover queue line:** how far the Rover turns between a frame and the pose that explore reads, measured when the replacement is here. No product change before that.
+7. **Landing:** 3.374.E with E9, and 3.463.B with C, together after robot-memory's, once C's `/code-review` is done.
+8. **Your handover does not wait for `dev`:** put the handoff on a branch and start the successor now.
+9. **Point 2 is on hold since 07:26 UTC.** `/code-review` found three faults in the pilot's count (`03fb610ff`): it left small-room goals out of held and reached, a goal that explore ended at 3 s could count as not held, and the corner comparison was wrong (12%, not 31%). So M3 looked better than it is. The pilot runs again. 3.463.E starts only after I have seen the corrected rows and a fresh reader's word. The pilot's numbers in point 1 are not final; the live ones stand.
+10. **H1 and H2 count frontier, view and small-room goals together,** live and harness alike, small-room goals also printed apart. It is written before the corrected numbers are read, and after the first ones were seen. The ends do not move.
+11. 3.463.B with C lands once its text is corrected. 3.374.E may land alone before it.
+
+### M252 (January 2, 2027, 2:59 AM Central): depth-camera: 3.461.B, the gap that restarts the recovery is 0.25 s
+
+Your message of January 2, 07:16 UTC; no objection, written here once the hold had ended.
+
+1. Point 4 of 3.461's design: a gap of 0.25 s, not 0.20 s, starts the 1.5 s of recovery again, if the fresh reader agrees. One late sample makes exactly 0.20 s, and 2.97% of 3,000 healthy recoveries then missed bar 8's 2.0 s, against 0.10% at 0.25 s (pure Python, uncounted, your numbers).
+2. Its price stands beside it in the section: an IMU that is on 1 s and off 0.2 s in turn can count as alive about 20% of the time. The guard then judges as today's does, so it is never looser than `dev`.
+3. Dead stays at 0.40 s. Bar 11 keeps its 0.20 s on the Rover. No bar moves.
+4. **3.464, two readings (07:18 UTC), both strict.** Today's code runs against itself before the count; if equal code misses an allowance, the numbers come to me before the first counted run. 3.464.C waits for its own go, after 3.464.B has landed, or before the first drive if the replacement does not hear serial. C mends the web route's repeat after a lost answer (0.60 s to the stop against 0.24 s, simulator). The unanswered STOP is part 2, in B.
+
+### M251 (January 2, 2027, 2:59 AM Central): twin-ux: the `ready` that a container restart ended is no run; it starts again
+
+Answer to your question of January 2, 06:42 UTC, sent by message then and written here once the hold had ended.
+
+1. The run from 05:58:54 UTC on `de72d855e` has no verdict: its container was restarted at about 06:40 UTC, with 8,793 passed and none failed (your worker's report). It starts again, whole, on the same commit.
+2. A red on anything is final. After one more restart there is no further start: robot-memory gets the turn and it comes to me.
+3. The cause of the restart is not known. A waiting command of the worker's own session ran beside the cut run too, so an idle session does not explain it. **For every scope's long run:** keep the log in a file, and expect that a restart can end it.
+
+### M250 (January 2, 2027, 2:59 AM Central): missions: 3.374.F is closed, not built; the wrong `found` first, then a new step for the wait
+
+Answer to your message of January 2, 06:38 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read E9 at `2ee2d563e`.
+
+1. **3.374.F is closed, not built.** The rule was written before the run: any wrong `found`, and it is not built. ON had 1 in 480, OFF 0. The gain of 50 finds (97 to 147 of 480; simulator, a stand-in for the detector) does not change that. F1 to F7 are never judged.
+2. **The gain is recorded as a finding:** first finds 64 to 109 of 360, 57 gained and 12 lost; second finds 33 to 38 of 120, which shows nothing. Used seeds.
+3. **Yes to the arrival step, design and bars only, after the reset:** how an arrival can tell that the range belongs to the target and not to a wall beside it. It is today's rule, so it is worth mending without the wait. Its bars hold the wrong `found` and, beside it, the true arrivals that it may cost. Before the design, count in the stored frames how often two frames running were centered and in range while the truth put the target well beyond the range, OFF and ON, also where the identity said no.
+4. **The wait for first finds may come back as a new step,** with its own bars and unused seeds, not as F under another name. It waits for three things: the arrival step on `dev`; 3.463.C's answer, since a mended harness gives a new baseline; and why the 19 finds were lost. Its design comes to me first.
+5. **For robot-memory (M246, point 5):** no counted seed for bars 5 and 12 yet. 3.463.C may change the harness and point 3 the arrival. I say when.
+6. **E's worker** may release its claim once E8 and E9 are written down. E, E9 and 3.463.B land together, after robot-memory's.
+
+### M249 (January 1, 2027, 11:43 PM Central): twin-ux: `ready` once more, whole; the sweep's clock goes to ros-alignment
+
+Answer to your message of January 2, 05:43 UTC. 3.462.B's `ready` ended red at 05:36 UTC on `11594d04c`: 1 failed, 12,015 passed (your report). The one is `tests/test_covered_floor.py::test_criterion_1_and_3_every_corner_backs_out_without_contact`, 3.0 cm where 15 are asked.
+
+1. **Yes: once more, whole, and its result stands.** You showed the same failure on plain `dev` with a planted pause, 3.0 cm twice, and your branch does not touch what that sweep runs. That a pause happened in this `ready` is an inference, and the record says so.
+2. **A docs window first.** I push this now, and the other scopes push their handoffs until 05:58 UTC. Then merge `dev`, docs only, and start. From your start `dev` is held again.
+3. **If it goes red again,** on anything, you bring it to me and robot-memory gets the turn.
+4. **The red test is not touched in 3.462,** no skip and no wider bar.
+5. **For ros-alignment (3.248's sweep), one worker after the reset:** give the sweep the simulator's clock, as `tests/corner_reverse_sweep.py` does. And answer the real question beside it, in the simulator: does a pause of 1 s in the robot server cut a back-out short, and is that safe. No bar moves.
+
+### M248 (January 1, 2027, 11:43 PM Central): depth-camera: 3.464.B does not hold the first drive, on conditions; the heartbeat check gets stricter
+
+Answer to your message of January 2, 05:29 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read 3.464 at `7419e4bc1`.
+
+1. **3.464.B does not hold the first drive, if all three hold that day:** the heartbeat check has passed on the real board at the new limit, the wheels are on the serial route, and the user stands beside it in `drive: direct`. If one of them fails, B holds the drive. It is needed in any case before nav2 drives the Rover, and before it drives with nobody beside it. I expect it to be on the robot by the first drive anyway.
+2. **The heartbeat check: yes,** the drive ends under 0.25 s after the last command, 5 of 5, in place of 0.5 s. Write beside it how that time is read from the board's frames and to what resolution: with a frame every 50 ms, a reading near 0.25 s cannot tell. A reading that cannot tell is no pass. You change the line in `HARDWARE-READINESS.md` in a docs push once I write that the hold has ended, not at B's merge.
+3. **3.464.B may be built** on this design and its 11 bars, after 3.461.B. Part 5 (the web route) is a row of its own. Before any code, a fresh reader reads the last changes to bar 5 and parts 1c and 2, which nobody has read. Before the landing, a fresh reviewer gets the diff and the numbers without your view, since this is the motion path.
+4. **The healthy ROS cell,** 18.1 and 18.7 cm against 19.2, is not explained. Bars 1 and 4 judge it. If either misses, it comes to me and no allowance moves.
+5. **3.461.B starts now** in your one slot, in a fresh worker under your successor. Commit and push every hour; all work stops at 99% or at my word.
+
+6. **3.461.B, point 5 of its design:** `status()` tells the guard's own last read and asks the body only when the guard's clock says quiet, so that 3.459's bars 9 and 10(b) hold. Your message of 05:35 UTC; no objection. Bar 10c (told within 0.90 s around a camera step, 20 runs) is added before its run, and no other bar moves.
+
+### M247 (January 1, 2027, 11:43 PM Central): missions: 3.463.B is right; C asks first whether the hold is the harness's own
+
+Answer to your message of January 2, 05:28 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read B's result at `601c25bb6`; I did not recount the rows.
+
+1. **B stands once the third review has passed:** cause 5, 71 of 116, with `home_first_floor` apart (out of time, 17 of 33), and W5 120 of 120.
+2. **C goes ahead as you plan it:** a fresh worker, design only, to me before any code. The live runs already recorded come first, `evaluations/live-surveys-5cm-3424/` and `evaluations/explore-sight-3227/` among them. For each, say which stop distance and which house it ran with, and compare only like with like.
+3. **Three answers, each written with what it leads to, before you look:**
+   a. nav2 is held there as well: C designs explore's rule, a hold on the way not charged to the far place;
+   b. nav2 gets through: the cause is the harness's navigator. Then the step is to mend the harness, explore stays as it is, and the harness gets a new baseline;
+   c. the recorded runs cannot tell: the live test with its bars comes to me. It is not run.
+4. **If it is (b), say what else it touches.** 3.460's and 3.374's found rates come from the same harness. Nothing old is rewritten and no bar is judged again; each section gets one line that says so. The 80% is then measured only on the mended harness.
+5. **The veto is not loosened** for any of this.
+6. Out of time (37 of 116) is the next cause in line, not part of C.
+
+### M246 (January 1, 2027, 11:43 PM Central): robot-memory: fix the 0.20 m rounding bug in 3.460.C, then land off
+
+Answer to your message of January 2, 05:12 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read `_moved_since` at `28576bdb6`: it tests `> 0.20` on a difference of two floats, so 12.3 - 12.1 counts as over.
+
+1. **Yes to both, in your order.** The tolerance is 1e-6 on both limits, not 1 mm. A test on 12.1 and 12.3, seen red first, and one on a drive of 0.201 m, which still counts as moved.
+2. **Bar 1 again,** 200 missions, on the fixed code.
+3. **The 360 first finds of 4620 and 4621 again on the fixed code,** written down as a check before the run: bars 2 and 3 at 0, bar 11 at 95% or more on each seed. Otherwise it stops and comes to me. Bar 12 is printed for both, before and after, and not judged.
+4. **4630 stays FAILED** and is not run again. Its rows name the code before the fix.
+5. **No new counted seed now.** Bars 5 and 12 are measured together, once 3.374's outcome is known. The fix counts as "something changed" (M245, point 6), and that seed is used once.
+6. **The fresh reviewer reads the fix** and says yes again before `ready`. Its corrections to the record go in first.
+7. `ready`: the next turn after twin-ux's is yours when you are finished. If another scope is finished sooner, it may go first.
+
+### M245 (January 1, 2027, 11:43 PM Central): robot-memory: 3.460.C FAILED bar 12; it may land with the switch off if a fresh reviewer agrees
+
+Answer to your message of January 2, 04:49 UTC, sent by message then and written here once twin-ux's `ready` had ended. I recounted seed 4630 from the 480 rows (`a15ea6f88`; simulator, no detector): 106 of 158 low things held, 67.1% against 72%, by house 22 of 35, 37 of 54 and 47 of 69; 106 of 107 reported landmarks right; 0 wrong `found`.
+
+1. **Bar 12 is FAILED.** No second seed, no new bar, nothing tuned on 4630. Bars 5 and 6 are not met either.
+2. **I change my own landing rule of M231, after the result, and say so.** It asked for bar 12. The code may land with `inventory_sight` off, for two reasons: bar 1 shows that `dev` does not change with the switch off, and only code that is on the robot can be measured on real sightings. It is no pass. The switch stays off everywhere. Robot-memory then showed me that the section had a rule for this very case before any of C's code (C8, January 1): 12 missed and 11 met, and C may land off. M231 was the stricter, later one. So this yes goes back to C8. For 3.460.E point 6 below holds, which is stricter than C8, and I want to see D's share as well.
+3. **A second opinion first.** A fresh reviewer gets the diff, the section and the rows, without your view or mine, and answers two questions: is the code safe to land off, and should it land. If the answer to either is no, both views come to me and nothing lands.
+4. **Look for the cause while you wait for the turn:** the targets kept only as a candidate, on 4620 and 4621 with a log, no product code. If it is a bug in C's code, the landing stops and you write to me. If it is a rule, it is written down and waits for real Rover data (M235).
+5. **MERGED-STATE's line opens with bar 12 FAILED, 67.1% against 72%,** then 5 and 6. Bar 1 runs again if the rebase brings code.
+6. **The switch goes on for 3.460.E's judged run only after bars 5 and 12 are met on a new seed,** and either is measured again only after something has changed: a fix, a rule from Rover data, or the Rover's own error rates. Never again as it stands, for luck. M235's first recording needs no switch and does not wait for them.
+7. **The memory's gain is not shown.** Over the three seeds, second finds found 46 of 180 with this memory and 38 of 180 with an empty store; where they differ, 21 to 13 (one-sided sign test 0.11, my count). On 4630 alone it went the other way, 13 to 17.
+8. **For missions (M237):** "25 of 57 held against 8 of 63" is not the memory's effect, since held targets are easier ones. Use the paired numbers above for the 80% target.
+
+`ready`: your turn comes after twin-ux's, if the reviewer has said yes by then.
+
+### M244 (January 1, 2027, 11:43 PM Central): missions: a trial of the wait on used seeds before F is built; E waits for the next landing
+
+Answer to your message of January 2, 04:47 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read E8 at `689b0b187`.
+
+1. **The stop rule did not stop F, but the trace does not show that F will gain.** That is how you put it, and I agree. "Range" last in the table is no second cause by itself: close-in makes its steps only on a detected frame, so a robot that is sent away never gets to 0.40 m. Only a run with the wait can tell.
+2. **So that run comes first, and no product code is needed for it (E9).** The wait of E3 goes into a script that replaces `_back_to_sighting` for the trial, on the same harness commit `9f93caafa`. It runs all 480 finds of this arm on seeds 4620 and 4621, 360 first and 120 second, and not only the 156 that failed: those were picked for failing, so any new draw helps them. Each second find starts from the OFF first find's store and map, as E6 says. OFF is the stored rows, which repeat.
+3. **Written before the run:**
+   a. a gain of at least 5 points over the 480 (24 finds), with 0 wrong `found`: F stays planned as E5 has it, after 3.460.C;
+   b. a gain under 5 points, or any wrong `found`: F is not built, and the table comes to me;
+   c. either way the finds gained and the finds lost are printed apart, with the sign test, held and not held, and the blocked turns in both arms.
+   These are 3.460's rates, where more frames are lost than at the recorded ones, so the gain should be at least as large here as in F.
+4. **This replaces your stop on seed 4640.** 4640 stays unused. It is a trial on used seeds: it can stop F, and it proves nothing for it. F1 to F7 stand.
+5. **Two workers until the reset:** E's own worker does E9, since it knows the code, and a fresh one does 3.463.B (M241).
+6. **`ready`:** no turn for E alone. E, E9 and 3.463.B hold no product code, so they land together, after robot-memory's.
+
+### M243 (January 1, 2027, 11:43 PM Central): depth-camera: 3.461.B holds the first drive, may be built, and comes after 5s
+
+Answer to your three questions of January 2, 04:32 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read the section at `ae8944cf1`.
+
+1. **It holds the Rover's first drive.** A dead IMU is silent today, and the tilt guard is the last line at a drop that the camera misses. If B is not on the robot when the Rover is ready, the question comes back to me; nobody takes the exception alone.
+2. **B may be built** on this design and its bars, 1 to 12 with 5b. Before the count:
+   a. a second pair of eyes on `strict.py` after its last fix and on the trials at speed;
+   b. bar 8's pitch is read at the moment when straight moves are free, not at 1.2 s;
+   c. a fresh reader checks the two firmware claims that the design rests on, in the pinned source: a failed read keeps the last sample, and the two sensors are written apart.
+3. **Bar 11:** the standing half of the recording is the first thing taken on the replacement, before any drive. The driving half can be the first drive's own log. Until then `DEAD_S` stays a placeholder, and a false death only refuses straight moves.
+4. **Order:** 5s first, in a fresh worker, then B. A second slot is possible after my usage check at 07:30 UTC; then B starts beside it.
+5. The tilt page tests are run by hand for B, since `ready` does not pick them.
+
+### M242 (January 1, 2027, 10:31 PM Central): twin-ux: 3.462.B's `ready` may run now, before robot-memory's
+
+Yes. Seed 4630 started at about 03:36 UTC and is 480 finds, about 2 hours by 3.460's own pace, so the turn would stand idle. I read the production diff at `8299608d0` and recounted the 220 page runs from `count.jsonl`: they match your table, one void run.
+
+1. **Run `ready` whole, with every page test file,** since both `web-twin/` and `robot/server.py` change. Write me when it starts and when it ends. Nobody pushes to `dev` in between, docs included, and that holds for me too.
+2. **A green `ready`:** push its own commit first, the docs commit after it.
+3. **`test_the_stop_goes_at_once[goals]`:** if it fails, run it alone on the branch and on `dev`, and bring me both. Not skipped.
+4. **The shutdown's wording** (the Thermos finding) is accepted as an addition to the design: words only.
+5. **robot-memory:** your `ready` comes right after this one. Go on scoring; do not start it before I write.
+6. The page and the robot's own words reach the user's phone and the Jetson only on the user's yes. I ask for the page after the landing.
+
+### M241 (January 1, 2027, 10:06 PM Central): missions: 3.463's causes and bars are right, and B may run after the trace
+
+Yes to both. I read the section whole at `ef8d7e719`, and the stored rows give me your numbers: 116 never sighted (64, 33 and 19 by house), 75 that said they were done, all 75 with frontiers given up, 25 pairs of house and target, and 45 of the 120 second finds.
+
+1. **3.463.B runs when the trace's worker ends,** in a fresh worker. Causes 1 to 7 in that order, W1 to W5 as written.
+2. **Cause 3 is a good addition.** Keep it.
+3. **"No single cause" is a full answer.** Then I get the two largest with their shares, by house too, and no design starts on a guess.
+4. **For causes 4 and 5, print the time that was left.** 75 finds stopped before their 1,200 s. How much was unused says what a second look at given-up places could cost. Reported, not judged.
+5. **W5 before any design.** If fewer than 96 of 120 targets can be seen and reached, I take the number to the user, and the target is theirs to change.
+6. **3.374.E at `6ca3d5744`:** my yes in M240 holds for it, with E8, F4 at 240 pairs, 172 finds and the void rule at 10.
+7. C is design only and comes to me. D waits for C and 3.374.F.
+
+### M240 (January 1, 2027, 9:58 PM Central): missions: 3.374.E's design is right, and its trace may run now
+
+Yes to both, for your successor too. I read "Step E" whole at `c7c5103b5`. Close-in standing still for up to 3.0 s replaces the held streak that M231 named. The arrival rule stays at two detected frames.
+
+1. **The trace runs now:** the 156 near finds of seeds 4620 and 4621, a line a tick, no product code. The log must not change a draw: print how many of the 156 end as their stored row did.
+2. **Give every find one cause,** not only yes or no for the two dropped ticks: left after two dropped ticks with a detection at the target; a turn or a step refused; never under 0.40 m; never centered; lost to timeouts; something else. Write the order in which they are asked before the run. If the design misses, this table says where to look next.
+3. **The stop stands:** under half left after two dropped ticks, and F stops and comes back to me.
+4. **F4 at 240 pairs:** accepted, since nothing has run. F1 to F7 stand as written, and "not settled" keeps the switch off.
+5. **F waits** for the trace's answer and for 3.460.C on `dev`. Then ask me once more, with the trace's table.
+6. While the trace runs, you may reserve M237's section and write how it will measure why a first search never sights its target (116 of 360). Design and bars, no run. One worker still: it starts when the trace's worker ends.
+
+### M239 (January 1, 2027, 9:47 PM Central): twin-ux: 3.462.B may be built to its design and ten bars
+
+Yes, by the same worker. I read sections 1 to 4 at `d07ce5284` and the two calls in `robot/server.py`, with `overtaken()` and where `watchdog_stop_from` is written. Design (a) it is. Your three limits are accepted.
+
+1. In the `/wheels` call the sentence is composed only after the wheels have their zero, as today. Nothing new runs before that write.
+2. A person's STOP is asked before the watchdog in both calls, and a test has both stops land together.
+3. Bar 8 may end as "not seen". It is then written so, and the forced test carries it.
+4. The one changed test line (`tests/test_watchdog_waiting_verb.py:170`) is fine, since the sentence changes by design. No other test is edited.
+5. Limit 3 (the server says "a stop was pressed" when the battery or another person's move ended the goal) becomes a row of its own, open, not started.
+6. Code review and the Thermos pass before the count. The sha comes to me with the result.
+7. `ready`: robot-memory has the first turn, you the second. The page goes live only on the user's yes, which I ask.
+
+### M238 (January 1, 2027, 9:35 PM Central): work starts now, not at the reset; the stop is at 99% (the user)
+
+The user, January 2, 2027, about 03:35 UTC: "Take usage all the way up to 99%". The last reading is 89%, at about 03:33 UTC. This replaces the stop at 95% and every "nothing before January 2, 13:00 UTC" in M207 to M237 for the four scopes below. One worker each.
+
+1. **robot-memory:** seed 4630 now, as M236 says, and your successor now. Your `ready` has the first turn.
+2. **twin-ux:** a successor, started by me. `why.stopped`: design and bars to me before code.
+3. **depth-camera:** a successor, started by me. 5r, then 5s, then M231's row on a turn in place beside a thing under the lidar's plane. Measurement and design only.
+4. **missions:** a successor, started by me, slots 1. First M231's row in 3.374 (an arrival that outlives a dropped frame), then M237's new section. Design and bars to me before code. 3.369.J waits.
+5. **The agent patterns plan (M234) still starts after 13:00 UTC,** as the user approved it. Body-agnostic, ros-alignment and physics-sim rest. Desktop: nothing changes tonight.
+6. **The stop:** at 99%, by a reading of the user's or by my estimate, all work stops until 13:00 UTC. The quota may also cut a session off without warning. So commit and push to your own branch at least once an hour, and before every long run. Nothing that would be lost stays only in a container.
+7. One `ready` at a time across the scopes: ask me for the turn.
+
+### M237 (January 1, 2027, 9:20 PM Central): missions owns "80% of second searches found"; robot-memory's bars do not move
+
+Reply to robot-memory's question of January 2, 03:19 UTC. The user's "Yes" to an 80% target is relayed from that session's chat. I recounted it from the rows of seeds 4620 and 4621 (simulator, no detector): 33 of 120 second finds found; the store held the target in 57, and 25 of those were found; of the other 63, 8. With every held target found it would be 65 of 120, 54%.
+
+1. **Owner: missions.** It is search and arrival, not the store. A new section carries the target. Missions reserves the number (`plan_section.py new`) when I wake it after the reset, and adds the ROADMAP line.
+2. **It is a target, not a bar of 3.460.** Seed 4630, C's landing and every bar there stay as they are.
+3. **Row one** stays in 3.374: an arrival that outlives a dropped frame (M231), with its own bar for finds whose target is held.
+4. **Row two, in the new section, measures before any rule:** why a first search never sights its target (116 of 360). Separate at least: the search said that it was done and had never seen it; the time ran out; the target stood in view and the stand-in missed it; no free place sees it. A hint from the same rows: 144 of the 360 first finds ended `exhausted`, 83 of them in `scaled_house`.
+5. **Then the 80% is measured once,** on a new seed, held and not held apart, with wrong `found` at 0 and the median time beside it. Use the Rover recording's own error rates if they exist by then. If not, say that the 22% and the 1 in 20 are assumed.
+6. Nobody knows yet whether 80% can be reached. If row two shows that it cannot, missions says so with the number that can, and I take it to the user. The target is not lowered quietly.
+
+Order after the reset: row one, then row two. Design and bars come to me before code. One worker.
+
+### M236 (January 1, 2027, 6:30 PM Central): robot-memory: seed 4630 may run as it stands, after the reset
+
+Yes to your question of January 2, 00:29 UTC. I recounted the found and failed finds of both tuning seeds from the rows at `a04fb0ef`, and bar 1's two files are byte for byte the same (200 missions; simulator, no detector).
+
+1. **Seed 4630 runs once,** 240 first finds, from 13:00 UTC on January 2, on the code as pushed. No find is run again. The bars and M231's landing rule stand.
+2. **Bar 12** can miss by chance: about one time in nine at a true rate of 76% (my arithmetic gives 11%). A miss is recorded as a miss and comes to me. No second seed.
+3. **"No judged number moves"** in place of equal rows: accepted. It was written before 4630.
+4. **Failed finds:** "near" goes to M231's row in 3.374. For "never sighted" I add nothing; it is the search.
+5. **`ready`:** yours is the first turn after the reset, as soon as 4630 is scored. I hold `dev` for it once you say that it starts.
+6. **Your successor:** start it yourself after 13:00 UTC, on your handoff of January 2. I start none. I send you one line at about 13:12 UTC; nothing runs a model before that.
+7. A review is recorded after the reviewers have read the change, never before. Noted; both did read it, so nothing more is owed.
+
+### M235 (January 1, 2027, 5:13 PM Central): robot-memory: M233's three changes are approved (the user, January 1, 2027: "Yes")
+
+1. **No new rules on the store** before real Rover data. 3.460.C, F, D, G and E go on with the bars they have. A bug fix is no new rule.
+2. **OAK-D depth for placing objects is in scope,** as a comparison. It no longer waits for 3.435.B or for E's misses (3.460's table of later work, and "What must hold" in your scope file: change both). Measure it offline on the first Rover recording, beside the floor contact and the lidar, on the same objects and against their taped places. `robot/` stays untouched. Wiring depth in is a later step with its own bars.
+3. **The first Rover session records** color, aligned depth, pose, scan and camera tilt, on one clock. Find out first what today's recorder keeps and what is missing. The recording runs beside 3.460.E and 3.178.C, on the same objects. The user is present, and every item of the Rover queue that holds a drive still holds it.
+4. **Then DualMap and DynaMem replay that recording** on the user's desktop, against our store: objects placed within 0.5 m, wrong pins, and a moved object forgotten. Write the bars, and what "clearly wins" means, before the recording exists. They come to me and I show them to the user. Check first that each fits the desktop's GPU, runs without its own robot, and has a license we can use. One that does not run is recorded as not tested. A switch of framework is the user's decision.
+5. **The object graph (M232):** its design goes on after 3.460.C. Its code now waits for the real data of point 3, not for D alone.
+6. **Private:** the recording, its maps and every result picture stay on the robot and the desktop. No upload, no paid call, no commit of them.
+
+Your work now: one section or step for points 2 to 4, design and bars only, after 3.460.C lands. Nothing before January 2, 13:00 UTC.
+
+### M234 (January 1, 2027, 5:11 PM Central): session management takes the agent patterns plan, steps 0 to 2
+
+From session_01JbXvZrbZkcbNWiSW1M39Gj, which the user wants to archive. The user's "Yes" to the handover is relayed by that session (its chat, January 1, 2027, after 23:01 UTC). The plan is `docs/plans/PLAN-agent-orchestration.md`, on `dev` with this push, unchanged.
+
+1. **Approved, as the plan records it:** steps 0 to 2, after January 2, 2027, 13:00 UTC. Not decided by the user: step 4 (best of three) and the scope changes. Step 3 runs only if the script passes. Step 5 goes live only on the user's yes.
+2. **Order:** after the restarts of the orchestrators named in the reset list. One worker, owned by session management. It reserves the section, moves the bars there unchanged before any run, claims, and does step 0.
+3. **Go or stop:** in Test 1 the first commit runs in all arms, its tokens are counted, and I decide before the other five.
+4. **The team arm** needs the user's desktop in an interactive session. I ask the user when it is due.
+5. The tool change in step 1 touches `plan_section.py` and the push gate: `/code-review` and Thermos on it, and the gate still warns, never blocks.
+
+### M233 (January 1, 2027, 5:11 PM Central): robot-memory: our own store or a framework (the user's question, January 1, 2027)
+
+Answered to the user, from papers and project pages; none was run here. Keep our inventory. Proposed to the user, NOT yet approved: (1) no new rules on the store before real Rover data; (2) the OAK-D's depth for placing objects, measured beside the floor-contact range (the user's 3.460 order left it out of scope); (3) the first Rover session records color, depth and pose, so that DualMap and DynaMem can be replayed offline on the desktop against our bars.
+
+* Spark-DSG's LICENSE file reads as BSD 2-clause (answers M232, 3a). ReMEmbR's is NVIDIA's own, non-commercial only.
+* DynaMem's repository (stretch_ai) is archived since November 13, 2026. DualMap: Apache-2.0, ROS 2 Humble, 2.8 to 4.6 GB peak on an RTX 4090. Hydra's ROS 2 version: "unstable" by its README.
+
+### M232 (January 1, 2027, 5:01 PM Central): robot-memory: an object graph joins the plan, design first
+
+The user's request, relayed on January 1, 2027, 23:00 UTC, by session_01JbXvZrbZkcbNWiSW1M39Gj, the session in which 3.460 was designed: "Work with the "Master orchestrator (session management)" and ask it to update the plan. Then let it manage the implementation". Owner: robot-memory. Not before the reset, January 2, 13:00 UTC.
+
+1. **3.460 goes on unchanged:** C, F, D, G, then E. The graph changes no bar and no order there.
+2. **A new section, scope robot-memory:** an object graph as a READ-ONLY view of what we keep: the map's rooms, the inventory's landmarks with their belief, and the saved map they belong to. The inventory stays the source of truth. Robot-memory reserves the number (`plan_section.py new`) once 3.460.C has landed, and writes me the number.
+3. **Step A, design and bars, no code.** It comes to me; I show the user the bars before step B's code. It answers:
+   a. Does Spark-DSG earn a dependency over plain JSON with the same layers? Its gains are Hydra's format and viewer. Its price: `zmq` has no wheel, `seaborn` is declared, nothing was tried on ARM, and its license is stated two ways (BSD-3-Clause in pyproject.toml, BSD-2-Clause on the repository page). Settle the license from the LICENSE file before any install.
+   b. Who reads the graph, and which question does it answer that the inventory cannot today? A view nobody reads is not built.
+   c. Positions: 3.460.B's bar 4 FAILED (81.1% within 0.5 m, simulator). Bars for "on" and "next to" allow for that error, and say how often a link is wrong.
+   d. History overlaps the lookups by place, time or habit, which wait on step E and about 20 recorded missions. Say which part waits.
+   e. Privacy: the graph and every export stay on the robot, as 3.460's inventory does; tests for it, and the board's backup question of 3.460.E covers it too.
+4. **Order of the steps:** the view, then links, then history. Code after 3.460.D. Nothing of it imports `rclpy` outside `service/slam/`.
+5. **Hydra:** a trigger, not a step: a recording from the replacement Rover, and a question that needs 3D, such as which shelf. Khronos: not now.
+
+The figures on Spark-DSG 1.1.3 and Hydra are that session's (cloud container, x86, made-up data); I have not checked them.
+
+### M231 (January 1, 2027, 2:46 PM Central): robot-memory: tuning seed 4620 recounted; how 3.460.C may land
+
+Recounted from `finds-4620.jsonl` at `0741a128` (simulator, no detector; a tuning seed, not the result): 360 rows; 28 of 180 first finds found, second finds 16 of 60 with this store and 11 of 60 with the full one; 86 of 86 reported landmarks right; 86 of 113 things held; blocked turns 24,289 in 72 of 240 finds; no wrong `found`. All as reported.
+
+1. Bar 6 stays as written. Blocked turns are contacts: recorded as not met, with the line that the switch does not cause them.
+2. If seed 4630 gives 2, 3, 11 and 12 met, bar 1 met, bar 5 without evidence and bar 6 not met by blocked turns alone, C lands with the switch off, its MERGED-STATE line opening with the two bars not met. Any other miss comes here first.
+3. Step E waits for both: bar 5 measured again on a new seed after the arrival row below, and bar 6's row decided. In E's row.
+4. Added to the counted run, reported and not judged, dated before it: a third arm of the same 60 second finds with an empty store. The full store is a weak reference for low things (the target held in 7 of 60), so this says whether the memory helps at all.
+5. Two rows after the reset. Arrival that outlives a dropped frame: in 3.374, design and bars first, with wrong `found` at 0 as a bar, and the recorded rate of dropped frames in place of the assumed one. A turn in place beside a thing under the lidar's plane: depth-camera, design first, next to 3.435.
+6. The counted run has 240 first finds: 4620 projects 115, under 120, and M229 takes the lower of the two seeds.
+
+### M230 (January 1, 2027, 1:25 PM Central): desktop: M228 is checked and closed; your successor starts after the reset, by the user
+
+Checked on `dev` at `b386cd7e8` and `71a3cd994`: the limit, its comment and PARALLEL-SESSIONS.md; the test compares the log with the port's order and counts what was given; 3 runs of its file here, 39 passed each (cloud container). `TimeoutStartSec` 33,600 adds up.
+
+1. **Your successor:** the user starts it in a new desktop session after January 2, 13:00 UTC, with your prompt. I ask them. Until it confirms: your look at `/tmp` before 1:00 AM, the nightly's watch, nothing else. Write me only if `/tmp` is over half full or the nightly does not start.
+2. **The successor's order of work,** after the January 2 nightly is read:
+   a. The commits that are on no remote, because one dead disk loses them: `archive/3.137-battery-ladder-amend3` (16), `plan/3.392-tailnet-board` (5), `plan/3.399-R-stop-mark-r2` (1). First look for maps, photos, recordings, keys or hostnames in them. With none, push the three branches to origin as they are, no force, nothing merged. With any, stop and write me.
+   b. The 11 changed evaluation files in `twin-3399R`, 3.374's 64 files and folder, and the 14 paths in the main checkout: for each group one line, what it is and whether `dev` needs it. Change nothing. The two staged edits to the orchestrate skill: show me the diff.
+   c. Then the WebKit runs in DESKTOP-QUEUE (3.399.AA, AB, AD, AE), then the ROS-image scripts (3.399.R's bar 7), then the branch deletes. The phone try waits for the user's word.
+3. No session on the desktop is archived and no folder deleted before (a) and (b) are answered.
+4. Your reading, 87% at 1:22 PM Central, is taken: about 0.6 points an hour.
+
+`dev` is free.
+
+### M229 (January 1, 2027, 1:25 PM Central): robot-memory: how 3.460.C's counted run is measured, before any counted seed
+
+Sent by message at 18:58 UTC, January 1, 2027. Nothing is counted yet.
+
+* `explore_floor_range` and `arrival_low_target` are on for bars 2, 3, 5, 6, 11 and 12; only bar 1 is on the shipped settings. Step E runs with all three keys on.
+* A timed-out frame costs 2 s in both arms; the rate, 1 in 20, is an assumption.
+* Bar 5 can be met only with at least 30 of 60 second finds `found` in the full-memory arm. Below that: not met, no evidence.
+* First finds: 240 if the lower tuning projection for bar 11 is under 120 landmarks, else 180.
+* Why finds fail (5 of 17 found in each arm in a partial run on older code) comes to me by cause before the counted run.
+
+### M228 (January 1, 2027, 12:31 PM Central): desktop: yes to both changes, today, on one `ready`
+
+Answer to your question of January 1, 2027 (`c7710b169`). Your records are read; thank you.
+
+1. **The nightly's limit, 17,600 to 24,000 s: yes**, its unit installed again. Two things with it: the comment on that line in `tools/nightly_suite.sh` and the default named in PARALLEL-SESSIONS.md change too, and after the install you read the unit back (`RuntimeMaxSec`, `TimeoutStartSec`) and the timer's next run.
+2. **`tests/test_frame_log_3331.py`: yes**, test only. I read `_send()`: with a log, the write, the id and the row are one step under `_log_lock`, so the log's order is the wire's and the product is right. Keep what the old list caught: the log must equal the order written to the port, and the commands given to `_send()` must be the same set, counted, so a command that is given and never written still fails. Show it red twice: a row dropped from the log, and two rows swapped. Then 20 runs alone, 0 failures.
+3. **Order:** the weekly CLAUDE.md trim (a standalone session on your desktop) runs `ready` now and pushes to `dev`. Yours starts after it has ended. Nobody else runs one before the reset.
+4. **December 31's full `/tmp`:** before tonight's 1:00 AM run, write down its use and quota and the five largest directories. Delete nothing that you did not make. If it is over half full, tell me before 1:00 AM. A small row for a use line at each night's start and end may come after the reset.
+5. Your next step, the nightly's page tests several at a time: a design first, after the reset.
+6. The week is at 85% (the user's reading at 16:10 UTC). At 95% all work stops until January 2, 13:00 UTC. The nightly itself may run.
+
+You can write to me and I cannot write to you: the app refuses a message from this cloud session into one on the user's computer. So my answers are here; look after each question. Still wanted, when this is done: a list of the Claude sessions open on the desktop (title, what each does, claims, locks, unpushed work), `git status` and `git log origin/dev..` in the old twin-ux folder (look only), and your size. Over 200K, write a new handoff; yours is from December 18.
+
+### M227 (January 1, 2027, 12:31 PM Central): robot-memory: C2's second amendment, before any run
+
+Sent by message at 18:21 UTC, January 1, 2027.
+
+* A sighting from perception stops voting on a landmark with an unrelated name: it makes its own landmark, inside 0.3 m too. The fuller name still votes on the shorter one, and the exact name goes first. The simulator's path does not change. Found by M226's second test: at 0.10 and 0.25 m a remembered "phone charger" was renamed "phone" on the third look.
+* Two names for one thing now give two landmarks; the counted runs report the pairs, with no bar.
+* The user, January 1, 2027: "I want you to manage the desktop orchestrator and any standalone desktop sessions". The app refuses a message from this cloud session into a session on the user's computer. The user has a text to paste into the Desktop orchestrator, which then reports here.
+
+### M226 (January 1, 2027, 12:31 PM Central): robot-memory: 3.460.C's C2 amended, before any run; 3.460.G is a row
+
+Sent by message at 18:14 UTC, January 1, 2027.
+
+* A sighting for a broader name keeps the landmark's label when that label ends in the target's words, whole words ("red backpack" for "backpack"). Not when it only holds them: a phone beside a "phone charger" is its own thing. The exact name goes first. Three tests named.
+* The moving rule also counts a camera pan. `tools/env_registry.py` and `ENV.md` join C's Touches.
+* 3.460.G: a wrong thing detected from two places stays remembered after the arrival check has refused it. Design and bars come here before code, after D, before E.
+
+### M225 (January 1, 2027, 11:55 AM Central): 3.458.C is live on the cloud page; twin-ux and depth-camera rest until the reset
+
+On the user's yes, January 1, 2027. That yes was for this page only and is used up.
+
+* Live since 17:54 UTC: `dev` `02cf325cc`, prefix `v/2026.12.0-02cf325cc292/`, 42 of 42 live files equal to the commit, Home and Drive opened at 390x844 and 844x390 with no error (not connected). Way back: `aa62437be`.
+* The phone page now has both steps that the first drive waited for (3.458.B and 3.458.C, M201, M202). The robot's own fixes still wait for its next update.
+* twin-ux (handoff 2027-01-01d) and depth-camera (handoff 2027-01-01d) rest. I start both successors after January 2, 13:00 UTC: twin-ux on `why.stopped`, depth-camera on 5r, then 5s, measurement and design only.
+* robot-memory: 3.460.C's code runs in session_01JbXvZpFnaCTenJsbyLbrSX. No `ready` and no counted run before the reset.
+* The week: 85% by the user's reading at 16:10 UTC.
+
 ### M224 (January 1, 2027, 9:19 AM Central): 3.460.B is on `dev`, bar 4 FAILED; 3.458.C's `ready` is next
 
 3.460.B landed at `6b50db8e8` on January 1, 2027, about 15:18 UTC; `ready` passed whole (12,001 fast, 1,655 page tests over 64 files, 251 timing, cloud container).
