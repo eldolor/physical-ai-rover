@@ -14,8 +14,11 @@ its own prefix:
 What is stored is `brain.inventory.Inventory.report()`: labels, map
 positions, beliefs and votes -- **never an image**. It is still a list of
 what is in someone's home, which is why it goes to the private bucket and
-nowhere else. A report a real detector fed, or that carries one landmark it
-fed, goes nowhere at all but the local file (3.460.C, `from_perception()`).
+nowhere else. Of a report a real detector fed, or that carries one landmark it
+fed, this module uploads nothing (3.460.C, `from_perception()`). The board's own
+backup (`tools/jetson/backup.py`) is a separate path: it copies `recordings/`,
+the local inventory included, to the private bucket. That is open until the user
+decides, before 3.460.E.
 
 **A failure here never fails a mission.** The mission is over when this
 runs; `save()` records what went wrong in its return value and the log, and
