@@ -5,6 +5,8 @@
    "hours": 5.4,
    "goals": 687,
    "reached": 578,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "far_holds": {
     "n": 16,
     "an_hour": 3.0,
@@ -31,6 +33,8 @@
    "hours": 1.78,
    "goals": 201,
    "reached": 171,
+   "small_room_goals": 8,
+   "small_room_reached": 8,
    "far_holds": {
     "n": 0,
     "an_hour": 0.0,
@@ -57,6 +61,8 @@
    "hours": 0.52,
    "goals": 56,
    "reached": 31,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "far_holds": {
     "n": 2,
     "an_hour": 3.8,
@@ -134,6 +140,8 @@
    "held_at_all": 7,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 5520,
     "depth_grid": 7
@@ -149,6 +157,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 1,
    "lost_to_any_hold": 1,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 8337,
     "depth_grid": 10
@@ -164,6 +174,8 @@
    "held_at_all": 6,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 6002,
     "depth_grid": 3279
@@ -179,6 +191,8 @@
    "held_at_all": 6,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 1,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 6167,
     "depth_grid": 11
@@ -194,6 +208,8 @@
    "held_at_all": 4,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 3048,
     "depth_grid": 12
@@ -209,6 +225,8 @@
    "held_at_all": 4,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 2439
    }
@@ -223,6 +241,8 @@
    "held_at_all": 3,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 2009
    }
@@ -237,6 +257,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 4303
    }
@@ -251,6 +273,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 5056,
     "depth_grid": 21
@@ -266,6 +290,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 3778
    }
@@ -280,6 +306,8 @@
    "held_at_all": 4,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 3206,
     "depth_grid": 95
@@ -295,6 +323,8 @@
    "held_at_all": 7,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 4936,
     "depth_grid": 187
@@ -310,6 +340,8 @@
    "held_at_all": 3,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "depth_grid": 1186,
     "scan_footprint": 989
@@ -325,6 +357,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 5841,
     "depth_grid": 22
@@ -340,6 +374,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 8075,
     "depth_grid": 2
@@ -355,6 +391,8 @@
    "held_at_all": 5,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 2827,
     "depth_grid": 733
@@ -370,6 +408,8 @@
    "held_at_all": 4,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 2298,
     "depth_grid": 466
@@ -385,6 +425,8 @@
    "held_at_all": 6,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 4617,
     "depth_grid": 6
@@ -400,6 +442,8 @@
    "held_at_all": 2,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 4709,
     "floor_band": 41,
@@ -416,6 +460,8 @@
    "held_at_all": 3,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 3113,
     "floor_band": 1187,
@@ -432,6 +478,8 @@
    "held_at_all": 3,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 3930,
     "depth_grid": 43,
@@ -448,6 +496,8 @@
    "held_at_all": 8,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 3,
+   "small_room_reached": 3,
    "wall_refusals": {
     "scan_footprint": 1833,
     "floor_band": 674,
@@ -464,6 +514,8 @@
    "held_at_all": 10,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 3,
+   "small_room_reached": 3,
    "wall_refusals": {
     "scan_footprint": 1782,
     "floor_band": 753
@@ -479,6 +531,8 @@
    "held_at_all": 11,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 2,
+   "small_room_reached": 2,
    "wall_refusals": {
     "scan_footprint": 2571,
     "floor_band": 690,
@@ -495,6 +549,8 @@
    "held_at_all": 1,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "depth_grid": 424,
     "scan_footprint": 14,
@@ -511,6 +567,8 @@
    "held_at_all": 3,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 266,
     "depth_grid": 113,
@@ -527,6 +585,8 @@
    "held_at_all": 1,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "depth_grid": 108,
     "scan_footprint": 29
@@ -542,6 +602,8 @@
    "held_at_all": 1,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "floor_band": 63,
     "scan_footprint": 28,
@@ -558,6 +620,8 @@
    "held_at_all": 0,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "depth_grid": 15
    }
@@ -572,6 +636,8 @@
    "held_at_all": 2,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 150,
     "floor_band": 147,
@@ -590,6 +656,8 @@
    "held_at_all": 1,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 98,
     "depth_grid": 87,
@@ -607,6 +675,8 @@
    "held_at_all": 0,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {},
    "why_not": "3: on a saved map"
   },
@@ -620,6 +690,8 @@
    "held_at_all": 2,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 260,
     "floor_band": 38,
@@ -637,6 +709,8 @@
    "held_at_all": 41,
    "lost_to_far_holds": 8,
    "lost_to_any_hold": 10,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "floor_band": 12930,
     "scan_footprint": 1624
@@ -650,9 +724,11 @@
    "goals": 32,
    "reached": 0,
    "far_holds": 28,
-   "held_at_all": 29,
+   "held_at_all": 32,
    "lost_to_far_holds": 7,
-   "lost_to_any_hold": 7,
+   "lost_to_any_hold": 8,
+   "small_room_goals": 0,
+   "small_room_reached": 0,
    "wall_refusals": {
     "floor_band": 2185,
     "scan_footprint": 647
@@ -669,6 +745,8 @@
    "held_at_all": 10,
    "lost_to_far_holds": 0,
    "lost_to_any_hold": 0,
+   "small_room_goals": 16,
+   "small_room_reached": 0,
    "wall_refusals": {
     "scan_footprint": 910,
     "floor_band": 374,

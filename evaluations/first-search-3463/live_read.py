@@ -128,16 +128,19 @@ def read(name, house):
     for g in goals:
         mine = [(t, tag) for t, tag in walls if g["t"] <= t <= g["end"]]
         held = runs([t for t, _ in mine])
-        g["held"] = bool(held)
-        at_the_end = any(g["end"] - r[1] <= 2.0 for r in held) or any(
-            g["t"] <= t <= g["end"] + 1.0 and s in WALLS for t, s in m["vetoes"])
+        # Explore ends a goal at 3 s by its own clock, so its last refusal can be a period short of 3 s.
+        stalled = any(g["t"] <= t <= g["end"] + 1.0 and s in WALLS for t, s in m["vetoes"])
+        g["held"] = bool(held) or stalled
+        at_the_end = any(g["end"] - r[1] <= 2.0 for r in held) or stalled
         g["far"] = (g["state"] in FAILED and at_the_end and None not in g["at"]
                     and math.dist(g["at"], g["goal"]) > FAR_M)
     end = m["end"] or max(g["end"] for g in goals)
+    small = [g for g in m["goals"] if g["kind"] == "small_room" and "end" in g]
     return {"run": name, "house": house, "hours": round((end - m["t0"]) / 3600, 3), "goals": len(goals),
             "reached": sum(g["state"] == "succeeded" for g in goals), "far_holds": sum(g["far"] for g in goals),
             "held_at_all": sum(g["held"] for g in goals), "lost_to_far_holds": lost([g for g in goals if g["far"]]),
             "lost_to_any_hold": lost([g for g in goals if g["held"]]),
+            "small_room_goals": len(small), "small_room_reached": sum(g["state"] == "succeeded" for g in small),
             "wall_refusals": dict(Counter(tag for t, tag in walls if m["t0"] <= t <= end).most_common())}
 
 
@@ -155,7 +158,9 @@ def upper(n):
 
 def pooled(rows):
     hours, goals = sum(r["hours"] for r in rows), sum(r["goals"] for r in rows)
-    out = {"runs": len(rows), "hours": round(hours, 2), "goals": goals, "reached": sum(r["reached"] for r in rows)}
+    out = {"runs": len(rows), "hours": round(hours, 2), "goals": goals, "reached": sum(r["reached"] for r in rows),
+           "small_room_goals": sum(r["small_room_goals"] for r in rows),
+           "small_room_reached": sum(r["small_room_reached"] for r in rows)}
     for what in ("far_holds", "held_at_all", "lost_to_far_holds", "lost_to_any_hold"):
         n = sum(r[what] for r in rows)
         out[what] = {"n": n, "an_hour": round(n / hours, 1), "at_most_an_hour": round(upper(n) / hours, 1)}

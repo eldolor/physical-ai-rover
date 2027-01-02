@@ -215,11 +215,12 @@ def _module(name):
 
 
 def test_half_of_the_held_places_are_at_a_cells_corner():
-    """3.463.C: B's rows (simulator, in process). A corner is a quarter of the floor."""
+    """3.463.C: B's rows (simulator, in process), beside the frames that are not at a held place."""
     mod = _module("corners")
     assert mod.at_corner(0.60, 0.95) and not mod.at_corner(0.60, 0.75)
     got = mod.main().values()
     assert (sum(v["spots"] for v in got), sum(v["at_a_corner"] for v in got)) == (2300, 1222)
+    assert (sum(v["frames"] for v in got), sum(v["frames_at_a_corner"] for v in got)) == (28624, 3327)
 
 
 def test_the_pilots_table_is_its_rows():

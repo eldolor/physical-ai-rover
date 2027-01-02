@@ -8,8 +8,9 @@ Reads B's stored rows (SIMULATOR, in process), runs nothing.
 The harness's follower steers for the cell two ahead, so at a bend it drives
 across the corner of a cell (`tests/drop_sweep.py`, `get_goal`). If that is what
 holds it, holds are near a cell's corner. At a corner: within a quarter of a cell
-of a grid line on both axes. That is a quarter of the floor. One spot a find is
-counted once, because a stuck robot is charged again and again at the same place.
+of a grid line on both axes. One spot a find is counted once, because a stuck
+robot is charged again and again at the same place. The frames beside it leave out
+those within 5 cm of a held spot, or a stuck robot would be its own comparison.
 """
 import gzip
 import json
@@ -44,8 +45,11 @@ def main():
     rows = [r for r in rows if r["set"] == "judged"]           # the 116
     out = {}
     for house in sorted({r["house"] for r in rows}):
-        mine = [p for r in rows if r["house"] == house for p in spots(r)]
-        moving = [f[1:3] for r in rows if r["house"] == house for f in r["frames"]]
+        mine, moving = [], []
+        for r in (r for r in rows if r["house"] == house):
+            held = spots(r)
+            mine += held
+            moving += [f[1:3] for f in r["frames"] if all(math.dist(f[1:3], p[:2]) > 0.05 for p in held)]
         out[house] = {"spots": len(mine), "at_a_corner": sum(at_corner(*p[:2]) for p in mine),
                       "frames": len(moving), "frames_at_a_corner": sum(at_corner(*p) for p in moving)}
     return out
@@ -53,4 +57,4 @@ def main():
 
 if __name__ == "__main__":
     for name, v in main().items():
-        print(name, v, f"{v['at_a_corner'] / v['spots']:.0%} of spots, {v['frames_at_a_corner'] / v['frames']:.0%} of all frames")
+        print(name, v, f"{v['at_a_corner'] / v['spots']:.0%} of spots, {v['frames_at_a_corner'] / v['frames']:.0%} of the other frames")

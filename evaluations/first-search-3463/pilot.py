@@ -6,6 +6,7 @@ starts ("pilot") are neither seed 4660 nor 4670. No product code changes, and
 the navigators here are this file's own.
 
     python evaluations/first-search-3463/pilot.py [STARTS] [SECONDS] [ARMS_WITH]   # writes pilot.json
+    python evaluations/first-search-3463/pilot.py more                             # writes pilot_more.json
 
 An explore survey through MissionRunner and the safety layer in the two houses
 that the live runs have, with no low thing and no map at the start, at the live
@@ -46,6 +47,12 @@ ARMS = {
     "nav2's own plan on 5 cm cells, 5 cm stop": (True, "fine", 5.0, 5.0, False),
     "nav2's own plan, 5 cm stop, explore's stop 20": (True, "fine", 5.0, 20.0, False),
 }
+M3 = "nav2's own plan on 5 cm cells"
+# M3 as the design has it now, and its two changes alone; for pilot_more.json.
+AGAIN = {M3 + ", again each second": (True, "fine, 1 Hz", 20.0, 20.0, False),
+         M3 + ", ends at 0.10 m": (True, "fine, 0.10 m", 20.0, 20.0, False),
+         M3 + ", both": (True, "fine, 1 Hz, 0.10 m", 20.0, 20.0, False)}
+KINDS = ("frontier", "view", "small_room")
 GIVE_UP_S, GIVE_UP_M, TIGHT = 15, 0.10, 10      # nav2.yaml's progress checker; a tight cell costs ten
 AT_CELLS = 0.15                                 # a cell's centre counts as passed from here
 # nav2.yaml: a 5 cm grid, inflation 0.35 m with factor 5, NavFn's 50 + 0.8 * cost,
@@ -105,7 +112,9 @@ def navigator(robot, as_product, planner, stop_cm, centres, refusals):
             super().__init__(robot, veto_rule="3.260.D" if as_product else None)
             self.safety = SafetyController(robot, stop_cm)
             self.trail, self.way = [], None
-            self.price = fine_costs(self.grid) if planner == "fine" else None
+            self.price = fine_costs(self.grid) if planner.startswith("fine") else None
+            if "0.10 m" in planner:
+                self.STOP_CELLS = TOLERANCE_M / CELL
 
         def set_goal(self, x_m, y_m):
             self.trail, self.way = [], None
@@ -115,7 +124,7 @@ def navigator(robot, as_product, planner, stop_cm, centres, refusals):
             """The follower steers for the third cell of what it is given, or
             for the goal when it is given two. So with `centres` it gets the
             next cell of one plan, and that until its centre is passed."""
-            if planner == "fine":
+            if planner.startswith("fine"):
                 return self._carrot(a, b)
             if not centres:
                 return self._plan(a, b)
@@ -129,10 +138,11 @@ def navigator(robot, as_product, planner, stop_cm, centres, refusals):
             return [a, b] if len(self.way) == 1 else [a, a, self.way[0]]
 
         def _carrot(self, a, b):
-            """One plan a goal from where the robot stands. The follower gets the
+            """One plan a goal from where the robot stands, or one a second. The follower gets the
             first point of it that is the lookahead away, in cells of 0.3 m."""
             g = self.grid
-            if self.way is None:
+            if self.way is None or ("1 Hz" in planner and g.sim_time - self.planned >= 1.0):
+                self.planned = g.sim_time
                 to = (self.goal["x_m"] / 0.05, self.goal["y_m"] / 0.05)
                 self.way = fine_way(self.price, (int(g.x * FINE), int(g.y * FINE)), (int(to[0]), int(to[1])))
                 if self.way is None:
@@ -194,7 +204,7 @@ def one(job):
     from sim.mock_robot import MockRobot
     from sim.mock_world import MockWorld
     from tests.test_explore import CELL
-    as_product, planner, nav_stop, explore_stop, centres = ARMS[arm]
+    as_product, planner, nav_stop, explore_stop, centres = {**ARMS, **AGAIN}[arm]
     g = build_world(house)
     def solid(c):
         return g._cell(*c) == CELL_WALL or c in g.objects
@@ -203,7 +213,7 @@ def one(job):
     rng = random.Random(f"pilot-{house}-{start}")
     (i, j), g.theta = rng.choice(cells), rng.choice((0.0, math.pi / 2, math.pi, -math.pi / 2))
     g.x, g.y = i + .5, j + .5
-    robot, refusals, goals = MockRobot(g, render=False, exact_verbs=True), [], []
+    robot, refusals, goals, stalls = MockRobot(g, render=False, exact_verbs=True), [], [], []
     runner = MissionRunner(robot, policy="explore", job="survey", world=MockWorld(g),
                            navigator=navigator(robot, as_product, planner, nav_stop, centres, refusals),
                            min_distance_cm=explore_stop, mission_time_limit_s=seconds,
@@ -218,22 +228,28 @@ def one(job):
         elif name == "goal_ended" and goals:
             goals[-1].update(end=g.sim_time, state=kw["state"],
                              off=math.dist((g.x * CELL, g.y * CELL), kw["goal"]))
+        elif name == "veto_stall" and kw.get("source") in live.WALLS:
+            stalls.append(g.sim_time)
         return event(name, *a, **kw)
     agent._event = noted
     while runner.tick() and ticks < 50000:
         ticks += 1
-    goals = [x for x in goals if x["kind"] in ("frontier", "view") and "end" in x]
+    goals = [x for x in goals if x["kind"] in KINDS and "end" in x]
     walls = [t for t, why in refusals if live.TAG.search(why)]
-    held = [bool(live.runs([t for t in walls if x["t"] <= t <= x["end"]])) for x in goals]
+    held = [bool(live.runs([t for t in walls if x["t"] <= t <= x["end"]]))
+            or any(x["t"] <= t <= x["end"] for t in stalls) for x in goals]        # as live_read.py counts
+    small = [(h, x) for h, x in zip(held, goals) if x["kind"] == "small_room"]
     return {"arm": arm, "house": house, "start": start, "hours": round((g.sim_time - t0) / 3600, 4),
             "goals": len(goals), "reached": sum(x["state"] == "succeeded" for x in goals), "held": sum(held),
             "far": sum(h and x["state"] != "succeeded" and x["off"] > live.FAR_M for h, x in zip(held, goals)),
+            "small_room": [len(small), sum(x["state"] == "succeeded" for _, x in small), sum(h for h, _ in small)],
             "outcome": runner.status()["outcome"]}
 
 
 def table(rows):
+    """small_room: those goals alone, sent, reached and held. They are in the other numbers too."""
     out = []
-    for a in ARMS:
+    for a in [*ARMS, *AGAIN]:
         for h in HOUSES:
             mine = [r for r in rows if (r["arm"], r["house"]) == (a, h)]
             if not mine:
@@ -242,13 +258,27 @@ def table(rows):
             out.append({"arm": a, "house": h, "hours": round(hours, 2), "goals": goals,
                         "reached_percent": round(100 * sum(r["reached"] for r in mine) / max(1, goals)),
                         "held_an_hour": round(sum(r["held"] for r in mine) / hours, 1),
-                        "far_held_an_hour": round(sum(r["far"] for r in mine) / hours, 1)})
+                        "far_held_an_hour": round(sum(r["far"] for r in mine) / hours, 1),
+                        "small_room": [sum(r["small_room"][n] for r in mine) for n in range(3)]})
     return out
+
+
+def more():
+    """M3 and its changes on more starts: 10 to 15 for 900 s, 20 to 27 for 600 s, and the changes on the pilot's own four."""
+    jobs = [(M3, h, n, 900.0) for h in HOUSES for n in range(10, 16)]
+    jobs += [(a, h, n, 600.0) for a in (M3, *AGAIN) for h in HOUSES for n in range(20, 28)]
+    jobs += [(a, h, n, 600.0) for a in AGAIN for h in HOUSES for n in range(4)]
+    with ProcessPoolExecutor(4) as ex:
+        rows = [{**r, "seconds": j[3]} for j, r in zip(jobs, ex.map(one, jobs, chunksize=1))]
+    (HERE / "pilot_more.json").write_text(json.dumps({"table": table(rows), "rows": rows}, indent=1) + "\n")
+    print(*table(rows), sep="\n")
 
 
 def main():
     """Runs the arms whose name has ARMS_WITH in it. The stored rows of the
     others are kept if they have the same starts and seconds."""
+    if sys.argv[1:] == ["more"]:
+        return more()
     starts, seconds, which = (sys.argv[1:] + ["4", "600", ""][len(sys.argv) - 1:])
     starts, seconds, out = int(starts), int(seconds), HERE / "pilot.json"
     arms = [a for a in ARMS if which in a]
