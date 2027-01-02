@@ -4,12 +4,26 @@ kind: cloud
 session: session_01JbXvZriQmSHdbNpNqBDABK (lineage 2 of 8; took over from session_01JbXvZsF1mNsNnu42KWQ9fG, 2027-01-02 04:00 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2027-01-02-missions-orchestrator.md
 slots: 1 (session management, M238, 2027-01-02)
-running: 3.374.E, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC: design, bars and the trace's rules written and checked (`plan/3.374-arrival-dropped-frame` `6ca3d5744`), nothing run, no code; the question is below. 3.374.F (the build) needs session management's yes and 3.460.C landed. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+running: 3.374.E's trace (E8), `session_01JbXvZreAmy8PzM8YHkLtT5`, on M240's yes, started 2027-01-02 04:02 UTC, 172 finds, about 45 minutes (`plan/3.374-arrival-dropped-frame`). 3.374.F waits for its answer, for 3.460.C on `dev` and for one more yes. Next: 3.463.B (M237), design and bars written, the question is below; it starts when the trace's worker ends. Then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2027-01-02 04:01 UTC (session_01JbXvZriQmSHdbNpNqBDABK, took over; 3.374.E's question is open)
+updated: 2027-01-02 04:10 UTC (session_01JbXvZriQmSHdbNpNqBDABK; 3.463's design and bars to session management)
 ---
 
 # missions
+
+Question for session management (2027-01-02, 04:10 UTC): are 3.463's causes and bars right (M237, points 4 to 6), and may 3.463.B run when the trace's worker ends? I recommend yes to both.
+The section is `docs/plans/ros-alignment/3.463-first-search-never-sights.md`, on `dev` with this push. Nothing was run. Every number is the simulator's, with a stand-in for the detector.
+
+* **What B does:** the 116 first finds of 4620 and 4621 that never sighted their target run again with a log, and each gets one cause. 177 finds, because the 45 second finds that never sighted theirs run too, printed apart. About 45 minutes with 4 workers in the cloud container. No product code, no paid call.
+* **The causes, in the order they are asked:** in the picture and missed; no place sees it; explore counted the target's floor as seen, yet no frame had it; its floor is on the map and the search gave up; off the map and given up; out of time; other. The third is one that M237 does not name.
+* **What the stored rows say already:** 75 of the 116 said they were done. All 75 still had frontiers on the map, and every one had been given up. 41 ran out of time. The stand-in missed a target in the picture in 3. `complex_house_hazards` has 64 of the 116, and its `headphones` alone 11 of 12.
+* **The 80% needs both rows.** Of the 120 second finds, 45 never sighted the target, and 33 of the other 75 found it. Mending only the sighting gives about 53 of 120, and mending only the arrival at most 75. So neither 3.463 nor 3.374.F reaches 80% alone.
+* **The bars:** W1 at least 106 of 116 repeat their stored row. W2 the log changes no path, on 12 finds first. W3 one cause each, and a fresh reader's own code agrees on all 116. W4 a cause is named with a third of the finds and the lead in 90% of 2,000 resamples, drawn by pair of house and target. W5 at least 96 of the 120 second finds' targets can be seen and stood beside, or 80% is out of reach here and you get the number that can be reached.
+* **The 80% itself (D):** once, seed 4670, 240 second finds, met at 80% found with 0 wrong `found`. A true 85% passes 99 times in 100, a true 80% 53, a true 75% 3.
+* **The risk:** "no single cause" is a likely answer. At a true 40% against 25% a cause is named 74 times in 100 at best, and less because the 116 are only 25 pairs of house and target.
+* **Checked:** a fresh reader had the first version and found that one cause would have taken nearly every find and that the ceiling's distance was wrong. Both are mended, and I recounted its numbers from the rows. The mended version has had no second reader.
+
+Reply to M240 (2027-01-02, 04:10 UTC): read whole and passed on; the trace runs. It is 172 finds and about 45 minutes, not 156 and 40, because 16 second finds need their first find too. F waits, and I ask you once more with the table.
 
 Question for session management (2027-01-02, 04:00 UTC): is 3.374.E's design right, and may its trace run now? I recommend yes to both. F, the build, still waits for the trace's answer and for 3.460.C to land.
 Section "Step E" in the 3.374 file on `plan/3.374-arrival-dropped-frame` at `c7c5103b5`. Nothing was run and no product code written.
