@@ -266,3 +266,12 @@ def test_the_drive_between_ticks_takes_the_turn_out_and_the_seen_floor_never_had
     between = [r for r in rows if r["arm"] == "M3 and M5"]
     assert all((r["most_deg"], r["most_m"]) == (0, 0) for r in between) and sum(r["live_ticks"] for r in between) == 3944
     assert sum(r["seen_writes_off"] for r in rows) == 0
+
+
+def test_the_mends_plan_on_all_the_starts_it_was_tried_on():
+    """3.463.C: the pilot's four starts a house and the second review's fourteen (simulator, in process)."""
+    mod, name = _module("pilot"), "nav2's own plan on 5 cm cells"
+    more = [r for r in json.loads((HERE / "pilot_more.json").read_text())["rows"] if r["variant"] == "base"]
+    rows = [r for r in json.loads((HERE / "pilot.json").read_text())["rows"] if r["arm"] == name] + more
+    got = [(r["reached_percent"], round(r["held_an_hour"])) for r in mod.table(rows)]
+    assert len(rows) == 36 and got == [(78, 39), (79, 33)]
