@@ -15,10 +15,12 @@ nothing here commands the wheels. The kinds:
 * `ok`: everything is healed. The wheel loop's task is started again if it ended.
 
 `TRY=design` runs a trial of the design around the robot's code, for a first look at it, never for a count: a non-zero wheel
-command on `/wheels` is vetted as today and then set to zero if the wheel loop has not woken for `LATE_S`, or its last `FAILS`
-ticks raised (`WheelFeedbackLost` left out: the body has zeroed the wheels and says so itself); and no more than `WAITERS`
-requests wait for `motion_lock`. In the trial both answer otherwise than the build would (a clamp, a 500). `TRY=looser` plants
-a fault in it: a command it should stop goes through as asked. `GET /__vets` gives, for each vet of a `/wheels` post,
+command on `/wheels` is vetted as today and then set to zero if the wheel loop has not woken for `LATE_S`, or `FAILS` of its
+ticks in a row raised (`WheelFeedbackLost` left out: the body has zeroed the wheels and says so itself). The count is cleared
+by a tick that re-vetted turning wheels to its end, or by any tick that ends well once nobody has asked for motion for
+`QUIET_S`. No more than `WAITERS` requests wait for `motion_lock`. In the trial both answer otherwise than the build would (a
+clamp, a 500). `TRY=design1` is the first design, in which any tick that ended well cleared the count: the stop made the ticks
+idle, so the robot set off again. `TRY=looser` plants a fault in it: a command it should stop goes through as asked. `GET /__vets` gives, for each vet of a `/wheels` post,
 [asked, today's answer, the answer given], so that the two can be compared on the same frame, wheels and command.
 """
 import asyncio
@@ -138,8 +140,8 @@ async def put(kind, for_s):
 
 
 # ---- the trial of the design
-TRY, LATE_S, FAILS, WAITERS = os.environ.get("TRY", ""), 0.5, 3, 8
-seen, vets = {"woke": now(), "failed": 0, "raised": False, "waiting": 0}, []
+TRY, LATE_S, FAILS, WAITERS, QUIET_S = os.environ.get("TRY", ""), 0.5, 3, 8, 2.0
+seen, vets = {"woke": now(), "failed": 0, "raised": False, "revetted": False, "waiting": 0, "asked": 0.0}, []
 
 
 class Lock:
@@ -158,8 +160,11 @@ class Lock:
         seen["woke"] = now()                     # only the wheel loop asks without waiting
         got = self.lock.acquire(blocking=False)
         if got:                                  # a skipped tick says nothing of the ones before it
-            seen["failed"] = seen["failed"] + 1 if seen["raised"] else 0
-            seen["raised"] = False
+            if seen["raised"]:
+                seen["failed"] += 1
+            elif seen["revetted"] or TRY == "design1" or now() - seen["asked"] > QUIET_S:
+                seen["failed"] = 0
+            seen["raised"] = seen["revetted"] = False
         return got
 
     def __enter__(self):
@@ -186,9 +191,11 @@ if TRY:
 
     def vet(self, left, right, revet=False):
         today = _vet(self, left, right, revet=revet)
+        if revet:
+            seen["revetted"] = True
         if revet or not (left or right):
             return today
-        given = today
+        given, seen["asked"] = today, now()
         # one failed tick is known at once (`raised`), before the next one counts it
         if now() - seen["woke"] > LATE_S or seen["failed"] + seen["raised"] >= FAILS:
             given = (left, right, None) if TRY == "looser" else (0.0, 0.0, "the wheel loop is not vetting")

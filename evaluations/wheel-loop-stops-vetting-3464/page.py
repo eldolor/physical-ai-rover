@@ -4,8 +4,8 @@
 
     python evaluations/wheel-loop-stops-vetting-3464/page.py ROWS.jsonl [--only dead,lock] [--shots DIR]
 
-The Forward arrow is held down, the fault comes 1.2 s later, and the page is read every 0.1 s for 8 s more with the button
-still held. A row has each line of text that the page did not show before the fault, with the seconds from the fault, and when
+In Engineer mode the Forward arrow is held down, in the standard page the joystick is held forward. The fault comes 1.2 s later,
+and the page is read every 0.1 s for 8 s more with the finger still down. A row has each line of text that the page did not show before the fault, with the seconds from the fault, and when
 the robot last moved. Numbers in a line are replaced by `#`, so that a reading that changes is not a new line.
 """
 import argparse
@@ -34,15 +34,22 @@ def go(case, engineer, shots):
     body = httpx.Client(base_url=s.body, timeout=10, headers={"x-app-secret": q.CODE})
     try:
         with sync_playwright() as pw:
-            p = q.Page(s, pw.chromium.launch(), engineer=engineer)
-            p.ready("#btn-forward")
+            p = q.Page(s, pw.chromium.launch(), controls="buttons" if engineer else "joystick",
+                       init=None if engineer else "localStorage.setItem('vp_debug_readouts', '0')")
+            if engineer:
+                p.ready("#btn-forward")
+            else:
+                p.page.wait_for_function("() => document.getElementById('joystick').getAttribute('aria-disabled') === 'false'", timeout=30000)
             p.page.wait_for_timeout(2000)
             body.put("/__place", json={"x": 1.5, "y": 6.5, "deg": 90})
 
             def lines():
                 return [re.sub(r"[\d.]+", "#", x).strip() for x in p.page.evaluate("document.body.innerText").splitlines() if x.strip()]
-            p.page.mouse.move(*p.middle("#btn-forward"))
+            x0, y0 = p.middle("#btn-forward" if engineer else "#joystick")
+            p.page.mouse.move(x0, y0)
             p.page.mouse.down()
+            if not engineer:
+                p.page.mouse.move(x0, y0 - 35, steps=4)
             before, end = set(), measure.now() + 1.2
             while measure.now() < end:
                 before.update(lines())

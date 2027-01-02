@@ -189,7 +189,7 @@ def lane(job):
     try:
         for case in cases:
             for seed in range(n):
-                if case[2] == "drop" and rows:   # the drop guard keeps an edge by the wheels, which a robot put down does not turn
+                if (case[2] == "drop" or name == "tilt") and rows:   # these guards keep what they saw; a robot put down elsewhere does not clear it
                     s.close()
                     s = Stack("direct", TRY=design)
                 rows.append(one(s, case, seed, name))
