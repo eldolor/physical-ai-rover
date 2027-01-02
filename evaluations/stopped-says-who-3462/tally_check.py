@@ -15,7 +15,7 @@ full = [{**r, "run": i} for r in rows for i in range(tally.ARMS[r["arm"]][3])]
 
 
 def posts(detail=None):
-    return [{"voided": None, "cmds": [{"reason": "stopped" if detail and i == 0 else None, "detail": detail}]} for i in range(200)]
+    return [{"voided": None, "cmds": [{"reason": "stopped" if detail and i == 0 else None, "detail": detail}], "ill": []} for i in range(200)]
 
 
 def spoil(cell, **new):
@@ -25,6 +25,8 @@ def spoil(cell, **new):
 NAMED, UNNAMED = "the watchdog stopped this command as it was applied", "a stop landed while this command was applied"
 CASES = [  # rows, wheel rows, the bars that must be missed (by how they begin), "NOT SEEN" said
     (full, posts(NAMED), set(), False), (full, posts(), set(), True), (full, posts(UNNAMED), {"8"}, False),
+    (full, posts(NAMED)[:199] + [{"voided": None, "broke": "x"}], {"8"}, False),
+    (full, posts(NAMED)[:199] + [{**posts()[0], "ill": ["/wheels 500"]}], {"8"}, False),
     (full[:-1], None, {"engineer"}, False),
     (spoil("watchdog", note=tally.STOP), None, {"new", "4"}, False), (spoil("ended", note=tally.DOG), None, {"new", "4"}, False),
     (spoil("ended", kind="refused"), None, {"9"}, False), (spoil("ended", posts=[]), None, {"9"}, False),

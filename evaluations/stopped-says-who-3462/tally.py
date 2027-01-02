@@ -125,12 +125,13 @@ def judge(rows, wheels):
         off = [(r["arm"], r["run"], same(r)) for a in ARMS for r in good[a, cell] if same(r) not in want]
         line(f"9 unchanged / {cell}", len(want) == 1 and not off, f"{len(off)} differ, {len(want)} form in the control {off[:1]}")
     if wheels is not None:
-        ok = [r for r in wheels if not r["voided"]]
-        told = [c["detail"] for r in ok for c in r.get("cmds", []) if c["reason"] == "stopped"]
+        kept = [r for r in wheels if not r["voided"]]
+        ok = [r for r in kept if not r.get("broke") and not r.get("ill") and len(r.get("cmds", [])) == 1]      # it was answered
+        told = [c["detail"] for r in ok for c in r["cmds"] if c["reason"] == "stopped"]
         wrong = [d for d in told if d != "the watchdog stopped this command as it was applied"]
-        said = f"{len(ok)} posts, {len(told)} answered stopped, {len(wrong)} of them do not name the watchdog"
-        if told or len(ok) != 200:
-            line("8 wheels", len(ok) == 200 and not wrong, said)
+        said = f"{len(ok)} posts, {len(kept) - len(ok)} not answered, {len(told)} answered stopped, {len(wrong)} of them do not name the watchdog"
+        if told or len(ok) != 200 or len(kept) != 200:
+            line("8 wheels", len(ok) == len(kept) == 200 and not wrong, said)
         else:
             print("NOT SEEN 8 wheels:", said)
     print("void runs:", dict(collections.Counter(f"{r['arm']}/{r['cell']}: {r['void']}" for r in rows if r["void"])))
