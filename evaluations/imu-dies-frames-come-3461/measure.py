@@ -35,16 +35,16 @@ DEATHS = {"ok": {"how": "ok"}, "zeros": {"how": "zeros"}, "hold": {"how": "hold"
 
 
 class Stack:
-    def __init__(self, edge=None, seen=False, design=False, start="", repo=REPO, **more):
+    def __init__(self, edge=None, seen=False, design=False, start="", repo=None, **more):
         self.procs, self.shm, self.log = [], f"p3461_{uuid.uuid4().hex[:8]}", tempfile.TemporaryFile("w+")
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
-        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE=os.environ.get("NOISE", "1"), PYTHONPATH=f"{repo}:{HERE}", APP_SHARED_SECRET=CODE,
+        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE=os.environ.get("NOISE", "1"), PYTHONPATH=f"{repo or REPO}:{HERE}", APP_SHARED_SECRET=CODE,
                     SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, WORLD_MODE="none",
                     ROBOT_DRIVE="direct", OMP_NUM_THREADS="1", **({"EDGE_M": str(edge)} if edge else {}), SEEN="1" if seen else "0", START=start)
         base.update(more)
-        self.repo = repo
+        self.repo = repo or REPO
         try:
             self.body = self.http(self._start("body:app", base), "sim")
             sensors = self._start("sensors:app", base)

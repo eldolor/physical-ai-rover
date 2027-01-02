@@ -32,6 +32,7 @@ IMU = ("ax", "ay", "az", "gx", "gy", "gz")
 ACCEL, GYRO = IMU[:3], IMU[3:]
 NOISE, LATE = os.environ.get("SIM_IMU_NOISE") == "1", float(os.environ.get("LATE") or 0)
 REFRESH_S = 0.09                                 # a new sample every second frame, 0.1 s: under it, so that a frame a little early does not wait for the next
+lates = random.Random(os.environ.get("SEED"))     # the same late samples for the same seed
 fault, last, back = {"how": "ok", "t": None}, {"raw": None, "sent": None, "at": 0.0, "due": REFRESH_S}, {"t": None}
 log, _write = collections.deque(maxlen=400), board._write      # the IMU fields as the board sent them
 
@@ -68,7 +69,7 @@ def write(frame):
         if not NOISE:
             last["raw"] = own                    # the fake board as it is: a new sample in every frame
         elif last["raw"] is None or t - last["at"] >= last["due"]:
-            last.update(raw=own, at=t, due=REFRESH_S + (0.1 if random.random() < LATE else 0.0))
+            last.update(raw=own, at=t, due=REFRESH_S + (0.1 if lates.random() < LATE else 0.0))
         if fault.get("held") is None:
             fault["held"] = dict(last["sent"] or last["raw"])
         if fault["how"] == "missing" and dead_now(t):

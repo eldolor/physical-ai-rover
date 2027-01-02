@@ -14,12 +14,25 @@ if os.environ.get("DESIGN") in ("1", "kept"):
     import alive
     alive.patch(kept=os.environ["DESIGN"] == "kept")
 
+from robot.attitude import AttitudeEstimator  # noqa: E402
+
+kept, deep, frames = {"samples": [], "calls": []}, threading.local(), collections.deque(maxlen=60)
+IMU, RECORD, _update = ("ax", "ay", "az", "gx", "gy", "gz"), os.environ.get("RECORD") == "1", AttitudeEstimator.update
+
+
+def sample(est, raw, t, speed=None):             # under the body's own lock
+    out = _update(est, raw, t, speed)
+    kept["samples"].append([t, *(raw[k] for k in IMU), speed, est.pitch, est.roll, est.pitch_rate, est.roll_rate])
+    return out
+
+
+if RECORD:
+    AttitudeEstimator.update = sample            # before the robot is built, so that its first sample is kept too
+
 from robot.server import app as inner  # noqa: E402  (it builds the robot, so after the lines above)
 
 guard = inner.state.tilt_guard
-body, IMU = guard.robot, ("ax", "ay", "az", "gx", "gy", "gz")
-kept, deep, frames = {"samples": [], "calls": []}, threading.local(), collections.deque(maxlen=60)
-RECORD = os.environ.get("RECORD") == "1"
+body = guard.robot
 
 
 def arrives(frame, real=body._on_base_feedback):
@@ -31,13 +44,7 @@ body._on_base_feedback = arrives                 # what reaches the robot server
 
 
 def record():
-    est = body._attitude
-    update, attitude, wheels = est.update, body.get_attitude, body.get_wheel_state
-
-    def sample(raw, t, speed=None):              # under the body's own lock
-        out = update(raw, t, speed)
-        kept["samples"].append([t, *(raw[k] for k in IMU), speed, est.pitch, est.roll, est.pitch_rate, est.roll_rate])
-        return out
+    attitude, wheels = body.get_attitude, body.get_wheel_state
 
     def told(name, real):
         def answer():
@@ -60,7 +67,7 @@ def record():
             finally:
                 deep.row = None
         setattr(guard, name, call)
-    est.update, body.get_attitude, body.get_wheel_state = sample, told("att", attitude), told("wheels", wheels)
+    body.get_attitude, body.get_wheel_state = told("att", attitude), told("wheels", wheels)
     for name in ("update", "limit", "confirm", "unusable", "refuses_verb", "backoff_command", "clear", "stop_backoff"):
         keep(name)
 

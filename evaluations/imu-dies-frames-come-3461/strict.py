@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.461, bars 5 and 5b: is the built guard ever looser than the one before it? One world, two robots, one with each guard.
 
-    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 5000] [--plant unfed|allow|blind] [--judge] [--ends 6000]
+    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 5000] [--plant unfed|allow|blind|lets] [--judge] [--ends 6000]
 
 Pure Python: the real `AttitudeEstimator` and `ImuAlive`; today's guard is `tests/tilt_guard_reference.py` (frozen), the design's is
 `robot/tilt_guard.py` as built. (3.461.A's trial wrapped one guard in `alive.py`; that version is at `3c5d25fb6`.) Each robot has its own estimator,
@@ -152,7 +152,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         fault, start, length = extra.choice(("none", "accel0", "accel", "gyro")), max(1.0, turns_at - extra.uniform(0.3, 1.5)), 9.0
     old, new = Robot(today.TiltGuard), Robot(new_guard, plant)
     rider, same = Rider(new_guard, plant, old), 0
-    last, spoil, n, more, tripped, turned, other = 0.0, spoiler(fault, rate), 0, 0, None, False, None
+    last, spoil, n, more, tripped, turned, other, first = 0.0, spoiler(fault, rate), 0, 0, None, False, None, False
     noise, p, pr, after, gone = None, 0.0, 0.0, None, 0.0
     while n * DT < 7 or tripped:
         t = round(n * DT, 3)
@@ -175,7 +175,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
             same, g = not c, old.guard
             turned = not asked[0] and bool(asked[1])
             if c and g.last_trip["end"] != rider.guard.last_trip["end"]:
-                known = turned and min(g.front_drop, g.rear_drop) >= g.trip_drop_m and g.front_allow > 0
+                known = turned and g.last_trip["end"] == "rear" and min(g.front_drop, g.rear_drop) >= g.trip_drop_m and g.front_allow > 0
                 other = "known" if known else "unexpected"
                 ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned,
                              "front_allow_cm": round(100 * g.front_allow, 2), "rear_allow_cm": round(100 * g.rear_allow, 2), "drove": (v > 0) - (v < 0), "case": other})
@@ -188,7 +188,8 @@ def run(seed, out, new_guard, plant, late_rows, ends):
                 break
             n += 1
             continue
-        if a or b:
+        first = first or b and not a                # the built one has tripped already; today's goes on to its own
+        if a:
             tripped, t_then, x_then, p_then, went = (a, b), t, new.x, p, got[1]
             dead_then = new.alive.why
             if b:
@@ -201,6 +202,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
     k["runs"] += 1
     k["frames"] += n
     k["more"] += more
+    k["design_first"] += first
     if tripped:
         felt = fault in FEELS and abs(p_then) > 3
         k["today_trips"] += tripped[0]
@@ -209,7 +211,6 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         k["other_end"] += bool(other)
         k["other_end_unexpected"] += other == "unexpected"
         k["after_death"] += tripped[0] and bool(dead_then)
-        k["design_first"] += tripped[1] and not tripped[0]
         late = tripped[0] and not tripped[1]
         k["late"] += late
         k["late_same"] += same
@@ -248,7 +249,14 @@ class Blind(TiltGuard):
         return super()._update(way)
 
 
-GUARDS = {"": TiltGuard, "unfed": TiltGuard, "allow": Allow, "blind": Blind}
+class Lets(Blind):
+    """Planted: a dead IMU refuses nothing, and is not judged: what `late_driving_dead` must see."""
+
+    def straight_refusal(self):
+        return None
+
+
+GUARDS = {"": TiltGuard, "unfed": TiltGuard, "allow": Allow, "blind": Blind, "lets": Lets}
 
 
 def totals(runs, plant="", seed=3461):
@@ -271,15 +279,15 @@ def judge(runs):
     """Bars 5 and 5b, as the section has them."""
     def much_later(c):
         return (c["late"] - c["late_2_frames"]) / c["today_trips"]
-    c, planted = whole(totals(runs)[0]), {p: whole(totals(runs, p)[0]) for p in ("unfed", "blind", "allow")}
+    c, planted = whole(totals(runs)[0]), {p: whole(totals(runs, p)[0]) for p in ("unfed", "blind", "allow", "lets")}
     five = {"late on the same robot (0)": c["late_same"], "today's trips (2000)": c["today_trips"], "after a death (500)": c["after_death"],
             "on a turn (200)": c["on_turn"], "frames stricter (50000)": c["stricter"], **{f"planted {p} found ({n})": planted[p]["late_same"] for p, n in (("unfed", 200), ("blind", 200), ("allow", 1))}}
-    met = (c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
+    met = (runs >= 5000 and c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
            and planted["unfed"]["late_same"] >= 200 and planted["blind"]["late_same"] >= 200 and planted["allow"]["late_same"] >= 1)
     print(json.dumps({"bar": "5", "runs": runs, **five, "met": met}))
-    met = much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
+    met = runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
     print(json.dumps({"bar": "5b", "runs": runs, "later by more than 2 frames or never (4%)": round(100 * much_later(c), 2), "with a straight move let through while dead (0)": c["late_driving_dead"],
-                      **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "met": met}))
+                      **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "planted lets: driving while dead (1)": planted["lets"]["late_driving_dead"], "met": met}))
 
 
 def flat(runs, guards):
@@ -309,7 +317,7 @@ def flat(runs, guards):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--runs", type=int, default=1500)
-    a.add_argument("--plant", default="", choices=("", "unfed", "allow", "blind"))
+    a.add_argument("--plant", default="", choices=tuple(GUARDS))
     a.add_argument("--flat", type=int, default=0)
     a.add_argument("--judge", action="store_true")
     a.add_argument("--ends", type=int, default=0)
