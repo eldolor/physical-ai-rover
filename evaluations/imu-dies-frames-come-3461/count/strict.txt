@@ -1,0 +1,4 @@
+{"bar": "5", "runs": 5000, "late on the same robot (0)": 0, "today's trips (2000)": 2439, "after a death (500)": 890, "on a turn (200)": 1010, "frames stricter (50000)": 87879, "planted unfed found (200)": 898, "planted blind found (200)": 892, "planted allow found (1)": 9, "no bar: let through more on the same robot, frames": 0, "met": true}
+{"another end, no bar": 0, "braked from reverse": 0, "unexpected (one stops the work)": 0, "planted swaps: unexpected": 2408, "as known": true}
+{"bar": "5b", "runs": 5000, "later by more than 2 frames or never (4%)": 3.08, "with a straight move let through while dead (0)": 0, "planted unfed (15%)": 36.6, "planted blind (15%)": 35.9, "planted lets: driving while dead (1)": 476, "no bar: frames with a straight move let through while dead, and planted lets": [0, 88355], "met": true}
+exit 0

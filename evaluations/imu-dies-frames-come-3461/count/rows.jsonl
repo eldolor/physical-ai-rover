@@ -1,0 +1,2 @@
+{"bar": "9", "case": "zeros", "side": "built", "seed": 11, "noise_seed": "noise 9 zeros 11", "at": "88af3dd00", "state": "no_imu", "dead": null, "unusable": false, "deaths": 0, "refusals": 0, "went": true, "lanes": 4, "load": [1.11, 1.09], "late_s": 0.012}
+{"bar": "9", "case": "missing", "side": "built", "seed": 16, "noise_seed": "noise 9 missing 16", "at": "88af3dd00", "state": "no_imu", "dead": null, "unusable": false, "deaths": 0, "refusals": 0, "went": true, "lanes": 4, "load": [1.11, 1.09], "late_s": 0.011}
