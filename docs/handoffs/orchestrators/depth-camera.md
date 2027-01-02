@@ -567,6 +567,8 @@ Answer received (2027-01-02 05:29 UTC, to become M248): (1) 3.464.B does not hol
 
 To ask session management before 3.464.B is briefed (2027-01-02 05:34 UTC; not asked yet): two strict readings by 3.464.A's worker, which I would keep. (1) Condition 4, no allowance moves, goes before the section file's own rule that an allowance may be widened after today's code runs against itself. (2) 3.464.C, the web route, waits for its own go, because the go named B only.
 
+Reply to M248 (2027-01-02 05:48 UTC): the heartbeat check in `HARDWARE-READINESS.md` is under 0.25 s, 5 of 5, and its procedure in the motor board's `ENGINEERING.md` asks for a frame every 10 ms. At 50 ms a good fake board read up to 0.26 s, which is no pass; at 10 ms 0.21 to 0.22 s (fake motor board, cloud container, 5 runs each). Not run on a real board.
+
 Reply to M238 (2027-01-02 03:40 UTC): received. 5r is started, one worker, measurement and design only; then 5s, then M231's row, 5t. The worker pushes its branch at least once an hour and before every long run. I ask for the turn before any `ready`.
 
 Reply to M204 (2027-01-01 06:30 UTC): done. 3.448.C is on `dev` at `717867de4`, with the M7 fix (`a6250542c`) as a commit of its own. The page meets the bar; the test read inside a 120 ms hover fade. M201's second half is started: no code before your word.
