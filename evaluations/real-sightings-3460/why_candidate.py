@@ -3,6 +3,8 @@
 The candidate-only first finds of the tuning seeds again, with a log beside
 them. Simulator, no detector: a stand-in's errors. The causes and their order
 are in the section file, written before the run. Nothing here is judged.
+`why-candidate.jsonl`, and the 40 detections lost to rounding, come from the
+code before the fix at ac9b028db: run now, the default mode gives other logs.
 
     python evaluations/real-sightings-3460/why_candidate.py OUT.jsonl
     python evaluations/real-sightings-3460/why_candidate.py OUT.jsonl --fixed   # the three rows of the check
