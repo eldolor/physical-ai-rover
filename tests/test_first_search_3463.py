@@ -248,3 +248,21 @@ def test_the_pilots_plan_keeps_off_a_wall_and_ends_within_nav2s_tolerance():
     assert 0 < (x - 35) ** 2 + (y - 5) ** 2 <= 4
     price[:, 20] = np.inf
     assert mod.fine_way(price, (5, 5), (35, 5)) is None
+
+
+def test_the_drive_between_ticks_takes_the_turn_out_and_the_seen_floor_never_had_it():
+    """3.463.C, M5 (simulator, in process, the pilot's missions)."""
+    rows = json.loads((HERE / "frame_age.json").read_text())
+    pilot = {(r["arm"], r["house"], r["start"]): r for r in json.loads((HERE / "pilot.json").read_text())["rows"]}
+    names = {"today": "today", "M3": "nav2's own plan on 5 cm cells"}
+    turned = {}
+    for r in rows:
+        if r["arm"] in names:                                   # the log steers nothing
+            old = pilot[names[r["arm"]], r["house"], r["start"]]
+            assert all(r[k] == old[k] for k in ("goals", "reached", "held", "far", "outcome"))
+        a = turned.setdefault((r["arm"], r["house"]), [0, 0])
+        a[0], a[1] = a[0] + r["turned_over_5_deg"], a[1] + r["live_ticks"]
+    assert [round(100 * a / b) for a, b in turned.values()] == [37, 40, 61, 61, 0, 0]
+    between = [r for r in rows if r["arm"] == "M3 and M5"]
+    assert all((r["most_deg"], r["most_m"]) == (0, 0) for r in between) and sum(r["live_ticks"] for r in between) == 3944
+    assert sum(r["seen_writes_off"] for r in rows) == 0
