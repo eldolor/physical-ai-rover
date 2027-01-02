@@ -7,7 +7,7 @@
 
 SET: `wall`, `appears`, `drop`, `silent`, `verb`, `ros`, `fast` (0.6 m/s), `stop` (a STOP 3 s into the fault), `tilt`.
 
-One run: the robot is put down facing a wall (3.15 m), a drop's edge or open floor; a driver of the measurement's own starts
+One run: the robot is put down facing a wall, a drop's edge or open floor; a driver of the measurement's own starts
 it through the robot server's routes; the fault begins when its nose is a random 0.60 to 0.85 m short (the same seed for each
 fault, so the same places). `keep` is the page's held button: a POST /wheels every 250 ms, one at a time, and a zero once one is
 refused or fails (`web-twin/app.js`, HOLD_REFRESH_MS and holdPost()). `silent` posts once. `verb` is one FORWARD. `ros` is the
@@ -39,7 +39,7 @@ from control.health import check_robot  # noqa: E402
 now = time.monotonic
 CODE = stack.probe.CODE
 NOSE_M, CELL = 0.1265, 0.3              # bodies/rover/body.yaml: half the length; sim/grid_world.py's cell
-WALL_M, EDGE_M = 10.5 * CELL, 5.5 * CELL
+WALL_M, EDGE_M = 11 * CELL, 6 * CELL
 ALL = [("ok", 0), ("pre", 0), ("vet", 0), ("vetall", 0), ("post", 0), ("lock", 0), ("block", 0.5), ("block", 1.5), ("block", 5.0), ("dead", 0)]
 SETS = {"wall": [(f, "keep", "wall", 0.3) for f in ALL], "fast": [(f, "keep", "wall", 0.6) for f in ALL],
         "appears": [(f, "keep", "appears", 0.3) for f in ALL], "drop": [(f, "keep", "drop", 0.3) for f in ALL],
@@ -75,15 +75,15 @@ def one(s, case, seed, name):
     room, w, end = rng.uniform(0.60, 0.85) * (v / 0.3 if v < 0.5 else 1.3), v / s.r, threading.Event()
     fixed(s)
     body = httpx.Client(base_url=s.body, timeout=10, headers={"x-app-secret": CODE})
-    row_y, face = (11, EDGE_M) if scene == "drop" else (6, WALL_M)
+    row_y, face = (11.6, EDGE_M) if scene == "drop" else (6.5, WALL_M)
     back = room + NOSE_M + (0.12 if scene == "drop" else 0.35 if v < 0.5 else 0.5)
     body.put("/__place", json={"x": (face - back) / CELL, "y": row_y, "deg": 90})
     if scene == "appears":                      # it stands 0.35 to 0.45 m ahead of the nose when it comes
         here = [(o["x"], o["y"]) for o in body.get("/sim/objects").json()["objects"] if o["name"] == "sofa"][0]
         if here != (2, 2):
             body.post("/sim/objects/move", json={"src": here, "dst": (2, 2)})
-        body.put("/__place", json={"x": 3.0, "y": 6, "deg": 90})
-        face, room = 6.5 * CELL, rng.uniform(0.35, 0.45)
+        body.put("/__place", json={"x": 3.0, "y": 6.5, "deg": 90})
+        face, room = 7 * CELL, rng.uniform(0.35, 0.45)
     time.sleep(0.3)
     body.put("/__track")
     posts, polls, out = [], [], {}
