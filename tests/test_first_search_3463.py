@@ -148,3 +148,32 @@ def test_the_time_left_and_where_the_robot_stood_when_its_goals_failed(rows, got
     each = [w for r in room["rows"] for w in r["from_each_failure"]]
     assert [len(each), *(sum(w[i] for w in each) for i in (0, 1))] == [216, 210, 0]
     assert room["from_each_failure"] == {"failures": 216, "a_path": 210, "a_path_with_room": 0}
+
+
+def _recount():
+    at = importlib.util.spec_from_file_location("recount_3463", HERE / "recount.py")
+    mod = importlib.util.module_from_spec(at)
+    at.loader.exec_module(mod)
+    return mod
+
+
+def test_a_way_is_tight_where_a_cell_beside_it_is_full():
+    """3.463.C: a corridor one cell wide is tight all along, and three wide has room in its middle."""
+    way = _recount().best_way
+    box = {(i, j) for i in range(-1, 8) for j in range(-1, 4) if i in (-1, 7) or j in (-1, 3)}
+    assert way(box, (1, 1), (5, 1)) == ([], 5)
+    narrow = box | {(3, 0), (3, 2)}
+    assert way(narrow, (1, 1), (5, 1)) == ([1, 2, 3], 5)
+    assert way(box | {(3, 0), (3, 1), (3, 2)}, (1, 1), (5, 1)) is None
+
+
+def test_the_recount_and_the_harnesss_rate_of_far_holds():
+    """3.463.C's own count of B's rows (simulator, in process)."""
+    mod = _recount()
+    rows = mod.judged()
+    got = mod.room([r for r in rows if mod.gave_up_off_the_map(r)])
+    assert (got["finds"], got["failures"], got["a_path"], got["with_room"]) == (71, 216, 210, 0)
+    assert got["robot_beside_something"] == 178
+    assert got["with_room_but_for_n_cells_at_each_end"] == {1: 3, 2: 37, 3: 69}
+    rate = mod.far_holds(rows)
+    assert (rate["an_hour"], rate["lost_an_hour"]) == (181, 44)
