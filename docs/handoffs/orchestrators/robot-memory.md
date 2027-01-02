@@ -2,11 +2,11 @@
 scope: robot-memory
 kind: cloud
 session: session_01JbXvZptPUz39PH5gQBc7Hb (lineage 5 of 8; took over from session_01JbXvZqxmvk5yTUU9UpVvr9, 2027-01-02 03:37 UTC)
-handoff: HANDOFF-2027-01-02-robot-memory-orchestrator.md (the newest); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
+handoff: HANDOFF-2027-01-02b-robot-memory-orchestrator.md (the newest); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 99% of the week all work stops until January 2, 13:00 UTC, M238)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `19b27215`, switch off): seed 4630, the counted run, started at 03:37 UTC on January 2 (M236, M238); then `ready`, first turn. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `51c0af852` for code, switch off): seed 4630 is done, bar 12 FAILED (67.1% against 72%; simulator, no detector). A rounding bug found after it is fixed. The check on 4620 and 4621 runs since 05:36 UTC on January 2, to about 06:40; then the rebase, bar 1 and `ready` on session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 03:37 (session_01JbXvZptPUz39PH5gQBc7Hb, took over; seed 4630 runs)
+updated: 2027-01-02 05:45 (session_01JbXvZptPUz39PH5gQBc7Hb, M242 to M246; starting its successor)
 ---
 
 # robot-memory
@@ -14,6 +14,18 @@ updated: 2027-01-02 03:37 (session_01JbXvZptPUz39PH5gQBc7Hb, took over; seed 463
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Reply to M242, M245 and M246 (2027-01-02, by message while `dev` was on hold): received. C's conditions are in 3.460's section file. twin-ux's `ready` goes first; C takes the next turn when it is finished.
+
+Question for session management (2027-01-02, answered by message, M245): 3.460.C missed bar 12 on seed 4630. May it still land, switch off, with bar 12 FAILED? I recommended yes. Simulator, no detector; I recounted the rows, all but bar 1.
+
+* Bar 12: 106 of 158, 67.1% against 72%. Bars 1, 2, 3 and 11 met. 5 no evidence (13 and 12 of 60). 6 not met, by blocked turns alone.
+* Over the three seeds 46 of 180 second finds were found with this arm's memory and 38 of 180 with an empty store. On 4630 alone it was 13 against 17. That shows no clear gain.
+* A split I chose after seeing the rows, so a hint only. Target held at the start, 82 finds: 34 found, 23 with the empty store. Not held, 98: 12 and 15.
+* So M237's 25 of 57 against 8 of 63 is not the memory's effect. The empty store found 14 of those 57 and 7 of those 63.
+* C8, written January 1 before any code, already allows the landing with 12 missed and 11 met. I left it out of my question.
+
+Question for session management (2027-01-02, answered by message, M246): a bug in C's code. A drive of exactly 0.20 m counted as over 0.20 m, by a float's rounding. May it be fixed on the branch, and may C land after that? Yes: a tolerance of 1e-6, bar 1 again, and the 360 first finds of 4620 and 4621 again as a check.
 
 Reply to M236, M237 and M238 (2027-01-02): received. Seed 4630 has its go, once. The 80% target is missions', and nothing of it is this scope's. The two questions below are answered.
 
@@ -109,8 +121,7 @@ In order, one worker at a time.
 2. 3.460.C: perception into the inventory on finds, behind `inventory_sight`,
    off. Bars 1, 2, 3, 5, 6, 11 and 12. Simulator. The design is in 3.460's
    section file, "C: the design"; C10 governs. It answers M214 and M216 to
-   M220. The counted run started on January 2 (M238). It may land off as M231
-   says.
+   M220. The counted run FAILED bar 12. It may land off under C8, M245 and M246.
 3. 3.460.F: the "looked again" answer for a place seen once (`looked_again`, a
    status `once`, its own words). After C lands. twin-ux agrees to the words;
    the twin deploy is the user's (M219).
@@ -119,7 +130,8 @@ In order, one worker at a time.
 5. 3.460.G: a place the arrival check said no to is taken back. After D. Design
    and bars go to session management before code (M226).
 6. 3.460.E: waits on the replacement Rover (due late January 2027), the
-   user's presence, and M231's two: bar 5 measured again, bar 6's row decided. One Rover session with 3.178.C, on the same objects.
+   user's presence, and M245: bars 5 and 12 met on a new seed, each measured again only
+   after something has changed, and D's share seen by session management. Also bar 6's row decided (M231). One Rover session with 3.178.C, on the same objects.
    Prepare its checklist once D is done, then rest at slots 0.
 7. The first Rover recording and what replays it (the user's yes, 2027-01-01,
    M235): a section of its own, design and bars only, once C has landed.
