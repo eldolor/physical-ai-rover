@@ -381,22 +381,26 @@ def test_status_tells_what_the_veto_judged_by():
     assert g.status()["dead"] == ACCEL and g.status()["unusable"] is True
 
 
-def test_the_end_that_trips_just_after_braking_can_be_the_other():
+@pytest.mark.parametrize("drove, before, built", [(1, ("rear", 1), ("front", -1)), (-1, ("front", -1), ("rear", 1))])
+def test_the_end_that_trips_just_after_braking_can_be_the_other(drove, before, built):
     """The one case known to move the robot another way than before 3.461, and decided so: a turn in place just after
-    braking from driving forward, a roll that dips both ends. Before, the front has its allowance and the rear trips."""
-    ends = {}
+    braking, and the end that it drove toward dips. Before, that end still has its braking allowance, so the other end
+    trips once it dips too. Built, with no allowance while the IMU is dead, trips it at once and backs off the way the robot came."""
+    ends, at = {}, {}
     for name, mod in (("before", reference), ("built", tg)):
         b, g = guard(mod=mod)
-        b.v = 0.3
+        b.v = 0.3 * drove
         for _ in range(5):
             b.t += 0.05
-            g.update(1)
+            g.update(drove)
         b.v, b.att["dead"] = 0.0, ACCEL
-        b.t += 0.05
-        b.att["roll_deg"] = 5.0                                 # 0.75 cm at both ends
-        assert g.update(0) == BACKING
-        ends[name] = g.last_trip["end"], g._away
-    assert ends == {"before": ("rear", 1), "built": ("front", -1)}
+        for n, (pitch, roll) in enumerate(((-drove, 3.8), (-0.3 * drove, 4.8))):        # first its own end alone past 0.6 cm, then both
+            b.t += 0.05
+            b.att["pitch_deg"], b.att["roll_deg"] = pitch, roll
+            if g.update(0) == BACKING:
+                break
+        ends[name], at[name] = (g.last_trip["end"], g._away), n
+    assert ends == {"before": before, "built": built} and at == {"before": 1, "built": 0}
 
 
 # ---------------- never looser (bars 5 and 5b, in small) ----------------

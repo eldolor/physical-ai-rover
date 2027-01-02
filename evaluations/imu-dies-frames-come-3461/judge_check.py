@@ -80,3 +80,46 @@ def rec(skip):
         def json(s): return got
     return c.same(type("S",(),{"person":P()})())
 for n,f in (("all fed",lambda i:False),("none after the death",lambda i:i>100),("one in the middle",lambda i:i==150)): print(n,rec(f))
+
+
+class Stub:
+    """A stack whose guard trips `late` s after a death that is never told, or at the first move after the IMU is back."""
+    def __init__(self, **_):
+        self.died = self.back = None
+        self.trips, self.person, self.body = 0, self, self
+
+    def imu(self, how):
+        t = c.now()
+        self.died, self.back = (self.died, t) if how == "ok" else (t, None)
+        return t
+
+    def look(self):
+        return {"x_m": 0.0, "trips": self.trips, "pitch": 2.5, "true_pitch": 0.0}
+
+    def dead(self):
+        return BAR == "8" and self.died and (self.back is None or c.now() - self.back < 1.6)
+
+    def wheels(self, v):
+        if self.dead():
+            return {"reason": "tilt_unusable: the IMU is dead (accel_repeats)"}
+        if self.back or BAR == "3" and self.died and c.now() - self.died > LATE:
+            self.trips = 1
+            return {"reason": "tilt: backing away (the front dipped 0.7cm)"}
+        return {"reason": None}
+
+    def post(self, *_, **__):
+        return self
+
+    def json(self):
+        return {"executed": True}
+
+    def close(self):
+        pass
+
+
+c.m.Stack = Stub
+c.tilt = lambda s, _=None: (c.now(), {"unusable": bool(s.dead()), "dead": "accel_repeats" if s.dead() else None, "trips": s.trips, "last_trip": {"end": "front"}, "state": "watching"}, {"imu_deaths": 0})
+for BAR, LATE, want in (("3", 1.0, False), ("3", 0.3, True), ("8", None, False)):
+    row = c.CASES[BAR][0](None, "hold standing" if BAR == "3" else "hold", random.Random(1), False)
+    row_ok = bool(row.get("false_trip")) == want and (want or row.get("refused_s", row.get("free_s")) is None)
+    print("ok " if row_ok else "BAD", BAR, "never told, a trip after", LATE, row)

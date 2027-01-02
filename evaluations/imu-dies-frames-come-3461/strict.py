@@ -16,9 +16,9 @@ one is followed for 1.5 s more: within 2 frames or never, what it let through at
 the others are trips on a held rate.
 
 One run in six drives and then turns in place, over a dip that is a roll too: `other_end` counts the trips where the built guard on
-today's robot names another end than today's, and `other_end_unexpected` those that are not of this kind: a turn in place
-just after braking, where today's guard still gave the end that the built one tripped its allowance. `other_end_reverse`: it braked from
-driving in reverse, the rest from driving forward.
+today's robot names another end than today's, and `other_end_unexpected` those that are not the known case, told by its cause at the moment
+when the built guard trips: the IMU is dead, it is a turn in place, and the end is the one that the robot drove toward before the turn, which
+today's guard still gives a braking allowance. `other_end_reverse`: those that braked from driving in reverse.
 
 `--plant` breaks the design, to see that this finds it: `unfed` (my first design: a dead IMU is not fed and not usable), `allow` (my
 second: the braking allowance stays), `blind` (a dead IMU is not judged at all)."""
@@ -153,7 +153,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         fault, start, length = extra.choice(("none", "accel0", "accel", "gyro")), max(1.0, turns_at - extra.uniform(0.3, 1.5)), 9.0
     old, new = Robot(today.TiltGuard), Robot(new_guard, plant)
     rider, same = Rider(new_guard, plant, old), 0
-    last, spoil, n, more, tripped, turned, other, first, allowed = 0.0, spoiler(fault, rate), 0, 0, None, False, None, False, None
+    last, spoil, n, more, tripped, turned, other, first, then = 0.0, spoiler(fault, rate), 0, 0, None, False, None, False, None
     noise, p, pr, after, gone = None, 0.0, 0.0, None, 0.0
     while n * DT < 7 or tripped:
         t = round(n * DT, 3)
@@ -173,14 +173,16 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         rides = rider.ask(*asked, verb)               # first: it reads today's wheels as today's guard finds them, before this command
         got = [old.ask(*asked, verb), new.ask(*asked, verb)]
         a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
-        allowed = allowed or ((old.guard.front_allow, old.guard.rear_allow) if c else None)
+        if c and not then:                          # the moment when the built one trips: no later than today's, or `same` counts it
+            then = {"dead": rider.alive.why, "turn": not asked[0] and bool(asked[1]), "front": old.guard.front_allow, "rear": old.guard.rear_allow, "t": t}
         if a and not tripped:
             same, g = not c, old.guard
             turned = not asked[0] and bool(asked[1])
             if c and g.last_trip["end"] != rider.guard.last_trip["end"]:
-                end = rider.guard.last_trip["end"]           # the end that today's allowance still held when the built one tripped
-                other = f"braked from {'forward' if end == 'front' else 'reverse'}" if turned and allowed[end == "rear"] > 0 and (v > 0) == (end == "front") else "unexpected"
-                ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned, "allowed_then_cm": [round(100 * x, 2) for x in allowed],
+                end = rider.guard.last_trip["end"]
+                known = then["dead"] and then["turn"] and then[end] > 0 and end == ("front" if v > 0 else "rear" if v < 0 else None)
+                other = f"braked from {'forward' if v > 0 else 'reverse'}" if known else "unexpected"
+                ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned, "at_built_trip": {**then, "sooner_s": round(t - then["t"], 2)},
                              "front_allow_cm": round(100 * g.front_allow, 2), "rear_allow_cm": round(100 * g.rear_allow, 2), "drove": (v > 0) - (v < 0), "case": other})
         if not tripped:
             out[fault]["same_more"] += any(abs(x) > abs(y) + 1e-12 for x, y in zip(rides, got[0]))
