@@ -1,7 +1,7 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZrmdkAbFoLYQQbbB2N (lineage 3 of 8; took over from session_01JbXvZriQmSHdbNpNqBDABK, 2027-01-02 04:50 UTC; in the cloud until the user is back at the desktop, M95)
+session: session_01JbXvZpVJApre6SuTzNTQRP (lineage 4 of 8; takes over from session_01JbXvZrmdkAbFoLYQQbbB2N, 2027-01-02 05:46 UTC; in the cloud until the user is back at the desktop, M95)
 handoff: HANDOFF-2027-01-02c-missions-orchestrator.md
 slots: 2 (session management, M244, 2027-01-02, until the weekly reset at 13:00 UTC; then 1, M238)
 running: 3.374.E's trial E9 (M244), `session_01JbXvZreAmy8PzM8YHkLtT5`, `plan/3.374-arrival-dropped-frame`, since 2027-01-02 04:50 UTC; 3.463.C, design only (M247), `session_01JbXvZss2D2H97byqAuk4ag`, `plan/3.463-first-search-never-sights`, since 05:38 UTC. 3.463.B is done on that branch, not on `dev`. 3.374.F waits for E9 and for 3.460.C on `dev`. Then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
