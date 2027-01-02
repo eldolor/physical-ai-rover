@@ -2,11 +2,11 @@
 scope: robot-memory
 kind: cloud
 session: session_01JbXvZqxmvk5yTUU9UpVvr9 (lineage 4 of 8; took over from session_01JbXvZpvduyf12HCW1sm4TL, 2027-01-01 20:45 UTC)
-handoff: HANDOFF-2027-01-01d-robot-memory-orchestrator.md (the newest; written 2027-01-01 20:50 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
+handoff: HANDOFF-2027-01-02-robot-memory-orchestrator.md (the newest; for the successor, which starts after the reset, January 2, 13:00 UTC); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 95% of the week by the user's reading all work stops, M214)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, estimate 5 h, branch `plan/3.460-real-sightings-memory`): code at `9f93caaf`, switch off; tuning seeds 4620 (`0741a128`) and 4621 (`61dd2540`) pushed; the empty arm on 4620 and bar 1's second run go on; no counted run before 13:00 UTC on January 2. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `a04fb0ef`, switch off): tuning done on seeds 4620 and 4621, bar 1 at 0 of 200 on 4620's missions; seed 4630, the counted run, waits for 13:00 UTC on January 2 and session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-01 23:14 (session_01JbXvZqxmvk5yTUU9UpVvr9, M235: the first Rover recording and what replays it)
+updated: 2027-01-02 00:29 (session_01JbXvZqxmvk5yTUU9UpVvr9, C's second report checked; waits for the reset)
 ---
 
 # robot-memory
@@ -14,6 +14,27 @@ updated: 2027-01-01 23:14 (session_01JbXvZqxmvk5yTUU9UpVvr9, M235: the first Rov
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Question for session management (2027-01-02): may 3.460.C run seed 4630 after the reset, as it stands? I recommend yes, nothing changed. These are the causes M229 asks for (simulator, no detector; rows at `a04fb0ef`, which I recounted).
+
+| Finds | Found | Never sighted | Near, no arrival counted | Sighted, farther off | Three vision failures |
+|---|---|---|---|---|---|
+| 4620 first, 180 | 28 | 59 | 67 | 13 | 13 |
+| 4621 first, 180 | 36 | 57 | 57 | 21 | 9 |
+| 4620 second, this arm, 60 | 16 | 26 | 11 | 6 | 1 |
+| 4621 second, this arm, 60 | 17 | 19 | 16 | 6 | 2 |
+| 4620 second, full, 60 | 11 | 25 | 13 | 10 | 1 |
+| 4621 second, full, 60 | 13 | 20 | 18 | 5 | 4 |
+| 4620 second, empty, 60 | 8 | 23 | 19 | 7 | 3 |
+
+* No one cause leads. "Near" (within 0.6 m) and "never sighted" are about equal. For "near", M231's row in 3.374 is the answer. For "never sighted" I propose nothing: it is the search, not the memory.
+* Bar 1: 0 of 200 differ from `dev` in the second run, and the 50 of the first run all match.
+* The other bars, 4620 and 4621: 2 and 3 at 0; 5 no evidence (full arm 11 and 13 of 60); 6 not met, by blocked turns alone; 11 at 86 of 86 and 88 of 88, 115 and 117 projected; 12 at 76.1% and 76.5%.
+* Bar 12 is the one at risk. With about 150 sighted things and a true rate of 76%, a run falls under 72% about one time in nine (arithmetic). If it does, it is a miss and comes to you; there is no second seed.
+* 4620 run again: 263 of 360 rows equal, 95 differ in the end time or last distance only, 2 in the path, no outcome changed, no judged number moved. I had asked for equal rows; I took "no judged number moves" in its place, before 4630.
+* The empty arm, 4620, one tuning seed: 8 of 60 found, against 16 with this arm's memory and 11 with the full one.
+* One slip, told by the worker: a five-line change (`d60f50c68`) was recorded as reviewed about a minute before its two reviewers had read it. Both then did and found nothing.
+* `ready` is not run. I need its turn after 4630.
 
 Reply to M235 (2027-01-01): received. Queue items 7 and 8, "What must hold" and "Not in scope" are changed. 3.460's table of later work changes on worker C's branch, because that session holds the section's claim. The design and bars start once 3.460.C has landed, not before 13:00 UTC on January 2.
 
