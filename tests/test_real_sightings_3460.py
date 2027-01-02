@@ -1551,6 +1551,25 @@ def test_a_sample_of_240_keeps_the_60_second_finds_and_their_starts():
     assert len(set(firsts)) == 80 and max(firsts) < 120
 
 
+def test_the_counted_run_of_seed_4630_is_recorded_and_it_failed_bar_12():
+    """A record of the one counted run (January 2, 2027; simulator, no detector), not a pass: bar 12 FAILED."""
+    finds = _finds()
+    rows = [json.loads(x) for x in (Path(finds.__file__).parent / "finds-4630.jsonl").read_text().splitlines()]
+    out = finds.score(rows, 80)
+    assert len(rows) == 480 and out["seeds"] == [4630]
+    assert (out["first_finds"], out["pairs"], out["missing"], out["extra"], out["twice"]) == (240, 60, 0, 0, 0)
+    assert _met(out) == {"bar2": True, "bar3": True, "bar5": False, "bar6": False, "bar11": True, "bar12": False}
+    failed = out["bar12"]
+    assert (failed["held"], failed["things_sighted"], failed["share"]) == (106, 158, 0.6709)      # the bar is 72%
+    assert out["bar2"]["lowered_not_asked"] == 0
+    assert (out["bar3"]["recorded_a_miss"], out["bar3"]["frames"]) == (0, 30031)
+    assert (out["bar5"]["found"], out["bar5"]["evidence"]) == ([13, 12], False)
+    assert (out["bar6"]["contacts"], out["bar6"]["wrong_found"]) == (14614, 0)
+    assert out["bar6"]["not_judged"]["sight"]["driving_events"] == 0
+    assert (out["bar11"]["right"], out["bar11"]["reported"]) == (106, 107)
+    assert [out["empty_arm"][a]["found"] for a in ("empty", "sight", "full")] == [17, 13, 12]
+
+
 def test_why_the_finds_failed():
     finds = _finds()
     rows = [{"outcome": o, "drawn": {"detected": n}, "arrivals_refused": no,
