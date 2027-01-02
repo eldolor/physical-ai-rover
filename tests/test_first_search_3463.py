@@ -177,3 +177,31 @@ def test_the_recount_and_the_harnesss_rate_of_far_holds():
     assert got["with_room_but_for_n_cells_at_each_end"] == {1: 3, 2: 37, 3: 69}
     rate = mod.far_holds(rows)
     assert (rate["an_hour"], rate["lost_an_hour"]) == (181, 44)
+
+
+def test_recorded_live_runs_say_nav2_is_held_far_less_than_the_harness():
+    """3.463.C: recorded live simulator runs through real nav2, 20 cm stop, no map at the start."""
+    spec_ = importlib.util.spec_from_file_location("live_read_3463", HERE / "live_read.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    kept = json.loads((HERE / "live.json").read_text())
+    like = [mod.read(*x) for x in mod.LIKE]
+    assert like == kept["like_runs"]
+    for house, goals, far, held in ((mod.HOME, 687, 16, 98), (mod.COMPLEX, 201, 0, 31)):
+        got = mod.pooled([r for r in like if r["house"] == house])
+        assert (got["goals"], got["far_holds"]["n"], got["held_at_all"]["n"]) == (goals, far, held)
+        harness = kept["harness"][{mod.COMPLEX: "complex_house_hazards"}.get(house, house)]
+        assert got["held_at_all"]["at_most_an_hour"] <= harness["an_hour"] / 4          # (b)'s test, at its hardest
+        assert got["lost_to_far_holds"]["at_most_an_hour"] <= harness["lost_an_hour"] / 4
+    assert mod.upper(0) == pytest.approx(3.689, abs=0.001)
+
+
+def test_a_wall_hold_needs_three_seconds_without_a_gap():
+    spec_ = importlib.util.spec_from_file_location("live_read_3463", HERE / "live_read.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    assert mod.runs([0, .9, 1.8, 2.7]) == []
+    assert mod.runs([0, .9, 1.8, 2.7, 3.1]) == [[0, 3.1]]
+    assert mod.runs([0, .9, 1.8, 2.9, 3.8]) == []
+    at = [{"goal": [0, 0]}, {"goal": [0.5, 0]}, {"goal": [0, 0.5]}]
+    assert mod.lost(at) == 1 and mod.lost(at[:2]) == 0

@@ -1,0 +1,680 @@
+{
+ "like": {
+  "home_first_floor": {
+   "runs": 22,
+   "hours": 5.4,
+   "goals": 687,
+   "reached": 578,
+   "far_holds": {
+    "n": 16,
+    "an_hour": 3.0,
+    "at_most_an_hour": 4.8
+   },
+   "held_at_all": {
+    "n": 98,
+    "an_hour": 18.2,
+    "at_most_an_hour": 22.1
+   },
+   "lost_to_far_holds": {
+    "n": 1,
+    "an_hour": 0.2,
+    "at_most_an_hour": 1.0
+   },
+   "lost_to_any_hold": {
+    "n": 2,
+    "an_hour": 0.4,
+    "at_most_an_hour": 1.3
+   }
+  },
+  "complex_house": {
+   "runs": 5,
+   "hours": 1.78,
+   "goals": 201,
+   "reached": 171,
+   "far_holds": {
+    "n": 0,
+    "an_hour": 0.0,
+    "at_most_an_hour": 2.1
+   },
+   "held_at_all": {
+    "n": 31,
+    "an_hour": 17.4,
+    "at_most_an_hour": 24.7
+   },
+   "lost_to_far_holds": {
+    "n": 0,
+    "an_hour": 0.0,
+    "at_most_an_hour": 2.1
+   },
+   "lost_to_any_hold": {
+    "n": 0,
+    "an_hour": 0.0,
+    "at_most_an_hour": 2.1
+   }
+  },
+  "scaled_house_stairs": {
+   "runs": 3,
+   "hours": 0.52,
+   "goals": 56,
+   "reached": 31,
+   "far_holds": {
+    "n": 2,
+    "an_hour": 3.8,
+    "at_most_an_hour": 13.8
+   },
+   "held_at_all": {
+    "n": 5,
+    "an_hour": 9.5,
+    "at_most_an_hour": 22.3
+   },
+   "lost_to_far_holds": {
+    "n": 0,
+    "an_hour": 0.0,
+    "at_most_an_hour": 7.0
+   },
+   "lost_to_any_hold": {
+    "n": 0,
+    "an_hour": 0.0,
+    "at_most_an_hour": 7.0
+   }
+  }
+ },
+ "harness": {
+  "complex_house_hazards": {
+   "finds": 64,
+   "hours": 13.4,
+   "far_holds": 2468,
+   "an_hour": 184,
+   "places_lost": 599,
+   "lost_an_hour": 45,
+   "goals": 3798,
+   "far_holds_by": {
+    "scan_footprint": 2192,
+    "floor_band": 267,
+    "None": 9
+   }
+  },
+  "home_first_floor": {
+   "finds": 33,
+   "hours": 8.8,
+   "far_holds": 1548,
+   "an_hour": 176,
+   "places_lost": 360,
+   "lost_an_hour": 41,
+   "goals": 2442,
+   "far_holds_by": {
+    "scan_footprint": 1363,
+    "floor_band": 183,
+    "None": 2
+   }
+  },
+  "scaled_house": {
+   "finds": 19,
+   "hours": 1.2,
+   "far_holds": 230,
+   "an_hour": 189,
+   "places_lost": 65,
+   "lost_an_hour": 53,
+   "goals": 370,
+   "far_holds_by": {
+    "floor_band": 162,
+    "scan_footprint": 67,
+    "None": 1
+   }
+  }
+ },
+ "like_runs": [
+  {
+   "run": "slam-345/baseline-1/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 21,
+   "reached": 11,
+   "far_holds": 0,
+   "held_at_all": 7,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 5520,
+    "depth_grid": 7
+   }
+  },
+  {
+   "run": "slam-345/baseline-2/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 16,
+   "reached": 10,
+   "far_holds": 4,
+   "held_at_all": 5,
+   "lost_to_far_holds": 1,
+   "lost_to_any_hold": 1,
+   "wall_refusals": {
+    "scan_footprint": 8337,
+    "depth_grid": 10
+   }
+  },
+  {
+   "run": "slam-345/baseline-3/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 18,
+   "reached": 12,
+   "far_holds": 0,
+   "held_at_all": 6,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 6002,
+    "depth_grid": 3279
+   }
+  },
+  {
+   "run": "slam-345/fix-1/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 31,
+   "reached": 25,
+   "far_holds": 2,
+   "held_at_all": 6,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 1,
+   "wall_refusals": {
+    "scan_footprint": 6167,
+    "depth_grid": 11
+   }
+  },
+  {
+   "run": "slam-345/fix-2/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 39,
+   "reached": 35,
+   "far_holds": 0,
+   "held_at_all": 4,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 3048,
+    "depth_grid": 12
+   }
+  },
+  {
+   "run": "slam-345/fix-3/explore_brain.log",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 44,
+   "reached": 39,
+   "far_holds": 0,
+   "held_at_all": 4,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 2439
+   }
+  },
+  {
+   "run": "slam-367/A-run-1/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 45,
+   "reached": 43,
+   "far_holds": 1,
+   "held_at_all": 3,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 2009
+   }
+  },
+  {
+   "run": "slam-367/A-run-2/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 29,
+   "reached": 21,
+   "far_holds": 0,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 4303
+   }
+  },
+  {
+   "run": "slam-367/A-run-3/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 30,
+   "reached": 26,
+   "far_holds": 2,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 5056,
+    "depth_grid": 21
+   }
+  },
+  {
+   "run": "slam-367/B-run-1/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 36,
+   "reached": 32,
+   "far_holds": 1,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 3778
+   }
+  },
+  {
+   "run": "slam-367/B-run-2/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 45,
+   "reached": 40,
+   "far_holds": 1,
+   "held_at_all": 4,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 3206,
+    "depth_grid": 95
+   }
+  },
+  {
+   "run": "slam-367/B-run-3/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 30,
+   "reached": 23,
+   "far_holds": 2,
+   "held_at_all": 7,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 4936,
+    "depth_grid": 187
+   }
+  },
+  {
+   "run": "slam-367/C-run-1/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 48,
+   "reached": 44,
+   "far_holds": 0,
+   "held_at_all": 3,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "depth_grid": 1186,
+    "scan_footprint": 989
+   }
+  },
+  {
+   "run": "slam-367/C-run-2/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 31,
+   "reached": 26,
+   "far_holds": 2,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 5841,
+    "depth_grid": 22
+   }
+  },
+  {
+   "run": "slam-367/C-run-3/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 22,
+   "reached": 17,
+   "far_holds": 0,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 8075,
+    "depth_grid": 2
+   }
+  },
+  {
+   "run": "slam-368/run-1/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 30,
+   "reached": 25,
+   "far_holds": 0,
+   "held_at_all": 5,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 2827,
+    "depth_grid": 733
+   }
+  },
+  {
+   "run": "slam-368/run-2/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 35,
+   "reached": 31,
+   "far_holds": 0,
+   "held_at_all": 4,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 2298,
+    "depth_grid": 466
+   }
+  },
+  {
+   "run": "slam-368/run-3/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 31,
+   "reached": 26,
+   "far_holds": 0,
+   "held_at_all": 6,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 4617,
+    "depth_grid": 6
+   }
+  },
+  {
+   "run": "floor-374/b2b-run-20261012-200559/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 29,
+   "reached": 25,
+   "far_holds": 1,
+   "held_at_all": 2,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 4709,
+    "floor_band": 41,
+    "depth_grid": 40
+   }
+  },
+  {
+   "run": "floor-374/b2b-run-20261012-202918/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 27,
+   "reached": 22,
+   "far_holds": 0,
+   "held_at_all": 3,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 3113,
+    "floor_band": 1187,
+    "depth_grid": 25
+   }
+  },
+  {
+   "run": "floor-374/b2b-run-20261012-205133/explore_brain.log.gz",
+   "house": "home_first_floor",
+   "hours": 0.25,
+   "goals": 31,
+   "reached": 27,
+   "far_holds": 0,
+   "held_at_all": 3,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 3930,
+    "depth_grid": 43,
+    "floor_band": 12
+   }
+  },
+  {
+   "run": "carried-no-memory-3205/live-b1-logs/run-20261124-035441/brain-1795514084.log.gz",
+   "house": "complex_house",
+   "hours": 0.479,
+   "goals": 50,
+   "reached": 40,
+   "far_holds": 0,
+   "held_at_all": 8,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 1833,
+    "floor_band": 674,
+    "depth_grid": 330
+   }
+  },
+  {
+   "run": "carried-no-memory-3205/live-b2-logs/run-20261124-043937/brain-1795516779.log.gz",
+   "house": "complex_house",
+   "hours": 0.481,
+   "goals": 55,
+   "reached": 46,
+   "far_holds": 0,
+   "held_at_all": 10,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 1782,
+    "floor_band": 753
+   }
+  },
+  {
+   "run": "carried-no-memory-3205/live-b3-logs/run-20261124-052313/brain-1795519396.log.gz",
+   "house": "complex_house",
+   "hours": 0.483,
+   "goals": 54,
+   "reached": 45,
+   "far_holds": 0,
+   "held_at_all": 11,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 2571,
+    "floor_band": 690,
+    "depth_grid": 46
+   }
+  },
+  {
+   "run": "drops-3249/s5-logs/explore_brain.log.gz",
+   "house": "scaled_house_stairs",
+   "hours": 0.128,
+   "goals": 16,
+   "reached": 11,
+   "far_holds": 0,
+   "held_at_all": 1,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "depth_grid": 424,
+    "scan_footprint": 14,
+    "floor_band": 13
+   }
+  },
+  {
+   "run": "nav2-cancel-3260/c6-logs/explore_brain.log.gz",
+   "house": "scaled_house_stairs",
+   "hours": 0.256,
+   "goals": 18,
+   "reached": 10,
+   "far_holds": 2,
+   "held_at_all": 3,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 266,
+    "depth_grid": 113,
+    "floor_band": 15
+   }
+  },
+  {
+   "run": "nav2-cancel-3260/e5-logs/explore_brain.log.gz",
+   "house": "scaled_house_stairs",
+   "hours": 0.14,
+   "goals": 22,
+   "reached": 10,
+   "far_holds": 0,
+   "held_at_all": 1,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "depth_grid": 108,
+    "scan_footprint": 29
+   }
+  },
+  {
+   "run": "soak-brain-record-3342/board/run1/board/m000/brain.log",
+   "house": "home_first_floor",
+   "hours": 0.146,
+   "goals": 19,
+   "reached": 18,
+   "far_holds": 0,
+   "held_at_all": 1,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "floor_band": 63,
+    "scan_footprint": 28,
+    "depth_grid": 16
+   }
+  },
+  {
+   "run": "soak-brain-record-3342/board/run1/board/m001/brain.log",
+   "house": "complex_house",
+   "hours": 0.019,
+   "goals": 0,
+   "reached": 0,
+   "far_holds": 0,
+   "held_at_all": 0,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "depth_grid": 15
+   }
+  },
+  {
+   "run": "soak-brain-record-3342/board/run5-slippers-MISS/board/m000/brain.log",
+   "house": "complex_house",
+   "hours": 0.323,
+   "goals": 42,
+   "reached": 40,
+   "far_holds": 0,
+   "held_at_all": 2,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 150,
+    "floor_band": 147,
+    "depth_grid": 39
+   }
+  }
+ ],
+ "unlike_runs": [
+  {
+   "run": "carried-no-memory-3205/live-b1-logs/run-20261124-035441/brain-1795515822.log.gz",
+   "house": "complex_house",
+   "hours": 0.204,
+   "goals": 29,
+   "reached": 27,
+   "far_holds": 0,
+   "held_at_all": 1,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 98,
+    "depth_grid": 87,
+    "floor_band": 3
+   },
+   "why_not": "3: on a saved map"
+  },
+  {
+   "run": "carried-no-memory-3205/live-b2-logs/run-20261124-043937/brain-1795518525.log.gz",
+   "house": "complex_house",
+   "hours": 0.213,
+   "goals": 22,
+   "reached": 22,
+   "far_holds": 0,
+   "held_at_all": 0,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {},
+   "why_not": "3: on a saved map"
+  },
+  {
+   "run": "carried-no-memory-3205/live-b3-logs/run-20261124-052313/brain-1795521147.log.gz",
+   "house": "complex_house",
+   "hours": 0.313,
+   "goals": 28,
+   "reached": 25,
+   "far_holds": 0,
+   "held_at_all": 2,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 260,
+    "floor_band": 38,
+    "depth_grid": 11
+   },
+   "why_not": "3: on a saved map"
+  },
+  {
+   "run": "near-field-3252/live-logs/explore_brain.log.gz",
+   "house": "scaled_house",
+   "hours": 0.418,
+   "goals": 41,
+   "reached": 0,
+   "far_holds": 34,
+   "held_at_all": 41,
+   "lost_to_far_holds": 8,
+   "lost_to_any_hold": 10,
+   "wall_refusals": {
+    "floor_band": 12930,
+    "scan_footprint": 1624
+   },
+   "why_not": "false near returns put in by SIM_DEPTH_PHANTOM=0.6; not one of the five, set apart after it was read"
+  },
+  {
+   "run": "nav2-cancel-3260/d6-logs/explore_brain.log.gz",
+   "house": "scaled_house",
+   "hours": 0.181,
+   "goals": 32,
+   "reached": 0,
+   "far_holds": 28,
+   "held_at_all": 29,
+   "lost_to_far_holds": 7,
+   "lost_to_any_hold": 7,
+   "wall_refusals": {
+    "floor_band": 2185,
+    "scan_footprint": 647
+   },
+   "why_not": "false near returns put in by SIM_DEPTH_PHANTOM=0.6; not one of the five, set apart after it was read"
+  },
+  {
+   "run": "mujoco-3329/B3/b7/logs/run-20261206-224519/explore_brain.log.gz",
+   "house": "scaled_house",
+   "hours": 0.432,
+   "goals": 36,
+   "reached": 14,
+   "far_holds": 5,
+   "held_at_all": 10,
+   "lost_to_far_holds": 0,
+   "lost_to_any_hold": 0,
+   "wall_refusals": {
+    "scan_footprint": 910,
+    "floor_band": 374,
+    "depth_grid": 2
+   },
+   "why_not": "another body (MuJoCo); not one of the five, set apart after it was read"
+  }
+ ]
+}
