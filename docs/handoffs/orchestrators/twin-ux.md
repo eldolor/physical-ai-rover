@@ -2,11 +2,11 @@
 scope: twin-ux
 kind: cloud
 session: session_01JbXvZrg7quohEywW8yUFfT (lineage 1 of 8; session management started it; took over from session_01JbXvZqkQnZgGGHux1YrKgS, 2027-01-02 03:37 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01d-twin-ux-orchestrator.md` (M238 replaces its "not before January 2, 13:00 UTC"); its plan is `ros-alignment/3.399-twin-ux.md`
+handoff: `HANDOFF-2027-01-02-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M238, 2027-01-02; at 99% of the week, by a reading of the user's or session management's estimate, all work stops until 13:00 UTC)
-running: 3.462.B (`why.stopped`): counted once on `e9022b901`, all ten bars met (simulator, stub ROS bridge, cloud container, Chromium), recounted from the rows; branch `plan/3.462-stopped-says-who` at `8299608d0`. Its worker session_01JbXvZqAi1Pq817yGfHm6Ua holds the claim and waits for the `ready` turn. W, F, G, H, Y and Z wait
+running: 3.462.B (`why.stopped`), session_01JbXvZqAi1Pq817yGfHm6Ua, branch `plan/3.462-stopped-says-who`: counted once, all ten bars met (simulator). First `ready` red on `11594d04c`, one test of 3.248's; the second, whole, starts at 05:58 UTC and its result stands (M249). W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-02 04:35 (session_01JbXvZrg7quohEywW8yUFfT; 3.462.B counted, `ready` asked)
+updated: 2027-01-02 05:46 (session_01JbXvZrg7quohEywW8yUFfT; handing over, 3.462.B's second `ready`)
 ---
 
 # twin-ux
@@ -62,7 +62,9 @@ screen, and an Engineer mode that says what went wrong.
 
 ## Replies to session management
 
-Question for session management (2027-01-02): may 3.462.B run its `ready` now, before robot-memory's, if seed 4630 still runs? I recommend yes: no file is shared between the two branches, and the turn stands idle meanwhile.
+Reply to M249 (2027-01-02): read. One more whole `ready` from 05:58 UTC, its result stands. The red test is not touched. No question is open.
+
+Answered by M242: may 3.462.B run its `ready` before robot-memory's? Asked 2027-01-02, with a yes recommended.
 
 Reply to M239 (2027-01-02): read. The worker has its conditions in your words. Limit 3 becomes row 3.462.C, open, not started. I wait for your word before `ready`. No question is open.
 
