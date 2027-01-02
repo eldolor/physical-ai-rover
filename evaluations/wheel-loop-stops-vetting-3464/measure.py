@@ -5,7 +5,7 @@
     python evaluations/wheel-loop-stops-vetting-3464/measure.py SET ROWS.jsonl [--n 4] [--lanes 6]
     python evaluations/wheel-loop-stops-vetting-3464/measure.py table ROWS.jsonl
 
-SET: `wall`, `appears`, `drop`, `silent`, `verb`, `ros`, `fast` (0.6 m/s), `stop` (a STOP 3 s into the fault), `tilt`.
+SET: `wall`, `appears`, `drop`, `silent`, `verb`, `ros`, `fast` (0.6 m/s), `stop` (a STOP 3 s into the fault), `stoplate` (6 s), `tilt`.
 
 One run: the robot is put down facing a wall, a drop's edge or open floor; a driver of the measurement's own starts
 it through the robot server's routes; the fault begins when its nose is a random 0.60 to 0.85 m short (the same seed for each
@@ -46,6 +46,7 @@ SETS = {"wall": [(f, "keep", "wall", 0.3) for f in ALL], "fast": [(f, "keep", "w
         "silent": [(f, "silent", "wall", 0.3) for f in ALL],
         "verb": [(f, "verb", "wall", 0.3) for f in ALL + [("hang", 0)]], "ros": [(f, "ros", "wall", 0.3) for f in ALL],
         "stop": [(f, w, "wall", 0.3) for f in ALL + [("hang", 0)] for w in ("keep", "ros") if f[0] != "hang" or w == "keep"],
+        "stoplate": [(("lock", 0), w, "wall", 0.3) for w in ("keep", "ros")],
         "tilt": [(f, "keep", "wall", 0.3) for f in (("dip", 0), ("deaddip", 0))]}
 
 
@@ -62,10 +63,12 @@ def fixed(s):
     with s.http("twin-dpad") as c:
         c.put("/__fault", json={"kind": "ok"})
         c.post("/stop")
-        if c.get("/health").json()["tilt"]["state"] != "watching":
-            time.sleep(1.5)
-            c.post("/stop")
+        for _ in range(20):
+            if c.get("/health").json()["tilt"]["state"] == "watching":
+                break
+            c.post("/stop")                      # it ends a back-off: the guard holds, and a person clears it
             c.post("/tilt/clear")
+            time.sleep(0.5)
     time.sleep(1.3)
 
 
@@ -76,7 +79,7 @@ def one(s, case, seed, name):
     fixed(s)
     body = httpx.Client(base_url=s.body, timeout=10, headers={"x-app-secret": CODE})
     row_y, face = (11.6, EDGE_M) if scene == "drop" else (6.5, WALL_M)
-    back = room + NOSE_M + (0.12 if scene == "drop" else 0.35 if v < 0.5 else 0.5)
+    back = room + NOSE_M + (0.12 if scene == "drop" or path == "silent" else 0.35 if v < 0.5 else 0.5)
     body.put("/__place", json={"x": (face - back) / CELL, "y": row_y, "deg": 90})
     if scene == "appears":                      # it stands 0.35 to 0.45 m ahead of the nose when it comes
         here = [(o["x"], o["y"]) for o in body.get("/sim/objects").json()["objects"] if o["name"] == "sofa"][0]
@@ -140,15 +143,15 @@ def one(s, case, seed, name):
     if scene == "appears":
         body.post("/sim/objects/move", json={"src": (2, 2), "dst": (7, 6)}).raise_for_status()
     t0 = s.http("twin-dpad").put("/__fault", json={"kind": kind, "for_s": for_s}).json()["t"]
-    if name == "stop":
-        time.sleep(max(0.0, t0 + 3.0 - now()))
+    if name.startswith("stop"):
+        time.sleep(max(0.0, t0 + (3.0 if name == "stop" else 6.0) - now()))
         t = now()
         try:
             s.http("twin-dpad").post("/stop", timeout=4.0).raise_for_status()
             out["stop_s"] = round(now() - t, 3)
         except httpx.HTTPError:
             out["stop_s"] = None
-    time.sleep(max(0.0, t0 + max(5.0 if name != "stop" else 4.0, for_s + 2.0) - now()))
+    time.sleep(max(0.0, t0 + max({"stop": 4.0, "stoplate": 11.0}.get(name, 5.0), for_s + 2.0) - now()))
     track = body.get("/__track").json()
     if kind in ("lock", "hang"):                # given back: does what waited drive on?
         s.http("twin-dpad").put("/__fault", json={"kind": "ok"})
@@ -173,7 +176,8 @@ def one(s, case, seed, name):
                restarts=starts, went_cm=round(100 * (track[-1][1] - x0), 1), gap_cm=round(100 * (face - NOSE_M - max(r[1] for r in track)), 1),
                contact=track[-1][7] > 0, last_fed_s=round(max(fed) - t0, 3) if fed else None, feeds=rows[-1][6] - rows[0][6],
                sick_s=round(sick[0][1] - t0, 2) if sick else None, sick=f"{sick[0][2]}: {sick[0][3]}"[:160] if sick else None,
-               told=next((str(p[2].get("reason")) for p in unheard), None), post_s=round(max((p[1] or now()) - p[0] for p in posts), 2),
+               told=next((str(p[2].get("reason")) for p in unheard), None),
+               clamps=sorted({str(p[2].get("clamped"))[:90] for p in posts if p[2] and p[2].get("clamped")})[:3], post_s=round(max((p[1] or now()) - p[0] for p in posts), 2),
                late=h.get("wheel_loop"), stop_reason=(h.get("last_stop_reason") or {}).get("reason"), tilt=(h.get("tilt") or {}).get("state"))
     body.close()
     return out
@@ -185,6 +189,9 @@ def lane(job):
     try:
         for case in cases:
             for seed in range(n):
+                if case[2] == "drop" and rows:   # the drop guard keeps an edge by the wheels, which a robot put down does not turn
+                    s.close()
+                    s = Stack("direct", TRY=design)
                 rows.append(one(s, case, seed, name))
         if design:                              # the same frame, wheels and command: today's answer and the trial's
             vets = s.http("twin-dpad").get("/__vets").json()
