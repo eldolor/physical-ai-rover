@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-02b-depth-camera-orchestrator.md; its plan is `ros-alig
 slots: 1 (M238, 2027-01-02: work starts now; at 99% of the week all work stops until January 2, 13:00 UTC)
 running: 3.461.B (5r) in session_01JbXvZpYdLX6sMkPUwwtTKQ on `plan/3.461-imu-dies-frames-come`, started 2027-01-02 05:31 UTC, estimate 6 h and a `ready`. 3.461.A and 3.464.A are done on their branches, not on `dev`. Next: 3.464.B from `plan/3.464-wheel-loop-stops-vetting`, then 5t
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-02 07:18 (session_01JbXvZrtheUPdHm7Bwb9wSq, took over; 3.461.B runs, its count not started)
+updated: 2027-01-02 07:32 (session_01JbXvZrtheUPdHm7Bwb9wSq; stopped for the week's limit at about 98%, session management's estimate; 3.461.B told to push and stop, claim kept; both idle until session management writes after 13:00 UTC)
 ---
 
 # depth-camera
