@@ -1,12 +1,12 @@
 ---
 scope: depth-camera
 kind: cloud
-session: session_01JbXvZqBLTZLKVu6EfSTi7J (lineage 1 of 8; session management started it; took over from session_01JbXvZr8vsWDJMnQcLikC5e, 2027-01-02 03:37 UTC)
+session: session_01JbXvZtPtr1QoDFLQ7bVX7Q (lineage 2 of 8; took over from session_01JbXvZqBLTZLKVu6EfSTi7J, 2027-01-02 05:31 UTC)
 handoff: HANDOFF-2027-01-02-depth-camera-orchestrator.md; its plan is `ros-alignment/3.252-near-field-phantoms.md` amendments 4 and 7
 slots: 1 (M238, 2027-01-02: work starts now; at 99% of the week all work stops until January 2, 13:00 UTC)
-running: none. 5r (3.461.A, `plan/3.461-imu-dies-frames-come`) and 5s (3.464.A, `plan/3.464-wheel-loop-stops-vetting`) are done on their branches, 2027-01-02, measurement and design only, not on `dev`. Next: 3.461.B, in a fresh worker that starts from its branch
+running: 3.461.B (5r) in session_01JbXvZpYdLX6sMkPUwwtTKQ on `plan/3.461-imu-dies-frames-come`, started 2027-01-02 05:31 UTC, estimate 6 h and a `ready`. 3.461.A and 3.464.A are done on their branches, not on `dev`. Next: 3.464.B from `plan/3.464-wheel-loop-stops-vetting`, then 5t
 paused: no (the user started it, 2026-12-20)
-updated: 2027-01-02 05:35 (session_01JbXvZqBLTZLKVu6EfSTi7J, 3.461.A and 3.464.A done; handoff 2027-01-02)
+updated: 2027-01-02 05:32 (session_01JbXvZtPtr1QoDFLQ7bVX7Q, took over; 3.461.B started)
 ---
 
 # depth-camera
@@ -558,7 +558,7 @@ Cloud sessions, now (no Rover until late January 2027):
 5p. 3.448.C: **done**, on `dev` at `717867de4` (2027-01-01; five bars met, simulator, cloud container; `ready` whole on its second run). With it the M7 check of `tests/test_ui_room_names.py` waits at most 2 s for finite animations (M204).
 5q. 3.459: **done**, on `dev` at `d043cfdd5` (2027-01-01; M201's false tilt alert; twelve bars met, simulator, cloud container; `ready` green on its second run). `/health` no longer says that the IMU is quiet in a camera step while it reports; the veto is unchanged. Not on the robot: that takes a release, and `ROBOT_GIMBAL` stays off until then (`HARDWARE-READINESS.md`, Rover queue).
 5r. 3.461, the IMU that dies while frames still come (M206, M238). A: **done** 2027-01-02, on `plan/3.461-imu-dies-frames-come` at `3c5d25fb6`, not on `dev` (simulator, fake motor board, cloud container, uncounted): a dead IMU stays `usable` and nobody is told, and 13 of 17 runs went over a drop that the camera did not see; with the trial design 0 of 17. **B is next:** session management's go, 2027-01-02 04:33 UTC (to become M243): it holds the first drive; bars 1 to 12 with 5b, conditions a to g in the section file; about 6 h and a `ready`.
-5s. 3.464, what is left when the wheel loop stops vetting (M208, M238). A: **done** 2027-01-02, on `plan/3.464-wheel-loop-stops-vetting` at `7419e4bc1`, not on `dev` (simulator, fake motor board, cloud container, uncounted): 0 contacts in 256 runs with a fault; the robot goes on in pulses, nobody is told, and with `motion_lock` stuck STOP was not answered in 8 of 8 runs with ROS posts or ten taps a second. B may be built on this design and its 11 bars, after 3.461.B (session management, 05:29 UTC, to become M248); part 5, the web route, is a row of its own. The answer is under the queue.
+5s. 3.464, what is left when the wheel loop stops vetting (M208, M238). A: **done** 2027-01-02, on `plan/3.464-wheel-loop-stops-vetting` at `ccbdb76ff`, not on `dev` (simulator, fake motor board, cloud container, uncounted): 0 contacts in 256 runs with a fault; the robot goes on in pulses, nobody is told, and with `motion_lock` stuck STOP was not answered in 8 of 8 runs with ROS posts or ten taps a second. B may be built on this design and its 11 bars, after 3.461.B (session management, 05:29 UTC, to become M248); part 5, the web route, is its own row, 3.464.C. The answer is under the queue.
 5t. A turn in place beside a thing under the lidar's plane (M231 point 5, M238; a row next to 3.435, safety; **after 3.461.B**, or in a second slot if session management gives one). Measurement and design only, no production code. It comes from robot-memory's tuning seed 4620: 24,289 blocked turns in 72 of 240 finds, which M231 counts as contacts (simulator, no detector).
 
 Question for session management (2027-01-02 05:30 UTC, sent by message; answered 05:29 UTC, to become M248): 3.464, three points. (1) Does B hold the first drive? I recommend no, if the heartbeat check on the real board passes first, the wheels are on the serial route and a person stands beside it in `drive: direct`; B before nav2 drives it or it drives with nobody beside it. (2) May the heartbeat check in `HARDWARE-READINESS.md` (Rover queue) go from 0.5 s to under 0.25 s, 5 of 5? I recommend yes: the page posts every 250 ms, and a slower heartbeat never stops the robot between posts. (3) May B be built on this design and its bars after 3.461.B, with the web route as a row of its own? I recommend yes.
