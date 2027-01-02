@@ -150,8 +150,10 @@ class Stub:
 
 c.m.Stack = Stub
 c.tilt = lambda s, _=None: (c.now(), {"unusable": bool(s.dead()), "dead": "accel_repeats" if s.dead() else None, "trips": s.trips, "last_trip": {"end": "front"}, "state": "watching"}, {"imu_deaths": 0})
+rng = random.Random(1)
+rng.noise = "1"
 for BAR, case, LATE, left_out in (("3", "hold standing", 1.0, False), ("3", "hold standing", 0.3, True), ("8", "hold", 0.5, False), ("8", "hold", 1.6, False), ("8", "hold tipped", 0.5, False)):
-    row = {"bar": BAR, "case": case, "side": "built", "seed": 0, "at": "abc", **c.CASES[BAR][0](None, case, random.Random(1), False)}
+    row = {"bar": BAR, "case": case, "side": "built", "seed": 0, "at": "abc", **c.CASES[BAR][0](None, case, rng, False)}
     m, _ = run([r for r in base if (r["bar"], r["case"], r["seed"]) != (BAR, case, 0)] + [row])
     tell(bool(row.get("false_trip")) == left_out and m[BAR] is False, BAR, case, "a trip at", LATE, row)       # left out: the run is missing until another seed takes its place
 sys.exit(1 if bad else 0)

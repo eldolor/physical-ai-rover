@@ -74,9 +74,11 @@ ACCEL_CLAMP_M_S2 = 1.5
 DEAD_S = 0.40                  # [PLACEHOLDER] until the Rover's recording (3.461, bar 11)
 DEAD_FRAMES = 5
 # Alive again after this long in which none of the three was missing for
-# DEAD_S / 2: three times FILTER_TAU_S, so the angle held while it was dead
-# has faded to 5%.
+# ALIVE_GAP_S: three times FILTER_TAU_S, so the angle held while it was dead
+# has faded to 5%. The gap is over the 0.2 s that one repeated or late sample
+# makes: two gyro samples in a row are equal by chance now and then.
 ALIVE_S = 1.5
+ALIVE_GAP_S = 0.25             # [PLACEHOLDER] as DEAD_S
 DEAD_RULES = ("accel_repeats", "gyro_repeats", "no_gravity")
 
 
@@ -115,8 +117,9 @@ class ImuAlive:
     no IMU, not a dead one. One thread feeds it; the caller holds its own lock."""
 
     def __init__(self, dead_s: float = DEAD_S, dead_frames: int = DEAD_FRAMES,
-                 alive_s: float = ALIVE_S):
+                 alive_s: float = ALIVE_S, alive_gap_s: float = ALIVE_GAP_S):
         self.dead_s, self.dead_frames, self.alive_s = dead_s, dead_frames, alive_s
+        self.alive_gap_s = alive_gap_s
         self.why: Optional[str] = None
         self.deaths = 0
         self._good: Optional[dict] = None      # rule -> [t of the last frame that met it, frames since]
@@ -140,7 +143,7 @@ class ImuAlive:
         self._accel, self._gyro = accel, gyro
         # How long each was missing up to this frame, also if this frame brings
         # it: so a silence between two frames is missing time too.
-        missing = any(t - at >= self.dead_s / 2 for at, _ in self._good.values())
+        missing = any(t - at >= self.alive_gap_s for at, _ in self._good.values())
         bad = None
         for rule in DEAD_RULES:
             good = self._good[rule]

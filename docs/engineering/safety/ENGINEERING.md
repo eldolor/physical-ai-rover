@@ -488,7 +488,8 @@ motor board's IMU on the car, the sprung chassis in the sim).
   and at least `DEAD_FRAMES` (5) no frame brought a new accelerometer triple
   (`accel_repeats`), or a new gyro triple (`gyro_repeats`), or a plausible
   gravity (`no_gravity`); alive again after `ALIVE_S` (1.5 s) in which none of
-  them was missing for `DEAD_S / 2`, a silence between frames included. One
+  them was missing for `ALIVE_GAP_S` (0.25 s, a `[PLACEHOLDER]` too: over the
+  0.2 s of one repeated or late sample), a silence between frames included. One
   that never gave a gravity is `no_imu`, not dead. The body tells it as
   `get_attitude()["dead"]` beside an angle that is still usable. The guard
   (`_update()`) keeps the word of its own last read (`_dead`; only a usable

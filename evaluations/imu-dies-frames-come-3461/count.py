@@ -100,7 +100,7 @@ def same(s):
 
 # ---- the runs. Each takes a stack's side (a worktree, or None for this one), its case and a seed's random numbers.
 def bar1(repo, case, rng, few):
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, **({} if case == "noise" else {"SIM_IMU_NOISE": "0"}))
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo, **({} if case == "noise" else {"SIM_IMU_NOISE": "0"}))
     try:
         out, t0, minutes = collections.Counter(), now(), 1 if few else 20
         for i in range(minutes):
@@ -127,7 +127,7 @@ def bar1(repo, case, rng, few):
 
 
 def bar2(repo, case, rng, few):
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, SERVO_DPS="270", LATE="0.1" if case == "late" else "0", SEED=str(rng.random()), RECORD="1")
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo, SERVO_DPS="270", LATE="0.1" if case == "late" else "0", SEED=str(rng.random()), RECORD="1")
     out, far, t0 = collections.Counter(), 0.0, now()
 
     def heed(got):
@@ -167,7 +167,7 @@ def bar2(repo, case, rng, few):
 def bar3(repo, case, rng, few):
     """And bar 10: the same runs."""
     death, moving = case.split()[0], case.endswith("moving")
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo)
     try:
         end = now() + rng.uniform(1.0, 2.0)
         early = 0
@@ -203,7 +203,7 @@ def bar3(repo, case, rng, few):
 
 def bar4(repo, case, rng, few):
     death, where = case.split()
-    s = m.Stack(NOISE_SEED=str(rng.random()), edge=0.90, repo=repo, RECORD="1")
+    s = m.Stack(NOISE_SEED=rng.noise, edge=0.90, repo=repo, RECORD="1")
     at = None if death == "ok" else rng.uniform(0.1, 0.6) if where == "far" else rng.uniform(0.0, 0.06)
     try:
         t0, died, says, r, still, over = now(), None, [], s.look(), None, False
@@ -232,7 +232,7 @@ def bar4(repo, case, rng, few):
 
 
 def bar7(repo, case, rng, few):
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo)
     try:
         x0, says = s.look()["x_m"], []
         for _ in range(5):
@@ -253,7 +253,7 @@ def bar7(repo, case, rng, few):
 
 def bar8(repo, case, rng, few):
     death, *more = case.split()
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo)
     try:
         if more == ["blink"]:
             died = s.body.put("/__imu", json={**m.DEATHS[death], "blink": 1.0}).json()["died"]
@@ -306,7 +306,7 @@ def bar8(repo, case, rng, few):
 
 
 def bar9(repo, case, rng, few):
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, start=case)
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo, start=case)
     try:
         time.sleep(rng.uniform(1.0, 2.0))
         x0, says = s.look()["x_m"], []
@@ -326,7 +326,7 @@ def bar9(repo, case, rng, few):
 
 def bar10c(repo, case, rng, few):
     """A look from side to side takes 1.33 s. The death comes 0.3 s before it at the earliest, and 0.03 s before its end at the latest."""
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo, SERVO_DPS="135")
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo, SERVO_DPS="135")
     try:
         s.person.post("/action", json={"action": "LOOK_LEFT"})
         time.sleep(1.0)
@@ -359,7 +359,7 @@ def bar10c(repo, case, rng, few):
 
 def bar12(repo, case, rng, few):
     death, v = case.split()
-    s = m.Stack(NOISE_SEED=str(rng.random()), repo=repo)
+    s = m.Stack(NOISE_SEED=rng.noise, repo=repo)
     try:
         die, t0, died, refused, dead, trip, x = rng.uniform(0.3, 1.3), now(), None, None, None, None, []
         while now() - t0 < die + 3.4:
@@ -406,11 +406,13 @@ def stamp():
 
 def one(job, dev, few):
     bar, case, side, i = job
-    row = {"bar": bar, "case": case, "side": side, "seed": i, "at": AT[side]}
+    row = {"bar": bar, "case": case, "side": side, "seed": i, "noise_seed": f"noise {bar} {case} {i}", "at": AT[side]}
     try:
         if side == "dev" and not dev:
             return {**row, "broke": "no --dev"}
-        row.update(CASES[bar][0](dev if side == "dev" else None, case, random.Random(f"{bar} {case} {i}"), few))
+        rng = random.Random(f"{bar} {case} {i}")
+        rng.noise = row["noise_seed"]
+        row.update(CASES[bar][0](dev if side == "dev" else None, case, rng, few))
         return row if stamp() == AT["built"] else {**{k: row[k] for k in ("bar", "case", "side", "seed", "at")}, "broke": "the code changed while it ran"}
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row that says so
         return {**row, "broke": f"{type(e).__name__}: {e}"[:400]}

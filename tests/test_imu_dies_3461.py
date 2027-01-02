@@ -24,7 +24,7 @@ from fastapi.testclient import TestClient
 
 from robot import attitude, hardware_robot
 from robot import tilt_guard as tg
-from robot.attitude import ALIVE_S, DEAD_FRAMES, DEAD_RULES, DEAD_S, AttitudeEstimator, ImuAlive, raw_from_body
+from robot.attitude import ALIVE_GAP_S, ALIVE_S, DEAD_FRAMES, DEAD_RULES, DEAD_S, AttitudeEstimator, ImuAlive, raw_from_body
 from robot.hardware_robot import HardwareRobot
 from robot.interface import unusable_attitude
 from robot.safety import SafetyController
@@ -139,9 +139,9 @@ def test_an_imu_that_flickers_is_not_alive(how):
         assert all(why for _, why in feed(alive, rng, 1.0, t=t) + feed(alive, rng, 0.3, DEATHS[how][0], t=t + 1.0))
 
 
-@pytest.mark.parametrize("silence, starts_again", [(0.1, False), (0.25, True), (2.0, True)])
+@pytest.mark.parametrize("silence, starts_again", [(0.1, False), (0.3, True), (2.0, True)])
 def test_a_silence_is_missing_time_too(silence, starts_again):
-    """The 1.5 s starts again once the three have been missing for 0.2 s or longer, the silence counted in (the design, 4)."""
+    """The 1.5 s starts again once the three have been missing for 0.25 s or longer, the silence counted in (the design, 4)."""
     alive, rng = dead_one(random.Random(2)), random.Random(3)
     got = feed(alive, rng, 1.0, t=2.0)
     got += feed(alive, rng, 3.0, t=2.95 + silence)
@@ -150,9 +150,19 @@ def test_a_silence_is_missing_time_too(silence, starts_again):
 
 
 def test_a_sample_that_is_late_each_time_is_not_alive():
-    """A new one every 0.25 s: missing for 0.2 s or longer each time, though every death is over before 0.4 s."""
+    """A new one every 0.3 s: missing for 0.25 s or longer each time, though every death is over before 0.4 s."""
     alive = dead_one(random.Random(2))
-    assert all(why for _, why in feed(alive, random.Random(3), 10, t=2.0, each=5))
+    assert all(why for _, why in feed(alive, random.Random(3), 10, t=2.0, each=6))
+
+
+@pytest.mark.parametrize("prefix", ["a", "g"])
+def test_one_repeated_sample_does_not_hold_it_back(prefix):
+    """Two samples in a row can be equal by chance, in one sensor: 0.2 s with nothing new, and it is alive after 1.5 s all the same."""
+    alive, rng = dead_one(random.Random(2)), random.Random(3)
+    first = sample(rng)
+    got = [(2.0 + i * FRAME_S, alive.feed(half(sample(rng), first, prefix) if i in (2, 3) else first if i < 2 else raw, 2.0 + i * FRAME_S))
+           for i, raw in enumerate(s for s in (sample(rng) for _ in range(20)) for _ in range(2))]
+    assert next(t for t, why in got if why is None) == pytest.approx(2.0 + ALIVE_S, abs=FRAME_S + 1e-6)
 
 
 # ---------------- HardwareRobot ----------------
@@ -478,4 +488,4 @@ def test_the_guard_asks_the_body_once_a_read(app):
 
 
 def test_the_limits_are_the_sections():
-    assert (DEAD_S, DEAD_FRAMES, ALIVE_S) == (0.40, 5, 1.5) and ALIVE_S == 3 * attitude.FILTER_TAU_S
+    assert (DEAD_S, DEAD_FRAMES, ALIVE_S, ALIVE_GAP_S) == (0.40, 5, 1.5, 0.25) and ALIVE_S == 3 * attitude.FILTER_TAU_S
