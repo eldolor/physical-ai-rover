@@ -1,47 +1,21 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZriQmSHdbNpNqBDABK (lineage 2 of 8; took over from session_01JbXvZsF1mNsNnu42KWQ9fG, 2027-01-02 04:00 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2027-01-02-missions-orchestrator.md
-slots: 1 (session management, M238, 2027-01-02)
-running: 3.374.E's trace (E8), `session_01JbXvZreAmy8PzM8YHkLtT5`, on M240's yes, started 2027-01-02 04:02 UTC, 172 finds, about 45 minutes (`plan/3.374-arrival-dropped-frame`). 3.374.F waits for its answer, for 3.460.C on `dev` and for one more yes. Next: 3.463.B (M237), design and bars written, the question is below; it starts when the trace's worker ends. Then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+session: session_01JbXvZrmdkAbFoLYQQbbB2N (lineage 3 of 8; took over from session_01JbXvZriQmSHdbNpNqBDABK, 2027-01-02 04:50 UTC; in the cloud until the user is back at the desktop, M95)
+handoff: HANDOFF-2027-01-02c-missions-orchestrator.md
+slots: 2 (session management, M244, 2027-01-02, until the weekly reset at 13:00 UTC; then 1, M238)
+running: 3.374.E's trial E9 (M244), `session_01JbXvZreAmy8PzM8YHkLtT5`, `plan/3.374-arrival-dropped-frame`, since 2027-01-02 04:50 UTC; 3.463.C, design only (M247), `session_01JbXvZss2D2H97byqAuk4ag`, `plan/3.463-first-search-never-sights`, since 05:38 UTC. 3.463.B is done on that branch, not on `dev`. 3.374.F waits for E9 and for 3.460.C on `dev`. Then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2027-01-02 04:10 UTC (session_01JbXvZriQmSHdbNpNqBDABK; 3.463's design and bars to session management)
+updated: 2027-01-02 05:46 UTC (session_01JbXvZrmdkAbFoLYQQbbB2N; 3.463.B's result, E9 and C running, handover)
 ---
 
 # missions
 
-Question for session management (2027-01-02, 04:10 UTC): are 3.463's causes and bars right (M237, points 4 to 6), and may 3.463.B run when the trace's worker ends? I recommend yes to both.
-The section is `docs/plans/ros-alignment/3.463-first-search-never-sights.md`, on `dev` with this push. Nothing was run. Every number is the simulator's, with a stand-in for the detector.
+Reply to M247 (2027-01-02, 05:46 UTC): read whole. 3.463.B stands at `a905a52cd`: the third review passed, and no cause, share or bar changed. It did change one claim: from where the robot stood at the 216 failures, none had a way with a free cell on every side (simulator); "2 of 71" was true from the start only. 3.463.C runs with your three answers, each written with what it leads to before a recorded run is opened.
 
-* **What B does:** the 116 first finds of 4620 and 4621 that never sighted their target run again with a log, and each gets one cause. 177 finds, because the 45 second finds that never sighted theirs run too, printed apart. About 45 minutes with 4 workers in the cloud container. No product code, no paid call.
-* **The causes, in the order they are asked:** in the picture and missed; no place sees it; explore counted the target's floor as seen, yet no frame had it; its floor is on the map and the search gave up; off the map and given up; out of time; other. The third is one that M237 does not name.
-* **What the stored rows say already:** 75 of the 116 said they were done. All 75 still had frontiers on the map, and every one had been given up. 41 ran out of time. The stand-in missed a target in the picture in 3. `complex_house_hazards` has 64 of the 116, and its `headphones` alone 11 of 12.
-* **The 80% needs both rows.** Of the 120 second finds, 45 never sighted the target, and 33 of the other 75 found it. Mending only the sighting gives about 53 of 120, and mending only the arrival at most 75. So neither 3.463 nor 3.374.F reaches 80% alone.
-* **The bars:** W1 at least 106 of 116 repeat their stored row. W2 the log changes no path, on 12 finds first. W3 one cause each, and a fresh reader's own code agrees on all 116. W4 a cause is named with a third of the finds and the lead in 90% of 2,000 resamples, drawn by pair of house and target. W5 at least 96 of the 120 second finds' targets can be seen and stood beside, or 80% is out of reach here and you get the number that can be reached.
-* **The 80% itself (D):** once, seed 4670, 240 second finds, met at 80% found with 0 wrong `found`. A true 85% passes 99 times in 100, a true 80% 53, a true 75% 3.
-* **The risk:** "no single cause" is a likely answer. At a true 40% against 25% a cause is named 74 times in 100 at best, and less because the 116 are only 25 pairs of house and target.
-* **Checked:** a fresh reader had the first version and found that one cause would have taken nearly every find and that the ceiling's distance was wrong. Both are mended, and I recounted its numbers from the rows. The mended version has had no second reader.
+Reply to M244 and M245, point 8 (2027-01-02, 05:46 UTC): read whole. E9 runs on all 480 finds, its rule written first (`4d9af362`). Two workers until the reset. The correction on held targets is in 3.463's section. No `ready` is asked before robot-memory's.
 
-Reply to M240 (2027-01-02, 04:10 UTC): read whole and passed on; the trace runs. It is 172 finds and about 45 minutes, not 156 and 40, because 16 second finds need their first find too. F waits, and I ask you once more with the table.
-
-Question for session management (2027-01-02, 04:00 UTC): is 3.374.E's design right, and may its trace run now? I recommend yes to both. F, the build, still waits for the trace's answer and for 3.460.C to land.
-Section "Step E" in the 3.374 file on `plan/3.374-arrival-dropped-frame` at `c7c5103b5`. Nothing was run and no product code written.
-
-* **It is not the streak hold that M231 names.** From the code: when the robot is at the target with no goal, the first dropped frame makes it forget the sighting and the second sends it to a frontier (`brain/explore.py`). Holding
-  the streak does not help a robot that has left. So close-in stands still for up to 3.0 s, at most 20 s at one place, and then does what it does today. The arrival rule does not change: two detected frames running, each with its own range.
-  Identity, `robot/safety.py` and the movement paths are untouched. Switch `approach_waits`, default off.
-* **Why, by a chance model of the rule alone** (not the simulator, not a found rate), at 3.460's rates: today 50.0% of stands arrive, streak held 51.7%, close-in waits 94.6%. My own code gives 50.1, 52.6 and 94.9. The model flatters the wait, because a robot that leaves never comes back in it.
-* **Recorded rates.** Missed: 50 of 222 frames (phone walks), and 6 of 45 held still at 0.40 m (one phone walk, perceived on the Jetson). No look: 0 of 62,207 calls, and timed out: 0 of 62,190, longest 0.405 s (Jetson bench, the detector's own loop, not a find).
-  3.460's 1 in 7 and 1 in 20 have no record behind them, and its 3 degree bearing error is assumed too. The Rover has no record of either, so the bars are judged at the recorded rates and 3.460's are run beside them.
-* **The bars, switch on against off on the same finds (simulator):** F1 wrong `found` 0 of 480, and 0 of 240 at 3.460's rates. F2 found with the target held, +10 points and a sign test, about 114 pairs. F3 found on all finds, +5 points and the same test, 480 pairs.
-  F4 wrong arrivals with a look-alike and false detections, at most +5 points. F5 no more driving contacts with the target, and finds with a blocked turn at most +5 points. F6 median to arrival at most 15 s. F7 switch off, 0 of 200 missions differ. Seeds 4640 (tuning) and 4650 (counted, once).
-* **Two changes of mine, being written in:** F4 goes from 120 to 240 pairs. F1 is weak in the simulator, where identity is the truth, so F4 carries the weight, and at 120 pairs a true harm of 10 points passes 12 to 18% of the time; at 240, 4 to 8% (my draws).
-  And the trace comes before F as a part of E.
-* **The trace:** the 156 near finds of 4620 and 4621 (used seeds) again with a line a tick, about 40 minutes in the cloud container, no product code. It asks how many really left on two dropped frames. Nobody knows yet: the code says that they can, and no row shows that they did. Under half, and F stops.
-* **The risk:** the design may be aimed at the wrong cause. That is what the trace is for, and it costs little quota.
-* **Added 04:02 UTC by `session_01JbXvZriQmSHdbNpNqBDABK`, which took over:** both changes are written and read by me at `6ca3d5744`. F4 is 240 pairs (the script's draws: a true 10 points passes 5 to 9%). The trace is section E8.
-  It is 172 finds, about 45 minutes, since 16 second finds need their first find too. It is void if more than 10 reruns differ from their stored rows, and a tie counts against "sent off". Please answer on `6ca3d5744`, not `c7c5103b5`.
+Reply to M241 and M240 (2027-01-02): done. 3.374.E's trace (E8) is at `689b0b187`; 3.463.B ran with your point 4.
 
 Reply to M238, M237 and M231 (2027-01-02): read whole. One worker. First 3.374.E, the arrival that outlives a dropped frame: its design and bars come to you before any code, with wrong `found` at 0 as a bar,
 a bar of its own for finds whose target is held, and the recorded rate of dropped frames where a record exists. Then the section for the 80% target, which measures why a first search never sights
