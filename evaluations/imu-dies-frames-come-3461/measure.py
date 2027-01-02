@@ -8,7 +8,8 @@ The robot server is the real one in a process of its own; the body with its boar
 Moves are asked at `/wheels` (0.10 m/s, sent again every 0.1 s, as a finger held down) and at `/action`. One stack a run.
 `stand`: 6 s of a dead IMU on flat floor, then a straight move, a turn and a verb, then the IMU comes back. `edge`: the IMU dies
 while the robot drives at a drop that the depth camera does not see, 0.5 s in. `tip`: it dies standing, before the same drive.
-`verb`: as `tip`, by the brain's FORWARD verbs. `seen`: as `edge`, with a camera that sees the drop."""
+`verb`: as `tip`, by the brain's FORWARD verbs. `seen`: as `edge`, with a camera that sees the drop.
+`NOISE=0`: the simulated IMU without noise, as the fake board's is today unless `SIM_IMU_NOISE=1`."""
 import argparse
 import concurrent.futures
 import json
@@ -37,7 +38,7 @@ class Stack:
         self.dir = tempfile.TemporaryDirectory()
         drop = ("PICAR_", "ROBOT_", "ROS_", "SIM_", "WORLD_", "APP_SHARED", "ANTHROPIC", "VISION_")
         base = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
-        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE="1", PYTHONPATH=f"{REPO}:{HERE}", APP_SHARED_SECRET=CODE,
+        base.update(ROBOT_STOP_FILE="off", SIM_MAP="scaled_house", SIM_IMU_NOISE=os.environ.get("NOISE", "1"), PYTHONPATH=f"{REPO}:{HERE}", APP_SHARED_SECRET=CODE,
                     SIM_BODY_SHM=self.shm, RECORDINGS_DIR=self.dir.name, INTERVENTION_DIR=self.dir.name, WORLD_MODE="none",
                     ROBOT_DRIVE="direct", OMP_NUM_THREADS="1", **({"EDGE_M": str(edge)} if edge else {}), SEEN="1" if seen else "0", START=start)
         try:

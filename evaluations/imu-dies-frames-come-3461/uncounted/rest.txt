@@ -1,0 +1,7 @@
+{"rows": 178, "rest": 70, "sd": {"ax": 25.9, "ay": 22.0, "az": 34.3, "gx": 4.4, "gy": 2.8, "gz": 2.4}, "mean": {"ax": -17.3, "ay": -43.5, "az": 8280.4, "gx": 0.6, "gy": 0.3, "gz": -4.6}, "longest_run_1_hz": {"ax": 2, "ay": 2, "az": 1, "gx": 2, "gy": 3, "gz": 3, "accel": 1, "gyro": 1, "all": 1}, "equal_pairs": {"accel": 0, "gyro": 2, "all": 0}, "pairs": 2415}
+{"refresh_s": 0.073, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 3, 3]}
+{"refresh_s": 0.1, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 4, 4]}
+{"refresh_s": 0.2, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 4, 8]}
+{"refresh_s": 0.3, "hours": 2.0, "deaths, longest accel, longest gyro": [26, 6, 12]}
+{"refresh_s": 0.4, "hours": 2.0, "deaths, longest accel, longest gyro": [18, 8, 16]}
+{"refresh_s": 0.5, "hours": 2.0, "deaths, longest accel, longest gyro": [1, 10, 20]}
