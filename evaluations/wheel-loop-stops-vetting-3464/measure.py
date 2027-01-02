@@ -40,13 +40,13 @@ now = time.monotonic
 CODE = stack.probe.CODE
 NOSE_M, CELL = 0.1265, 0.3              # bodies/rover/body.yaml: half the length; sim/grid_world.py's cell
 WALL_M, EDGE_M = 11 * CELL, 6 * CELL
-ALL = [("ok", 0), ("pre", 0), ("vet", 0), ("vetall", 0), ("post", 0), ("lock", 0), ("block", 0.5), ("block", 1.5), ("block", 5.0), ("dead", 0)]
+ALL = [("ok", 0), ("pre", 0), ("vet", 0), ("vetall", 0), ("post", 0), ("often", 0), ("lock", 0), ("block", 0.5), ("block", 1.5), ("block", 5.0), ("dead", 0)]
 SETS = {"wall": [(f, "keep", "wall", 0.3) for f in ALL], "fast": [(f, "keep", "wall", 0.6) for f in ALL],
         "appears": [(f, "keep", "appears", 0.3) for f in ALL], "drop": [(f, "keep", "drop", 0.3) for f in ALL],
         "silent": [(f, "silent", "wall", 0.3) for f in ALL],
         "verb": [(f, "verb", "wall", 0.3) for f in ALL + [("hang", 0)]], "ros": [(f, "ros", "wall", 0.3) for f in ALL],
         "stop": [(f, w, "wall", 0.3) for f in ALL + [("hang", 0)] for w in ("keep", "ros") if f[0] != "hang" or w == "keep"],
-        "stoplate": [(("lock", 0), w, "wall", 0.3) for w in ("keep", "ros")],
+        "stoplate": [(("lock", 0), w, "wall", 0.3) for w in ("keep", "ros", "taps")],
         "tilt": [(f, "keep", "wall", 0.3) for f in (("dip", 0), ("deaddip", 0))]}
 
 
@@ -89,7 +89,7 @@ def one(s, case, seed, name):
         face, room = 7 * CELL, rng.uniform(0.35, 0.45)
     time.sleep(0.3)
     body.put("/__track")
-    posts, polls, out = [], [], {}
+    posts, polls, out, begun = [], [], {}, threading.Event()
     t_start = now()
 
     def post(c, path_, j, **k):
@@ -108,6 +108,11 @@ def one(s, case, seed, name):
             return post(s.http("twin-dpad"), "/action", {"action": "FORWARD", "speed": round(v / 0.6 * 100), "duration": 4.0})
         if path == "silent":
             return post(s.http("twin-dpad"), "/wheels", go)
+        if path == "taps":                      # the D-pad tapped 4 times a second, 10 from the fault on, each answer given up after 0.3 s
+            c = s.http("twin-dpad")
+            while not end.wait(0.1 if begun.is_set() else 0.25):
+                threading.Thread(target=post, args=(c, "/action", {"action": "FORWARD", "speed": 50, "duration": 0.15}), kwargs={"timeout": 0.3}, daemon=True).start()
+            return None
         if path == "ros":
             c = s.http("ros")
             while not end.wait(0.05):
@@ -146,6 +151,7 @@ def one(s, case, seed, name):
     if scene == "appears":
         body.post("/sim/objects/move", json={"src": (2, 2), "dst": (7, 6)}).raise_for_status()
     t0 = s.http("twin-dpad").put("/__fault", json={"kind": kind, "for_s": for_s}).json()["t"]
+    begun.set()
     if name.startswith("stop"):
         time.sleep(max(0.0, t0 + (3.0 if name == "stop" else 6.0) - now()))
         t = now()

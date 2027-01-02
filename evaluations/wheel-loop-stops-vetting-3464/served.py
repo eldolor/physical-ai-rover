@@ -6,6 +6,7 @@ nothing here commands the wheels. The kinds:
 
 * `pre`: the wheel loop's tick raises before the vet (`TiltGuard.backoff_command()`, which only the loop calls);
 * `vet`: the loop's own re-vet raises (`vet_wheel_velocity(revet=True)`); `vetall`: every vet of a wheel command raises;
+* `often`: the same re-vet raises two times in three;
 * `post`: the tick raises after the vet and its write, before `advance()` (`wheel_writer_of()`, which only the loop calls);
 * `lock`: a thread takes `motion_lock` and keeps it;
 * `hang`: the next clearance a verb's thread reads never comes back, so the verb keeps `motion_lock`;
@@ -16,26 +17,30 @@ nothing here commands the wheels. The kinds:
 
 `TRY=design` runs a trial of the design around the robot's code, for a first look at it, never for a count: a non-zero wheel
 command on `/wheels` is vetted as today and then set to zero if the wheel loop has not woken for `LATE_S`, or `FAILS` of its
-ticks in a row raised (`WheelFeedbackLost` left out: the body has zeroed the wheels and says so itself). The count is cleared
-by a tick that re-vetted turning wheels to its end, or by any tick that ends well once nobody has asked for motion for
-`QUIET_S`. No more than `WAITERS` requests wait for `motion_lock`. In the trial both answer otherwise than the build would (a
+last ten ticks raised (`WheelFeedbackLost` left out: the body has zeroed the wheels and says so itself). A tick counts if it
+raised or re-vetted turning wheels to its end; the count is cleared by a tick that ends well once nobody has asked for motion
+for `QUIET_S`. No more than `WAITERS` requests, of any route, wait for `motion_lock`. In the trial both answer otherwise than the build would (a
 clamp, a 500). `TRY=design1` is the first design, in which any tick that ended well cleared the count: the stop made the ticks
 idle, so the robot set off again. `TRY=looser` plants a fault in it: a command it should stop goes through as asked. `GET /__vets` gives, for each vet of a `/wheels` post,
 [asked, today's answer, the answer given], so that the two can be compared on the same frame, wheels and command.
 """
 import asyncio
+import collections
+import itertools
 import os
 import sys
 import json
 import threading
 import time
 
+import robot.hardware_robot as body
 import robot.server as server
 from robot.hardware_robot import HardwareRobot
 from robot.safety import SafetyController
 from robot.tilt_guard import TiltGuard
 
 now = time.monotonic
+body.HEARTBEAT_MS = int(os.environ.get("HB_MS", body.HEARTBEAT_MS))      # a board whose heartbeat is slower than was asked
 fault = {"kind": "ok"}
 free = threading.Event()
 loop_thread = {"id": None}
@@ -51,8 +56,10 @@ def raising(owner, name, when):
     setattr(owner, name, call)
 
 
+turn = itertools.count()
 raising(TiltGuard, "backoff_command", lambda k: fault["kind"] == "pre")
-raising(SafetyController, "vet_wheel_velocity", lambda k: fault["kind"] == "vetall" or fault["kind"] == "vet" and k.get("revet"))
+raising(SafetyController, "vet_wheel_velocity", lambda k: fault["kind"] == "vetall" or k.get("revet") and (
+    fault["kind"] == "vet" or fault["kind"] == "often" and next(turn) % 3))
 raising(server, "wheel_writer_of", lambda k: fault["kind"] == "post")
 
 _clear, _attitude = SafetyController.forward_clearance, HardwareRobot.get_attitude
@@ -140,8 +147,8 @@ async def put(kind, for_s):
 
 
 # ---- the trial of the design
-TRY, LATE_S, FAILS, WAITERS, QUIET_S = os.environ.get("TRY", ""), 0.5, 3, 8, 2.0
-seen, vets = {"woke": now(), "failed": 0, "raised": False, "revetted": False, "waiting": 0, "asked": 0.0}, []
+TRY, LATE_S, FAILS, WAITERS, QUIET_S = os.environ.get("TRY", ""), 0.5, 3, 16, 2.0
+seen, vets = {"woke": now(), "ticks": collections.deque(maxlen=10), "raised": False, "revetted": False, "waiting": 0, "asked": 0.0}, []
 
 
 class Lock:
@@ -161,9 +168,11 @@ class Lock:
         got = self.lock.acquire(blocking=False)
         if got:                                  # a skipped tick says nothing of the ones before it
             if seen["raised"]:
-                seen["failed"] += 1
-            elif seen["revetted"] or TRY == "design1" or now() - seen["asked"] > QUIET_S:
-                seen["failed"] = 0
+                seen["ticks"].append(1)
+            elif TRY == "design1" or now() - seen["asked"] > QUIET_S:
+                seen["ticks"].clear()
+            elif seen["revetted"]:
+                seen["ticks"].append(0)
             seen["raised"] = seen["revetted"] = False
         return got
 
@@ -197,7 +206,7 @@ if TRY:
             return today
         given, seen["asked"] = today, now()
         # one failed tick is known at once (`raised`), before the next one counts it
-        if now() - seen["woke"] > LATE_S or seen["failed"] + seen["raised"] >= FAILS:
+        if now() - seen["woke"] > LATE_S or sum(seen["ticks"]) + seen["raised"] >= FAILS:
             given = (left, right, None) if TRY == "looser" else (0.0, 0.0, "the wheel loop is not vetting")
         vets.append([[left, right], today[:2], given[:2]])
         return given
