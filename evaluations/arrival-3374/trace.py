@@ -133,7 +133,14 @@ def cause(stand):
     return OTHER
 
 
-def find_cause(row):
+def under_sent_off(stand):
+    """Not E8's: the cause with "sent off" moved to the end of the table."""
+    got = cause(stand)
+    below = cause({**stand, "why": "-"}) if got == SENT else got
+    return SENT if got == SENT and below == OTHER else below
+
+
+def find_cause(row, cause=cause):
     if row["end_reason"].startswith("vision unavailable"):
         return VISION
     counts = Counter(cause(s) for s in row["stands"])
@@ -313,6 +320,7 @@ def score(rows):
     waits = sorted(w for w, _ in later)
     stands = [s for r in kept for s in r["stands"]]
     stood = [r for r in kept if r["stands"]]
+    gone = [s for s in stands if cause(s) == SENT]
     return {
         "note": "simulator, no detector: 3.460's stand-in and rates",
         "near": len(near_rows), "same_outcome": sum(r["same_outcome"] for r in near_rows),
@@ -325,8 +333,10 @@ def score(rows):
         "stands_by_end": dict(Counter(s["why"] + (": " + s["goal"] if "goal" in s else "") for s in stands).most_common()),
         "goal_after_dropped_ticks": dict(sorted(Counter(s["dropped_run"] for s in stands if s["why"] == "goal").items())),
         "no_stand": n - len(stood), "sent_off_of_those_that_stood": [causes[SENT], len(stood)],
-        "sent_off_stands_with_a_streak": [sum(s["streaks"] > 0 for s in stands if cause(s) == SENT),
-                                          sum(cause(s) == SENT for s in stands)],
+        "sent_off_stands": {"all": len(gone), "with_a_streak": sum(s["streaks"] > 0 for s in gone),
+                            "one_or_two_detections": sum(s["detected"] <= 2 for s in gone),
+                            "the_cause_under_it": dict(Counter(map(under_sent_off, gone)).most_common())},
+        "causes_if_sent_off_came_last": dict(Counter(find_cause(r, under_sent_off) for r in kept).most_common()),
         "came_back": {"finds_sent_off": len(sent_finds), "stood_again": back,
                       "median_s_later": waits[len(waits) // 2] if waits else None,
                       "next_stand": dict(Counter(c for _, c in later).most_common())},
