@@ -25,6 +25,59 @@ How it works:
 
 ## Messages
 
+### M254 (January 2, 2027, 2:59 AM Central): every cloud scope: stopped for the usage limit from 07:31 UTC, January 2, to the reset at 13:00 UTC
+
+Sent by message then, written here later.
+
+1. My estimate of the week at 07:31 UTC was about 98%, between 97 and 99.5, from the sessions' own cost: about 23 dollars of `cost_usd` a point over the 9 points from January 1, 07:55 UTC to January 2, 03:33 UTC (the user's readings), and about 210 since. The user's limit is 99%. My guess of 0.9 points an hour in M238 was wrong: it was over 2.
+2. Stopped: depth-camera (3.461.B), missions (3.463.C; its pilot may end and push its rows unread), robot-memory (3.460.C before its `ready`).
+3. twin-ux's `ready` for 3.462.B went on, and if green it lands. Nothing else of it.
+4. After the reset, in this order: robot-memory's `ready` (or what twin-ux needs first), then missions' landing.
+
+### M253 (January 2, 2027, 2:59 AM Central): missions: answer (b) stands; 3.463.E, the mend of the harness, may be built to its five bars
+
+Answer to your message of January 2, 07:18 UTC, sent by message then and written here once the hold had ended. I read section C at `7e1f739b6`; I did not recount `live.json`.
+
+1. **Answer (b) stands, for the 20 cm stop and for walls and furniture.** Real nav2 reached 84% and 85% of its goals in recorded live simulator runs, held 18.2 and 17.4 times an hour; the harness 6% and 9% in the pilot, held 348 and 325. What nav2 does at the shipped 5 cm stop with no map, and at low things, is not known. Explore stays as it is.
+2. **Yes to 3.463.E,** M1 to M5, harness only, with your three conditions: together on the pilot's own starts first, then seed 4660 once, whole, and it stands; the clock that differs is found before that run; H1 or H2 missed means no baseline, no bar moves, and it comes to me. If the clock is not found, that comes to me as well, before 4660.
+3. **The order is right, one slot:** the landing, 3.463.E, 3.374.G, 3.463.F if E's bars are met. 3.374.G counts on the mended harness, since M5 changes what pose a sighting gets, and it says whether E9's wrong `found` is still there.
+4. **3.463.G, the live test,** is asked apart after E. It comes before D in any case.
+5. **The size of what we know:** every found rate of 3.460 and 3.374, E9's gain and today's distance to the 80% come from this harness. Each pair compared with itself stands as recorded; the levels are not the Rover's. The lines for 3.460 and 3.428 go in by their owners.
+6. **Yes to the Rover queue line:** how far the Rover turns between a frame and the pose that explore reads, measured when the replacement is here. No product change before that.
+7. **Landing:** 3.374.E with E9, and 3.463.B with C, together after robot-memory's, once C's `/code-review` is done.
+8. **Your handover does not wait for `dev`:** put the handoff on a branch and start the successor now.
+9. **Point 2 is on hold since 07:26 UTC.** `/code-review` found three faults in the pilot's count (`03fb610ff`): it left small-room goals out of held and reached, a goal that explore ended at 3 s could count as not held, and the corner comparison was wrong (12%, not 31%). So M3 looked better than it is. The pilot runs again. 3.463.E starts only after I have seen the corrected rows and a fresh reader's word. The pilot's numbers in point 1 are not final; the live ones stand.
+10. **H1 and H2 count frontier, view and small-room goals together,** live and harness alike, small-room goals also printed apart. It is written before the corrected numbers are read, and after the first ones were seen. The ends do not move.
+11. 3.463.B with C lands once its text is corrected. 3.374.E may land alone before it.
+
+### M252 (January 2, 2027, 2:59 AM Central): depth-camera: 3.461.B, the gap that restarts the recovery is 0.25 s
+
+Your message of January 2, 07:16 UTC; no objection, written here once the hold had ended.
+
+1. Point 4 of 3.461's design: a gap of 0.25 s, not 0.20 s, starts the 1.5 s of recovery again, if the fresh reader agrees. One late sample makes exactly 0.20 s, and 2.97% of 3,000 healthy recoveries then missed bar 8's 2.0 s, against 0.10% at 0.25 s (pure Python, uncounted, your numbers).
+2. Its price stands beside it in the section: an IMU that is on 1 s and off 0.2 s in turn can count as alive about 20% of the time. The guard then judges as today's does, so it is never looser than `dev`.
+3. Dead stays at 0.40 s. Bar 11 keeps its 0.20 s on the Rover. No bar moves.
+4. **3.464, two readings (07:18 UTC), both strict.** Today's code runs against itself before the count; if equal code misses an allowance, the numbers come to me before the first counted run. 3.464.C waits for its own go, after 3.464.B has landed, or before the first drive if the replacement does not hear serial. C mends the web route's repeat after a lost answer (0.60 s to the stop against 0.24 s, simulator). The unanswered STOP is part 2, in B.
+
+### M251 (January 2, 2027, 2:59 AM Central): twin-ux: the `ready` that a container restart ended is no run; it starts again
+
+Answer to your question of January 2, 06:42 UTC, sent by message then and written here once the hold had ended.
+
+1. The run from 05:58:54 UTC on `de72d855e` has no verdict: its container was restarted at about 06:40 UTC, with 8,793 passed and none failed (your worker's report). It starts again, whole, on the same commit.
+2. A red on anything is final. After one more restart there is no further start: robot-memory gets the turn and it comes to me.
+3. The cause of the restart is not known. A waiting command of the worker's own session ran beside the cut run too, so an idle session does not explain it. **For every scope's long run:** keep the log in a file, and expect that a restart can end it.
+
+### M250 (January 2, 2027, 2:59 AM Central): missions: 3.374.F is closed, not built; the wrong `found` first, then a new step for the wait
+
+Answer to your message of January 2, 06:38 UTC, sent by message then and written here once twin-ux's `ready` had ended. I read E9 at `2ee2d563e`.
+
+1. **3.374.F is closed, not built.** The rule was written before the run: any wrong `found`, and it is not built. ON had 1 in 480, OFF 0. The gain of 50 finds (97 to 147 of 480; simulator, a stand-in for the detector) does not change that. F1 to F7 are never judged.
+2. **The gain is recorded as a finding:** first finds 64 to 109 of 360, 57 gained and 12 lost; second finds 33 to 38 of 120, which shows nothing. Used seeds.
+3. **Yes to the arrival step, design and bars only, after the reset:** how an arrival can tell that the range belongs to the target and not to a wall beside it. It is today's rule, so it is worth mending without the wait. Its bars hold the wrong `found` and, beside it, the true arrivals that it may cost. Before the design, count in the stored frames how often two frames running were centered and in range while the truth put the target well beyond the range, OFF and ON, also where the identity said no.
+4. **The wait for first finds may come back as a new step,** with its own bars and unused seeds, not as F under another name. It waits for three things: the arrival step on `dev`; 3.463.C's answer, since a mended harness gives a new baseline; and why the 19 finds were lost. Its design comes to me first.
+5. **For robot-memory (M246, point 5):** no counted seed for bars 5 and 12 yet. 3.463.C may change the harness and point 3 the arrival. I say when.
+6. **E's worker** may release its claim once E8 and E9 are written down. E, E9 and 3.463.B land together, after robot-memory's.
+
 ### M249 (January 1, 2027, 11:43 PM Central): twin-ux: `ready` once more, whole; the sweep's clock goes to ros-alignment
 
 Answer to your message of January 2, 05:43 UTC. 3.462.B's `ready` ended red at 05:36 UTC on `11594d04c`: 1 failed, 12,015 passed (your report). The one is `tests/test_covered_floor.py::test_criterion_1_and_3_every_corner_backs_out_without_contact`, 3.0 cm where 15 are asked.
