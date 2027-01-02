@@ -3041,8 +3041,9 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
     def landed_on_wheels(driver: str, stops0: int) -> str:
         """3.462: who stopped a `/wheels` command between its stop count
         (`stops0`) and its write, as `ended_unmoved()` says it. Words only,
-        made once the wheels have their zero."""
-        if overtaken(driver):
+        made once the wheels have their zero. A shutdown's stop ranks as a
+        person's (`signal_stop()`), and is not called one."""
+        if overtaken(driver) and not batt["requested"]:
             return "a person's stop landed while this command was applied"
         if state["watchdog_stop_from"] >= stops0:
             return "the watchdog stopped this command as it was applied"

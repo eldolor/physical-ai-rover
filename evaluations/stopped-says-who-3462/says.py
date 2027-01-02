@@ -9,6 +9,7 @@ stand-in for ROS's wheel plugin) with the real page on it: Chromium, 390 by 844,
 buttons. No answer and no server code is planted. One JSON row a run, and a screenshot of each cell's first run."""
 import argparse
 import concurrent.futures
+import functools
 import json
 import sys
 import time
@@ -32,11 +33,18 @@ CELLS = {
 }
 
 
-def open_page(browser, url, engineer):
+def _serve(text, route):
+    route.fulfill(body=text, content_type="text/javascript")
+
+
+def open_page(browser, url, engineer, files=None):
+    """`files`: {name: text} of page scripts from another checkout than the server's."""
     page = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2).new_page()
     page.add_init_script("localStorage.setItem('vp_server_url', %s); localStorage.setItem('vp_active_tab', 'drive');"
                          "localStorage.setItem('vp_drive_controls', 'buttons');"
                          "localStorage.setItem('vp_debug_readouts', '%d');" % (json.dumps(url), engineer))
+    for name, text in (files or {}).items():
+        page.route(f"{url}/{name}*", functools.partial(_serve, text))
     page.goto(url, wait_until="load")
     page.wait_for_function("() => { const b = document.getElementById('btn-left');"
                            " return b && !b.disabled && b.getClientRects().length; }", timeout=20000)
@@ -63,6 +71,7 @@ def one(stack, page, cell, shot):
         page.wait_for_timeout(30)
     lefts = "[...document.querySelectorAll('#log .entry')].filter(e => /LEFT/.test(e.textContent)).length"
     seen, t0 = page.evaluate(lefts), now()
+    stack.tapped = True
     tap(left)
     if "stop" in c:
         page.wait_for_timeout(max(0, 1000 * (t0 + c["stop"] - now())))

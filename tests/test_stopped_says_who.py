@@ -12,6 +12,7 @@ import time
 
 import pytest
 
+import robot.server as server
 from tests.test_stop_outlives import LEFT, ME, SPIN, WAIT_S, rig as plain_rig  # noqa: F401
 from tests.test_watchdog_waiting_verb import early, rig, ros  # noqa: F401
 
@@ -44,6 +45,13 @@ def person(r):
 
 def autopilot(r):
     assert r.client.post("/stop", json={}, headers={"x-driver": "brain"}).json()["executed"]
+
+
+def signal(r):
+    """What the robot server's `signal_stop()` does as it goes down. That stop ranks as a person's, and
+    nobody pressed one."""
+    r.cell("batt")["requested"] = {"by": server.DRIVER_SHUTDOWN, "at": time.monotonic()}
+    r.cell("stop")(x_driver=server.DRIVER_SHUTDOWN, x_stop_tap=server.NO_TAP, x_stop_ends="")
 
 
 def why(r):
@@ -134,6 +142,7 @@ def landing(r, *stops, body=SPIN):
 
 @pytest.mark.parametrize("stops,said", [
     ((person,), "wheels-person"), ((watchdog_fires,), "wheels-watchdog"), ((autopilot,), "wheels-other"),
+    ((signal,), "wheels-other"),
     ((person, watchdog_fires), "wheels-person"), ((watchdog_fires, person), "wheels-person")])
 def test_a_wheel_post_says_who_stopped_it_once_the_wheels_are_at_zero(plain_rig, stops, said):  # noqa: F811
     r = plain_rig()

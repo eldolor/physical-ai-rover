@@ -1119,7 +1119,8 @@ Stop, the battery ladder's own while it refuses the driver, else `stopped`, whos
 says "a person's stop ended this ..." (`overtaken()`, asked first), "the watchdog stopped
 this ..." (`state["watchdog_stop_from"]`) or, of any other stop, "a stop ended this ...".
 A `/wheels` command that a stop overtook between its stop count and its write says the
-same three ways, composed once the wheels have their zero (`landed_on_wheels()`, 3.462).
+same three ways, composed once the wheels have their zero (`landed_on_wheels()`, 3.462). A shutdown's
+stop ranks as a person's, and is "a stop" there.
 The twin reads how these sentences begin, so they are held in `SAID`
 (`tests/test_stopped_says_who.py`). "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
 writer's command raises it too, so the answer can only err toward what it said before,
