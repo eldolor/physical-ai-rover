@@ -52,7 +52,8 @@ def causes(log, ends, top):
     if any(e["hits"] >= 2 for e in right):
         fits.append("missed_down")
     hits = [f["at"] for f in log if f["hit"]]
-    if len(ends) > 1 and any(other_view(a, b) for a in hits for b in hits):
+    if any(other_view(a["at"], b["at"]) and set(a["hit"]).isdisjoint(b["hit"])
+           for a in log if a["hit"] for b in log if b["hit"]) and len(ends) > 1:
         fits.append("split")
     far = [f for f in log if f["in_view"] and hits and all(other_view(h, f["at"]) for h in hits)]
     if any(f["why"] == "seen" and not f["ranged"] for f in far):
@@ -66,6 +67,29 @@ def causes(log, ends, top):
     if hits and not far:
         fits.append("one_view")
     return sorted(fits, key=ORDER.index)
+
+
+ROUNDING = 1e-6
+
+
+def over_by_rounding(rows):
+    """C10 point 4 keeps a frame at no more than 0.20 m and 5 degrees. Of the
+    detections dropped as `moving`: those over neither limit but for the
+    rounding of a float, and the finds that lost one from another view so."""
+    from control.mission_runner import SIGHT_MOVED_M, SIGHT_TURNED_DEG
+    dropped = [(n, f, f["motion"]) for n, r in enumerate(rows) for f in r["log"]
+               if f["said"] == "detected" and f["why"] == "moving"]
+    no_read = [d for d in dropped if d[2]["since_s"] is None or d[2]["since_s"] < 0.5]
+    rest = [(n, f, m["drove"] - SIGHT_MOVED_M, m["turned"] + m["panned"] - SIGHT_TURNED_DEG)
+            for n, f, m in dropped if (n, f, m) not in no_read]
+    only = [d for d in rest if max(d[2:]) <= ROUNDING]
+    other = {n for n, f, *_ in only if all(other_view(h["at"], f["at"]) for h in rows[n]["log"] if h["hit"])}
+    above = [max(d[2:]) for d in rest if max(d[2:]) > ROUNDING]
+    return {"detections_dropped": len(dropped), "no_read_old_enough": len(no_read),
+            "by_rounding": len(only), "by_the_drive": sum(d[2] > 0 for d in only),
+            "by_the_turn": sum(d[3] > 0 for d in only),
+            "largest_excess": max((max(d[2:]) for d in only), default=None),
+            "smallest_real_excess": min(above, default=None), "finds_that_lost_another_view": len(other)}
 
 
 def why_no_range(det, returns, bearing, camera, edge_gap_m):
@@ -145,9 +169,9 @@ def one(want):
         said = moved(self, asked_at)
         reads = list(self._sight_odo)
         held["motion"] = {"moving": said, "since_s": round(asked_at - reads[0][0], 2) if reads else None,
-                          "turned": round(sum(abs(finds._wrap(b[2] - a[2])) for a, b in zip(reads, reads[1:])), 1),
-                          "panned": round(sum(abs(b[3] - a[3]) for a, b in zip(reads, reads[1:])), 1),
-                          "drove": round(reads[-1][1] - reads[0][1], 2) if reads else None}
+                          "turned": sum(abs(finds._wrap(b[2] - a[2])) for a, b in zip(reads, reads[1:])),
+                          "panned": sum(abs(b[3] - a[3]) for a, b in zip(reads, reads[1:])),
+                          "drove": reads[-1][1] - reads[0][1] if reads else None}
         return said
 
     def joined(self, capture, frame, scene):
@@ -196,6 +220,7 @@ def main(argv):
             rows.append(r)
             f.write(json.dumps(r) + "\n")
             f.flush()
+    print("rounding", json.dumps(over_by_rounding(rows)))
     last = {"s", "off_m"}                   # the last moments go by the wall clock (the section, 4620 run again)
     print(len(rows), "finds;", sum(not r["changed"] for r in rows), "end as stored;",
           sum(0 < len(r["changed"]) and set(r["changed"]) <= last for r in rows), "differ in the end time or place only;",
