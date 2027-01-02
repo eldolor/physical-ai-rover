@@ -1,14 +1,14 @@
-{"case": "ok 0", "engineer": false, "new": [], "last_motion_s": 8.12, "restarts": 0}
-{"case": "ok 0", "engineer": true, "new": [[7.6, "Can't go forward: forward clamped: #cm <= #cm (depth_grid)#"], [7.6, "Safety: VETOED"], [7.6, "## living room \u2192 FORWARD (held) [SAFETY VETO]"]], "last_motion_s": 7.51, "restarts": 0}
+{"case": "ok 0", "engineer": false, "new": [], "last_motion_s": 8.15, "restarts": 0}
+{"case": "ok 0", "engineer": true, "new": [[7.7, "Can't go forward: forward clamped: #cm <= #cm (depth_grid)#"], [7.7, "Safety: VETOED"], [7.7, "## living room \u2192 FORWARD (held) [SAFETY VETO]"]], "last_motion_s": 7.57, "restarts": 0}
 {"case": "pre 0", "engineer": false, "new": [], "last_motion_s": 8.16, "restarts": 32}
-{"case": "pre 0", "engineer": true, "new": [], "last_motion_s": 8.17, "restarts": 32}
-{"case": "vetall 0", "engineer": false, "new": [[0.1, "Can't drive: HTTP #"], [0.1, "The robot refused \u201cjoystick\u201d (HTTP #): HTTP #"]], "last_motion_s": 0.03, "restarts": 0}
-{"case": "vetall 0", "engineer": true, "new": [[0.1, "Can't go forward: HTTP #"], [0.1, "Safety: REFUSED"], [0.1, "## living room \u2192 FORWARD (held) [REJECTED]"], [0.1, "FORWARD was refused by the robot server (HTTP #): HTTP #"]], "last_motion_s": 0.09, "restarts": 0}
-{"case": "lock 0", "engineer": false, "new": [], "last_motion_s": 0.2, "restarts": 0}
-{"case": "lock 0", "engineer": true, "new": [], "last_motion_s": 0.18, "restarts": 0}
-{"case": "block 1.5", "engineer": false, "new": [], "last_motion_s": 8.12, "restarts": 1}
-{"case": "block 1.5", "engineer": true, "new": [], "last_motion_s": 8.13, "restarts": 1}
-{"case": "block 30", "engineer": false, "new": [], "last_motion_s": 0.2, "restarts": 0}
-{"case": "block 30", "engineer": true, "new": [], "last_motion_s": 0.18, "restarts": 0}
-{"case": "dead 0", "engineer": false, "new": [], "last_motion_s": 8.1, "restarts": 32}
-{"case": "dead 0", "engineer": true, "new": [], "last_motion_s": 8.1, "restarts": 32}
+{"case": "pre 0", "engineer": true, "new": [], "last_motion_s": 8.22, "restarts": 32}
+{"case": "vetall 0", "engineer": false, "new": [[0.2, "Can't drive: HTTP #"], [0.2, "The robot refused \u201cjoystick\u201d (HTTP #): HTTP #"]], "last_motion_s": 0.19, "restarts": 0}
+{"case": "vetall 0", "engineer": true, "new": [[0.1, "Can't go forward: HTTP #"], [0.1, "Safety: REFUSED"], [0.1, "## living room \u2192 FORWARD (held) [REJECTED]"], [0.1, "FORWARD was refused by the robot server (HTTP #): HTTP #"]], "last_motion_s": 0.05, "restarts": 0}
+{"case": "lock 0", "engineer": false, "new": [], "last_motion_s": 0.17, "restarts": 0}
+{"case": "lock 0", "engineer": true, "new": [], "last_motion_s": 0.17, "restarts": 0}
+{"case": "block 1.5", "engineer": false, "new": [], "last_motion_s": 8.18, "restarts": 1}
+{"case": "block 1.5", "engineer": true, "new": [], "last_motion_s": 8.2, "restarts": 1}
+{"case": "block 30", "engineer": false, "new": [], "last_motion_s": 0.15, "restarts": 0}
+{"case": "block 30", "engineer": true, "new": [], "last_motion_s": 0.16, "restarts": 0}
+{"case": "dead 0", "engineer": false, "new": [], "last_motion_s": 8.17, "restarts": 32}
+{"case": "dead 0", "engineer": true, "new": [], "last_motion_s": 8.19, "restarts": 32}

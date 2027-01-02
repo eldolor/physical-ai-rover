@@ -12,6 +12,7 @@ import argparse
 import concurrent.futures
 import json
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -86,8 +87,13 @@ def main():
         return print(json.dumps(go(case, engineer == "1", a.shots)))
 
     def run(x):
-        r = subprocess.run([sys.executable, __file__, "-", "--one", x, "--shots", a.shots], capture_output=True, text=True, timeout=120)
-        return json.loads(r.stdout) if not r.returncode else {"case": x, "fault": r.stderr[-800:]}
+        r = subprocess.Popen([sys.executable, __file__, "-", "--one", x, "--shots", a.shots], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            out, err = r.communicate(timeout=120)
+        except subprocess.TimeoutExpired:
+            r.send_signal(signal.SIGINT)        # so that its `finally` closes the servers
+            out, err = r.communicate(timeout=30)
+        return json.loads(out) if not r.returncode else {"case": x, "fault": err[-800:]}
     cases = [f"{c},{e}" for c in CASES for e in "01" if not a.only or c.split()[0] in a.only.split(",")]
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
         rows = list(ex.map(run, cases))

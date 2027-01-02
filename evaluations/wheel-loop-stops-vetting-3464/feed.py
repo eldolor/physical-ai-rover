@@ -75,6 +75,8 @@ def main():
     n = sys.argv[sys.argv.index("--n") + 1] if "--n" in sys.argv else "15"
     ps = [subprocess.Popen([sys.executable, __file__, "--one", r, n], stdout=subprocess.PIPE, text=True) for r in ROUTES]
     rows = [json.loads(x) for p in ps for x in p.communicate()[0].splitlines()]
+    if any(p.returncode for p in ps) or len(rows) != len(ROUTES) * int(n):
+        raise SystemExit(f"only {len(rows)} of {len(ROUTES) * int(n)} runs came back")
     Path(sys.argv[1]).write_text("".join(json.dumps(r) + "\n" for r in rows))
     for route in ROUTES:
         rs = [r for r in rows if r["route"] == route]

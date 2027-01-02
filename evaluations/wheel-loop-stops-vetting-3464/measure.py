@@ -69,7 +69,7 @@ def fixed(s):
             c.post("/stop")                      # it ends a back-off: the guard holds, and a person clears it
             c.post("/tilt/clear")
             time.sleep(0.5)
-    time.sleep(1.3)
+    time.sleep(2.3)                              # over the watchdog's 1 s and the 2 s quiet time of the design
 
 
 def one(s, case, seed, name):
@@ -137,7 +137,10 @@ def one(s, case, seed, name):
         if x and x[-1][1] >= hit:
             break
         if now() - t_start > 6:
-            break
+            end.set()
+            for t in threads:
+                t.join(timeout=12)
+            raise RuntimeError(f"{kind}, seed {seed}: the robot never reached the fault's place")
         time.sleep(0.004)
     x0 = x[-1][1]
     if scene == "appears":
@@ -160,7 +163,7 @@ def one(s, case, seed, name):
         after = body.get("/__track").json()[n0:]
         out["after_release_cm"] = round(100 * (after[-1][1] - after[0][1]), 1)
     with s.http("twin-dpad") as c:
-        h = c.get("/health", timeout=10).json() if kind not in ("block",) or for_s < 5 else {}
+        h = c.get("/health", timeout=10).json() if kind != "block" or for_s <= 5 else {}
     end.set()
     for t in threads:
         t.join(timeout=12)
@@ -170,17 +173,23 @@ def one(s, case, seed, name):
     starts = sum(1 for a, b in zip(rows, rows[1:]) if not (a[3] or a[4]) and (b[3] or b[4]))
     sick = [p for p in polls if p[1] > t0 and p[2] != "ok"]
     fed = [r[5] for r in rows if r[5] >= t0]
-    unheard = [p for p in posts if p[2] and not p[2]["executed"]]
+    unheard = [p for p in posts if p[2] and not p[2]["executed"] and p[1] >= t0]
     out.update(set=name, fault=f"{kind} {for_s}" if for_s else kind, path=path, scene=scene, v=v, seed=seed,
                first_stop_s=zero_at and round(zero_at - t0, 3), last_motion_s=round(moving[-1][0] - t0, 3) if moving else 0.0,
                restarts=starts, went_cm=round(100 * (track[-1][1] - x0), 1), gap_cm=round(100 * (face - NOSE_M - max(r[1] for r in track)), 1),
                contact=track[-1][7] > 0, last_fed_s=round(max(fed) - t0, 3) if fed else None, feeds=rows[-1][6] - rows[0][6],
                sick_s=round(sick[0][1] - t0, 2) if sick else None, sick=f"{sick[0][2]}: {sick[0][3]}"[:160] if sick else None,
                told=next((str(p[2].get("reason")) for p in unheard), None),
-               clamps=sorted({str(p[2].get("clamped"))[:90] for p in posts if p[2] and p[2].get("clamped")})[:3], post_s=round(max((p[1] or now()) - p[0] for p in posts), 2),
+               clamps=sorted({str(p[2].get("clamped"))[:90] for p in posts if p[2] and p[2].get("clamped") and p[1] >= t0})[:3], post_s=round(max((p[1] or now()) - p[0] for p in posts), 2),
                late=h.get("wheel_loop"), stop_reason=(h.get("last_stop_reason") or {}).get("reason"), tilt=(h.get("tilt") or {}).get("state"))
     body.close()
     return out
+
+
+def compared(s, design):
+    """[vets of posts, looser than today's, changed] on one stack: the same frame, wheels and command."""
+    vets = s.http("twin-dpad").get("/__vets").json() if design else []
+    return [len(vets), sum(any(abs(g) > abs(t) + 1e-9 or g * t < 0 for g, t in zip(v[2], v[1])) for v in vets), sum(v[1] != v[2] for v in vets)]
 
 
 def lane(job):
@@ -190,12 +199,17 @@ def lane(job):
         for case in cases:
             for seed in range(n):
                 if (case[2] == "drop" or name == "tilt") and rows:   # these guards keep what they saw; a robot put down elsewhere does not clear it
+                    rows[-1]["vets"] = compared(s, design)
                     s.close()
                     s = Stack("direct", TRY=design)
-                rows.append(one(s, case, seed, name))
-        if design:                              # the same frame, wheels and command: today's answer and the trial's
-            vets = s.http("twin-dpad").get("/__vets").json()
-            rows[-1]["vets"] = [len(vets), sum(any(abs(g) > abs(t) + 1e-9 or g * t < 0 for g, t in zip(v[2], v[1])) for v in vets), sum(v[1] != v[2] for v in vets)]
+                for again in (True, False):     # a run that never set off is no run
+                    try:
+                        rows.append(one(s, case, seed, name))
+                        break
+                    except RuntimeError as e:
+                        print(f"run again: {e}" if again else f"LOST: {e}", flush=True)
+        if rows:
+            rows[-1]["vets"] = compared(s, design)
     finally:
         s.close()
     return rows
@@ -218,7 +232,7 @@ def table(rows):
 
 def looser(rows):
     got = [r["vets"] for r in rows if "vets" in r]
-    if got:
+    if sum(g[0] for g in got):
         print(f"vets of /wheels posts: {sum(g[0] for g in got)}; looser than today's: {sum(g[1] for g in got)}; changed: {sum(g[2] for g in got)}")
 
 
