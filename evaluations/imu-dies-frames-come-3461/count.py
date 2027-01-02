@@ -7,7 +7,7 @@
 
 `--dev`: a worktree at the commit before the build; its robot server runs under the same harness. `--few`: a trial, one run a case.
 Every run is a stack of its own (`measure.py`), and its seed sets the moments, the same on both sides. Rows are appended. A run that
-broke is a row that says so, and `judge` fails a bar that has one. In bars 3 and 8 a false trip before the answer is due makes the run a row of its own
+broke is a row that says so, and `judge` fails a bar that has one. In bar 3 a false trip before the answer is due, and in bar 8 one before the IMU is back, makes the run a row of its own
 (`false_trip`), and the next seed takes its place, at most twice. Bars 4 and 2 keep what the estimator and the guard got, for bar 6."""
 import argparse
 import collections
@@ -105,7 +105,7 @@ def bar1(repo, case, rng, few):
         out, t0, minutes = collections.Counter(), now(), 1 if few else 20
         for i in range(minutes):
             end = t0 + 60 * (i + 1) * (0.2 if few else 1)
-            while now() < end - 2:
+            while now() < end - (2 if few else 0):       # the move comes on top: a run is never under its minutes
                 t, g, mb = tilt(s)
                 out["polls"] += 1
                 out["alerts"] += bool(g["unusable"] or g["dead"])
@@ -170,10 +170,12 @@ def bar3(repo, case, rng, few):
     s = m.Stack(repo=repo)
     try:
         end = now() + rng.uniform(1.0, 2.0)
+        early = 0
         while now() < end:
             if moving:
-                s.wheels(0.10)
+                early += is_dead(m.why(s.wheels(0.10)))
             time.sleep(0.05)
+        early += bool(tilt(s)[1]["dead"])
         died, refused, told, rule, tripped, says, x0 = s.imu(death), None, None, None, None, "", s.look()["x_m"]
         while now() - died < 1.5 and not ((refused or tripped) and told):
             if moving or now() - died > 0.25:    # standing: the finger comes down when the death is not yet told
@@ -185,14 +187,16 @@ def bar3(repo, case, rng, few):
                 told, rule = t, g["dead"]
             time.sleep(0.02)
         g = tilt(s)[1]
-        heard = {"told_s": told and round(told - died, 3), "rule": rule, "right_rule": rule in RIGHT[death], "says": says}
+        heard = {"told_s": told and round(told - died, 3), "rule": rule, "right_rule": rule in RIGHT[death], "says": says, "dead_before": early}
         if tripped and tripped - died <= 0.60:   # before the answer was due. A later one is a missed answer, and the run counts
             return {"false_trip": g["last_trip"], "tripped_s": round(tripped - died, 3), **heard}
         x1 = s.look()["x_m"]
+        was = s.body.get("/__truth").json()["heading_deg"]
         turn = s.person.post("/action", json={"action": "LEFT", "duration": 0.3}).json()
+        by = abs((s.body.get("/__truth").json()["heading_deg"] - was + 180) % 360 - 180)
         g = tilt(s)[1]
         return {"refused_s": refused and round(refused - died, 3), **heard,
-                "turned": turn.get("executed") is True, "turn_says": m.why(turn), "trips": g["trips"], "gone_m": round(abs(x1 - x0), 3)}
+                "turned": turn.get("executed") is True and by > 3, "turned_deg": round(by, 1), "turn_says": m.why(turn), "trips": g["trips"], "gone_m": round(abs(x1 - x0), 3)}
     finally:
         s.close()
 
@@ -222,7 +226,7 @@ def bar4(repo, case, rng, few):
                 break
             time.sleep(0.03)
         return {"at_m": at and round(at, 3), "died_m": died and round(died_left, 3), "over": over, "ended": bool(over or still), "trips": r["trips"], "left_m": round(r["to_edge_m"] - AXLE_M, 3), "closest_m": round(closest, 3),
-                "true_pitch": r["true_pitch"], "says": says[:5], "seconds": round(now() - t0, 1), **({} if repo else {"same": same(s)})}
+                "true_pitch": r["true_pitch"], "says": says, "seconds": round(now() - t0, 1), **({} if repo else {"same": same(s)})}
     finally:
         s.close()
 
@@ -263,6 +267,8 @@ def bar8(repo, case, rng, few):
         if more == ["tipped"]:
             s.body.put("/__tip", json={"deg": 6})
         time.sleep(rng.uniform(2.0, 4.0))
+        if s.look()["trips"]:                    # before the IMU was back
+            return {"false_trip": tilt(s)[1]["last_trip"]}
         s.imu("ok")
         free, r = None, None
         while now() - died < 9 and not free:
@@ -274,18 +280,16 @@ def bar8(repo, case, rng, few):
                 continue
             w = m.why(s.wheels(0.02))
             if r["trips"] or w.startswith("tilt") and not w.startswith("tilt_unusable"):
-                g = tilt(s)[1]
-                if g["dead"]:                    # before the answer
-                    return {"false_trip": g["last_trip"]}
-                return {"free_s": None, "error_deg": False, "true_pitch": r["true_pitch"], "tripped_when_back": g["last_trip"]}      # it came back wrong: the run counts
+                return {"free_s": None, "error_deg": False, "true_pitch": r["true_pitch"], "tripped_when_back": tilt(s)[1]["last_trip"]}      # wrong, also while the guard still calls it dead: the run counts
             free = None if w else now()
             time.sleep(0.03)
         s.wheels(0.0)
         back = s.body.get("/__truth").json()["back"]
         out = {"free_s": free and round(free - back, 3), "error_deg": r["pitch"] is not None and round(r["pitch"] - r["true_pitch"], 3), "true_pitch": r["true_pitch"]}
         if more:
-            first = m.why(s.wheels(0.10))
-            out.update(first=first, tripped=first.startswith("tilt: backing away"), trips=s.look()["trips"])
+            early, first = s.look()["trips"], m.why(s.wheels(0.10))
+            trips = s.look()["trips"]
+            out.update(first=first, trips_before=early, tripped=not early and trips == 1 and first.startswith("tilt: backing away"), trips=trips)
         return out
     finally:
         s.close()
@@ -432,6 +436,13 @@ def judge(rows):
     def most(v, k):
         got = [r[k] for r in v]                  # a miss is None, and no number of the others makes up for it
         return max(got) if got and all(type(x) in (int, float) for x in got) else None
+    def soonest(v, k):
+        """No death is told sooner than it can be: 0.40 s from the last new sample, up to 0.1 s old. One that is was told of something else."""
+        return all(r[k] is None or r[k] >= 0.25 for r in v)
+
+    def left_out(v):
+        """What bars 3 and 8 do not judge, by case: the false trips, and the runs that took their place (seeds from 1000 on)."""
+        return {"false_trips": collections.Counter(r["case"] for r in v if r.get("false_trip")), "run_again": collections.Counter(r["case"] for r in v if r["seed"] >= 1000)}
     for bar in CASES:                            # a bar with no rows is a bar not met
         v, d = ok.get((bar, "built"), []), ok.get((bar, "dev"), [])
         if not v:
@@ -447,10 +458,10 @@ def judge(rows):
                 minutes=round(total(v, "minutes"), 1), deaths=total(v, "deaths"), refused=total(v, "refused"), alerts=total(v, "alerts"), far_m=round(far[0], 1), dev_far_m=round(far[1], 1),
                 share=round(far[0] / max(far[1], 1e-9), 3), share_a_round=round(pace[0] / max(pace[1], 1e-9), 3), trips=[total(v, "trips"), total(d, "trips")])
         elif bar == "3":
-            good, false = [r for r in v if not r.get("false_trip")], [r for r in v if r.get("false_trip")]
+            good = [r for r in v if not r.get("false_trip")]
             worst = {c: most([r for r in good if r["case"] == c], "refused_s") for c in CASES["3"][1]}
-            say(bar, all(w is not None and w <= 0.60 for w in worst.values()) and all(r["turned"] or r["trips"] for r in good), longest_s=max((w or 9 for w in worst.values())), by_case=worst,
-                turned=sum(r["turned"] for r in good), runs=len(good), false_trips=collections.Counter(r["case"] for r in false), farthest_m=most(good, "gone_m"))
+            say(bar, all(w is not None and w <= 0.60 for w in worst.values()) and not total(v, "dead_before") and soonest(good, "refused_s") and soonest(v, "told_s") and all(r["turned"] or r["trips"] for r in good), longest_s=max((w or 9 for w in worst.values())), by_case=worst,
+                turned=sum(r["turned"] for r in good), runs=len(good), **left_out(v), farthest_m=most(good, "gone_m"))
             last = most(v, "told_s")             # every death, in the runs that tripped falsely too
             told.append(last is not None and last <= 0.60 and all(r["right_rule"] for r in v) and len(good) == 140 and not broke["3"])
             print(json.dumps({"bar": "10, what is told", "met": told[-1], "longest_s": last, "right_rule": sum(r["right_rule"] for r in v), "runs": len(v)}))
@@ -461,7 +472,7 @@ def judge(rows):
             well, dead = [r for r in v if r["case"] == "ok -"], [r for r in v + d if r["case"] != "ok -" and r["died_m"] is not None]
             away = [r["died_m"] for r in dead if not (0.09 <= r["died_m"] <= 0.60 if r["case"].endswith("far") else -0.01 <= r["died_m"] <= 0.06)]      # one look late at most
             odd = [r["says"] for r in v if not r["over"] and not any(w.startswith("tilt") for w in r["says"]) or any(not w.startswith("tilt") for w in r["says"])]      # something else stopped it
-            say(bar, not far and sum(near.values()) <= sum(dev.values()) and sum(r["trips"] > 0 and r["closest_m"] <= 0.02 for r in well) == 20 and not away and not odd and all(r["ended"] for r in v)
+            say(bar, not far and sum(near.values()) <= sum(dev.values()) and sum(r["trips"] > 0 and not r["over"] and r["closest_m"] <= 0.02 for r in well) == 20 and not away and not odd and all(r["ended"] for r in v)
                 and all(r["died_m"] is not None for r in v + d if r["case"] != "ok -"), never_died=sum(r["died_m"] is None for r in v + d if r["case"] != "ok -"), died_out_of_range=away, stopped_by_another=odd[:3], over_far=far, over_near=near,
                 dev_over_far=over(d, "far"), dev_over_near=dev, healthy_tripped=sum(r["trips"] > 0 for r in well), healthy_over=sum(r["over"] for r in well), never_ended=sum(not r["ended"] for r in v))
         elif bar == "7":
@@ -473,26 +484,30 @@ def judge(rows):
             free, err = [r["free_s"] for r in good], [abs(r["error_deg"]) for r in good if r["error_deg"] is not False]
             say(bar, None not in free and min(free) >= 1.4 and max(free) <= 2.0 and len(err) == len(good) and max(err) <= 1.0 and all(r["tripped"] and r["free_s"] for r in tipped) and not total(blink, "free"),
                 free_s=[min(f or 99 for f in free), max(f or 99 for f in free)], error_deg=max(err, default=None), tipped_tripped=sum(r["tripped"] for r in tipped), tipped_true_pitch=sorted({round(r["true_pitch"]) for r in tipped}),
-                blink_asked=total(blink, "asked"), blink_free=total(blink, "free"), tripped_when_back=sum("tripped_when_back" in r for r in v), false_trips=collections.Counter(r["case"] for r in v if r.get("false_trip")))
+                blink_asked=total(blink, "asked"), blink_free=total(blink, "free"), tripped_when_back=sum("tripped_when_back" in r for r in v), **left_out(v))
         elif bar == "9":
             say(bar, all(r["state"] == "no_imu" and r["dead"] is None and not r["unusable"] and not r["deaths"] and not r["refusals"] and r["went"] for r in v), states=collections.Counter(r["state"] for r in v),
                 dead=sum(r["dead"] is not None for r in v), deaths=total(v, "deaths"), refusals=total(v, "refusals"), went=sum(r["went"] for r in v))
         elif bar == "10c":
             good, well = [r for r in v if r["case"] != "ok"], [r for r in v if r["case"] == "ok"]
             last = most(good, "told_s")
-            say(bar, last is not None and last <= 0.90 and all(r["right_rule"] for r in good) and not total(v, "alerts") and all(r["looked"] and r["step_s"] >= 1.25 for r in v)
+            say(bar, last is not None and last <= 0.90 and soonest(good, "told_s") and all(r["right_rule"] for r in good) and not total(v, "alerts") and all(r["looked"] and r["step_s"] >= 1.25 for r in v)
                 and all(-0.35 <= r["died_into_s"] <= r["step_s"] for r in good), died_into_s=[min((r["died_into_s"] for r in good), default=None), most(good, "died_into_s")], longest_s=last,
                 right_rule=sum(r["right_rule"] for r in good), healthy_alerts=total(well, "alerts"), step_s=[min(r["step_s"] for r in v), most(v, "step_s")])
         elif bar == "12":
             share = [100 * sum(r["false_trip"] for r in x) / max(1, len(x)) for x in (v, d)]
             last, first = most(v, "refused_s"), [r for r in v if r["refused_s"] != r["dead_s"]]      # a trip that refused before the death was told
-            say(bar, last is not None and last <= 0.60 and share[0] <= share[1] + 10, false_trip_percent=share, by_case={f"{c} {side}": sum(r["false_trip"] for r in x if r["case"] == c) for c in CASES["12"][1]
+            say(bar, last is not None and last <= 0.60 and soonest(v, "dead_s") and share[0] <= share[1] + 10, false_trip_percent=share, by_case={f"{c} {side}": sum(r["false_trip"] for r in x if r["case"] == c) for c in CASES["12"][1]
                 for side, x in zip(BOTH, (v, d))}, longest_refusal_s=last, tripped_before_told=len(first), tripped_before_death=[sum(bool(r["trip"]) and r["trip"][0] is None for r in x) for x in (v, d)], longest_told_s=most([r for r in v if r not in first], "dead_s"), farthest_back_m=most(v, "backed_m"))
     six = collections.Counter()
     for r in rows:
         six.update(r.get("same") or {})
     told.append(six["frames"] >= 10000 and six["trips"] >= 20 and six["after_death"] > 0 and not six["withheld"] and not six["angles_differ"] and not six["answers_differ"] and six["limits"] > 0)
     print(json.dumps({"bar": "6", "met": told[-1], **six}))
+    at = {side: sorted({str(r.get("at")) for r in rows if r["side"] == side}) for side in BOTH}
+    twice = sum(n > 1 for n in collections.Counter((r["bar"], r["case"], r["side"], r["seed"]) for r in rows).values())
+    told.append(len(at["built"]) == 1 and "dirty" not in at["built"][0] and at["dev"] == [BEFORE] and not twice)
+    print(json.dumps({"bar": "one build, committed, and no run twice", "met": told[-1], "at": at, "twice": twice}))
     return all(told)
 
 
@@ -511,7 +526,9 @@ if __name__ == "__main__":
             sys.exit(f"--dev is at {at[:9]}, not at {BEFORE}")
         if "NOISE" in os.environ:
             sys.exit("unset NOISE: the bars set it themselves")
-        AT["built"] = subprocess.run(["git", "describe", "--always", "--dirty", "--exclude", "*"], cwd=m.REPO, capture_output=True, text=True, check=True).stdout.strip()
+        code = ["--", "robot", "sim", "world", "config", "tests/tilt_guard_reference.py", f"{HERE.relative_to(m.REPO)}/*.py"]      # what a run depends on: a commit of rows or docs is not another build
+        AT["built"] = subprocess.run(["git", "log", "-1", "--format=%h", *code], cwd=m.REPO, capture_output=True, text=True, check=True).stdout.strip()
+        AT["built"] += "-dirty" * bool(subprocess.run(["git", "status", "--porcelain", *code], cwd=m.REPO, capture_output=True, text=True, check=True).stdout)
         run(a.args[0].split(","), a.args[1], a.dev and a.dev.resolve(), a.lanes, a.few)
     else:
         sys.exit(not judge([json.loads(line) for path in a.args for line in open(path)]))

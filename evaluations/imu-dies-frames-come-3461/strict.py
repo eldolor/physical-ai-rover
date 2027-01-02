@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Anshu Gaind
 """3.461, bars 5 and 5b: is the built guard ever looser than the one before it? One world, two robots, one with each guard.
 
-    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 5000] [--plant unfed|allow|blind|lets] [--judge] [--ends 6000]
+    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 5000] [--plant unfed|allow|blind|lets|swaps] [--judge] [--ends 6000]
 
 Pure Python: the real `AttitudeEstimator` and `ImuAlive`; today's guard is `tests/tilt_guard_reference.py` (frozen), the design's is
 `robot/tilt_guard.py` as built. (3.461.A's trial wrapped one guard in `alive.py`; that version is at `3c5d25fb6`.) Each robot has its own estimator,
@@ -174,13 +174,13 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         got = [old.ask(*asked, verb), new.ask(*asked, verb)]
         a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
         if c and not then:                          # the moment when the built one trips: no later than today's, or `same` counts it
-            then = {"dead": rider.alive.why, "turn": not asked[0] and bool(asked[1]), "front": old.guard.front_allow, "rear": old.guard.rear_allow, "t": t}
+            then = {"dead": rider.alive.why, "turn": not asked[0] and bool(asked[1]), "front_allow_cm": round(100 * old.guard.front_allow, 2), "rear_allow_cm": round(100 * old.guard.rear_allow, 2), "t": t}
         if a and not tripped:
             same, g = not c, old.guard
             turned = not asked[0] and bool(asked[1])
             if c and g.last_trip["end"] != rider.guard.last_trip["end"]:
                 end = rider.guard.last_trip["end"]
-                known = then["dead"] and then["turn"] and then[end] > 0 and end == ("front" if v > 0 else "rear" if v < 0 else None)
+                known = then["dead"] and then["turn"] and then[f"{end}_allow_cm"] > 0 and end == ("front" if v > 0 else "rear" if v < 0 else None)
                 other = f"braked from {'forward' if v > 0 else 'reverse'}" if known else "unexpected"
                 ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned, "at_built_trip": {**then, "sooner_s": round(t - then["t"], 2)},
                              "front_allow_cm": round(100 * g.front_allow, 2), "rear_allow_cm": round(100 * g.rear_allow, 2), "drove": (v > 0) - (v < 0), "case": other})
@@ -190,6 +190,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         out[fault]["stricter"] += not tripped and not a and abs(rides[0]) < abs(got[0][0])
         if tripped:                                     # today tripped and the design had not: followed for 1.5 s more
             gone = max(gone, abs(new.x - x_then))
+            drove_dead = drove_dead or bool(got[1][0]) and bool(new.alive.why)
             if b:
                 after = t - t_then
             if b or t > t_then + 1.5:
@@ -200,6 +201,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         if a:
             tripped, t_then, x_then, p_then, went = (a, b), t, new.x, p, got[1]
             dead_then = new.alive.why
+            drove_dead = bool(went[0]) and bool(dead_then)
             if b:
                 break
             n += 1
@@ -227,7 +229,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         k["late_2_frames"] += late and after is not None and after <= 0.101
         k["late_never"] += late and after is None
         k["late_driving"] += late and bool(went[0])       # a straight move let through at today's trip
-        k["late_driving_dead"] += late and bool(went[0]) and bool(dead_then)
+        k["late_driving_dead"] += late and drove_dead         # the same while dead, then or while it is followed
         k["late_turning"] += late and not went[0] and bool(went[1])
         k["late_gone_cm"] = max(k["late_gone_cm"], round(100 * gone, 1) if late else 0)
         if late:
@@ -265,7 +267,17 @@ class Lets(Blind):
         return None
 
 
-GUARDS = {"": TiltGuard, "unfed": TiltGuard, "allow": Allow, "blind": Blind, "lets": Lets}
+class Swaps(TiltGuard):
+    """Planted: a trip names the wrong end: what `other_end_unexpected` must see."""
+
+    def _update(self, way):
+        was, out = self.trips, super()._update(way)
+        if self.trips > was:
+            self.last_trip["end"] = {"front": "rear", "rear": "front"}[self.last_trip["end"]]
+        return out
+
+
+GUARDS = {"": TiltGuard, "unfed": TiltGuard, "allow": Allow, "blind": Blind, "lets": Lets, "swaps": Swaps}
 
 
 def totals(runs, plant="", seed=3461):
@@ -288,13 +300,14 @@ def judge(runs):
     """Bars 5 and 5b, as the section has them."""
     def much_later(c):
         return (c["late"] - c["late_2_frames"]) / c["today_trips"]
-    c, planted = whole(totals(runs)[0]), {p: whole(totals(runs, p)[0]) for p in ("unfed", "blind", "allow", "lets")}
+    c, planted = whole(totals(runs)[0]), {p: whole(totals(runs, p)[0]) for p in ("unfed", "blind", "allow", "lets", "swaps")}
     five = {"late on the same robot (0)": c["late_same"], "today's trips (2000)": c["today_trips"], "after a death (500)": c["after_death"],
             "on a turn (200)": c["on_turn"], "frames stricter (50000)": c["stricter"], **{f"planted {p} found ({n})": planted[p]["late_same"] for p, n in (("unfed", 200), ("blind", 200), ("allow", 1))}}
     met = (runs >= 5000 and c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
            and planted["unfed"]["late_same"] >= 200 and planted["blind"]["late_same"] >= 200 and planted["allow"]["late_same"] >= 1)
     print(json.dumps({"bar": "5", "runs": runs, **five, "no bar: let through more on the same robot, frames": c["same_more"], "met": met}))
-    both, met = met, runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
+    print(json.dumps({"another end, no bar": c["other_end"], "braked from reverse": c["other_end_reverse"], "unexpected (one stops the work)": c["other_end_unexpected"], "planted swaps: unexpected": planted["swaps"]["other_end_unexpected"]}))
+    both, met = met and not c["other_end_unexpected"] and planted["swaps"]["other_end_unexpected"] > 0, runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
     print(json.dumps({"bar": "5b", "runs": runs, "later by more than 2 frames or never (4%)": round(100 * much_later(c), 2), "with a straight move let through while dead (0)": c["late_driving_dead"],
                       **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "planted lets: driving while dead (1)": planted["lets"]["late_driving_dead"],
                       "no bar: frames with a straight move let through while dead, and planted lets": [c["same_driving_dead"], planted["lets"]["same_driving_dead"]], "met": met}))

@@ -504,11 +504,12 @@ motor board's IMU on the car, the sprung chassis in the sim).
     and the back-off goes on.
   It is never later than the guard before it on the same robot
   (`evaluations/imu-dies-frames-come-3461/strict.py`), but it does not only
-  trip sooner: on a turn in place just after braking, the end that the robot
-  drove toward (the front after forward, the rear after reverse) now trips at
-  0.6 cm, up to 0.15 s sooner, where before it still had its allowance and the
-  other end tripped. So the back-off goes the other way, back over the floor
-  that the robot came from. Under
+  trip sooner: on a turn in place just after braking, with both ends dipping,
+  the end that the robot drove toward (the front after forward, the rear after
+  reverse) now trips at 0.6 cm, where before it still had its allowance and
+  the other end tripped (16 of 3,223 simulated trips, uncounted, `strict.py
+  --ends 6000`: 0 to 0.15 s later). So the back-off goes the other way, back
+  over the floor that the robot came from. Under
   `drive: ros` a verb asks the guard only at its start: a death in mid-verb
   ends it short at the wheels (`/wheels` refuses; they stood 0.34 to 0.44 s
   after the death in three uncounted runs, simulator, stub bridge), its answer

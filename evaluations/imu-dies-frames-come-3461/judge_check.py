@@ -23,11 +23,11 @@ def good():
         for case,n in cases.items():
             for side in sides:
                 for i in range(n):
-                    r={"bar":bar,"case":case,"side":side,"seed":i}
+                    r={"bar":bar,"case":case,"side":side,"seed":i,"at":"abc" if side=="built" else c.BEFORE}
                     d=case.split()[0]
                     r.update({"1":dict(minutes=20.1,deaths=0,trips=0,alerts=0,refused=0,moves=20,went=20),
                      "2":dict(minutes=5.1,deaths=0,trips=0,far_m=60.,refused=0,alerts=0,rounds=35,**({"same":dict(frames=6000,angles_differ=0,answers_differ=0,limits=9,trips=0,withheld=0,after_death=0)} if side=="built" else {})),
-                     "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04),
+                     "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04,dead_before=0),
                      "4":dict(died_m=None if d=="ok" else .3 if case.endswith("far") else .03,over=False,ended=True,trips=int(d=="ok"),left_m=.1,closest_m=-.04,says=["tilt: x"],**({"same":dict(frames=200,angles_differ=0,answers_differ=0,limits=9,trips=int(d=="ok"),withheld=0,after_death=50)} if side=="built" else {})),
                      "7":dict(went=True,told_s=.5),
                      "8":dict(asked=250,free=0,trips=0) if case.endswith("blink") else dict(free_s=1.6,error_deg=.1,true_pitch=0.,tripped=True),
@@ -36,6 +36,15 @@ def good():
                      "12":dict(refused_s=.45,dead_s=.45,false_trip=False,trip=0,backed_m=0.)}[bar])
                     rows.append(r)
     return rows
+bad = []
+
+
+def tell(ok, *what):
+    print("ok " if ok else "BAD", *what)
+    if not ok:
+        bad.append(what)
+
+
 def run(rows):
     o=io.StringIO()
     with contextlib.redirect_stdout(o):
@@ -46,7 +55,7 @@ base=good(); m,ok=run(base); print("good set",ok,[b for b,x in m.items() if not 
 def plant(bar,name,change,side="built",case=None,hits=None,expect=None):
     rows=copy.deepcopy(base); r=next(r for r in rows if r["bar"]==bar and r["side"]==side and (case is None or r["case"]==case))
     change(r,rows); m,ok=run(rows); want=expect or bar
-    print("ok " if not ok and (m.get(want) is False or "raised" in m) else "BAD",bar,name,m.get("raised") or [b for b,x in m.items() if not x])
+    tell(not ok and m.get(want) is False,bar,name,m.get("raised") or [b for b,x in m.items() if not x])
 up=lambda **k:(lambda r,rows:r.update(k))
 plant("3","missed answer",up(refused_s=None)); plant("3","late",up(refused_s=.61)); plant("3","no turn",up(turned=False))
 plant("3","told late in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":.9}),expect="10, what is told")
@@ -63,6 +72,13 @@ plant("12","late",up(refused_s=.61)); plant("12","never",up(refused_s=None))
 def many(r,rows):
     for x in [x for x in rows if x["bar"]=="12" and x["side"]=="built"][:41]: x["false_trip"]=True
 plant("12","10.25 points more",many)
+ONE="one build, committed, and no run twice"
+plant("3","told too soon",up(told_s=0.)); plant("3","refused too soon",up(refused_s=0.)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=0.)); plant("10c","too soon",up(told_s=0.))
+plant("4","control went over",up(over=True),case="ok -")
+plant("1","another build",up(at="def"),expect=ONE); plant("1","the same run twice",lambda r,rows:next(x for x in rows if x is not r and x["bar"]=="1" and x["case"]==r["case"]).update(seed=r["seed"]),expect=ONE)
+for r in base: r.update(at="abc-dirty") if r["side"]=="built" else None
+tell(run(base)[0][ONE] is False,ONE,"dirty")
+for r in base: r.update(at="abc") if r["side"]=="built" else None
 for b in c.CASES:
     plant(b,"broke",up(broke="x")); plant(b,"a run missing",lambda r,rows:rows.remove(r))
 
@@ -79,11 +95,11 @@ def rec(skip):
         def get(s,_): return s
         def json(s): return got
     return c.same(type("S",(),{"person":P()})())
-for n,f in (("all fed",lambda i:False),("none after the death",lambda i:i>100),("one in the middle",lambda i:i==150)): print(n,rec(f))
+for n,f in (("all fed",lambda i:False),("none after the death",lambda i:i>100),("one in the middle",lambda i:i==150)): got = rec(f); tell((not got["withheld"]) == (n == "all fed"), "6", n, got)
 
 
 class Stub:
-    """A stack whose guard trips `late` s after a death that is never told, or at the first move after the IMU is back."""
+    """A stack whose guard trips LATE s after a death that is never told (bar 3), or LATE s after the IMU is back (bar 8; it is called dead for 1.6 s)."""
     def __init__(self, **_):
         self.died = self.back = None
         self.trips, self.person, self.body = 0, self, self
@@ -93,16 +109,31 @@ class Stub:
         self.died, self.back = (self.died, t) if how == "ok" else (t, None)
         return t
 
+    def tick(self):
+        if BAR == "8" and self.back and c.now() - self.back > LATE:
+            self.trips = 1
+
     def look(self):
-        return {"x_m": 0.0, "trips": self.trips, "pitch": 2.5, "true_pitch": 0.0}
+        self.tick()
+        return {"x_m": 0.0, "heading_deg": 0.0, "trips": self.trips, "pitch": 2.5, "true_pitch": 0.0}
 
     def dead(self):
         return BAR == "8" and self.died and (self.back is None or c.now() - self.back < 1.6)
 
+    def http(self, *_):
+        return self
+
+    def put(self, *_, **__):
+        return self
+
+    def get(self, *_):
+        return self
+
     def wheels(self, v):
-        if self.dead():
+        self.tick()
+        if not self.trips and self.dead():
             return {"reason": "tilt_unusable: the IMU is dead (accel_repeats)"}
-        if self.back or BAR == "3" and self.died and c.now() - self.died > LATE:
+        if self.trips or BAR == "3" and self.died and c.now() - self.died > LATE:
             self.trips = 1
             return {"reason": "tilt: backing away (the front dipped 0.7cm)"}
         return {"reason": None}
@@ -111,7 +142,7 @@ class Stub:
         return self
 
     def json(self):
-        return {"executed": True}
+        return {"executed": True, "back": self.back, "heading_deg": 0.0}
 
     def close(self):
         pass
@@ -119,7 +150,8 @@ class Stub:
 
 c.m.Stack = Stub
 c.tilt = lambda s, _=None: (c.now(), {"unusable": bool(s.dead()), "dead": "accel_repeats" if s.dead() else None, "trips": s.trips, "last_trip": {"end": "front"}, "state": "watching"}, {"imu_deaths": 0})
-for BAR, LATE, want in (("3", 1.0, False), ("3", 0.3, True), ("8", None, False)):
-    row = c.CASES[BAR][0](None, "hold standing" if BAR == "3" else "hold", random.Random(1), False)
-    row_ok = bool(row.get("false_trip")) == want and (want or row.get("refused_s", row.get("free_s")) is None)
-    print("ok " if row_ok else "BAD", BAR, "never told, a trip after", LATE, row)
+for BAR, case, LATE, left_out in (("3", "hold standing", 1.0, False), ("3", "hold standing", 0.3, True), ("8", "hold", 0.5, False), ("8", "hold", 1.6, False), ("8", "hold tipped", 0.5, False)):
+    row = {"bar": BAR, "case": case, "side": "built", "seed": 0, "at": "abc", **c.CASES[BAR][0](None, case, random.Random(1), False)}
+    m, _ = run([r for r in base if (r["bar"], r["case"], r["seed"]) != (BAR, case, 0)] + [row])
+    tell(bool(row.get("false_trip")) == left_out and m[BAR] is False, BAR, case, "a trip at", LATE, row)       # left out: the run is missing until another seed takes its place
+sys.exit(1 if bad else 0)

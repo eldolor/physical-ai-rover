@@ -99,7 +99,7 @@ def truth():
     w, c, line = body.world, body.chassis, room.edge_x_m()
     x = w.x * room.CELL_M
     com = body.com_xy_m()[0]
-    return {"now": time.monotonic(), "x_m": round(x, 4), "pitch_deg": round(math.degrees(c.pitch), 2), "wheels_down": c.wheels_down,
+    return {"now": time.monotonic(), "x_m": round(x, 4), "heading_deg": round(w.heading_deg, 2), "pitch_deg": round(math.degrees(c.pitch), 2), "wheels_down": c.wheels_down,
             "fallen": c.fallen, "to_edge_m": None if line is None else round(line - x, 4),
             "com_over": line is not None and com >= line, "sent": [x[1:] for x in log], "sent_at": [round(x[0], 4) for x in log], "imu": last["sent"], "how": fault["how"], "died": fault["t"], "back": back["t"]}
 
