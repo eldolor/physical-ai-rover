@@ -1,0 +1,161 @@
+{
+ "W2_met": true,
+ "rows": [
+  {
+   "find": [
+    4621,
+    "complex_house_hazards",
+    26,
+    "first"
+   ],
+   "on": "dc46d154375445f3",
+   "off": "dc46d154375445f3",
+   "stored": "dc46d154375445f3",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "complex_house_hazards",
+    59,
+    "first"
+   ],
+   "on": "266ec209e5ebfd5e",
+   "off": "266ec209e5ebfd5e",
+   "stored": "266ec209e5ebfd5e",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "complex_house_hazards",
+    49,
+    "first"
+   ],
+   "on": "c3b97095019ff720",
+   "off": "c3b97095019ff720",
+   "stored": "c3b97095019ff720",
+   "whole_row_same": true,
+   "outcome": "out_of_budget"
+  },
+  {
+   "find": [
+    4620,
+    "complex_house_hazards",
+    13,
+    "first"
+   ],
+   "on": "3df606633b6794ac",
+   "off": "3df606633b6794ac",
+   "stored": "3df606633b6794ac",
+   "whole_row_same": true,
+   "outcome": "out_of_budget"
+  },
+  {
+   "find": [
+    4621,
+    "home_first_floor",
+    57,
+    "first"
+   ],
+   "on": "b957d35e22e03030",
+   "off": "b957d35e22e03030",
+   "stored": "b957d35e22e03030",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "home_first_floor",
+    7,
+    "first"
+   ],
+   "on": "868c156ea66a6b1d",
+   "off": "868c156ea66a6b1d",
+   "stored": "868c156ea66a6b1d",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4621,
+    "home_first_floor",
+    39,
+    "first"
+   ],
+   "on": "bcbd46c323de8e81",
+   "off": "bcbd46c323de8e81",
+   "stored": "bcbd46c323de8e81",
+   "whole_row_same": true,
+   "outcome": "out_of_budget"
+  },
+  {
+   "find": [
+    4621,
+    "home_first_floor",
+    42,
+    "first"
+   ],
+   "on": "af56cf2ad2ef7e48",
+   "off": "af56cf2ad2ef7e48",
+   "stored": "af56cf2ad2ef7e48",
+   "whole_row_same": true,
+   "outcome": "out_of_budget"
+  },
+  {
+   "find": [
+    4621,
+    "scaled_house",
+    5,
+    "first"
+   ],
+   "on": "bce73e5069bfc068",
+   "off": "bce73e5069bfc068",
+   "stored": "bce73e5069bfc068",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "scaled_house",
+    16,
+    "first"
+   ],
+   "on": "ccf38dcdddbb11f4",
+   "off": "ccf38dcdddbb11f4",
+   "stored": "ccf38dcdddbb11f4",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "scaled_house",
+    35,
+    "first"
+   ],
+   "on": "1dcfaef1c5bb27ab",
+   "off": "1dcfaef1c5bb27ab",
+   "stored": "1dcfaef1c5bb27ab",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  },
+  {
+   "find": [
+    4620,
+    "scaled_house",
+    23,
+    "first"
+   ],
+   "on": "3e78f6e2e53c80ee",
+   "off": "3e78f6e2e53c80ee",
+   "stored": "3e78f6e2e53c80ee",
+   "whole_row_same": true,
+   "outcome": "exhausted"
+  }
+ ]
+}
