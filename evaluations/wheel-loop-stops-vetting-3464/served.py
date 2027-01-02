@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.464.A: the real robot server, with faults put in from outside. `served:app` is `robot.server:app` and one route:
+`PUT /__fault {"kind", "for_s"}` answers the time.monotonic() at which the fault began. No file of the robot's changes, and
+nothing here commands the wheels. The kinds:
+
+* `pre`: the wheel loop's tick raises before the vet (`TiltGuard.backoff_command()`, which only the loop calls);
+* `vet`: the loop's own re-vet raises (`vet_wheel_velocity(revet=True)`); `vetall`: every vet of a wheel command raises;
+* `post`: the tick raises after the vet and its write, before `advance()` (`wheel_writer_of()`, which only the loop calls);
+* `lock`: a thread takes `motion_lock` and keeps it;
+* `hang`: the next clearance a verb's thread reads never comes back, so the verb keeps `motion_lock`;
+* `block`: the event loop sleeps for `for_s`;
+* `dead`: the wheel loop's task is cancelled;
+* `dip`: the pitch the body answers goes down by 12 degrees (the tilt guard trips), alone; `deaddip`: with the task cancelled;
+* `ok`: everything is healed. The wheel loop's task is started again if it ended.
+"""
+import asyncio
+import json
+import threading
+import time
+
+import robot.server as server
+from robot.hardware_robot import HardwareRobot
+from robot.safety import SafetyController
+from robot.tilt_guard import TiltGuard
+
+now = time.monotonic
+fault = {"kind": "ok"}
+free = threading.Event()
+loop_thread = {"id": None}
+
+
+def raising(owner, name, when):
+    real = getattr(owner, name)
+
+    def call(*a, **k):
+        if when(k):
+            raise RuntimeError(f"3.464 planted: {fault['kind']}")
+        return real(*a, **k)
+    setattr(owner, name, call)
+
+
+raising(TiltGuard, "backoff_command", lambda k: fault["kind"] == "pre")
+raising(SafetyController, "vet_wheel_velocity", lambda k: fault["kind"] == "vetall" or fault["kind"] == "vet" and k.get("revet"))
+raising(server, "wheel_writer_of", lambda k: fault["kind"] == "post")
+
+_clear, _attitude = SafetyController.forward_clearance, HardwareRobot.get_attitude
+
+
+def clearance(self, *a, **k):
+    if fault["kind"] == "hang" and threading.get_ident() != loop_thread["id"] and inner_lock().locked():
+        free.wait()
+    return _clear(self, *a, **k)
+
+
+def attitude(self):
+    out = _attitude(self)
+    return {**out, "pitch_deg": out["pitch_deg"] + DIP_DEG} if out.get("usable") and "dip" in fault["kind"] else out
+
+
+DIP_DEG = -12.0
+SafetyController.forward_clearance, HardwareRobot.get_attitude = clearance, attitude
+inner = server.app
+
+
+def cell_of(name):
+    """The one closure cell of create_app() that holds `name` (3.459's)."""
+    seen = set()
+    todo = [r.endpoint for r in inner.routes if hasattr(r, "endpoint")] + [inner.router.lifespan_context]
+    while todo:
+        f = todo.pop()
+        if id(f) in seen or not hasattr(f, "__code__"):
+            continue
+        seen.add(id(f))
+        for n, c in zip(f.__code__.co_freevars, f.__closure__ or ()):
+            if n == name:
+                return c
+            try:
+                todo.append(c.cell_contents)
+            except ValueError:
+                pass
+        todo.append(getattr(f, "__wrapped__", None))
+    raise LookupError(name)
+
+
+def inner_lock():
+    return cell_lock.cell_contents
+
+
+cell_lock, wheel_loop = cell_of("motion_lock"), cell_of("wheel_loop").cell_contents
+
+
+def task():
+    return next((t for t in asyncio.all_tasks() if t.get_coro().__name__ == "wheel_loop"), None)
+
+
+kept = {}
+
+
+def keep_lock():
+    with inner_lock():
+        kept["t"] = now()
+        kept["got"].set()
+        free.wait()
+
+
+async def put(kind, for_s):
+    t = now()
+    if kind == "ok":
+        fault["kind"] = "ok"
+        free.set()
+        if task() is None:
+            kept["task"] = asyncio.get_running_loop().create_task(wheel_loop())
+        return t
+    free.clear()
+    fault["kind"] = kind
+    if kind == "lock":
+        kept["got"] = threading.Event()
+        threading.Thread(target=keep_lock, daemon=True).start()
+        while not kept["got"].is_set():
+            await asyncio.sleep(0.001)
+        t = kept["t"]
+    elif kind.startswith("dead"):
+        task().cancel()
+    elif kind == "block":
+        asyncio.get_running_loop().call_later(0.01, time.sleep, for_s)
+        t += 0.01
+    return t
+
+
+async def app(scope, receive, send):
+    loop_thread["id"] = threading.get_ident()
+    if scope["type"] != "http" or scope.get("path") != "/__fault":
+        return await inner(scope, receive, send)
+    body = json.loads((await receive()).get("body") or b"{}")
+    out = json.dumps({"t": await put(body["kind"], body.get("for_s", 0.0))}).encode()
+    await send({"type": "http.response.start", "status": 200, "headers": [(b"content-type", b"application/json")]})
+    await send({"type": "http.response.body", "body": out})
