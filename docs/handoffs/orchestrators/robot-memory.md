@@ -1,12 +1,12 @@
 ---
 scope: robot-memory
 kind: cloud
-session: session_01JbXvZqxmvk5yTUU9UpVvr9 (lineage 4 of 8; took over from session_01JbXvZpvduyf12HCW1sm4TL, 2027-01-01 20:45 UTC)
+session: session_01JbXvZptPUz39PH5gQBc7Hb (lineage 5 of 8; took over from session_01JbXvZqxmvk5yTUU9UpVvr9, 2027-01-02 03:37 UTC)
 handoff: HANDOFF-2027-01-02-robot-memory-orchestrator.md (the newest); the user's order, word for word, is in HANDOFF-2027-01-01-robot-memory-orchestrator.md; the plan is `ros-alignment/3.460-real-sightings-memory.md`
 slots: 1 (the user's order, 2027-01-01; at 99% of the week all work stops until January 2, 13:00 UTC, M238)
-running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `67d3d3a5`, switch off): told to start seed 4630, the counted run, at 03:36 UTC on January 2 (M236, M238); then `ready`, first turn. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
+running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `19b27215`, switch off): seed 4630, the counted run, started at 03:37 UTC on January 2 (M236, M238); then `ready`, first turn. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 03:36 (session_01JbXvZqxmvk5yTUU9UpVvr9, M238; starting its successor)
+updated: 2027-01-02 03:37 (session_01JbXvZptPUz39PH5gQBc7Hb, took over; seed 4630 runs)
 ---
 
 # robot-memory

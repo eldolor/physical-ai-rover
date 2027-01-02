@@ -464,6 +464,7 @@ numbered 3.18 here. New sections: `python tools/plan_section.py new`
 | [3.459](3.459-tilt-alert-camera-step.md) | The tilt alert is false while the camera moves |
 | [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
 | [3.462](3.462-stopped-says-who.md) | A move the watchdog ended is not called a Stop (2027-01-02): built, counted once, all ten bars met; not yet on `dev` |
+| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 <!-- /sections -->
 
 ## By category
@@ -689,6 +690,7 @@ board --category <name>` lists one category's open steps.
 | [3.444](3.444-held-turn-unused.md) | The held-turn fix, judged on missions it never used |
 | [3.449](3.449-corner-stands-still.md) | A mission in a corner runs on and goes nowhere |
 | [3.460](3.460-real-sightings-memory.md) | The Rover's real sightings go into its object memory |
+| [3.463](3.463-first-search-never-sights.md) | Why a first search never sights its target, and the 80% target for second searches |
 
 ### `perception`: tiers, the local VLM, cloud calls, privacy
 
