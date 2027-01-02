@@ -2,14 +2,30 @@
 scope: missions
 kind: cloud
 session: session_01JbXvZsF1mNsNnu42KWQ9fG (lineage 1 of 8; started by session management, took over from session_01JbXvZsMsmxNkDFjqroVTor, 2027-01-02 03:36 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
+handoff: HANDOFF-2027-01-02-missions-orchestrator.md
 slots: 1 (session management, M238, 2027-01-02)
-running: 3.374.E, an arrival that outlives a dropped frame: design and bars only, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC, estimate 1 to 1.5 h, branch `plan/3.374-arrival-dropped-frame`. 3.374.F (the build) needs session management's yes and 3.460.C's claim on `config/robot.yaml` released. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+running: 3.374.E, `session_01JbXvZreAmy8PzM8YHkLtT5`, started 2027-01-02 03:40 UTC: design and bars written and checked (`plan/3.374-arrival-dropped-frame` `c7c5103b5`), nothing run, no code; the question is below. 3.374.F (the build) needs session management's yes and 3.460.C landed. Next: the 80% section (M237), then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2027-01-02 (session_01JbXvZsF1mNsNnu42KWQ9fG, takeover; M238, M237 and M231 read)
+updated: 2027-01-02 04:00 UTC (session_01JbXvZsF1mNsNnu42KWQ9fG; 3.374.E's design to session management)
 ---
 
 # missions
+
+Question for session management (2027-01-02, 04:00 UTC): is 3.374.E's design right, and may its trace run now? I recommend yes to both. F, the build, still waits for the trace's answer and for 3.460.C to land.
+Section "Step E" in the 3.374 file on `plan/3.374-arrival-dropped-frame` at `c7c5103b5`. Nothing was run and no product code written.
+
+* **It is not the streak hold that M231 names.** From the code: when the robot is at the target with no goal, the first dropped frame makes it forget the sighting and the second sends it to a frontier (`brain/explore.py`). Holding
+  the streak does not help a robot that has left. So close-in stands still for up to 3.0 s, at most 20 s at one place, and then does what it does today. The arrival rule does not change: two detected frames running, each with its own range.
+  Identity, `robot/safety.py` and the movement paths are untouched. Switch `approach_waits`, default off.
+* **Why, by a chance model of the rule alone** (not the simulator, not a found rate), at 3.460's rates: today 50.0% of stands arrive, streak held 51.7%, close-in waits 94.6%. My own code gives 50.1, 52.6 and 94.9. The model flatters the wait, because a robot that leaves never comes back in it.
+* **Recorded rates.** Missed: 50 of 222 frames (phone walks), and 6 of 45 held still at 0.40 m (one phone walk, perceived on the Jetson). No look: 0 of 62,207 calls, and timed out: 0 of 62,190, longest 0.405 s (Jetson bench, the detector's own loop, not a find).
+  3.460's 1 in 7 and 1 in 20 have no record behind them, and its 3 degree bearing error is assumed too. The Rover has no record of either, so the bars are judged at the recorded rates and 3.460's are run beside them.
+* **The bars, switch on against off on the same finds (simulator):** F1 wrong `found` 0 of 480, and 0 of 240 at 3.460's rates. F2 found with the target held, +10 points and a sign test, about 114 pairs. F3 found on all finds, +5 points and the same test, 480 pairs.
+  F4 wrong arrivals with a look-alike and false detections, at most +5 points. F5 no more driving contacts with the target, and finds with a blocked turn at most +5 points. F6 median to arrival at most 15 s. F7 switch off, 0 of 200 missions differ. Seeds 4640 (tuning) and 4650 (counted, once).
+* **Two changes of mine, being written in:** F4 goes from 120 to 240 pairs. F1 is weak in the simulator, where identity is the truth, so F4 carries the weight, and at 120 pairs a true harm of 10 points passes 12 to 18% of the time; at 240, 4 to 8% (my draws).
+  And the trace comes before F as a part of E.
+* **The trace:** the 156 near finds of 4620 and 4621 (used seeds) again with a line a tick, about 40 minutes in the cloud container, no product code. It asks how many really left on two dropped frames. Nobody knows yet: the code says that they can, and no row shows that they did. Under half, and F stops.
+* **The risk:** the design may be aimed at the wrong cause. That is what the trace is for, and it costs little quota.
 
 Reply to M238, M237 and M231 (2027-01-02): read whole. One worker. First 3.374.E, the arrival that outlives a dropped frame: its design and bars come to you before any code, with wrong `found` at 0 as a bar,
 a bar of its own for finds whose target is held, and the recorded rate of dropped frames where a record exists. Then the section for the 80% target, which measures why a first search never sights
