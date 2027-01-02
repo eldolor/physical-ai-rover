@@ -123,7 +123,6 @@ class ImuAlive:
         self._accel: Optional[tuple] = None
         self._gyro: Optional[tuple] = None
         self._ok_since: Optional[float] = None
-        self._last_t: Optional[float] = None
 
     def feed(self, raw: dict, t: float) -> Optional[str]:
         """Look at one frame's IMU fields, taken at `t` (the estimator's
@@ -139,9 +138,9 @@ class ImuAlive:
         met = {"accel_repeats": accel != self._accel, "gyro_repeats": gyro != self._gyro,
                "no_gravity": gravity}
         self._accel, self._gyro = accel, gyro
-        # A silence between two frames is missing time for all three.
-        missing = self._last_t is not None and t - self._last_t >= self.dead_s / 2
-        self._last_t = t
+        # How long each was missing up to this frame, also if this frame brings
+        # it: so a silence between two frames is missing time too.
+        missing = any(t - at >= self.dead_s / 2 for at, _ in self._good.values())
         bad = None
         for rule in DEAD_RULES:
             good = self._good[rule]
@@ -149,7 +148,6 @@ class ImuAlive:
                 good[:] = [t, 0]
                 continue
             good[1] += 1
-            missing = missing or t - good[0] >= self.dead_s / 2
             if bad is None and t - good[0] >= self.dead_s and good[1] >= self.dead_frames:
                 bad = rule
         if bad:

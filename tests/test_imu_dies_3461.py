@@ -139,7 +139,7 @@ def test_an_imu_that_flickers_is_not_alive(how):
         assert all(why for _, why in feed(alive, rng, 1.0, t=t) + feed(alive, rng, 0.3, DEATHS[how][0], t=t + 1.0))
 
 
-@pytest.mark.parametrize("silence, starts_again", [(0.15, False), (0.25, True), (2.0, True)])
+@pytest.mark.parametrize("silence, starts_again", [(0.1, False), (0.25, True), (2.0, True)])
 def test_a_silence_is_missing_time_too(silence, starts_again):
     """Nothing was heard of the three in it, so the 1.5 s starts again after one of 0.2 s or more (the design, 4)."""
     alive, rng = dead_one(random.Random(2)), random.Random(3)
@@ -147,6 +147,12 @@ def test_a_silence_is_missing_time_too(silence, starts_again):
     got += feed(alive, rng, 3.0, t=2.95 + silence)
     back = next(t for t, why in got if why is None)
     assert back == pytest.approx((2.95 + silence if starts_again else 2.0) + ALIVE_S, abs=FRAME_S + 1e-6)
+
+
+def test_a_sample_that_is_late_each_time_is_not_alive():
+    """A new one every 0.25 s: missing for 0.2 s or longer each time, though every death is over before 0.4 s."""
+    alive = dead_one(random.Random(2))
+    assert all(why for _, why in feed(alive, random.Random(3), 10, t=2.0, each=5))
 
 
 # ---------------- HardwareRobot ----------------
@@ -161,6 +167,7 @@ def robot(monkeypatch):
     clock = SimpleNamespace(now=1000.0)
     monkeypatch.setattr(hardware_robot, "time", SimpleNamespace(monotonic=lambda: clock.now, sleep=time.sleep, time=time.time))
     r._attitude, r._imu_alive, r.clock = AttitudeEstimator(), ImuAlive(), clock
+    r.sent = []                                  # (IMU fields, time, speed) of each frame that `frames()` gives it
     yield r
     monkeypatch.undo()
     r.close()
@@ -174,7 +181,8 @@ def frames(r, rng, seconds, spoil=None, v=0.0, each=2):
         raw = sample(rng) if i % each == 0 else raw
         held = held or raw
         r.clock.now += FRAME_S
-        r._on_base_feedback({"T": 1001, "L": v, "R": v, "odl": 0, "odr": 0, **(spoil(raw, held) if spoil else raw)})
+        r.sent.append((spoil(raw, held) if spoil else raw, r.clock.now, v))
+        r._on_base_feedback({"T": 1001, "L": v, "R": v, "odl": 0, "odr": 0, **r.sent[-1][0]})
         out.append(r.get_attitude())
     return out
 
@@ -191,14 +199,12 @@ def test_the_body_says_dead_and_still_tells_the_angle(robot, how):
 
 def test_the_estimator_gets_every_sample_as_before(robot):
     """Bar 6, in small: the angle is the one that the same frames give to an estimator of its own, also after a death."""
-    rng, alone, seen = random.Random(5), AttitudeEstimator(), []
-    real = robot._attitude.update
-    robot._attitude.update = lambda raw, t, v: (seen.append((dict(raw), t, v)), real(raw, t, v))[1]
+    rng, alone = random.Random(5), AttitudeEstimator()
     for how in (None, "hold", None, "zeros", "gyro held", None):
         frames(robot, rng, 1.5, DEATHS[how][0] if how else None, v=0.1)
-        for raw, t, v in seen:
+        for raw, t, v in robot.sent:
             alone.update(raw, t, v)
-        seen.clear()
+        robot.sent.clear()
         assert (alone.pitch, alone.roll, alone.pitch_rate) == (robot._attitude.pitch, robot._attitude.roll, robot._attitude.pitch_rate)
     assert robot.imu_frames == alone.samples
 

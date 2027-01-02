@@ -173,7 +173,7 @@ def bar3(repo, case, rng, few):
         while now() - died < 1.5 and not (refused and told):
             if moving or now() - died > 0.25:    # standing: the finger comes down when the death is not yet told
                 says = m.why(s.wheels(0.10))
-                refused = refused or is_dead(says) and now()
+                refused = refused or (now() if is_dead(says) else None)
                 if says and not refused:
                     break
             t, g, _ = tilt(s)
@@ -234,7 +234,7 @@ def bar7(repo, case, rng, few):
         died, told = s.imu("missing"), None
         while now() - died < 3 and not told:
             t, g, _ = tilt(s)
-            told = g["unusable"] and t
+            told = t if g["unusable"] else None
             time.sleep(0.01)
         return {"went": went, "told_s": told and round(told - died, 3)}
     finally:
@@ -417,8 +417,8 @@ def judge(rows):
         return sum(r.get(k) or 0 for r in v)
 
     def most(v, k):
-        got = [r[k] for r in v]
-        return None if None in got or not got else max(got)
+        got = [r[k] for r in v]                  # a miss is None, and no number of the others makes up for it
+        return max(got) if got and all(type(x) in (int, float) for x in got) else None
     for bar in sorted({b for b, _ in by}, key=lambda b: (int(b.rstrip("c")), b)):
         v, d = ok.get((bar, "built"), []), ok.get((bar, "dev"), [])
         if not v:
