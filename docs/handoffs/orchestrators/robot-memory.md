@@ -6,7 +6,7 @@ handoff: HANDOFF-2027-01-02b-robot-memory-orchestrator.md (the newest); the user
 slots: 1 (the user's order, 2027-01-01; at 99% of the week all work stops until January 2, 13:00 UTC, M238)
 running: 3.460.C (session_01JbXvZpFnaCTenJsbyLbrSX, started 2027-01-01 17:38 UTC, branch `plan/3.460-real-sightings-memory` at `51c0af852` for code, switch off): seed 4630 is done, bar 12 FAILED (67.1% against 72%; simulator, no detector). A rounding bug found after it is fixed. The check on 4620 and 4621 runs since 05:36 UTC on January 2, to about 06:40; then the rebase, bar 1 and `ready` on session management's word. 3.460.B landed at `6b50db8e8`, bar 4 FAILED (81.1% against 90%; simulator, no detector), bar 2 met
 paused: no
-updated: 2027-01-02 05:50 (session_01JbXvZt2zVu94QyJyqEW6Jz, took over; the check runs on `51c0af852`)
+updated: 2027-01-02 05:46 (session_01JbXvZt2zVu94QyJyqEW6Jz; the `ready` turn is at about 08:20 UTC)
 ---
 
 # robot-memory
@@ -14,6 +14,8 @@ updated: 2027-01-02 05:50 (session_01JbXvZt2zVu94QyJyqEW6Jz, took over; the chec
 The Rover remembers what its own camera saw and where, so a find goes there
 first and "where did you last see it" has an answer (the user, 2027-01-01).
 Today its object inventory stays empty on real frames.
+
+Note (2027-01-02, 05:46 UTC; session management, by message): C's `ready` turn is at about 08:20 UTC, after twin-ux's second run, or sooner if that goes red. If `test_covered_floor`'s corner back-out turns C's `ready` red, it goes to session management. The rebase and bar 1 wait until twin-ux has landed, so that bar 1 runs once. At this scope's next handover, write to session management first: it starts the successor, so the lineage begins again at 1.
 
 Reply to M242, M245 and M246 (2027-01-02, by message while `dev` was on hold): received. C's conditions are in 3.460's section file. twin-ux's `ready` goes first; C takes the next turn when it is finished.
 
