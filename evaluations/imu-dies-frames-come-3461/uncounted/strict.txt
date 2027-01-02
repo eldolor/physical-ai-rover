@@ -1,0 +1,7 @@
+{"fault": "none", "runs": 97, "frames": 13580, "trips": 52, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 0}
+{"fault": "zeros", "runs": 105, "frames": 14700, "trips": 42, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 2898}
+{"fault": "hold", "runs": 87, "frames": 12180, "trips": 35, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 3034}
+{"fault": "hold_rate", "runs": 103, "frames": 14420, "trips": 66, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 2214}
+{"fault": "accel0", "runs": 98, "frames": 13720, "trips": 47, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 3837}
+{"fault": "gyro", "runs": 123, "frames": 17220, "trips": 75, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 2880}
+{"fault": "ax", "runs": 87, "frames": 12180, "trips": 30, "frames_looser": 0, "frames_other_trip": 0, "frames_stricter": 0}

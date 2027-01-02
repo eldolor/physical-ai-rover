@@ -4,9 +4,10 @@
 
 `PUT /__imu {"how", "pitch_dps"}`. `how`: `ok`; `zeros` (every field 0); `hold` (the last sample over and over: what the
 firmware's source shows; `pitch_dps` puts that nose-up rate in the held gyro, as if the sample were taken in the middle of a
-pitch, `yaw_dps` a turn's rate: the sim's own gyro has no yaw); `accel0` (the accelerometer 0, the gyro live). `silent_s`: the
-board says nothing for so long first, as in a reboot. `START=zeros` or `hold`: it is dead before the robot server starts. `REFRESH=2`: a healthy sample is sent in two frames, as the Rover's was.
+pitch, `yaw_dps` a turn's rate: the sim's own gyro has no yaw); `accel0` (the accelerometer 0, the gyro live); `gyro` (the gyro held, the accelerometer live). `silent_s`: the
+board says nothing for so long first, as in a reboot. `START=zeros` or `hold`: it is dead before the robot server starts. A healthy IMU has a new sample every 0.1 s, so most go out in two frames, as the Rover's did.
 `GET /__truth`: the chassis as it is, whatever the IMU says."""
+import collections
 import json
 import math
 import os
@@ -19,16 +20,15 @@ from robot.attitude import GYRO_LSB_PER_DPS  # noqa: E402
 from sim.body_server import app as inner  # noqa: E402
 
 body, board = inner.state.body, inner.state.board
-real, refresh = body.imu_raw, int(os.environ.get("REFRESH", "2"))
-fault, last, n = {"how": "ok", "t": None}, {"raw": real(), "sent": None}, {"n": 0}
+real, REFRESH_S = body.imu_raw, 0.1
+fault, last = {"how": "ok", "t": None}, {"raw": real(), "sent": None, "at": 0.0}
 
 
 def imu_raw():
     how = fault["how"]
-    if how == "ok" or how == "accel0":
-        n["n"] += 1
-        if n["n"] % refresh == 0:
-            last["raw"] = real()
+    if how in ("ok", "accel0", "gyro") and time.monotonic() - last["at"] >= REFRESH_S:      # by time: the sim's own tick asks here too
+        held = {k: last["raw"][k] for k in ("gx", "gy", "gz")} if how == "gyro" else {}
+        last.update(raw={**real(), **held}, at=time.monotonic())
     out = dict(last["raw"])
     if how == "zeros":
         out = {k: 0 for k in out}
@@ -46,6 +46,16 @@ def imu_raw():
 if os.environ.get("START"):
     fault.update(how=os.environ["START"], t=time.monotonic())
 body.imu_raw = imu_raw
+log, _write = collections.deque(maxlen=400), board._write      # the IMU fields as the board sent them
+
+
+def write(frame):
+    if frame.get("T") == 1001:
+        log.append([frame[k] for k in ("ax", "ay", "az", "gx", "gy", "gz")])
+    return _write(frame)
+
+
+board._write = write
 
 
 def truth():
@@ -54,7 +64,7 @@ def truth():
     com = body.com_xy_m()[0]
     return {"now": time.monotonic(), "x_m": round(x, 4), "pitch_deg": round(math.degrees(c.pitch), 2), "wheels_down": c.wheels_down,
             "fallen": c.fallen, "to_edge_m": None if line is None else round(line - x, 4),
-            "com_over": line is not None and com >= line, "imu": last["sent"], "how": fault["how"], "died": fault["t"]}
+            "com_over": line is not None and com >= line, "sent": list(log), "imu": last["sent"], "how": fault["how"], "died": fault["t"]}
 
 
 async def app(scope, receive, send):

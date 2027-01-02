@@ -2,6 +2,6 @@
 {"refresh_s": 0.073, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 3, 3]}
 {"refresh_s": 0.1, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 4, 4]}
 {"refresh_s": 0.2, "hours": 2.0, "deaths, longest accel, longest gyro": [0, 4, 8]}
-{"refresh_s": 0.3, "hours": 2.0, "deaths, longest accel, longest gyro": [26, 6, 12]}
-{"refresh_s": 0.4, "hours": 2.0, "deaths, longest accel, longest gyro": [18, 8, 16]}
+{"refresh_s": 0.3, "hours": 2.0, "deaths, longest accel, longest gyro": [1, 6, 12]}
+{"refresh_s": 0.4, "hours": 2.0, "deaths, longest accel, longest gyro": [1, 8, 16]}
 {"refresh_s": 0.5, "hours": 2.0, "deaths, longest accel, longest gyro": [1, 10, 20]}

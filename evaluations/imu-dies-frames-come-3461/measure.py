@@ -12,6 +12,7 @@ while the robot drives at a drop that the depth camera does not see, 0.5 s in. `
 `NOISE=0`: the simulated IMU without noise, as the fake board's is today unless `SIM_IMU_NOISE=1`."""
 import argparse
 import concurrent.futures
+import itertools
 import json
 import os
 import socket
@@ -27,7 +28,7 @@ import httpx
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 now, CODE = time.monotonic, "a-3461"
-DEATHS = {"ok": {"how": "ok"}, "zeros": {"how": "zeros"}, "hold": {"how": "hold"}, "accel0": {"how": "accel0"},
+DEATHS = {"ok": {"how": "ok"}, "zeros": {"how": "zeros"}, "hold": {"how": "hold"}, "accel0": {"how": "accel0"}, "gyro": {"how": "gyro"},
           **{f"hold{d:+d}": {"how": "hold", "pitch_dps": d} for d in (-20, -5, -1, 5, 20)},
           "turn": {"how": "hold", "yaw_dps": 60}, "reboot": {"how": "zeros", "silent_s": 1.0}}
 
@@ -99,9 +100,9 @@ def why(got):
     return " ".join(str(x) for x in (got.get("reason"), got.get("detail"), got.get("clamped"), (got.get("result") or {}).get("reason")) if x)[:160]
 
 
-def drive(s, seconds, death=None, at=0.5, verb=False):
+def drive(s, seconds, death=None, at=0.5, verb=False, died=None):
     """Drive forward until something stops it, it falls, or `seconds` pass. Rows at every step, and each new answer."""
-    t0, died, rows, says = now(), None, [], []
+    t0, rows, says = now(), [], []
     still = None
     while now() - t0 < seconds:
         if death and died is None and now() - t0 >= at:
@@ -157,11 +158,23 @@ def stand(death, design, start=""):
         out["health"] = {"state": h["tilt"]["state"], "unusable": h["tilt"]["unusable"], "trips": h["tilt"]["trips"], "front_drop_cm": h["tilt"]["front_drop_cm"],
                          "imu_dropped": mb["imu_dropped"], "imu_frames": mb["imu_frames"], "frames": mb["frames"], "fresh": mb["fresh"]}
         back, rows = s.imu("ok"), []
+        free = None
         while now() - back < 2.5:
+            if not why(s.wheels(0.02)):
+                free = free or now()
+            else:
+                free = None
             rows.append(s.look())
             time.sleep(0.05)
-        near = [r["t"] - back for r in rows if not (r["usable"] and not r["unusable"] and abs(r["pitch"] - r["true_pitch"]) < 1.0)]
-        out["right_again_s"] = round(near[-1], 2) if near else 0.0
+        # the first answer that is usable and has left the frozen angle alone for 0.1 s
+        first = next((r for r in rows if r["usable"] and r["t"] - back > 0.1), None)
+        out["usable_again_s"] = first and round(first["t"] - back, 2)
+        out["error_then_deg"] = first and round(first["pitch"] - first["true_pitch"], 2)
+        out["straight_free_s"] = free and round(free - back, 2)
+        s.wheels(0.0)
+        sent = s.body.get("/__truth").json()["sent"][-40:]
+        out["repeats_healthy"] = [max(len(list(g)) for _, g in itertools.groupby(x[:3] for x in sent)),
+                                  max(len(list(g)) for _, g in itertools.groupby(x[3:] for x in sent))]
         return out
     finally:
         s.close()
@@ -174,14 +187,16 @@ def edge(death, design, when="edge"):
             return drive(s, 14, death if death != "ok" else None)
         died = s.imu(death) if death != "ok" else None
         time.sleep(1.5)
-        out = drive(s, 20, verb=when == "verb")
-        return {**out, "died_s": died and -1.5}
+        got = s.look()
+        out = drive(s, 20, verb=when == "verb", died=died)
+        # told before the drive: only that it was, by 1.5 s (the time itself is `stand`'s)
+        return {**out, **({"told_after_s": "before 1.5"} if got["unusable"] else {})}
     finally:
         s.close()
 
 
 CASES = {**{f"stand {d}": (stand, d) for d in DEATHS}, **{f"start {d}": (stand, d, d) for d in ("zeros", "hold")}, **{f"edge {d}": (edge, d) for d in DEATHS},
-         **{f"tip {d}": (edge, d, "tip") for d in ("ok", "zeros", "hold", "accel0")}, **{f"verb {d}": (edge, d, "verb") for d in ("ok", "zeros", "hold")},
+         **{f"tip {d}": (edge, d, "tip") for d in ("ok", "zeros", "hold", "accel0", "gyro")}, **{f"verb {d}": (edge, d, "verb") for d in ("ok", "zeros", "hold")},
          **{f"seen {d}": (edge, d, "seen") for d in ("ok", "hold")}}
 
 

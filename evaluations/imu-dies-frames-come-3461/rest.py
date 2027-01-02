@@ -41,7 +41,7 @@ def model(rest, hours, refresh_s, rng, frame_s=0.051):
         for s in "ag":
             run[s] = run[s] + 1 if old and all(raw[s + x] == old[s + x] for x in "xyz") else 1
             top[s] = max(top[s], run[s])
-        old, ok = raw, d.feed(raw, t)
+        old, ok = raw, d.feed(raw, t) is None
         deaths += was and not ok
         was, t = ok, t + frame_s
     return deaths, top["a"], top["g"]
