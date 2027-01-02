@@ -339,9 +339,12 @@
   "all": {
    "finds": 71,
    "middle_m_from_the_goal_at_the_nearest_failure": 2.51,
-   "within_0.6_m_of_it": 0,
-   "another_find_stood_on_its_goal_cell": 60,
+   "least_m": 0.77,
+   "middle_places_0.3_m_apart_where_goals_failed": 6,
+   "another_find_stood_on_its_goal_cell": null,
+   "middle_end_s": 368.0,
    "middle_m_farthest_from_the_start": 3.3,
+   "out_of_time_finds_by_then_m": 6.6,
    "middle_percent_of_reachable_floor_known": 15.8,
    "goals_failed": 1972,
    "held_by_the_veto": 1931,
@@ -356,9 +359,12 @@
   "complex_house_hazards": {
    "finds": 42,
    "middle_m_from_the_goal_at_the_nearest_failure": 3.89,
-   "within_0.6_m_of_it": 0,
+   "least_m": 1.02,
+   "middle_places_0.3_m_apart_where_goals_failed": 8.0,
    "another_find_stood_on_its_goal_cell": 35,
+   "middle_end_s": 453.6,
    "middle_m_farthest_from_the_start": 4.2,
+   "out_of_time_finds_by_then_m": 7.5,
    "middle_percent_of_reachable_floor_known": 11.3,
    "goals_failed": 1307,
    "held_by_the_veto": 1283,
@@ -372,9 +378,12 @@
   "home_first_floor": {
    "finds": 11,
    "middle_m_from_the_goal_at_the_nearest_failure": 1.5,
-   "within_0.6_m_of_it": 0,
-   "another_find_stood_on_its_goal_cell": 7,
+   "least_m": 0.77,
+   "middle_places_0.3_m_apart_where_goals_failed": 8,
+   "another_find_stood_on_its_goal_cell": null,
+   "middle_end_s": 433.6,
    "middle_m_farthest_from_the_start": 2.3,
+   "out_of_time_finds_by_then_m": 7.4,
    "middle_percent_of_reachable_floor_known": 12.1,
    "goals_failed": 424,
    "held_by_the_veto": 422,
@@ -388,9 +397,12 @@
   "scaled_house": {
    "finds": 18,
    "middle_m_from_the_goal_at_the_nearest_failure": 1.94,
-   "within_0.6_m_of_it": 0,
-   "another_find_stood_on_its_goal_cell": 18,
+   "least_m": 1.4,
+   "middle_places_0.3_m_apart_where_goals_failed": 3.5,
+   "another_find_stood_on_its_goal_cell": null,
+   "middle_end_s": 198.2,
    "middle_m_farthest_from_the_start": 1.5,
+   "out_of_time_finds_by_then_m": null,
    "middle_percent_of_reachable_floor_known": 57.8,
    "goals_failed": 241,
    "held_by_the_veto": 226,
@@ -400,10 +412,6 @@
     "no path": 14,
     "None": 1
    }
-  },
-  "out of time, for comparison": {
-   "finds": 37,
-   "middle_m_farthest_from_the_start": 11.0
   }
  },
  "apart": {

@@ -10,6 +10,7 @@ the mission took, takes no frame, draws no number and passes no time.
     python evaluations/first-search-3463/why.py ceiling OUT.json     --tree TREE --rows ...
     python evaluations/first-search-3463/why.py run     OUT.jsonl.gz --tree TREE --rows ... [--only N] [--workers 4]
     python evaluations/first-search-3463/why.py score   OUT.jsonl.gz
+    python evaluations/first-search-3463/why.py room    OUT.json     --tree TREE --rows OUT.jsonl.gz
 
 `--rows` are the stored rows of 3.460 at 162dd726, TREE the commit that made
 them. `same` is W2, `ceiling` W5, `score` W1, W4 and the table. `run` skips the
@@ -52,6 +53,7 @@ from pathlib import Path
 COMMIT = "9f93caafaddc48a082d53fc74f6363dfa22c9c42"
 CELL_M, LIMIT_S, HEADINGS, STAND_M, RADIUS_M = 0.30, 1200.0, 24, 0.55, 0.6
 HELD_DEG, HELD_M = 1.0, 0.01
+FIXED = "complex_house_hazards"                # its low things stand alike in every find
 MIN_SAME, MIN_CEILING, RESAMPLES = 106, 96, 2000
 MISSED, UNSEEABLE, COUNTED, GIVEN_UP, OFF_MAP, TIME, OTHER = CAUSES = (
     "1 in the picture, missed", "2 cannot be seen", "3 counted as seen", "4 on the map, given up",
@@ -198,34 +200,43 @@ def time_left(rows):
 def afterwards(rows, everyone):
     """Written after the causes were read, so it has no bar: where the robot stood
     when the goals failed at the frontier on the way to the target of each cause 5
-    find, and whether another logged find stood on that frontier's goal cell."""
+    find. Whether another logged find stood on that frontier's goal cell is asked
+    only in the house whose things stand alike in every find."""
     cell = lambda x, y: (math.floor(x / CELL_M + 1e-6), math.floor(y / CELL_M + 1e-6))       # noqa: E731
     stood = {}
     for r in everyone:
         for f in r["frames"]:
             stood.setdefault((r["house"], cell(*f[1:3])), set()).add(key(r)[:3])
-    far = lambda r: max(math.dist(r["frames"][0][1:3], f[1:3]) for f in r["frames"])         # noqa: E731
+
+    def far(r, until=math.inf):
+        return max(math.dist(r["frames"][0][1:3], f[1:3]) for f in r["frames"] if f[0] <= until)
+    mid = lambda v, n=1: round(statistics.median(v), n) if v else None                       # noqa: E731
     out = {}
-    mine = [r for r in rows if cause(r) == OFF_MAP]
+    mine = [r for r in rows if cause(r) == OFF_MAP and r["way_on"]["goal"]]
+    timed = [r for r in rows if cause(r) == TIME]
     for house in ("all", *sorted({r["house"] for r in mine})):
-        some, nearest, others = [r for r in mine if house in ("all", r["house"])], [], 0
+        some, nearest, others, spots = [r for r in mine if house in ("all", r["house"])], [], 0, []
         for r in some:
             goal = r["way_on"]["goal"]
-            times = [c[0] for c in r["charges"] if math.dist(c[2], goal) <= RADIUS_M]
-            nearest.append(min(math.dist(min(r["frames"], key=lambda f: abs(f[0] - t))[1:3], goal) for t in times))
+            at = lambda t: min(r["frames"], key=lambda f: abs(f[0] - t))[1:3]                 # noqa: E731
+            nearest += [min(math.dist(at(c[0]), goal) for c in r["charges"] if math.dist(c[2], goal) <= RADIUS_M)]
             others += bool(stood.get((r["house"], cell(*goal)), set()) - {key(r)[:3]})
+            far_apart = []
+            for c in r["charges"]:
+                if all(math.dist(at(c[0]), p) > CELL_M for p in far_apart):
+                    far_apart.append(at(c[0]))
+            spots.append(len(far_apart))
+        end = statistics.median(r["s"] for r in some)
         out[house] = {
-            "finds": len(some), "middle_m_from_the_goal_at_the_nearest_failure": round(statistics.median(nearest), 2),
-            "within_0.6_m_of_it": sum(n <= RADIUS_M for n in nearest),
-            "another_find_stood_on_its_goal_cell": others,
-            "middle_m_farthest_from_the_start": round(statistics.median(map(far, some)), 1),
-            "middle_percent_of_reachable_floor_known": middle([100.0 * r["reach"][1] / r["reach"][0] for r in some]),
+            "finds": len(some), "middle_m_from_the_goal_at_the_nearest_failure": mid(nearest, 2),
+            "least_m": round(min(nearest), 2), "middle_places_0.3_m_apart_where_goals_failed": mid(spots),
+            "another_find_stood_on_its_goal_cell": others if house == FIXED else None, "middle_end_s": round(end, 1),
+            "middle_m_farthest_from_the_start": mid([far(r) for r in some]),
+            "out_of_time_finds_by_then_m": mid([far(r, end) for r in timed if house in ("all", r["house"])]),
+            "middle_percent_of_reachable_floor_known": mid([100.0 * r["reach"][1] / r["reach"][0] for r in some]),
             "goals_failed": sum(len(r["charges"]) for r in some),
             "held_by_the_veto": sum("vetoed" in str(c[7]) for r in some for c in r["charges"]),
             "at": dict(Counter(str(c[7]).split(", ")[-1] for r in some for c in r["charges"]).most_common())}
-    timed = [r for r in rows if cause(r) == TIME]
-    out["out of time, for comparison"] = {"finds": len(timed), "middle_m_farthest_from_the_start":
-                                          round(statistics.median(map(far, timed)), 1) if timed else None}
     return out
 
 
@@ -684,6 +695,26 @@ def one_check(args):
     return {"house": house, "poses": 400, "in_the_picture": hits, "differ": wrong, "ways": 60, "ways_differ": wrong_ways}
 
 
+def one_room(args):
+    """Afterwards, no bar: is there a way with a free cell on every side, InflatedNav's
+    first choice, from the start to the goal of the frontier on the way to the target?"""
+    tree, row = args
+    finds, _ = _load(tree, False)
+    from sim.mock_robot import MockRobot
+    import tests.dock_sweep as dock_sweep
+    g = finds._house(row["house"], row["k"], row["seed"])
+    nav = dock_sweep.inflated_nav_class()(MockRobot(g, render=False, exact_verbs=True))
+    start, goal = tuple(row["start"]), tuple(math.floor(v / CELL_M) for v in row["way_on"]["goal"])
+    seen, q = {start}, deque([start])
+    while q:
+        c = q.popleft()
+        for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+            if n not in seen and nav._clear(n, {start, goal}):
+                seen.add(n)
+                q.append(n)
+    return {"find": list(key(row)), "room": goal in seen, "joined": goal in joined(g, start)}
+
+
 # ---------- runs ----------
 
 def read(path):
@@ -787,10 +818,18 @@ def main(argv):
     if argv[:1] == ["score"] and len(argv) == 2:
         print(json.dumps(score(read(argv[1])), indent=1))
         return
-    if argv[:1] not in (["same"], ["ceiling"], ["run"]) or not opt("--tree") or not opt("--rows"):
+    if argv[:1] not in (["same"], ["ceiling"], ["run"], ["room"]) or not opt("--tree") or not opt("--rows"):
         raise SystemExit(__doc__)
     tree, workers = str(Path(opt("--tree")).resolve()), int(opt("--workers", 4))
     _tree(tree)
+    if argv[0] == "room":
+        mine = [r for r in read(opt("--rows")) if r["set"] == "judged" and cause(r) == OFF_MAP and r["way_on"]["goal"]]
+        with ProcessPoolExecutor(workers) as ex:
+            rows = list(ex.map(one_room, [(tree, r) for r in mine]))
+        report = {"finds": len(rows), "joined": sum(r["joined"] for r in rows), "room": sum(r["room"] for r in rows)}
+        Path(argv[1]).write_text(json.dumps({**report, "rows": rows}) + "\n")
+        print(report)
+        return
     stored = stored_rows(opt("--rows").split(","))
     if argv[0] == "run":
         run(argv[1], tree, stored, int(opt("--only") or 0), workers)

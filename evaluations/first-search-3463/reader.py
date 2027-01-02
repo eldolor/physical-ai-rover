@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
 """W3's fresh reader, as it wrote it from the section's table and the raw rows alone,
-without why.py or its answers; kept as the record. Its answers are reader.json.
+without why.py or its answers; kept as the record. It read rows.jsonl, the 116 judged
+rows of why-rows.jsonl.gz less `way`, `view_state` and the like, and its answers.json is reader.json.
 
 Give each row of rows.jsonl one cause, 1-7, by the words of TABLE.md.
 Each question is asked of every thing of the target's name; one yes is enough,

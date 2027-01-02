@@ -137,6 +137,9 @@ def test_the_time_left_and_where_the_robot_stood_when_its_goals_failed(got):
     left = got["time_left"]
     assert (left[why.GIVEN_UP]["middle_s"], left[why.OFF_MAP]["middle_s"]) == (716.7, 832.0)
     after = got["afterwards"]["all"]
-    assert after["within_0.6_m_of_it"] == 0 and after["middle_m_from_the_goal_at_the_nearest_failure"] == 2.51
-    assert after["another_find_stood_on_its_goal_cell"] == 60
+    assert (after["least_m"], after["middle_m_from_the_goal_at_the_nearest_failure"]) == (0.77, 2.51)
     assert (after["held_by_the_veto"], after["goals_failed"]) == (1931, 1972)
+    assert (after["middle_m_farthest_from_the_start"], after["out_of_time_finds_by_then_m"]) == (3.3, 6.6)
+    assert got["afterwards"][why.FIXED]["another_find_stood_on_its_goal_cell"] == 35
+    room = json.loads((HERE / "room.json").read_text())
+    assert (room["finds"], room["joined"], room["room"]) == (71, 69, 2)
