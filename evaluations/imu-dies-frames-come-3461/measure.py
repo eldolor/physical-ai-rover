@@ -195,16 +195,17 @@ def edge(death, design, when="edge"):
         s.close()
 
 
-def fast(death, design, v=0.5):
+def fast(death, design, v=0.5, on=False):
     """A flat floor at speed, and a death at any moment of the drive. On today's code (`design` false) the person lets go 0.4 s after it,
-    when the design would refuse. Then 3 s of nothing but the same finger (design) or none (today): does the stop look like a dip?"""
+    when the design would refuse. Then 3 s of nothing but the same finger (design) or none (today): does the stop look like a dip?
+    `on`: the finger stays down on today's code too, and the robot drives on."""
     s = Stack(design=design)
     try:
         die, t0, died, x, rows = random.uniform(0.3, 1.3), now(), None, None, []
         while now() - t0 < die + 3.4:
             if died is None and now() - t0 >= die:
                 died = s.imu(death)
-            if design or died is None or now() - died < 0.4:
+            if on or design or died is None or now() - died < 0.4:
                 s.wheels(v)
             else:
                 s.wheels(0.0)
@@ -218,7 +219,8 @@ def fast(death, design, v=0.5):
         s.close()
 
 
-CASES = {**{f"fast {d} {v}": (fast, d, v) for d in ("ok", "zeros", "hold", "accel0", "gyro") for v in (0.3, 0.5)}, **{f"stand {d}": (stand, d) for d in DEATHS}, **{f"start {d}": (stand, d, d) for d in ("zeros", "hold")}, **{f"edge {d}": (edge, d) for d in DEATHS},
+CASES = {**{f"fast {d} {v}": (fast, d, v) for d in ("ok", "zeros", "hold", "accel0", "gyro") for v in (0.3, 0.5)},
+         **{f"faston {d} 0.5": (fast, d, 0.5, True) for d in ("zeros", "hold", "gyro")}, **{f"stand {d}": (stand, d) for d in DEATHS}, **{f"start {d}": (stand, d, d) for d in ("zeros", "hold")}, **{f"edge {d}": (edge, d) for d in DEATHS},
          **{f"tip {d}": (edge, d, "tip") for d in ("ok", "zeros", "hold", "accel0", "gyro")}, **{f"verb {d}": (edge, d, "verb") for d in ("ok", "zeros", "hold")},
          **{f"seen {d}": (edge, d, "seen") for d in ("ok", "hold")}}
 
