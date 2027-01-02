@@ -133,13 +133,18 @@ def test_w5_every_second_finds_target_can_be_seen_and_reached():
     assert (w5["can_be_seen_and_reached"], w5["second_finds"]) == (120, 120)
 
 
-def test_the_time_left_and_where_the_robot_stood_when_its_goals_failed(got):
+def test_the_time_left_and_where_the_robot_stood_when_its_goals_failed(rows, got):
     left = got["time_left"]
     assert (left[why.GIVEN_UP]["middle_s"], left[why.OFF_MAP]["middle_s"]) == (716.7, 832.0)
     after = got["afterwards"]["all"]
     assert (after["least_m"], after["middle_m_from_the_goal_at_the_nearest_failure"]) == (0.77, 2.51)
-    assert (after["held_by_the_veto"], after["goals_failed"]) == (1931, 1972)
+    assert (after["held_by_the_veto"], after["failures_charged"]) == (1931, 1972)
     assert (after["middle_m_farthest_from_the_start"], after["out_of_time_finds_by_then_m"]) == (3.3, 6.6)
     assert got["afterwards"][why.FIXED]["another_find_stood_on_its_goal_cell"] == 35
     room = json.loads((HERE / "room.json").read_text())
-    assert (room["finds"], room["joined"], room["room"]) == (71, 69, 2)
+    off = {why.key(r): r for r in rows if r["set"] == "judged" and why.cause(r) == why.OFF_MAP}
+    assert {tuple(r["find"]) for r in room["rows"]} == off.keys() and room["finds"] == len(off) == 71
+    assert [sum(r["from_the_start"][i] for r in room["rows"]) for i in (0, 1)] == [69, 2]
+    each = [w for r in room["rows"] for w in r["from_each_failure"]]
+    assert [len(each), *(sum(w[i] for w in each) for i in (0, 1))] == [216, 210, 0]
+    assert room["from_each_failure"] == {"failures": 216, "a_path": 210, "a_path_with_room": 0}

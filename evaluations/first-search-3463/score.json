@@ -346,7 +346,7 @@
    "middle_m_farthest_from_the_start": 3.3,
    "out_of_time_finds_by_then_m": 6.6,
    "middle_percent_of_reachable_floor_known": 15.8,
-   "goals_failed": 1972,
+   "failures_charged": 1972,
    "held_by_the_veto": 1931,
    "at": {
     "scan_footprint": 1529,
@@ -366,7 +366,7 @@
    "middle_m_farthest_from_the_start": 4.2,
    "out_of_time_finds_by_then_m": 7.5,
    "middle_percent_of_reachable_floor_known": 11.3,
-   "goals_failed": 1307,
+   "failures_charged": 1307,
    "held_by_the_veto": 1283,
    "at": {
     "scan_footprint": 1120,
@@ -385,7 +385,7 @@
    "middle_m_farthest_from_the_start": 2.3,
    "out_of_time_finds_by_then_m": 7.4,
    "middle_percent_of_reachable_floor_known": 12.1,
-   "goals_failed": 424,
+   "failures_charged": 424,
    "held_by_the_veto": 422,
    "at": {
     "scan_footprint": 339,
@@ -404,7 +404,7 @@
    "middle_m_farthest_from_the_start": 1.5,
    "out_of_time_finds_by_then_m": null,
    "middle_percent_of_reachable_floor_known": 57.8,
-   "goals_failed": 241,
+   "failures_charged": 241,
    "held_by_the_veto": 226,
    "at": {
     "floor_band": 156,

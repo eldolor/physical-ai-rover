@@ -12,7 +12,7 @@ the mission took, takes no frame, draws no number and passes no time.
     python evaluations/first-search-3463/why.py score   OUT.jsonl.gz
     python evaluations/first-search-3463/why.py room    OUT.json     --tree TREE --rows OUT.jsonl.gz
 
-`--rows` are the stored rows of 3.460 at 162dd726, TREE the commit that made
+`--rows` are the stored rows of 3.460 at 162dd726 (for `room`, this run's own), TREE the commit that made
 them. `same` is W2, `ceiling` W5, `score` W1, W4 and the table. `run` skips the
 finds OUT already holds; each job's rows are one gzip member, written when it
 ends. The causes, their order and the bars are the section's, written before
@@ -234,7 +234,7 @@ def afterwards(rows, everyone):
             "middle_m_farthest_from_the_start": mid([far(r) for r in some]),
             "out_of_time_finds_by_then_m": mid([far(r, end) for r in timed if house in ("all", r["house"])]),
             "middle_percent_of_reachable_floor_known": mid([100.0 * r["reach"][1] / r["reach"][0] for r in some]),
-            "goals_failed": sum(len(r["charges"]) for r in some),
+            "failures_charged": sum(len(r["charges"]) for r in some),
             "held_by_the_veto": sum("vetoed" in str(c[7]) for r in some for c in r["charges"]),
             "at": dict(Counter(str(c[7]).split(", ")[-1] for r in some for c in r["charges"]).most_common())}
     return out
@@ -696,23 +696,32 @@ def one_check(args):
 
 
 def one_room(args):
-    """Afterwards, no bar: is there a way with a free cell on every side, InflatedNav's
-    first choice, from the start to the goal of the frontier on the way to the target?"""
+    """Afterwards, no bar: to the goal of the frontier on the way to the target, is
+    there a path for the harness's planner, and one with a free cell on every side
+    (InflatedNav's first choice)? Asked from the start, and from where the robot
+    stood at each failure charged there."""
     tree, row = args
     finds, _ = _load(tree, False)
     from sim.mock_robot import MockRobot
     import tests.dock_sweep as dock_sweep
     g = finds._house(row["house"], row["k"], row["seed"])
     nav = dock_sweep.inflated_nav_class()(MockRobot(g, render=False, exact_verbs=True))
-    start, goal = tuple(row["start"]), tuple(math.floor(v / CELL_M) for v in row["way_on"]["goal"])
-    seen, q = {start}, deque([start])
-    while q:
-        c = q.popleft()
-        for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
-            if n not in seen and nav._clear(n, {start, goal}):
-                seen.add(n)
-                q.append(n)
-    return {"find": list(key(row)), "room": goal in seen, "joined": goal in joined(g, start)}
+    place = row["way_on"]["goal"]
+    goal = tuple(math.floor(v / CELL_M) for v in place)
+
+    def ways(start):
+        seen, q = {start}, deque([start])
+        while q:
+            c = q.popleft()
+            for n in ((c[0] + 1, c[1]), (c[0] - 1, c[1]), (c[0], c[1] + 1), (c[0], c[1] - 1)):
+                if n not in seen and nav._clear(n, {start, goal}):
+                    seen.add(n)
+                    q.append(n)
+        return [goal not in g.objects and goal in joined(g, start), goal not in g.objects and goal in seen]
+    at = [min(row["frames"], key=lambda f: abs(f[0] - c[0]))[1:3] for c in row["charges"]
+          if math.dist(c[2], place) <= RADIUS_M]
+    return {"find": list(key(row)), "object_on_the_goal": g.objects.get(goal), "from_the_start": ways(tuple(row["start"])),
+            "from_each_failure": [ways((math.floor(x / CELL_M + 1e-6), math.floor(y / CELL_M + 1e-6))) for x, y in at]}
 
 
 # ---------- runs ----------
@@ -826,7 +835,12 @@ def main(argv):
         mine = [r for r in read(opt("--rows")) if r["set"] == "judged" and cause(r) == OFF_MAP and r["way_on"]["goal"]]
         with ProcessPoolExecutor(workers) as ex:
             rows = list(ex.map(one_room, [(tree, r) for r in mine]))
-        report = {"finds": len(rows), "joined": sum(r["joined"] for r in rows), "room": sum(r["room"] for r in rows)}
+        each = [w for r in rows for w in r["from_each_failure"]]
+        report = {"finds": len(rows), "from_the_start": {"a_path": sum(r["from_the_start"][0] for r in rows),
+                                                         "a_path_with_room": sum(r["from_the_start"][1] for r in rows)},
+                  "from_each_failure": {"failures": len(each), "a_path": sum(w[0] for w in each),
+                                        "a_path_with_room": sum(w[1] for w in each)},
+                  "an_object_on_the_goal": sum(bool(r["object_on_the_goal"]) for r in rows)}
         Path(argv[1]).write_text(json.dumps({**report, "rows": rows}) + "\n")
         print(report)
         return
