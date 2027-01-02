@@ -274,7 +274,7 @@ class InventoryStore:
             _local_done(out["local"] is not None, "; ".join(out["errors"]) or None)
             _local_done = None
         if self.bucket and from_perception(report):
-            logger.info("inventory %s: saved on this disk; real sightings, so not uploaded from here", mission_id)
+            logger.info("inventory %s: real sightings, so not uploaded from here", mission_id)
         elif self.bucket:
             key = f"{self.prefix}/{self.robot}/{name}"
             try:

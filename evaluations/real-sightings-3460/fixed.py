@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 import finds  # noqa: E402
 
 SEEDS = (4620, 4621)
-CODE = ("brain", "control", "sim", "robot", "world", "config", "tests/dock_sweep.py",
-        "evaluations/real-sightings-3460/*.py")
+CODE = ("brain", "control", "sim", "robot", "world", "config", "bodies", "tests",
+        "tools/plan_section.py", "evaluations/real-sightings-3460/*.py")
 
 
 def commit():

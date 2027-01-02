@@ -1807,3 +1807,20 @@ def test_the_check_refuses_code_no_commit_names(monkeypatch):
         fixed.commit()
     said["status"] = ""
     assert fixed.commit() == "abc"
+    assert {"bodies", "tests"} <= set(fixed.CODE)           # the finds read the body, and drive a class in tests/
+
+
+def test_the_check_on_the_fixed_code_is_recorded():
+    """Simulator, no detector, the tuning seeds: a check, not a counted run."""
+    fixed, _ = _fixed()
+    here = Path(fixed.__file__).parent
+    got = {s: fixed.compare([json.loads(x) for x in (here / f"fixed-{s}.jsonl").read_text().splitlines()])
+           for s in fixed.SEEDS}
+    for s, before, after, moving, gained in ((4620, ([86, 86], [86, 113]), ([90, 90], [90, 113]), (2283, 2039), 4),
+                                             (4621, ([88, 88], [88, 115]), ([90, 91], [90, 117]), (2381, 2174), 2)):
+        g = got[s]
+        assert g["holds"] == {"bar2": True, "bar3": True, "bar11": True}
+        assert g["code"].startswith("51c0af852")
+        assert ((g["before"]["bar11"], g["before"]["bar12"]), (g["after"]["bar11"], g["after"]["bar12"])) == (before, after)
+        assert (g["before"]["detections_moving"], g["after"]["detections_moving"]) == moving
+        assert g["changed"] == {"path": 0, "outcome": 0} and g["held"] == {"gained": gained, "lost": 0}
