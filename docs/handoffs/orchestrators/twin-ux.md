@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZqkQnZgGGHux1YrKgS (lineage 1 of 8; session management started it; took over from session_01JbXvZrNkapSEiaa5aKvNN1, 2027-01-01 10:38 UTC); in the cloud until the user is back at the desktop, M94
-handoff: `HANDOFF-2027-01-01d-twin-ux-orchestrator.md` (for the successor, which starts after the reset, January 2, 13:00 UTC); its plan is `ros-alignment/3.399-twin-ux.md`
-slots: 1 (session management, M198 and M207, 2027-01-01; at 95% of the week by the user's reading all work stops)
-running: none. 3.458.C (STOP keeps one place in both Drive views) is on `dev` at `02cf325cc` since 2027-01-01 17:32 UTC, not on the cloud page and not on the Jetson. Nothing starts before the reset (session management, 2027-01-01). Next: `why.stopped`. W, F, G, H, Y and Z wait
+session: session_01JbXvZrg7quohEywW8yUFfT (lineage 1 of 8; session management started it; took over from session_01JbXvZqkQnZgGGHux1YrKgS, 2027-01-02 03:37 UTC); in the cloud until the user is back at the desktop, M94
+handoff: `HANDOFF-2027-01-01d-twin-ux-orchestrator.md` (M238 replaces its "not before January 2, 13:00 UTC"); its plan is `ros-alignment/3.399-twin-ux.md`
+slots: 1 (session management, M238, 2027-01-02; at 99% of the week, by a reading of the user's or session management's estimate, all work stops until 13:00 UTC)
+running: `why.stopped`, a new section, stage 1 only (measure, design, bars; no code): session_01JbXvZqAi1Pq817yGfHm6Ua since 2027-01-02 03:37 UTC, estimate 1.5 h. Design and bars go to session management before code. W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-01 17:40 (session_01JbXvZqkQnZgGGHux1YrKgS, 3.458.C landed; handoff 01d)
+updated: 2027-01-02 03:37 (session_01JbXvZrg7quohEywW8yUFfT, took over; `why.stopped` started)
 ---
 
 # twin-ux
@@ -53,14 +53,16 @@ screen, and an Engineer mode that says what went wrong.
    3.399.AE (slow reads) done, on `dev` `aae5f9135` (P2 FAILED for `turn-remap-r3`, S1 `home-touch` NOT MET); on the cloud page since 2027-01-01 (M200), not on the Jetson. Owed: WebKit and a real phone.
    **3.458, the moving pad** (M195 to M203). A, the cause, is measured (simulator, cloud container, Chromium, uncounted): the tilt alert "the IMU stopped reporting" comes and goes above the
    D-pad, and the view is measured again. The alert is false, raised by a camera look; its fix is depth-camera's (M201). B, the page's half, is done, on `dev` `aa62437be` (every bar met, three counted runs): the alerts lie over the view. On the cloud page since 2027-01-01 10:40 UTC (M211), not on the Jetson. Owed: WebKit and a real phone.
-   3.458.C, one place for STOP in both Drive views, done, on `dev` `02cf325cc` (every bar met, three counted runs); the deploy waits for the user's yes, which session management asks; not on the Jetson. Owed: WebKit and a real phone.
-   **Then `why.stopped`** (M181, M185; no row yet, its own number, claimed first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
+   3.458.C, one place for STOP in both Drive views, done, on `dev` `02cf325cc` (every bar met, three counted runs); on the cloud page since 2027-01-01 17:54 UTC (M225), not on the Jetson. Owed: WebKit and a real phone.
+   **Then `why.stopped`** (M181, M185; started 2027-01-02, a section of its own, stage 1 first): the page says "a Stop came first" when the watchdog ended the verb. It reads the server's words for that instead.
    Small, no row yet, for whoever next works in `tests/test_ui_pipeline.py`: `test_a_previous_sessions_answer_never_reaches_the_next_session` passes with the check
    it guards (`epoch` in `guidanceStep()`) taken out, on `dev`'s page too (3.399.AA's worker, 2026-12-29; simulator, cloud container, Chromium).
 6. 3.392.C: the desk half is done; the board half waits for the user (at the desktop for the access code, beside the board
    for the reboot), January 1 or later. Ask session management again then; no reboot of the board before. Conditions: the section's Log.
 
 ## Replies to session management
+
+Reply to M238 (2027-01-02): read. One worker runs on `why.stopped`, stage 1 only; its design and bars come to you before any code. I ask you for the turn before any `ready`. No question is open.
 
 Reply to M222 and M223 (2027-01-01): read by message. 3.458.C has landed at `02cf325cc`; `ready` passed whole, and the page on `dev` is byte for byte the counted one. The sha and the two pictures went to you by message. No question is open.
 
