@@ -124,23 +124,25 @@ def lost(goals):
 def read(name, house):
     path = EVALS / name
     m, walls = missions(path)[0], wall_refusals(path)
+    small = [g for g in m["goals"] if g["kind"] == "small_room" and "end" in g]
     goals = [g for g in m["goals"] if g["kind"] in ("frontier", "view") and "end" in g]
-    for g in goals:
+    for g in goals + small:
         mine = [(t, tag) for t, tag in walls if g["t"] <= t <= g["end"]]
         held = runs([t for t, _ in mine])
         # Explore ends a goal at 3 s by its own clock, so its last refusal can be a period short of 3 s.
-        stalled = any(g["t"] <= t <= g["end"] + 1.0 and s in WALLS for t, s in m["vetoes"])
+        # It logs the stall before the goal's end, so none of a goal's own comes after it.
+        stalled = any(g["t"] <= t <= g["end"] and s in WALLS for t, s in m["vetoes"])
         g["held"] = bool(held) or stalled
         at_the_end = any(g["end"] - r[1] <= 2.0 for r in held) or stalled
         g["far"] = (g["state"] in FAILED and at_the_end and None not in g["at"]
                     and math.dist(g["at"], g["goal"]) > FAR_M)
     end = m["end"] or max(g["end"] for g in goals)
-    small = [g for g in m["goals"] if g["kind"] == "small_room" and "end" in g]
     return {"run": name, "house": house, "hours": round((end - m["t0"]) / 3600, 3), "goals": len(goals),
             "reached": sum(g["state"] == "succeeded" for g in goals), "far_holds": sum(g["far"] for g in goals),
             "held_at_all": sum(g["held"] for g in goals), "lost_to_far_holds": lost([g for g in goals if g["far"]]),
             "lost_to_any_hold": lost([g for g in goals if g["held"]]),
             "small_room_goals": len(small), "small_room_reached": sum(g["state"] == "succeeded" for g in small),
+            "small_room_held": sum(g["held"] for g in small),
             "wall_refusals": dict(Counter(tag for t, tag in walls if m["t0"] <= t <= end).most_common())}
 
 
@@ -160,7 +162,13 @@ def pooled(rows):
     hours, goals = sum(r["hours"] for r in rows), sum(r["goals"] for r in rows)
     out = {"runs": len(rows), "hours": round(hours, 2), "goals": goals, "reached": sum(r["reached"] for r in rows),
            "small_room_goals": sum(r["small_room_goals"] for r in rows),
-           "small_room_reached": sum(r["small_room_reached"] for r in rows)}
+           "small_room_reached": sum(r["small_room_reached"] for r in rows),
+           "small_room_held": sum(r["small_room_held"] for r in rows)}
+    held = sum(r["held_at_all"] for r in rows) + out["small_room_held"]
+    out["reached_percent"] = round(100 * out["reached"] / goals, 1)
+    out["with_small_rooms"] = {
+        "goals": goals + out["small_room_goals"], "held_an_hour": round(held / hours, 1),
+        "reached_percent": round(100 * (out["reached"] + out["small_room_reached"]) / (goals + out["small_room_goals"]), 1)}
     for what in ("far_holds", "held_at_all", "lost_to_far_holds", "lost_to_any_hold"):
         n = sum(r[what] for r in rows)
         out[what] = {"n": n, "an_hour": round(n / hours, 1), "at_most_an_hour": round(upper(n) / hours, 1)}

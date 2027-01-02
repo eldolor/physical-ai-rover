@@ -7,6 +7,13 @@
    "reached": 578,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
+   "reached_percent": 84.1,
+   "with_small_rooms": {
+    "goals": 687,
+    "held_an_hour": 18.2,
+    "reached_percent": 84.1
+   },
    "far_holds": {
     "n": 16,
     "an_hour": 3.0,
@@ -35,6 +42,13 @@
    "reached": 171,
    "small_room_goals": 8,
    "small_room_reached": 8,
+   "small_room_held": 0,
+   "reached_percent": 85.1,
+   "with_small_rooms": {
+    "goals": 209,
+    "held_an_hour": 17.4,
+    "reached_percent": 85.6
+   },
    "far_holds": {
     "n": 0,
     "an_hour": 0.0,
@@ -63,6 +77,13 @@
    "reached": 31,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
+   "reached_percent": 55.4,
+   "with_small_rooms": {
+    "goals": 56,
+    "held_an_hour": 9.5,
+    "reached_percent": 55.4
+   },
    "far_holds": {
     "n": 2,
     "an_hour": 3.8,
@@ -142,6 +163,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 5520,
     "depth_grid": 7
@@ -159,6 +181,7 @@
    "lost_to_any_hold": 1,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 8337,
     "depth_grid": 10
@@ -176,6 +199,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 6002,
     "depth_grid": 3279
@@ -193,6 +217,7 @@
    "lost_to_any_hold": 1,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 6167,
     "depth_grid": 11
@@ -210,6 +235,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 3048,
     "depth_grid": 12
@@ -227,6 +253,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 2439
    }
@@ -243,6 +270,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 2009
    }
@@ -259,6 +287,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 4303
    }
@@ -275,6 +304,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 5056,
     "depth_grid": 21
@@ -292,6 +322,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 3778
    }
@@ -308,6 +339,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 3206,
     "depth_grid": 95
@@ -325,6 +357,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 4936,
     "depth_grid": 187
@@ -342,6 +375,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "depth_grid": 1186,
     "scan_footprint": 989
@@ -359,6 +393,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 5841,
     "depth_grid": 22
@@ -376,6 +411,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 8075,
     "depth_grid": 2
@@ -393,6 +429,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 2827,
     "depth_grid": 733
@@ -410,6 +447,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 2298,
     "depth_grid": 466
@@ -427,6 +465,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 4617,
     "depth_grid": 6
@@ -444,6 +483,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 4709,
     "floor_band": 41,
@@ -462,6 +502,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 3113,
     "floor_band": 1187,
@@ -480,6 +521,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 3930,
     "depth_grid": 43,
@@ -498,6 +540,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 3,
    "small_room_reached": 3,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 1833,
     "floor_band": 674,
@@ -516,6 +559,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 3,
    "small_room_reached": 3,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 1782,
     "floor_band": 753
@@ -533,6 +577,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 2,
    "small_room_reached": 2,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 2571,
     "floor_band": 690,
@@ -551,6 +596,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "depth_grid": 424,
     "scan_footprint": 14,
@@ -569,6 +615,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 266,
     "depth_grid": 113,
@@ -587,6 +634,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "depth_grid": 108,
     "scan_footprint": 29
@@ -604,6 +652,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "floor_band": 63,
     "scan_footprint": 28,
@@ -622,6 +671,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "depth_grid": 15
    }
@@ -638,6 +688,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 150,
     "floor_band": 147,
@@ -658,6 +709,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 98,
     "depth_grid": 87,
@@ -677,6 +729,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {},
    "why_not": "3: on a saved map"
   },
@@ -692,6 +745,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "scan_footprint": 260,
     "floor_band": 38,
@@ -711,6 +765,7 @@
    "lost_to_any_hold": 10,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "floor_band": 12930,
     "scan_footprint": 1624
@@ -729,6 +784,7 @@
    "lost_to_any_hold": 8,
    "small_room_goals": 0,
    "small_room_reached": 0,
+   "small_room_held": 0,
    "wall_refusals": {
     "floor_band": 2185,
     "scan_footprint": 647
@@ -747,6 +803,7 @@
    "lost_to_any_hold": 0,
    "small_room_goals": 16,
    "small_room_reached": 0,
+   "small_room_held": 3,
    "wall_refusals": {
     "scan_footprint": 910,
     "floor_band": 374,
