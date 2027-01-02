@@ -527,7 +527,8 @@ class Landmark:
     not_found: dict = field(default_factory=dict)
     _absent: dict = field(default_factory=dict)
     # 3.460.C: SIGHT_PERCEPTION once a real detector has fed it, for good: a
-    # report holding one is never uploaded (`control/inventory_store.py`).
+    # `control/inventory_store.py` uploads nothing of a report holding one. The
+    # board's own backup is a separate path (that module's docstring).
     sight: Optional[str] = None
     _sx: float = 0.0
     _sy: float = 0.0

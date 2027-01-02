@@ -1767,3 +1767,43 @@ def test_a_sample_with_a_hole_meets_nothing():
 def test_one_wrong_row_fails_its_bar(more, bar):
     finds = _finds()
     assert _met(finds.score(_find_rows(finds, **more)))[bar] is False
+
+
+# ---------- the check after the rounding fix ----------
+
+def _fixed():
+    import importlib.util
+    here = Path(__file__).resolve().parents[1] / "evaluations" / "real-sightings-3460"
+    spec = importlib.util.spec_from_file_location("fixed_3460", here / "fixed.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rows = [json.loads(x) for x in (here / "finds-4620.jsonl").read_text().splitlines()]
+    return mod, [{**r, "code": "c"} for r in rows if r["arm"] == "sight" and r["find"] == "first"]
+
+
+def test_the_check_says_which_bar_missed_and_fails(tmp_path, capsys):
+    fixed, rows = _fixed()
+    out = tmp_path / "rows.jsonl"
+
+    def says(rows):
+        out.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        fixed.main(["compare", str(out)])
+    says(rows)
+    assert json.loads(capsys.readouterr().out)["changed"] == {"path": 0, "outcome": 0}
+    with pytest.raises(SystemExit, match="MISSED on seed 4620: bar3$"):
+        says([{**rows[0], "tally": {**rows[0]["tally"], "no_answer_changed": 1}}, *rows[1:]])
+    with pytest.raises(SystemExit, match="MISSED on seed 4620: bar11$"):
+        says([{**r, "reported_right": 0} for r in rows])
+    for bad in (rows[1:], [{**rows[0], "code": "d"}, *rows[1:]], [{**rows[0], "low": "off"}, *rows[1:]], []):
+        with pytest.raises(SystemExit, match="^(?!MISSED)"):
+            says(bad)
+
+
+def test_the_check_refuses_code_no_commit_names(monkeypatch):
+    fixed, _ = _fixed()
+    said = {"status": " M brain/inventory.py\n", "rev-parse": "abc\n"}
+    monkeypatch.setattr(fixed.subprocess, "run", lambda cmd, **kw: SimpleNamespace(stdout=said[cmd[3]]))
+    with pytest.raises(SystemExit, match="brain/inventory.py"):
+        fixed.commit()
+    said["status"] = ""
+    assert fixed.commit() == "abc"

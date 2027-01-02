@@ -117,8 +117,9 @@ _LOCAL_ONLY_ROW_KEYS = ("carried", "seen_seq", "height_m", "range_from", "not_fo
 def from_perception(report) -> bool:
     """3.460.C: whether a real detector fed this report, or any landmark in it
     (`sight`, set by `Inventory` and carried with the landmark). Real names and
-    places in a home: kept on this disk, never uploaded, so once a chain holds
-    one its later reports stay here too, whoever feeds them."""
+    places in a home: this module uploads nothing of them, so once a chain holds
+    one its later reports are not uploaded from here either, whoever feeds them.
+    The board's own backup is a separate path (the module's docstring)."""
     if not isinstance(report, dict):
         return False
     rows = [d for key in ("reported", "candidates") for d in report.get(key) or []]
@@ -273,7 +274,7 @@ class InventoryStore:
             _local_done(out["local"] is not None, "; ".join(out["errors"]) or None)
             _local_done = None
         if self.bucket and from_perception(report):
-            logger.info("inventory %s: kept on this disk, real sightings are not uploaded", mission_id)
+            logger.info("inventory %s: saved on this disk; real sightings, so not uploaded from here", mission_id)
         elif self.bucket:
             key = f"{self.prefix}/{self.robot}/{name}"
             try:
