@@ -216,7 +216,7 @@ def chance():
                     met += up - down >= need * n - 1e-9 and _tail(up, up + down) <= 0.05
                 out[f"{name}: {n} pairs, +{need:.2f} and p <= 0.05; swap {swap:.2f}, true +{true:.2f}"] = \
                     round(met / (DRAWS // 10), 3)
-    for name, n, more in (("wrong arrivals", 120, .05), ("finds with a blocked turn", 480, .05)):
+    for name, n, more in (("wrong arrivals", 240, .05), ("finds with a blocked turn", 480, .05)):
         for swap in (.05, .10):
             for true in (0., .05, .10):
                 rng, met = random.Random(f"{name}{swap}{true}"), 0
