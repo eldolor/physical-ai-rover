@@ -1,0 +1,29 @@
+met    new / watchdog: 20 of 20, void 0
+met    new / pressed: 20 of 20, void 0
+met    new / ended: 20 of 20, void 0
+met    new / brain-stop: 20 of 20, void 1
+met    new-page-old-server / watchdog: 20 of 20, void 0
+met    new-page-old-server / pressed: 20 of 20, void 0
+met    new-page-old-server / ended: 20 of 20, void 0
+met    new-page-old-server / brain-stop: 20 of 20, void 0
+met    old-page-new-server / watchdog: 5 of 5, void 0
+met    old-page-new-server / pressed: 5 of 5, void 0
+met    old-page-new-server / ended: 5 of 5, void 0
+met    old-page-new-server / brain-stop: 5 of 5, void 0
+met    control / watchdog: 5 of 5, void 0
+met    control / pressed: 5 of 5, void 0
+met    control / ended: 5 of 5, void 0
+met    control / brain-stop: 5 of 5, void 0
+met    engineer / watchdog: 5 of 5, void 0
+met    engineer / pressed: 5 of 5, void 0
+met    engineer / ended: 5 of 5, void 0
+met    engineer / brain-stop: 5 of 5, void 0
+met    4 a person's STOP called the watchdog's: of 80
+met    4 a Stop that nobody pressed: of 80
+met    9 unchanged / watchdog: 0 differ, 1 form in the control []
+met    9 unchanged / pressed: 0 differ, 1 form in the control []
+met    9 unchanged / ended: 0 differ, 1 form in the control []
+met    9 unchanged / brain-stop: 0 differ, 1 form in the control []
+met    8 wheels: 200 posts, 0 not answered, 6 answered stopped, 0 of them do not name the watchdog
+void runs: {'new/brain-stop: the turn drove': 1}
+commits: {'{"branch": "aa61ec23e3a67d02864a72458456405513a8206f", "dev": "6a7437df556bb019e13d317410511cedfca8adec"}'} misses: []

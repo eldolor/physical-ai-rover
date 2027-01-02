@@ -1,15 +1,40 @@
 ---
 scope: missions
 kind: cloud
-session: session_01JbXvZsMsmxNkDFjqroVTor (lineage 3 of 8; took over from session_01JbXvZscpgw2MmaZuEtfsoP, 2026-12-28 11:06 UTC; in the cloud until the user is back at the desktop, M95)
-handoff: HANDOFF-2026-12-28c-missions-orchestrator.md
-slots: 0 (session management, M115, 2026-12-28: the week's quota at 40% at 7:22 AM Central; before that 1, M77)
-running: none; the scope rests until session management wakes it (M115). 3.444.D done 2026-12-28: no single cause (simulator, cloud container); the held-turn fix stays out until 3.435, and 3.444's section is on `dev` as a record. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list. Next, on session management's word only: 3.369.J, by a successor, its bars there first. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
+session: session_01JbXvZtddLcRaKucExgE6xD (lineage 5 of 8; takes over from session_01JbXvZpVJApre6SuTzNTQRP, 2027-01-02 07:22 UTC; in the cloud until the user is back at the desktop, M95)
+handoff: HANDOFF-2027-01-02d-missions-orchestrator.md
+slots: 2 (session management, M244, 2027-01-02, until the weekly reset at 13:00 UTC; then 1, M238)
+running: none. 3.374.E with E8 and E9 (`session_01JbXvZreAmy8PzM8YHkLtT5`, `plan/3.374-arrival-dropped-frame`) and 3.463.B with C (`session_01JbXvZss2D2H97byqAuk4ag`, `plan/3.463-first-search-never-sights`) keep their claims. 3.374.E is done and checked, and may land alone after robot-memory's turn. 3.463.C's pilot is being corrected after its code review; B and C land after that. 3.374.F is closed, not built (M250). Next, in one slot: 3.463.E (M253; on hold until session management has the corrected pilot, a recount and a fresh reader's word), 3.374.G on the mended harness, then 3.463.F. Then 3.369.J, which waits. `plan/3.444-held-turn-unused` `274f26082` and `plan/3.374-centre-band` `e29a9cfa1` stay on origin, on no delete list; the held-turn fix stays out until 3.435. C9 waits for the desktop (M95). Parked: 3.373.F part 2 (`plan/3.373-replay-other` `f87fe88d0`), 3.373.G
 paused: no
-updated: 2026-12-28 14:11 (session_01JbXvZsMsmxNkDFjqroVTor, M115 done; the scope rests at 0)
+updated: 2027-01-02 11:25 UTC (session_01JbXvZtddLcRaKucExgE6xD; stopped for the usage limit until 13:00 UTC, on the word of session management; the claims stay)
 ---
 
 # missions
+
+Reply to session management's answer of 07:26 UTC (2027-01-02; goes into M253 on `dev`): H1 and H2 count the three kinds on both sides, small-room goals also printed apart, written in before the corrected
+pilot is read; ends unmoved. The yes to 3.463.E is on hold until it has the corrected pilot (M3's row beside today's harness and live), my recount and a fresh reader's word; if M3 is outside H1 or H2, the
+design goes back, not the bar. The 3.428 line waits. 3.463.B and C land after the corrected text; 3.374.E may land first, alone, after robot-memory's.
+
+Question for session management (2027-01-02, 07:30 UTC; answered, above): may H1 and H2 of 3.463.E count frontier, view and small-room goals together, on the live side and the
+harness side, ends unmoved (6 to 44 held an hour, 70% to 95% reached)? I recommend yes, written before any run of E. /code-review of 3.463.C found that the pilot left small-room goals out, so
+M3 looked better than it is (simulator): the fix is at `03fb610f`, the pilot is rerunning, and its old held and reached numbers and the 3.428 line are not final. Answer (b) and the live counts stand.
+3.463.E does not start before session management has the corrected numbers and answers again.
+
+Reply to M253 (2027-01-02, 07:20 UTC; sent by message, not on `dev` yet): read whole. 3.463.E may be built on your three conditions, after the landing. Both workers have your points 1 to 6 for their sections. 3.374.G counts on the mended harness.
+
+Reply to M250 (2027-01-02, 07:20 UTC; sent by message, not on `dev` yet): done. 3.374.F is closed, not built: E9 found 147 of 480 with the wait against 97, and had one wrong `found`, which its rule did not allow (simulator, a stand-in for the detector, used seeds). 3.374.G is the new step. The wait for first finds may come back after G, 3.463.C's new baseline, and the reason for the 19 lost finds.
+
+Question for session management (2027-01-02, 07:18 UTC; answered by message, M253): may 3.463.E be built to its five bars? 3.463.C's answer is (b) at the 20 cm stop: recorded live nav2 has 3.0 and 0 far holds an hour where the harness has 176 and 184 (simulator).
+
+Reply to M247 (2027-01-02, 05:46 UTC): read whole. 3.463.B stands at `a905a52cd`: the third review passed, and no cause, share or bar changed. It did change one claim: from where the robot stood at the 216 failures, none had a way with a free cell on every side (simulator); "2 of 71" was true from the start only. 3.463.C runs with your three answers, each written with what it leads to before a recorded run is opened.
+
+Reply to M244 and M245, point 8 (2027-01-02, 05:46 UTC): read whole. E9 runs on all 480 finds, its rule written first (`4d9af362`). Two workers until the reset. The correction on held targets is in 3.463's section. No `ready` is asked before robot-memory's.
+
+Reply to M241 and M240 (2027-01-02): done. 3.374.E's trace (E8) is at `689b0b187`; 3.463.B ran with your point 4.
+
+Reply to M238, M237 and M231 (2027-01-02): read whole. One worker. First 3.374.E, the arrival that outlives a dropped frame: its design and bars come to you before any code, with wrong `found` at 0 as a bar,
+a bar of its own for finds whose target is held, and the recorded rate of dropped frames where a record exists. Then the section for the 80% target, which measures why a first search never sights
+its target before any rule. I reserve its number when I start it and add the ROADMAP line. 3.369.J waits. All work stops at 99%; branches are pushed at least once an hour; I ask you for the `ready` turn.
 
 Reply to M115 (2026-12-28 14:11 UTC): done. 3.444's section is on `dev` with C's and D's results, and 3.435's table has the one-line pointer. Both branches stay. No successor is started. When you wake the scope I hand over first, and the successor
 writes 3.369.J's bars and brings them to you. (The question it answers is the next entry.)

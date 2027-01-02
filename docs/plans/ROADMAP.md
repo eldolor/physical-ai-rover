@@ -58,6 +58,7 @@ None of this needs the Rover.
 | Search and perception | The Rover's missions kept as replayable walks | 3.357.A, 3.363.A |
 | Search and perception | The search's spin guard, explore as the default search, the turn ratio | 3.353.C, 3.353.E, 3.353.I |
 | Search and perception | The mission backlog from the Rover's first runs, in its order | 3.370 |
+| Search and perception | Why a first search never sights its target, toward 80% of second searches found (33 of 120 now, in the simulator with no detector) | 3.463.B to D |
 | Hardware | Steady state and latencies on the Jetson | 3.136.B, 3.136.C |
 | Hardware | A chaos soak: 40+ injected faults | 3.135.D |
 | Hardware | Running on the charger with no power dip | 3.137.D |
