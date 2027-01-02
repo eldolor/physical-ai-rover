@@ -1,0 +1,3 @@
+{"death": "hold", "before_m": 0.172, "wheels_stopped_after_s": 0.34, "gone_m": 0.058, "answer": {"executed": true, "reason": null, "detail": null, "clamped": null}, "health": {"state": "watching", "unusable": true, "dead": "accel_repeats"}}
+{"death": "zeros", "before_m": 0.17, "wheels_stopped_after_s": 0.43, "gone_m": 0.075, "answer": {"executed": true, "reason": null, "detail": null, "clamped": null}, "health": {"state": "watching", "unusable": true, "dead": "accel_repeats"}}
+{"death": "gyro", "before_m": 0.176, "wheels_stopped_after_s": 0.44, "gone_m": 0.075, "answer": {"executed": true, "reason": null, "detail": null, "clamped": null}, "health": {"state": "watching", "unusable": true, "dead": "gyro_repeats"}}

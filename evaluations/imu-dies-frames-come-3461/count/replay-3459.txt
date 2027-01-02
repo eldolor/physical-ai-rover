@@ -1,0 +1,10 @@
+3459.json.gz: 67 s, {'calls': 4202, 'trips': 9, 'resume': 3, 'backed away': 9, 'clears': 9, 'would_trips': 0, 'tilt_unusable': 2}; bar 5: 0 of 200 plays differ, {'plays': 200, 'status': 859068, 'taken away': 3077}; bar 6: 0 of 40 differ, 645278 status() calls beside them, 63450 asked the body
+3460.json.gz: 65 s, {'calls': 4077, 'trips': 8, 'resume': 2, 'backed away': 8, 'clears': 8, 'would_trips': 0, 'tilt_unusable': 3}; bar 5: 0 of 200 plays differ, {'plays': 200, 'status': 784739, 'taken away': 2107}; bar 6: 0 of 40 differ, 333459 status() calls beside them, 112854 asked the body
+3461.json.gz: 64 s, {'calls': 4117, 'trips': 8, 'resume': 3, 'backed away': 8, 'clears': 8, 'would_trips': 0, 'tilt_unusable': 3}; bar 5: 0 of 200 plays differ, {'plays': 200, 'status': 863885, 'taken away': 3017}; bar 6: 0 of 40 differ, 405672 status() calls beside them, 142053 asked the body
+3462.json.gz: 65 s, {'calls': 4346, 'trips': 9, 'resume': 3, 'backed away': 9, 'clears': 9, 'would_trips': 0, 'tilt_unusable': 6}; bar 5: 0 of 200 plays differ, {'plays': 200, 'status': 874528, 'taken away': 2726}; bar 6: 0 of 40 differ, 559215 status() calls beside them, 92446 asked the body
+3463.json.gz: 64 s, {'calls': 4144, 'trips': 6, 'resume': 0, 'backed away': 6, 'clears': 6, 'would_trips': 7, 'tilt_unusable': 6}; bar 5: 0 of 200 plays differ, {'plays': 200, 'status': 889210, 'taken away': 3532}; bar 6: 0 of 40 differ, 500198 status() calls beside them, 107980 asked the body
+in all {'calls': 20886, 'trips': 40, 'resume': 11, 'backed away': 40, 'clears': 40, 'would_trips': 7, 'tilt_unusable': 20} MET 98 s
+
+real	1m38.461s
+user	1m29.263s
+sys	0m1.178s

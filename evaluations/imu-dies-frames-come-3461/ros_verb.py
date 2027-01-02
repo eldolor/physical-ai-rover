@@ -38,9 +38,11 @@ def one(death):
     body = httpx.Client(base_url=s.body, timeout=30)
     try:
         c = s.http("twin-dpad")
+        x0 = body.get("/__truth").json()["x_m"]
         th = threading.Thread(target=lambda: got.update(c.post("/action", json={"action": "FORWARD", "speed": 30, "duration": 3.0}).json()))
         th.start()
         time.sleep(1.0)
+        x1 = body.get("/__truth").json()["x_m"]
         died = body.put("/__imu", json={"how": death}).json()["died"]
         rows = []
         while now() - died < 3.0:
@@ -51,7 +53,7 @@ def one(death):
         end = rows[-1][1]
         stopped = next(t for t, x in rows if abs(x - end) < 0.001)
         tilt = c.get("/health").json()["tilt"]
-        return {"death": death, "drove_before": len(rows) and rows[3][1] != rows[0][1], "wheels_stopped_after_s": round(stopped, 2), "gone_m": round(end - rows[0][1], 3),
+        return {"death": death, "before_m": round(x1 - x0, 3), "wheels_stopped_after_s": round(stopped, 2), "gone_m": round(end - rows[0][1], 3),
                 "answer": {k: got.get(k) for k in ("executed", "reason", "detail", "clamped")}, "health": {k: tilt[k] for k in ("state", "unusable", "dead")}}
     finally:
         s.close()

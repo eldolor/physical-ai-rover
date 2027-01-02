@@ -508,7 +508,7 @@ motor board's IMU on the car, the sprung chassis in the sim).
   roll that dips both ends now trips the front, where before the front had its
   allowance and the rear tripped, so the back-off goes the other way. Under
   `drive: ros` a verb asks the guard only at its start: a death in mid-verb
-  ends it short at the wheels (`/wheels` refuses; they stood 0.36 to 0.40 s
+  ends it short at the wheels (`/wheels` refuses; they stood 0.34 to 0.44 s
   after the death in three uncounted runs, simulator, stub bridge), its answer
   says `executed: true` with no `tilt_unusable`, and `/health` tells it.
 * **Not judged on the attitude during the back-off:** a chassis coming

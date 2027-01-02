@@ -141,7 +141,7 @@ def test_an_imu_that_flickers_is_not_alive(how):
 
 @pytest.mark.parametrize("silence, starts_again", [(0.1, False), (0.25, True), (2.0, True)])
 def test_a_silence_is_missing_time_too(silence, starts_again):
-    """Nothing was heard of the three in it, so the 1.5 s starts again after one of 0.2 s or more (the design, 4)."""
+    """The 1.5 s starts again once the three have been missing for 0.2 s or longer, the silence counted in (the design, 4)."""
     alive, rng = dead_one(random.Random(2)), random.Random(3)
     got = feed(alive, rng, 1.0, t=2.0)
     got += feed(alive, rng, 3.0, t=2.95 + silence)
