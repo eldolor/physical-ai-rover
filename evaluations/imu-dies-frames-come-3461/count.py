@@ -8,7 +8,12 @@
 `--dev`: a worktree at the commit before the build; its robot server runs under the same harness. `--few`: a trial, one run a case.
 Every run is a stack of its own (`measure.py`), and its seed sets the moments, the same on both sides. Rows are appended. A run that
 broke is a row that says so, and `judge` fails a bar that has one. In bar 3 a false trip before the answer is due, and in bar 8 one before the IMU is back, makes the run a row of its own
-(`false_trip`), and the next seed takes its place, at most twice. Bars 4 and 2 keep what the estimator and the guard got, for bar 6."""
+(`false_trip`), and the next seed takes its place, at most twice. Bars 4 and 2 keep what the estimator and the guard got, for bar 6.
+
+Each row has the machine beside it: `lanes` (stacks at once), `load` (the 1-minute load at its start and end) and `late_s` (the longest that
+a thread which sleeps 10 ms at a time was woken too late during the run). In a bar that is a time (`TIMED`) a run with `late_s` over `STARVED_S`
+is `void`: its row stays and the same run is done again, at most twice. Nothing of the run's result is looked at for that. A RUN file that
+has rows already is gone on with: what is in it is not done again."""
 import argparse
 import collections
 import concurrent.futures
@@ -404,7 +409,37 @@ def stamp():
     return git("log", "-1", "--format=%h") + "-dirty" * bool(git("status", "--porcelain"))
 
 
-def one(job, dev, few):
+TIMED, STARVED_S = ("3", "7", "8", "10c", "12"), 0.05      # s: one frame of the board
+
+
+class Watch:
+    """How late the machine wakes a thread that asks for 10 ms."""
+    def __enter__(self):
+        self.late, self.over, self.load = 0.0, threading.Event(), [round(os.getloadavg()[0], 2)]
+        self.thread = threading.Thread(target=self.look, daemon=True)
+        self.thread.start()
+        return self
+
+    def look(self):
+        while not self.over.is_set():
+            t = now()
+            time.sleep(0.01)
+            self.late = max(self.late, now() - t - 0.01)
+
+    def __exit__(self, *_):
+        self.over.set()
+        self.thread.join()
+        self.load.append(round(os.getloadavg()[0], 2))
+
+
+def one(job, dev, few, lanes=1):
+    with Watch() as w:
+        row = tried(job, dev, few)
+    row.update(lanes=lanes, load=w.load, late_s=round(w.late, 3))
+    return {**row, "void": True} if job[0] in TIMED and row["late_s"] > STARVED_S else row
+
+
+def tried(job, dev, few):
     bar, case, side, i = job
     row = {"bar": bar, "case": case, "side": side, "seed": i, "noise_seed": f"noise {bar} {case} {i}", "at": AT[side]}
     try:
@@ -413,7 +448,7 @@ def one(job, dev, few):
         rng = random.Random(f"{bar} {case} {i}")
         rng.noise = row["noise_seed"]
         row.update(CASES[bar][0](dev if side == "dev" else None, case, rng, few))
-        return row if stamp() == AT["built"] else {**{k: row[k] for k in ("bar", "case", "side", "seed", "at")}, "broke": "the code changed while it ran"}
+        return row if stamp() == AT["built"] else {**{k: row[k] for k in ("bar", "case", "side", "seed", "noise_seed", "at")}, "broke": "the code changed while it ran"}
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row that says so
         return {**row, "broke": f"{type(e).__name__}: {e}"[:400]}
 
@@ -421,17 +456,24 @@ def one(job, dev, few):
 def run(bars, path, dev, lanes, few):
     def cases(job):
         """A run, and another seed for each one that tripped falsely where the bar wants none."""
-        rows = [one(job, dev, few)]
-        while job[0] in ("3", "8") and rows[-1].get("false_trip") and len(rows) < 3:
-            job = (*job[:3], job[3] + 1000)
-            rows.append(one(job, dev, few))
-        return rows
-    jobs = [(b, c, side, i) for b in bars for c, n in CASES[b][1].items() for i in range(1 if few else n) for side in CASES[b][2]]
+        rows, trips, void = [], 0, 0
+        while True:
+            rows.append(one(job, dev, few, lanes))
+            if rows[-1].get("void"):             # first, before anything of its result
+                void += 1
+                if void > 2:
+                    return rows
+            elif job[0] in ("3", "8") and rows[-1].get("false_trip") and trips < 2:
+                trips, void, job = trips + 1, 0, (*job[:3], job[3] + 1000)
+            else:
+                return rows
+    done = {(r["bar"], r["case"], r["side"], r["seed"]) for r in map(json.loads, open(path))} if os.path.exists(path) else set()
+    jobs = [(b, c, side, i) for b in bars for c, n in CASES[b][1].items() for i in range(1 if few else n) for side in CASES[b][2] if (b, c, side, i) not in done]
     random.Random(3461).shuffle(jobs)            # so that a slow minute of the machine does not fall on one case
     t0 = now()
     with concurrent.futures.ThreadPoolExecutor(lanes) as pool, open(path, "a") as f:
-        for rows in pool.map(cases, jobs):
-            for row in rows:
+        for got in concurrent.futures.as_completed([pool.submit(cases, j) for j in jobs]):      # written as they end
+            for row in got.result():
                 f.write(json.dumps(row) + "\n")
                 f.flush()
                 if few or "broke" in row:
@@ -441,6 +483,10 @@ def run(bars, path, dev, lanes, few):
 
 # ---- the bars, as the section has them
 def judge(rows):
+    void = collections.Counter(f"{r['bar']} {r['case']} {r['side']}" for r in rows if r.get("void"))
+    print(json.dumps({"void, the machine was late": sum(void.values()), "by case": void, "of rows": len(rows), "lanes": {b: sorted({r.get("lanes") or 0 for r in rows if r["bar"] == b}) for b in CASES},
+                      "load": max((x for r in rows for x in r.get("load", [])), default=None), "late_s, not void": max((r.get("late_s", 0) for r in rows if not r.get("void")), default=None)}))
+    rows = [r for r in rows if not r.get("void")]
     by = collections.defaultdict(list)
     for r in rows:
         by[r["bar"], r["side"]].append(r)

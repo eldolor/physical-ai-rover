@@ -50,7 +50,7 @@ def run(rows):
     with contextlib.redirect_stdout(o):
         try: ok=c.judge(rows)
         except Exception as e: return {"raised":repr(e)},False
-    return {json.loads(l)["bar"]:json.loads(l)["met"] for l in o.getvalue().splitlines()},ok
+    return {json.loads(l)["bar"]:json.loads(l)["met"] for l in o.getvalue().splitlines() if "bar" in json.loads(l)},ok
 base=good(); m,ok=run(base); print("good set",ok,[b for b,x in m.items() if not x]); assert ok
 def plant(bar,name,change,side="built",case=None,hits=None,expect=None):
     rows=copy.deepcopy(base); r=next(r for r in rows if r["bar"]==bar and r["side"]==side and (case is None or r["case"]==case))
@@ -58,8 +58,8 @@ def plant(bar,name,change,side="built",case=None,hits=None,expect=None):
     tell(not ok and m.get(want) is False,bar,name,m.get("raised") or [b for b,x in m.items() if not x])
 up=lambda **k:(lambda r,rows:r.update(k))
 plant("3","missed answer",up(refused_s=None)); plant("3","late",up(refused_s=.61)); plant("3","no turn",up(turned=False))
-plant("3","told late in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":.9}),expect="10, what is told")
-plant("3","not told in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":None}),expect="10, what is told")
+plant("3","told late in a false trip",lambda r,rows:rows.append({**r,"false_trip":{"end":"front"},"told_s":.9}),expect="10, what is told")
+plant("3","not told in a false trip",lambda r,rows:rows.append({**r,"false_trip":{"end":"front"},"told_s":None}),expect="10, what is told")
 plant("3","wrong rule",up(right_rule=False),expect="10, what is told")
 plant("8","tripped when back",up(free_s=None,error_deg=False,tripped_when_back={})); plant("8","error",up(error_deg=-1.1)); plant("8","no pitch",up(error_deg=False)); plant("8","free early",up(free_s=1.3))
 plant("8","tipped did not trip",up(tripped=False),case="hold tipped"); plant("8","refused again",up(refused_again=1)); plant("8","not tipped",up(true_pitch=0.),case="hold tipped"); plant("8","blink not asked",up(asked=0),case="hold blink"); plant("8","blink never lived",up(lived_frames=0),case="hold blink"); plant("8","blink never died",up(held_frames=1),case="gyro blink"); plant("8","blink free",up(free=1),case="hold blink")
@@ -72,6 +72,8 @@ plant("12","late",up(refused_s=.61)); plant("12","never",up(refused_s=None))
 def many(r,rows):
     for x in [x for x in rows if x["bar"]=="12" and x["side"]=="built"][:41]: x["false_trip"]=True
 plant("12","10.25 points more",many)
+plant("3","void and not done again",up(void=True)); plant("7","void and not done again",up(void=True))
+tell(run(base+[{**r,"void":True,"refused_s":None,"told_s":9.} for r in base if r["bar"]=="3"][:5])[1],"3","void rows are left out")
 ONE="one build, committed, and no run twice"
 plant("3","told too soon",up(told_s=.3)); plant("3","told too soon",up(told_s=.3),expect="10, what is told"); plant("3","refused too soon",up(refused_s=.3)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=.3)); plant("10c","too soon",up(told_s=.3))
 plant("4","control went over",up(over=True),case="ok -")
