@@ -12,8 +12,9 @@ with that. Reads stored rows only: no mission, no simulator, no detector.
 draws a frame's answer and its bearing error, and applies the code's own steps:
 two frames running inside 3 degrees arrive; a detected frame outside turns by
 `turn_for`; the second missed tick running sends the robot away
-(`_back_to_sighting`, then a frontier goal). The range always passes. So it says
-what the dropped frames cost the rule, never a found rate.
+(`_back_to_sighting`, then a frontier goal), and a robot sent away never comes
+back, which the real one can. The range always passes and no turn is refused. So
+it says what the dropped frames cost one stand, never a found rate.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ WALKS = ("inventory-346/heldout-live.json", "gpu-yoloe/yoloe-11s-seg_none.json")
 HOLDS = ((0.5, 135, 144), (0.4, 160, 204), (0.3, 229, 283))
 CLEAN = 0.05                # C10 point 1 of 3.460: under it an `absent` is a look
 DRAWS = 20000
+STAY_S = 20.0               # E3: no more waits at one place after this
 
 
 def gaps(s):
@@ -119,7 +121,7 @@ def _errors():
 def stand(rng, rates, hold_s, streak_held, close_in_held, turn_for, limit_s=60.0):
     """(arrived, seconds, how many dropped frames it outlived) for one stand."""
     off, t, missed, streak, misses, outlived = rng.uniform(-10, 10), 0.0, None, 0, 0, 0
-    last_seen_at, counted_at, gap = 0.0, None, 0
+    wait_from, stay_from, counted_at, gap = None, None, None, 0
     while t < limit_s:
         u = rng.random()
         t += rates["tick_s"]
@@ -140,13 +142,15 @@ def stand(rng, rates, hold_s, streak_held, close_in_held, turn_for, limit_s=60.0
             gap += 1
             if not streak_held:
                 streak = 0
-            waiting = (close_in_held and t - last_seen_at <= hold_s) or (streak_held and streak > 0)
-            if waiting:
+            if wait_from is None:
+                wait_from = t                           # the wait runs from the first dropped tick
+            if close_in_held and t - wait_from <= hold_s and t - (stay_from or t) <= STAY_S:
+                stay_from = stay_from or t
                 misses = 0
-            elif misses >= 2:
+            elif misses >= 2:                           # today's path, also once a wait is over
                 return False, t, outlived
             continue
-        misses, last_seen_at = 0, t
+        misses, wait_from = 0, None
         measured = off + rates["bearing"](rng)
         if abs(measured) <= 3.0:
             outlived += streak > 0 and gap > 0
@@ -165,10 +169,14 @@ def rule():
     sets = {
         "3.460's stand-in": dict(missed=.22, no_look=1 / 7, timed_out=1 / 20, timeout_s=2.0, tick_s=.311,
                                  bearing=lambda r: r.gauss(0, 3)),
-        "recorded": dict(missed=.22, no_look=0., timed_out=0., timeout_s=0., tick_s=.58,
-                         bearing=lambda r: math.copysign(r.choice(errors), r.random() - .5)),
-        "recorded, 3 degree bearing error": dict(missed=.22, no_look=0., timed_out=0., timeout_s=0., tick_s=.58,
+        "recorded, and its bearing error": dict(missed=.22, no_look=0., timed_out=0., timeout_s=0., tick_s=.58,
+                                                bearing=lambda r: math.copysign(r.choice(errors), r.random() - .5)),
+        "recorded at all ranges, 3 degrees": dict(missed=.22, no_look=0., timed_out=0., timeout_s=0., tick_s=.58,
                                                  bearing=lambda r: r.gauss(0, 3)),
+        "recorded at 0.40 m (6 of 45), 3 degrees": dict(missed=6 / 45, no_look=0., timed_out=0., timeout_s=0.,
+                                                        tick_s=.58, bearing=lambda r: r.gauss(0, 3)),
+        "recorded at 0.3 m (39 of 55), 3 degrees": dict(missed=39 / 55, no_look=0., timed_out=0., timeout_s=0.,
+                                                        tick_s=.58, bearing=lambda r: r.gauss(0, 3)),
     }
     out = {}
     for name, r in sets.items():
