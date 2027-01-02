@@ -157,20 +157,19 @@ def stand(death, design, start=""):
         mb = h["motor_board"]
         out["health"] = {"state": h["tilt"]["state"], "unusable": h["tilt"]["unusable"], "trips": h["tilt"]["trips"], "front_drop_cm": h["tilt"]["front_drop_cm"],
                          "imu_dropped": mb["imu_dropped"], "imu_frames": mb["imu_frames"], "frames": mb["frames"], "fresh": mb["fresh"]}
-        back, rows = s.imu("ok"), []
-        free = None
-        while now() - back < 2.5:
-            if not why(s.wheels(0.02)):
-                free = free or now()
-            else:
-                free = None
+        lost = not s.look()["usable"]
+        back, rows, free = s.imu("ok"), [], None
+        while now() - back < 1.2:                # standing: nothing is asked, so that the wheels do not move the angle
             rows.append(s.look())
             time.sleep(0.05)
-        # the first answer that is usable and has left the frozen angle alone for 0.1 s
-        first = next((r for r in rows if r["usable"] and r["t"] - back > 0.1), None)
-        out["usable_again_s"] = first and round(first["t"] - back, 2)
-        out["error_then_deg"] = first and round(first["pitch"] - first["true_pitch"], 2)
+        first = next((r for r in rows if r["usable"]), None) if lost else None
+        out["usable_again_s"] = first and round(first["t"] - back, 2)          # null: it was never lost
+        out["error_standing_deg"] = rows[-1]["usable"] and round(rows[-1]["pitch"] - rows[-1]["true_pitch"], 2)
+        while now() - back < 2.5:                # and then a creep is asked: free from the first yes that stays yes
+            free = None if why(s.wheels(0.02)) else free or now()
+            time.sleep(0.05)
         out["straight_free_s"] = free and round(free - back, 2)
+        out["trips_since"] = s.look()["trips"] - h["tilt"]["trips"]
         s.wheels(0.0)
         sent = s.body.get("/__truth").json()["sent"][-40:]
         out["repeats_healthy"] = [max(len(list(g)) for _, g in itertools.groupby(x[:3] for x in sent)),

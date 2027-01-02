@@ -1,86 +1,194 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2026 Anshu Gaind
-"""3.461.A: is the trial design ever looser than today's guard? The same frames into both. Uncounted.
+"""3.461.A: is the trial design ever looser than today's guard? One world, two robots, one with each guard. Uncounted.
 
-    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 400]
+    python evaluations/imu-dies-frames-come-3461/strict.py [--runs 1500] [--plant unfed|allow|blind]
 
-Pure Python: the real `AttitudeEstimator` and `TiltGuard`, no wheels, so no braking allowance and a trip holds at once. Each run
-draws a fault (or none), its time and its length, a real dip (or none), and a move that is straight, a turn or both. At every
-frame: whatever today's guard takes off a move, the design's takes off too, and the two guards' trips are the same."""
+Pure Python: the real `AttitudeEstimator`, and the real `TiltGuard` with and without the design. Each robot has its own estimator,
+its own wheels, which do what its own guard let through (in the order of `robot/safety.py`: update, limit, confirm), and an IMU
+that feels its own braking. Both are asked the same moves and get the same noise, the same fault and the same real dip at the
+same time, also if the one has stopped by then: harder than the truth, where a robot that stopped never comes to the edge.
+A run ends at today's first trip, or after 7 s. Looser is: the design on today's own robot (`Rider`: the same frames, wheels and speed) has not
+tripped by the frame where today does (`late_same`). With two robots: today trips and the design has not by that frame (`late`), or the
+design lets more through before (`more`). A late
+one is followed for 1.5 s more: within 2 frames or never, what it let through at today's trip, and how far it went on. `felt` counts the trips on a dip that is there and that the IMU can feel at least in part;
+the others are trips on a held rate.
+
+`--plant` breaks the design, to see that this finds it: `unfed` (my first design: a dead IMU is not fed and not usable), `allow` (my
+second: the braking allowance stays), `blind` (a dead IMU is not judged at all)."""
 import argparse
 import collections
 import json
+import logging
 import math
 import random
 
-from alive import ImuAlive, patch_guard
-from robot.attitude import GYRO_LSB_PER_DPS, AttitudeEstimator, raw_from_body
-from robot.tilt_guard import TiltGuard
+from alive import ImuAlive, design
+from robot.attitude import G_M_S2, GYRO_LSB_PER_DPS, AttitudeEstimator, raw_from_body
+from robot.interface import unusable_attitude
+from robot.tilt_guard import BACKING, HOLDING, TiltGuard
 
-today_limit, _ = patch_guard()
-FAULTS = ("none", "zeros", "hold", "hold_rate", "accel0", "gyro", "ax")
+logging.disable(logging.CRITICAL)
+FAULTS = ("none", "zeros", "hold", "hold_rate", "accel0", "gyro", "accel", "ax")
+FEELS = ("none", "accel0", "gyro", "accel", "ax")       # something of a real dip still comes through
+R, DT, RAMP = 0.04, 0.05, 1.0
 
 
-class Body:
-    def __init__(self):
-        self.t, self.est, self.alive = 0.0, AttitudeEstimator(), ImuAlive()
+class Robot:
+    def __init__(self, guard, plant=""):
+        self.t, self.est, self.alive, self.plant = 0.0, AttitudeEstimator(), ImuAlive(), plant
+        self.cmd, self.v, self.x, self.acc, self.held, self.raw = 0.0, 0.0, 0.0, 0.0, None, None
+        self.turn, self.a = 0.0, 0.0
+        self.guard = guard(self, clock=lambda: self.t)
 
     def get_attitude(self):
+        if self.plant == "unfed" and self.alive.why:
+            return {**unusable_attitude(), "dead": self.alive.why}
         return {**self.est.reading(self.t, 0.25), "dead": self.alive.why}
 
     def get_wheel_state(self):
-        return {"usable": False}
+        side = [{"velocity_rad_s": (self.cmd + k * self.turn * 0.086) / R, "position_rad": self.x / R + k * self.a} for k in (-1, 1)]
+        return {"usable": True, "left": side[0], "right": side[1], "wheel_radius_m": R}
+
+    def frame(self, t, new, pitch, rate, noise, spoil):
+        """The world moves on to `t`, and the board sends a frame."""
+        v = self.v + max(-RAMP * DT, min(RAMP * DT, self.cmd - self.v))
+        self.acc, self.v = (v - self.v) / DT, v
+        self.x, self.a, self.t = self.x + v * DT, self.a + self.turn * 0.086 * DT / R, t
+        if new:
+            p = math.radians(pitch)
+            self.raw = raw_from_body((math.sin(p) + self.acc / G_M_S2 + noise[0], noise[1], math.cos(p) + noise[2]), (noise[3], noise[4] - rate, noise[5]))
+        sent = self.raw
+        if spoil:
+            self.held = self.held or dict(self.raw)
+            sent = spoil(self.raw, self.held)
+        self.sent = sent
+        self.alive.feed(sent, t)
+        if not (self.plant == "unfed" and self.alive.why):
+            self.est.update(sent, t, self.v)
+
+    def ask(self, v, turn):
+        """(v, turn) let through, as the wheel route vets them."""
+        g, way = self.guard, (v > 0) - (v < 0)
+        if v or turn:
+            g.update(way)
+            v, turn, _ = g.limit(v, turn)
+            if v and g.confirm(v):
+                v = turn = 0.0
+        else:
+            g.observe()
+        self.cmd, self.turn = v, turn
+        return v, turn
 
 
-def spoil(fault, raw, held, rate):
-    if fault == "zeros":
-        return {k: 0 for k in raw}
-    if fault == "hold":
-        return held
-    if fault == "hold_rate":
-        return {**held, "gy": int(-rate * GYRO_LSB_PER_DPS)}
-    return {**raw, **{"accel0": dict(ax=0, ay=0, az=0), "gyro": {k: held[k] for k in ("gx", "gy", "gz")}, "ax": {"ax": held["ax"]}}.get(fault, {})}
+class Rider(Robot):
+    """The design's guard on today's robot: the same frames, the same wheels, the same speed in the estimator."""
+
+    def __init__(self, guard, plant, host):
+        super().__init__(guard, plant)
+        self.host = host
+
+    def get_wheel_state(self):
+        return self.host.get_wheel_state()
+
+    def frame(self, *_):
+        self.t, sent = self.host.t, self.host.sent
+        self.alive.feed(sent, self.t)
+        if not (self.plant == "unfed" and self.alive.why):
+            self.est.update(sent, self.t, self.host.v)
 
 
-def run(seed, out):
+def spoiler(fault, rate):
+    return {"zeros": lambda raw, held: {k: 0 for k in raw}, "hold": lambda raw, held: held,
+            "hold_rate": lambda raw, held: {**held, "gy": int(-rate * GYRO_LSB_PER_DPS)}, "accel0": lambda raw, held: {**raw, "ax": 0, "ay": 0, "az": 0},
+            "gyro": lambda raw, held: {**raw, **{k: held[k] for k in ("gx", "gy", "gz")}},
+            "accel": lambda raw, held: {**raw, **{k: held[k] for k in ("ax", "ay", "az")}}, "ax": lambda raw, held: {**raw, "ax": held["ax"]}}.get(fault)
+
+
+def run(seed, out, new_guard, plant, late_rows):
     rng = random.Random(seed)
-    fault, rate, turn = rng.choice(FAULTS), rng.uniform(-25, 25), rng.choice(((0.1, 0.0), (0.0, 0.5), (0.1, 0.5), (-0.1, 0.0)))
-    start, length = rng.uniform(1, 2), rng.choice((0.3, 1.0, 9.0))
-    dip_at, dip, over = rng.uniform(0.5, 6), rng.choice((0, -6, -6, 6)), rng.uniform(0.1, 1.0)
-    body, last, held = Body(), 0.0, None
-    a, b = TiltGuard(body, clock=lambda: body.t), TiltGuard(body, clock=lambda: body.t)
-    raw, n, looser, other, stricter = None, 0, 0, 0, 0
-    while body.t < 7:
-        if n % 2 == 0:                           # a new sample in every second frame
-            p = dip * min(1.0, max(0.0, (body.t - dip_at) / over))
-            w, last = (p - last) / 0.1, p
-            g = rng.gauss
-            raw = raw_from_body((math.sin(math.radians(p)) + g(0, .01), g(0, .01), math.cos(math.radians(p)) + g(0, .01)), (g(0, .3), -w + g(0, .3), g(0, .3)))
-        sent = raw
-        if start <= body.t < start + length:
-            held = held or dict(raw)
-            sent = spoil(fault, raw, held, rate)
-        body.alive.feed(sent, body.t)
-        body.est.update(sent, body.t)
-        way = (turn[0] > 0) - (turn[0] < 0)
-        a.update(way)
-        b.update(way)
-        x, y = today_limit(a, *turn), b.limit(*turn)
-        looser += abs(y[0]) > abs(x[0]) + 1e-12 or abs(y[1]) > abs(x[1]) + 1e-12
-        stricter += abs(y[0]) < abs(x[0]) - 1e-12
-        other += (a.trips, a.state) != (b.trips, b.state)
-        body.t, n = round(body.t + 0.05, 3), n + 1
+    fault, rate = rng.choice(FAULTS), rng.uniform(-25, 25)
+    speed, turn = rng.choice(((1, 0.0), (1, 0.0), (0, 0.5), (1, 0.5), (-1, 0.0))), rng.choice((0.05, 0.1, 0.2, 0.3, 0.5))
+    v, w = speed[0] * turn, speed[1]
+    start, length = rng.uniform(1.5, 2.5), rng.choice((0.3, 1.0, 9.0))
+    dip_at, dip, over, back = start + rng.uniform(-0.3, 2.5), rng.choice((0, -5, -6, -8, 6)), rng.uniform(0.1, 1.0), rng.choice((99, 0.7))
+    pause = rng.choice((None, None, rng.uniform(1, 4)))
+    old, new = Robot(TiltGuard), Robot(new_guard, plant)
+    rider, same = Rider(new_guard, plant, old), 0
+    last, spoil, n, more, tripped = 0.0, spoiler(fault, rate), 0, 0, None
+    noise, p, pr, after, gone = None, 0.0, 0.0, None, 0.0
+    while n * DT < 7 or tripped:
+        t = round(n * DT, 3)
+        if n % 2 == 0:
+            since = t - dip_at
+            p = dip * (min(1.0, max(0.0, since / over)) if since < back else max(0.0, 1 - (since - back) / 0.2))
+            pr, last = (p - last) / (2 * DT), p
+            noise = [rng.gauss(0, s) for s in (.01, .01, .01, .3, .3, .3)]
+        bad = spoil if start <= t < start + length else None
+        asked = (0.0, 0.0) if t < 0.5 or pause and pause <= t < pause + 0.5 else (v, w)
+        got = []
+        for r in (old, new, rider):
+            r.frame(t, n % 2 == 0, p, pr, noise, bad)
+            got.append(r.ask(*asked))
+        a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
+        if a and not tripped:
+            same = not c
+        out[fault]["stricter"] += not a and abs(got[1][0]) < abs(got[0][0])
+        if tripped:                                     # today tripped and the design had not: followed for 1.5 s more
+            gone = max(gone, abs(new.x - x_then))
+            if b:
+                after = t - t_then
+            if b or t > t_then + 1.5:
+                break
+            n += 1
+            continue
+        if a or b:
+            tripped, t_then, x_then, p_then, went = (a, b), t, new.x, p, got[1]
+            dead_then = new.alive.why
+            if b:
+                break
+            n += 1
+            continue
+        more += abs(got[1][0]) > abs(got[0][0]) + 1e-12 or abs(got[1][1]) > abs(got[0][1]) + 1e-12
+        n += 1
     k = out[fault]
-    for name, v in (("runs", 1), ("frames", n), ("trips", a.trips), ("frames_looser", looser), ("frames_other_trip", other), ("frames_stricter", stricter)):
-        k[name] += v
+    k["runs"] += 1
+    k["frames"] += n
+    k["more"] += more
+    if tripped:
+        felt = fault in FEELS and abs(p_then) > 3
+        k["today_trips"] += tripped[0]
+        k["today_trips_felt"] += tripped[0] and felt
+        k["after_death"] += tripped[0] and bool(dead_then)
+        k["design_first"] += tripped[1] and not tripped[0]
+        late = tripped[0] and not tripped[1]
+        k["late"] += late
+        k["late_same"] += same
+        k["late_felt"] += late and felt
+        k["late_2_frames"] += late and after is not None and after <= 0.101
+        k["late_never"] += late and after is None
+        k["late_driving"] += late and bool(went[0])       # a straight move let through at today's trip
+        k["late_turning"] += late and not went[0] and bool(went[1])
+        k["late_gone_cm"] = max(k["late_gone_cm"], round(100 * gone, 1) if late else 0)
+        if late:
+            late_rows.append({"seed": seed, "fault": fault, "at": t_then, "after_s": after and round(after, 2), "gone_cm": round(100 * gone, 1), "start": round(start, 2), "ends": round(start + length, 2), "pitch": round(p_then, 1), "v": v, "w": w, "let": went, "dead": dead_then})
 
 
 if __name__ == "__main__":
-    p = argparse.ArgumentParser()
-    p.add_argument("--runs", type=int, default=400)
-    a = p.parse_args()
-    out = collections.defaultdict(collections.Counter)
+    a = argparse.ArgumentParser()
+    a.add_argument("--runs", type=int, default=1500)
+    a.add_argument("--plant", default="", choices=("", "unfed", "allow", "blind"))
+    a = a.parse_args()
+    guard = design(TiltGuard)
+    if a.plant == "allow":
+        guard._allowances = TiltGuard._allowances
+    if a.plant == "blind":
+        guard._update = lambda self, way: self.state if self.robot.alive.why else TiltGuard._update(self, way)
+    out, late = collections.defaultdict(collections.Counter), []
     for i in range(a.runs):
-        run(3461 + i, out)
-    for f in FAULTS:
-        print(json.dumps({"fault": f, **out[f]}))
+        run(3461 + i, out, guard, a.plant, late)
+    names = ("runs", "frames", "today_trips", "today_trips_felt", "after_death", "late_same", "late", "late_felt", "late_2_frames", "late_never", "late_driving", "late_turning", "late_gone_cm", "more", "design_first", "stricter")
+    for f in (*FAULTS, "all"):
+        print(json.dumps({"fault": f, "plant": a.plant, **{k: (max if k == "late_gone_cm" else sum)(c[k] for c in (out.values() if f == "all" else [out[f]])) for k in names}}))
+    for r in late:
+        print(json.dumps({"late": r}))

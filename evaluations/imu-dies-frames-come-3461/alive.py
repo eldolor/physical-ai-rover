@@ -8,7 +8,8 @@ Alive again: for `ALIVE_S`, none of the three was missing for `DEAD_S / 2` or lo
 is no IMU, not a dead one.
 
 `patch()` puts it in: `HardwareRobot` feeds the estimator exactly as before, and its `get_attitude()` also says `dead`. The guard
-judges the angle as before, and then refuses a straight move while the IMU is dead."""
+judges the angle as before, and then refuses a straight move while the IMU is dead. While it is dead there is no braking allowance
+(3.276): the stop that the refusal makes would earn one, and raise the trip just then."""
 import math
 import time
 
@@ -85,21 +86,25 @@ def patch():
 
     HardwareRobot._on_base_feedback, HardwareRobot.get_attitude = feedback, get_attitude
     SafetyController.tilt_refusal = tilt_refusal
-    patch_guard()
+    import robot.tilt_guard as module            # before robot/server.py takes the name from it
+    module.TiltGuard = design(module.TiltGuard)
 
 
-def patch_guard():
-    from robot.tilt_guard import TiltGuard
-    limit_, status_ = TiltGuard.limit, TiltGuard.status
+def design(base):
+    """The guard with the design in it."""
 
-    def limit(self, v_m_s, omega):
-        out = limit_(self, v_m_s, omega)
-        gone = dead(self) if out[2] is None and v_m_s else None
-        return (0.0, omega, SAYS.format(gone)) if gone else out
+    class Design(base):
+        def _allowances(self, now, wheels):
+            out = super()._allowances(now, wheels)          # its history goes on
+            return (0.0, 0.0) if dead(self) else out
 
-    def status(self):
-        out, gone = status_(self), dead(self)
-        return {**out, "unusable": True, "dead": gone} if gone else out
+        def limit(self, v_m_s, omega):
+            out = super().limit(v_m_s, omega)
+            gone = dead(self) if out[2] is None and v_m_s else None
+            return (0.0, omega, SAYS.format(gone)) if gone else out
 
-    TiltGuard.limit, TiltGuard.status = limit, status
-    return limit_, status_
+        def status(self):
+            out, gone = super().status(), dead(self)
+            return {**out, "unusable": True, "dead": gone} if gone else out
+
+    return Design
