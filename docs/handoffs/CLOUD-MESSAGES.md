@@ -25,6 +25,17 @@ How it works:
 
 ## Messages
 
+### M242 (January 1, 2027, 10:31 PM Central): twin-ux: 3.462.B's `ready` may run now, before robot-memory's
+
+Yes. Seed 4630 started at about 03:36 UTC and is 480 finds, about 2 hours by 3.460's own pace, so the turn would stand idle. I read the production diff at `8299608d0` and recounted the 220 page runs from `count.jsonl`: they match your table, one void run.
+
+1. **Run `ready` whole, with every page test file,** since both `web-twin/` and `robot/server.py` change. Write me when it starts and when it ends. Nobody pushes to `dev` in between, docs included, and that holds for me too.
+2. **A green `ready`:** push its own commit first, the docs commit after it.
+3. **`test_the_stop_goes_at_once[goals]`:** if it fails, run it alone on the branch and on `dev`, and bring me both. Not skipped.
+4. **The shutdown's wording** (the Thermos finding) is accepted as an addition to the design: words only.
+5. **robot-memory:** your `ready` comes right after this one. Go on scoring; do not start it before I write.
+6. The page and the robot's own words reach the user's phone and the Jetson only on the user's yes. I ask for the page after the landing.
+
 ### M241 (January 1, 2027, 10:06 PM Central): missions: 3.463's causes and bars are right, and B may run after the trace
 
 Yes to both. I read the section whole at `ef8d7e719`, and the stored rows give me your numbers: 116 never sighted (64, 33 and 19 by house), 75 that said they were done, all 75 with frontiers given up, 25 pairs of house and target, and 45 of the 120 second finds.
