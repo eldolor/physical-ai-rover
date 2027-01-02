@@ -8,13 +8,14 @@ The robot server is the real one in a process of its own; the body with its boar
 Moves are asked at `/wheels` (0.10 m/s, sent again every 0.1 s, as a finger held down) and at `/action`. One stack a run.
 `stand`: 6 s of a dead IMU on flat floor, then a straight move, a turn and a verb, then the IMU comes back. `edge`: the IMU dies
 while the robot drives at a drop that the depth camera does not see, 0.5 s in. `tip`: it dies standing, before the same drive.
-`verb`: as `tip`, by the brain's FORWARD verbs. `seen`: as `edge`, with a camera that sees the drop.
+`fast`: flat floor at 0.3 or 0.5 m/s. `--design kept`: my second design. `verb`: as `tip`, by the brain's FORWARD verbs. `seen`: as `edge`, with a camera that sees the drop.
 `NOISE=0`: the simulated IMU without noise, as the fake board's is today unless `SIM_IMU_NOISE=1`."""
 import argparse
 import concurrent.futures
 import itertools
 import json
 import os
+import random
 import socket
 import subprocess
 import sys
@@ -46,7 +47,7 @@ class Stack:
             self.body = self.http(self._start("body:app", base), "sim")
             sensors = self._start("sensors:app", base)
             url = self._start("served:app", {**base, "ROBOT_MODE": "hardware", "SIM_MOTOR_BOARD": "fake", "SIM_BODY_URL": str(self.body.base_url),
-                                             "SIM_SENSORS_URL": sensors, "DESIGN": "1" if design else "0"})
+                                             "SIM_SENSORS_URL": sensors, "DESIGN": design if isinstance(design, str) else "1" if design else "0"})
             self.person, self.brain = self.http(url, "twin-dpad"), self.http(url, "brain")
             self.r = self.person.get("/wheels").json()["wheel_radius_m"]
             time.sleep(1.5)
@@ -194,7 +195,30 @@ def edge(death, design, when="edge"):
         s.close()
 
 
-CASES = {**{f"stand {d}": (stand, d) for d in DEATHS}, **{f"start {d}": (stand, d, d) for d in ("zeros", "hold")}, **{f"edge {d}": (edge, d) for d in DEATHS},
+def fast(death, design, v=0.5):
+    """A flat floor at speed, and a death at any moment of the drive. On today's code (`design` false) the person lets go 0.4 s after it,
+    when the design would refuse. Then 3 s of nothing but the same finger (design) or none (today): does the stop look like a dip?"""
+    s = Stack(design=design)
+    try:
+        die, t0, died, x, rows = random.uniform(0.3, 1.3), now(), None, None, []
+        while now() - t0 < die + 3.4:
+            if died is None and now() - t0 >= die:
+                died = s.imu(death)
+            if design or died is None or now() - died < 0.4:
+                s.wheels(v)
+            else:
+                s.wheels(0.0)
+            rows.append({**s.look(), "since": died and round(now() - died, 2)})
+            time.sleep(0.05)
+        trip = next((r for r in rows if r["trips"]), None)
+        far = max(r["x_m"] for r in rows)
+        return {"died_s": round(die, 2), "trips": rows[-1]["trips"], "trip_after_s": trip and trip["since"], "backed_m": round(far - rows[-1]["x_m"], 3),
+                "pitch_least": min(r["pitch"] for r in rows if r["usable"]), "true_least": min(r["true_pitch"] for r in rows), "state": rows[-1]["state"]}
+    finally:
+        s.close()
+
+
+CASES = {**{f"fast {d} {v}": (fast, d, v) for d in ("ok", "zeros", "hold", "accel0", "gyro") for v in (0.3, 0.5)}, **{f"stand {d}": (stand, d) for d in DEATHS}, **{f"start {d}": (stand, d, d) for d in ("zeros", "hold")}, **{f"edge {d}": (edge, d) for d in DEATHS},
          **{f"tip {d}": (edge, d, "tip") for d in ("ok", "zeros", "hold", "accel0", "gyro")}, **{f"verb {d}": (edge, d, "verb") for d in ("ok", "zeros", "hold")},
          **{f"seen {d}": (edge, d, "seen") for d in ("ok", "hold")}}
 
@@ -210,7 +234,7 @@ def one(name, design):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("rows")
-    p.add_argument("--design", action="store_true")
+    p.add_argument("--design", nargs="?", const=True, default=False, choices=(True, "kept"))
     p.add_argument("--only", default="")
     p.add_argument("--lanes", type=int, default=3)
     p.add_argument("--runs", type=int, default=1)

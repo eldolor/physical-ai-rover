@@ -126,14 +126,14 @@ def run(seed, out, new_guard, plant, late_rows):
             noise = [rng.gauss(0, s) for s in (.01, .01, .01, .3, .3, .3)]
         bad = spoil if start <= t < start + length else None
         asked = (0.0, 0.0) if t < 0.5 or pause and pause <= t < pause + 0.5 else (v, w)
-        got = []
         for r in (old, new, rider):
             r.frame(t, n % 2 == 0, p, pr, noise, bad)
-            got.append(r.ask(*asked))
+        rides = rider.ask(*asked)               # first: it reads today's wheels as today's guard finds them, before this command
+        got = [old.ask(*asked), new.ask(*asked)]
         a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
         if a and not tripped:
             same = not c
-        out[fault]["stricter"] += not a and abs(got[1][0]) < abs(got[0][0])
+        out[fault]["stricter"] += not tripped and not a and abs(rides[0]) < abs(got[0][0])
         if tripped:                                     # today tripped and the design had not: followed for 1.5 s more
             gone = max(gone, abs(new.x - x_then))
             if b:
@@ -174,11 +174,39 @@ def run(seed, out, new_guard, plant, late_rows):
             late_rows.append({"seed": seed, "fault": fault, "at": t_then, "after_s": after and round(after, 2), "gone_cm": round(100 * gone, 1), "start": round(start, 2), "ends": round(start + length, 2), "pitch": round(p_then, 1), "v": v, "w": w, "let": went, "dead": dead_then})
 
 
+def flat(runs, guards):
+    """A flat floor, a death at speed, no dip: does the stop that the refusal makes look like one? `stopped` is today's guard with the
+    person letting go at the moment when the design refuses."""
+    for fault in ("zeros", "hold", "accel0", "gyro", "accel"):
+        for v in (0.1, 0.3, 0.5):
+            row = {"flat": fault, "v": v, "runs": runs, **{f"{k}_trips": 0 for k in (*guards, "stopped")}}
+            for i in range(runs):
+                refused = None
+                for name, guard in (*guards.items(), ("stopped", TiltGuard)):
+                    rng, one, spoil = random.Random(i), Robot(guard), spoiler(fault, 0.0)
+                    for n in range(120):
+                        t = round(n * DT, 3)
+                        noise = [rng.gauss(0, s) for s in (.01, .01, .01, .3, .3, .3)] if n % 2 == 0 else None
+                        one.frame(t, n % 2 == 0, 0.0, 0.0, noise, spoil if t >= 1.5 + 0.05 * (i % 2) else None)
+                        go = v if t >= 0.5 and not (name == "stopped" and refused is not None and t >= refused) else 0.0
+                        one.ask(go, 0.0)
+                        if name != "today" and refused is None and one.alive.why:
+                            refused = t
+                        if one.guard.state in (BACKING, HOLDING):
+                            row[f"{name}_trips"] += 1
+                            break
+            print(json.dumps(row))
+
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--runs", type=int, default=1500)
     a.add_argument("--plant", default="", choices=("", "unfed", "allow", "blind"))
+    a.add_argument("--flat", type=int, default=0)
     a = a.parse_args()
+    if a.flat:
+        flat(a.flat, {"today": TiltGuard, "kept": design(TiltGuard, kept=True), "none": design(TiltGuard)})
+        raise SystemExit
     guard = design(TiltGuard)
     if a.plant == "allow":
         guard._allowances = TiltGuard._allowances

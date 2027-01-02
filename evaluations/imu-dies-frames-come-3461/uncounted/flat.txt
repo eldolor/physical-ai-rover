@@ -1,0 +1,15 @@
+{"flat": "zeros", "v": 0.1, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "zeros", "v": 0.3, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "zeros", "v": 0.5, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "hold", "v": 0.1, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "hold", "v": 0.3, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "hold", "v": 0.5, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel0", "v": 0.1, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel0", "v": 0.3, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel0", "v": 0.5, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "gyro", "v": 0.1, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "gyro", "v": 0.3, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "gyro", "v": 0.5, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel", "v": 0.1, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel", "v": 0.3, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}
+{"flat": "accel", "v": 0.5, "runs": 200, "today_trips": 0, "kept_trips": 0, "none_trips": 0, "stopped_trips": 0}

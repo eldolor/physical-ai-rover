@@ -59,7 +59,7 @@ def dead(guard):
     return guard.robot.get_attitude().get("dead") if guard._last_usable_at is not None else None
 
 
-def patch():
+def patch(kept=False):
     from robot.hardware_robot import HardwareRobot
     from robot.safety import FORWARD_ACTIONS, REVERSE_ACTIONS, SafetyController
     feed, answer = HardwareRobot._on_base_feedback, HardwareRobot.get_attitude
@@ -87,16 +87,16 @@ def patch():
     HardwareRobot._on_base_feedback, HardwareRobot.get_attitude = feedback, get_attitude
     SafetyController.tilt_refusal = tilt_refusal
     import robot.tilt_guard as module            # before robot/server.py takes the name from it
-    module.TiltGuard = design(module.TiltGuard)
+    module.TiltGuard = design(module.TiltGuard, kept)
 
 
-def design(base):
-    """The guard with the design in it."""
+def design(base, kept=False):
+    """The guard with the design in it. `kept`: with the braking allowance also while the IMU is dead."""
 
     class Design(base):
         def _allowances(self, now, wheels):
             out = super()._allowances(now, wheels)          # its history goes on
-            return (0.0, 0.0) if dead(self) else out
+            return (0.0, 0.0) if not kept and dead(self) else out
 
         def limit(self, v_m_s, omega):
             out = super().limit(v_m_s, omega)
