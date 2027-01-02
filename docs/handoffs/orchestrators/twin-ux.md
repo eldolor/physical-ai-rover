@@ -1,12 +1,12 @@
 ---
 scope: twin-ux
 kind: cloud
-session: session_01JbXvZrg7quohEywW8yUFfT (lineage 1 of 8; session management started it; took over from session_01JbXvZqkQnZgGGHux1YrKgS, 2027-01-02 03:37 UTC); in the cloud until the user is back at the desktop, M94
+session: session_01JbXvZtsmdqsdk1xwA9VRrd (lineage 2 of 8; took over from session_01JbXvZrg7quohEywW8yUFfT, 2027-01-02 05:45 UTC); in the cloud until the user is back at the desktop, M94
 handoff: `HANDOFF-2027-01-02-twin-ux-orchestrator.md`; its plan is `ros-alignment/3.399-twin-ux.md`
 slots: 1 (session management, M238, 2027-01-02; at 99% of the week, by a reading of the user's or session management's estimate, all work stops until 13:00 UTC)
 running: 3.462.B (`why.stopped`), session_01JbXvZqAi1Pq817yGfHm6Ua, branch `plan/3.462-stopped-says-who`: counted once, all ten bars met (simulator). First `ready` red on `11594d04c`, one test of 3.248's; the second, whole, starts at 05:58 UTC and its result stands (M249). W, F, G, H, Y and Z wait
 paused: no
-updated: 2027-01-02 05:46 (session_01JbXvZrg7quohEywW8yUFfT; handing over, 3.462.B's second `ready`)
+updated: 2027-01-02 05:45 (session_01JbXvZrg7quohEywW8yUFfT, for its successor; 3.462.B's second `ready` starts at 05:58 UTC)
 ---
 
 # twin-ux
