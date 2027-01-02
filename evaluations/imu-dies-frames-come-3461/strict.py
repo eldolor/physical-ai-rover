@@ -16,8 +16,9 @@ one is followed for 1.5 s more: within 2 frames or never, what it let through at
 the others are trips on a held rate.
 
 One run in six drives and then turns in place, over a dip that is a roll too: `other_end` counts the trips where the built guard on
-today's robot names another end than today's, and `other_end_unexpected` those that are not the one known case (a turn in place,
-both ends past the limit, today's front allowance still up: it braked from driving forward).
+today's robot names another end than today's, and `other_end_unexpected` those that are not of this kind: a turn in place
+just after braking, where today's guard still gave the end that the built one tripped its allowance. `other_end_reverse`: it braked from
+driving in reverse, the rest from driving forward.
 
 `--plant` breaks the design, to see that this finds it: `unfed` (my first design: a dead IMU is not fed and not usable), `allow` (my
 second: the braking allowance stays), `blind` (a dead IMU is not judged at all)."""
@@ -152,7 +153,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         fault, start, length = extra.choice(("none", "accel0", "accel", "gyro")), max(1.0, turns_at - extra.uniform(0.3, 1.5)), 9.0
     old, new = Robot(today.TiltGuard), Robot(new_guard, plant)
     rider, same = Rider(new_guard, plant, old), 0
-    last, spoil, n, more, tripped, turned, other, first = 0.0, spoiler(fault, rate), 0, 0, None, False, None, False
+    last, spoil, n, more, tripped, turned, other, first, allowed = 0.0, spoiler(fault, rate), 0, 0, None, False, None, False, None
     noise, p, pr, after, gone = None, 0.0, 0.0, None, 0.0
     while n * DT < 7 or tripped:
         t = round(n * DT, 3)
@@ -168,17 +169,22 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         tipped = roll * min(1.0, max(0.0, (t - dip_at) / over)) if t < dip_at + back else 0.0
         for r in (old, new, rider):
             r.frame(t, n % 2 == 0, p, pr, noise, bad, tipped)
+        was_dead = rider.alive.why
         rides = rider.ask(*asked, verb)               # first: it reads today's wheels as today's guard finds them, before this command
         got = [old.ask(*asked, verb), new.ask(*asked, verb)]
         a, b, c = (r.guard.state in (BACKING, HOLDING) for r in (old, new, rider))
+        allowed = allowed or ((old.guard.front_allow, old.guard.rear_allow) if c else None)
         if a and not tripped:
             same, g = not c, old.guard
             turned = not asked[0] and bool(asked[1])
             if c and g.last_trip["end"] != rider.guard.last_trip["end"]:
-                known = turned and g.last_trip["end"] == "rear" and min(g.front_drop, g.rear_drop) >= g.trip_drop_m and g.front_allow > 0
-                other = "known" if known else "unexpected"
-                ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned,
+                end = rider.guard.last_trip["end"]           # the end that today's allowance still held when the built one tripped
+                other = f"braked from {'forward' if end == 'front' else 'reverse'}" if turned and allowed[end == "rear"] > 0 and (v > 0) == (end == "front") else "unexpected"
+                ends.append({"seed": seed, "fault": fault, "dead": rider.alive.why, "today": g.last_trip["end"], "built": rider.guard.last_trip["end"], "turn": turned, "allowed_then_cm": [round(100 * x, 2) for x in allowed],
                              "front_allow_cm": round(100 * g.front_allow, 2), "rear_allow_cm": round(100 * g.rear_allow, 2), "drove": (v > 0) - (v < 0), "case": other})
+        if not tripped:
+            out[fault]["same_more"] += any(abs(x) > abs(y) + 1e-12 for x, y in zip(rides, got[0]))
+            out[fault]["same_driving_dead"] += bool(rides[0]) and bool(was_dead)
         out[fault]["stricter"] += not tripped and not a and abs(rides[0]) < abs(got[0][0])
         if tripped:                                     # today tripped and the design had not: followed for 1.5 s more
             gone = max(gone, abs(new.x - x_then))
@@ -209,6 +215,7 @@ def run(seed, out, new_guard, plant, late_rows, ends):
         k["today_trips_felt"] += tripped[0] and felt
         k["on_turn"] += tripped[0] and turned
         k["other_end"] += bool(other)
+        k["other_end_reverse"] += other == "braked from reverse"
         k["other_end_unexpected"] += other == "unexpected"
         k["after_death"] += tripped[0] and bool(dead_then)
         late = tripped[0] and not tripped[1]
@@ -284,10 +291,12 @@ def judge(runs):
             "on a turn (200)": c["on_turn"], "frames stricter (50000)": c["stricter"], **{f"planted {p} found ({n})": planted[p]["late_same"] for p, n in (("unfed", 200), ("blind", 200), ("allow", 1))}}
     met = (runs >= 5000 and c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
            and planted["unfed"]["late_same"] >= 200 and planted["blind"]["late_same"] >= 200 and planted["allow"]["late_same"] >= 1)
-    print(json.dumps({"bar": "5", "runs": runs, **five, "met": met}))
-    met = runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
+    print(json.dumps({"bar": "5", "runs": runs, **five, "no bar: let through more on the same robot, frames": c["same_more"], "met": met}))
+    both, met = met, runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
     print(json.dumps({"bar": "5b", "runs": runs, "later by more than 2 frames or never (4%)": round(100 * much_later(c), 2), "with a straight move let through while dead (0)": c["late_driving_dead"],
-                      **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "planted lets: driving while dead (1)": planted["lets"]["late_driving_dead"], "met": met}))
+                      **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "planted lets: driving while dead (1)": planted["lets"]["late_driving_dead"],
+                      "no bar: frames with a straight move let through while dead, and planted lets": [c["same_driving_dead"], planted["lets"]["same_driving_dead"]], "met": met}))
+    return both and met
 
 
 def flat(runs, guards):
@@ -316,12 +325,13 @@ def flat(runs, guards):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--runs", type=int, default=1500)
+    a.add_argument("--runs", type=int, default=None, help="1500, and 5000 with --judge")
     a.add_argument("--plant", default="", choices=tuple(GUARDS))
     a.add_argument("--flat", type=int, default=0)
     a.add_argument("--judge", action="store_true")
     a.add_argument("--ends", type=int, default=0)
     a = a.parse_args()
+    a.runs = a.runs or (5000 if a.judge else 1500)
     if a.flat:
         flat(a.flat, {"today": today.TiltGuard, "kept": Allow, "none": TiltGuard})
         raise SystemExit
@@ -331,13 +341,12 @@ if __name__ == "__main__":
         for row in ends:
             print(json.dumps({"other_end": row}))
         c = whole(out)
-        print(json.dumps({"runs": a.ends, **{k: c[k] for k in ("today_trips", "after_death", "late_same", "other_end", "other_end_unexpected")}}))
+        print(json.dumps({"runs": a.ends, **{k: c[k] for k in ("today_trips", "after_death", "late_same", "same_more", "same_driving_dead", "other_end", "other_end_reverse", "other_end_unexpected")}}))
         raise SystemExit
     if a.judge:
-        judge(a.runs)
-        raise SystemExit
+        raise SystemExit(0 if judge(a.runs) else 1)
     out, late, ends = totals(a.runs, a.plant)
-    names = ("runs", "frames", "today_trips", "today_trips_felt", "after_death", "on_turn", "other_end", "other_end_unexpected", "late_same", "late", "late_felt", "late_2_frames", "late_never", "late_driving", "late_driving_dead", "late_turning", "late_gone_cm", "more", "design_first", "stricter")
+    names = ("runs", "frames", "today_trips", "today_trips_felt", "after_death", "on_turn", "other_end", "other_end_reverse", "other_end_unexpected", "same_more", "same_driving_dead", "late_same", "late", "late_felt", "late_2_frames", "late_never", "late_driving", "late_driving_dead", "late_turning", "late_gone_cm", "more", "design_first", "stricter")
     for f in (*FAULTS, "all"):
         print(json.dumps({"fault": f, "plant": a.plant, **{k: (max if k == "late_gone_cm" else sum)(c[k] for c in (out.values() if f == "all" else [out[f]])) for k in names}}))
     for r in ends:

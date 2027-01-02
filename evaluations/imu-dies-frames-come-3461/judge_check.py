@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (C) 2026 Anshu Gaind
+"""3.461.B: can `count.py judge` fail? On made-up rows a good set is met, and each planted fault makes its own bar not met. Then bar 6's
+`same()` on a made-up recording, whole and with samples that the estimator never got.
+
+    python evaluations/imu-dies-frames-come-3461/judge_check.py"""
+# ruff: noqa: E501, E701, E702, E731
+import contextlib
+import copy
+import io
+import json
+import random
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import count as c  # noqa: E402
+
+
+def good():
+    rows=[]
+    for bar,(f,cases,sides) in c.CASES.items():
+        for case,n in cases.items():
+            for side in sides:
+                for i in range(n):
+                    r={"bar":bar,"case":case,"side":side,"seed":i}
+                    d=case.split()[0]
+                    r.update({"1":dict(minutes=20.1,deaths=0,trips=0,alerts=0,refused=0,moves=20,went=20),
+                     "2":dict(minutes=5.1,deaths=0,trips=0,far_m=60.,refused=0,alerts=0,rounds=35,**({"same":dict(frames=6000,angles_differ=0,answers_differ=0,limits=9,trips=0,withheld=0,after_death=0)} if side=="built" else {})),
+                     "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04),
+                     "4":dict(died_m=None if d=="ok" else .3 if case.endswith("far") else .03,over=False,ended=True,trips=int(d=="ok"),left_m=.1,closest_m=-.04,says=["tilt: x"],**({"same":dict(frames=200,angles_differ=0,answers_differ=0,limits=9,trips=int(d=="ok"),withheld=0,after_death=50)} if side=="built" else {})),
+                     "7":dict(went=True,told_s=.5),
+                     "8":dict(asked=250,free=0,trips=0) if case.endswith("blink") else dict(free_s=1.6,error_deg=.1,true_pitch=0.,tripped=True),
+                     "9":dict(state="no_imu",dead=None,unusable=False,deaths=0,refusals=0,went=True),
+                     "10c":dict(step_s=1.33,looked=True,died_into_s=None if case=="ok" else .5,told_s=None if case=="ok" else .5,right_rule=case!="ok",alerts=0),
+                     "12":dict(refused_s=.45,dead_s=.45,false_trip=False,trip=0,backed_m=0.)}[bar])
+                    rows.append(r)
+    return rows
+def run(rows):
+    o=io.StringIO()
+    with contextlib.redirect_stdout(o):
+        try: ok=c.judge(rows)
+        except Exception as e: return {"raised":repr(e)},False
+    return {json.loads(l)["bar"]:json.loads(l)["met"] for l in o.getvalue().splitlines()},ok
+base=good(); m,ok=run(base); print("good set",ok,[b for b,x in m.items() if not x]); assert ok
+def plant(bar,name,change,side="built",case=None,hits=None,expect=None):
+    rows=copy.deepcopy(base); r=next(r for r in rows if r["bar"]==bar and r["side"]==side and (case is None or r["case"]==case))
+    change(r,rows); m,ok=run(rows); want=expect or bar
+    print("ok " if not ok and (m.get(want) is False or "raised" in m) else "BAD",bar,name,m.get("raised") or [b for b,x in m.items() if not x])
+up=lambda **k:(lambda r,rows:r.update(k))
+plant("3","missed answer",up(refused_s=None)); plant("3","late",up(refused_s=.61)); plant("3","no turn",up(turned=False))
+plant("3","told late in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":.9}),expect="10, what is told")
+plant("3","not told in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":None}),expect="10, what is told")
+plant("3","wrong rule",up(right_rule=False),expect="10, what is told")
+plant("8","tripped when back",up(free_s=None,error_deg=False,tripped_when_back={})); plant("8","error",up(error_deg=-1.1)); plant("8","no pitch",up(error_deg=False)); plant("8","free early",up(free_s=1.3))
+plant("8","tipped did not trip",up(tripped=False),case="hold tipped"); plant("8","blink free",up(free=1),case="hold blink")
+plant("4","near past the line",up(died_m=-.05),case="hold near"); plant("4","far too far",up(died_m=2.0),case="hold far",side="dev"); plant("4","never died",up(died_m=None),case="hold far")
+plant("4","over far",up(over=True),case="hold far"); plant("4","over near",up(over=True),case="hold near"); plant("4","control stopped short",up(closest_m=.3),case="ok -"); plant("4","stopped by another",up(says=["obstacle"]),case="hold far"); plant("4","said nothing",up(says=[]),case="hold far")
+for k in ("withheld","angles_differ","answers_differ"): plant("4",k,lambda r,rows,k=k:r["same"].update({k:1}),case="hold far",expect="6")
+plant("7","later",up(told_s=.56)); plant("7","never",up(told_s=None)); plant("9","refused",up(refusals=1)); plant("1","alert",up(alerts=1)); plant("1","did not go",up(went=19)); plant("2","short way",up(far_m=20.)); plant("2","death",up(deaths=1))
+plant("10c","late",up(told_s=.91)); plant("10c","after the step",up(died_into_s=1.6)); plant("10c","healthy alert",up(alerts=1),case="ok"); plant("10c","no look",up(looked=False))
+plant("12","late",up(refused_s=.61)); plant("12","never",up(refused_s=None))
+def many(r,rows):
+    for x in [x for x in rows if x["bar"]=="12" and x["side"]=="built"][:41]: x["false_trip"]=True
+plant("12","10.25 points more",many)
+for b in c.CASES:
+    plant(b,"broke",up(broke="x")); plant(b,"a run missing",lambda r,rows:rows.remove(r))
+
+
+def rec(skip):
+    est,got=c.dev_estimator(),{"arrived":[],"samples":[],"calls":[{"t":5.0,"call":"unusable","args":[],"att":{"usable":True,"pitch_deg":0,"roll_deg":0,"pitch_rate_dps":0,"roll_rate_dps":0,"age_s":0,"dead":"gyro_repeats"}}]}
+    rng=random.Random(1)
+    for i in range(300):
+        f=[int(rng.gauss(0,9)),0,8192,0,int(rng.gauss(0,9)),0]
+        if not skip(i):
+            est.update(dict(zip(("ax","ay","az","gx","gy","gz"),f)),i*.05,0.); got["samples"].append([i*.05,*f,0.,est.pitch,est.roll,est.pitch_rate,est.roll_rate])
+        got["arrived"].append(f)
+    class P:
+        def get(s,_): return s
+        def json(s): return got
+    return c.same(type("S",(),{"person":P()})())
+for n,f in (("all fed",lambda i:False),("none after the death",lambda i:i>100),("one in the middle",lambda i:i==150)): print(n,rec(f))
