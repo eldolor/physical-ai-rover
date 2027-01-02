@@ -140,9 +140,13 @@ def on_the_way(rows, way):
     ways = [(r[way], [c for c in r["charges"] if r[way]["goal"] and math.dist(c[2], r[way]["goal"]) <= RADIUS_M])
             for r in rows]
     charged = [[math.dist(c[1], w["goal"]) <= 0.05 for c in cs] for w, cs in ways if cs]
-    return {"state": dict(Counter(w["state"] for w, _ in ways).most_common()),
+    return {"state": dict(Counter("no frontier left" if not r["frontiers"] and "frontier" in r[way]["state"]
+                                  else r[way]["state"] for r in rows).most_common()),
             "a_cell_of_room_all_the_way": dict(Counter(str(w["room_all_the_way"]) for w, _ in ways).most_common()),
-            "charges": dict(Counter(f"{c[4]}, {c[5]} {c[6]}: {c[7]}" for _, cs in ways for c in cs).most_common()),
+            "charges_for_its_own_goal": dict(Counter(f"{c[4]}, {c[5]} {c[6]}: {c[7]}" for w, cs in ways for c in cs
+                                                     if math.dist(c[1], w["goal"]) <= 0.05).most_common()),
+            "charges_for_goals_beside_it": dict(Counter(f"{c[4]}, {c[5]} {c[6]}: {c[7]}" for w, cs in ways for c in cs
+                                                        if math.dist(c[1], w["goal"]) > 0.05).most_common()),
             "charged_for_its_own_goal": sum(map(any, charged)),
             "charged_only_for_goals_beside_it": sum(not any(c) for c in charged)}
 
@@ -188,6 +192,17 @@ def time_left(rows):
     return out
 
 
+def given(name, ranked):
+    """W1: the two causes that the left-out finds are given to, in turn: the
+    named one (the largest when none is) and the next. When 4 and 5 are named
+    together: the smaller of the two, then the largest outside them."""
+    if name in CAUSES or name is None:
+        top = name or ranked[0]
+        return top, next(c for c in ranked if c != top)
+    both = [c for c in ranked if c in (GIVEN_UP, OFF_MAP)]
+    return both[-1], next(c for c in ranked if c not in both)
+
+
 def score(rows):
     rows = list({key(r): r for r in rows}.values())
     judged, apart = ([r for r in rows if r["set"] == s] for s in ("judged", "apart"))
@@ -197,9 +212,8 @@ def score(rows):
     pair = lambda r: (r["house"], r["target"])                                  # noqa: E731
     got = named([(pair(r), cause(r)) for r in kept])
     ranked = [c for c, n in sorted(got["counts"].items(), key=lambda i: -i[1])]
-    alone = got["named"] if got["named"] in CAUSES else ranked[0]
-    nexts = next(c for c in ranked if c != alone)
-    either = [named([(pair(r), cause(r)) for r in kept] + [(pair(r), c) for r in left])["named"] for c in (alone, nexts)]
+    either = [named([(pair(r), cause(r)) for r in kept] + [(pair(r), c) for r in left])["named"]
+              for c in given(got["named"], ranked)]
     kept2 = [r for r in apart if same(r) and same(first[key(r)[:3]])]
     table = lambda rs: {c: sum(cause(r) == c for r in rs) for c in CAUSES}      # noqa: E731
     return {
@@ -512,7 +526,7 @@ def _way(g, log, cells, ends, nav, onto=()):
     out.update(leaves_the_map=[round((edge[0] + .5) * CELL_M, 2), round((edge[1] + .5) * CELL_M, 2)])
     mine = [f for f in log["frontiers"] if edge in {tuple(c) for c in f.cells}]
     if not mine:
-        return {**out, "state": "its frontier had no place to stop"}
+        return {**out, "state": "its frontier was not on the list"}
     return {**out, "state": "its frontier was on the list", "goal": [round(v, 2) for v in mine[0].goal]}
 
 
@@ -602,7 +616,8 @@ def one_ceiling(args):
            for t, n in sorted(g.objects.items()) if n == target]
     best = max(got, key=lambda v: (all(v), v))
     return {"seed": seed, "house": house, "k": k, "find": which, "target": target,
-            "viewing": best[0], "close": best[1]}
+            "viewing": best[0], "close": best[1],
+            "any_viewing": any(v for v, _ in got), "any_close": any(c for _, c in got)}
 
 
 def one_check(args):
@@ -686,10 +701,11 @@ def ceiling(out, tree, stored, workers):
     report = {"note": "simulator; places only, not whether a search gets there in time",
               "own_check": {"found": len(found), "pass": ok(found), "met": ok(found) == len(found)},
               "second_finds": len(second), "can_be_seen_and_reached": ok(second), "needed": MIN_CEILING,
-              "viewing_place": sum(rows[i]["viewing"] for i in second), "place_close": sum(rows[i]["close"] for i in second),
+              "viewing_place": sum(rows[i]["any_viewing"] for i in second), "place_close": sum(rows[i]["any_close"] for i in second),
               "by_house": {h: [ok([i for i in second if i[1] == h]), sum(i[1] == h for i in second)]
                            for h in sorted({i[1] for i in second})},
-              "W5_met": ok(found) == len(found) and ok(second) >= MIN_CEILING, "geometry_check": checks,
+              "W5_met": (ok(found) == len(found) and ok(second) >= MIN_CEILING
+                         and not any(c["differ"] or c["ways_differ"] for c in checks)), "geometry_check": checks,
               "rows": [rows[i] for i in wanted]}
     Path(out).write_text(json.dumps(report) + "\n")
     print(json.dumps({k: v for k, v in report.items() if k != "rows"}, indent=1))

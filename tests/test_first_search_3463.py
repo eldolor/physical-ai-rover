@@ -71,3 +71,10 @@ def test_a_cause_is_named_by_pair_of_house_and_target_not_by_find():
     assert why.named(split)["named"] == "4 and 5, given up"
     even = [((h, 0), c) for h in range(30) for c in why.CAUSES[:6]]
     assert why.named(even)["named"] is None
+
+
+def test_w1_gives_the_left_out_finds_to_the_named_cause_and_then_to_the_next():
+    ranked = [why.OFF_MAP, why.GIVEN_UP, why.TIME, why.MISSED]
+    assert why.given(why.OFF_MAP, ranked) == (why.OFF_MAP, why.GIVEN_UP)
+    assert why.given(None, ranked) == (why.OFF_MAP, why.GIVEN_UP)
+    assert why.given("4 and 5, given up", ranked) == (why.GIVEN_UP, why.TIME)
