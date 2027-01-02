@@ -306,8 +306,9 @@ def judge(runs):
     met = (runs >= 5000 and c["late_same"] == 0 and c["today_trips"] >= 2000 and c["after_death"] >= 500 and c["on_turn"] >= 200 and c["stricter"] >= 50000
            and planted["unfed"]["late_same"] >= 200 and planted["blind"]["late_same"] >= 200 and planted["allow"]["late_same"] >= 1)
     print(json.dumps({"bar": "5", "runs": runs, **five, "no bar: let through more on the same robot, frames": c["same_more"], "met": met}))
-    print(json.dumps({"another end, no bar": c["other_end"], "braked from reverse": c["other_end_reverse"], "unexpected (one stops the work)": c["other_end_unexpected"], "planted swaps: unexpected": planted["swaps"]["other_end_unexpected"]}))
-    both, met = met and not c["other_end_unexpected"] and planted["swaps"]["other_end_unexpected"] > 0, runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
+    ends = not c["other_end_unexpected"] and planted["swaps"]["other_end_unexpected"] > 0
+    print(json.dumps({"another end, no bar": c["other_end"], "braked from reverse": c["other_end_reverse"], "unexpected (one stops the work)": c["other_end_unexpected"], "planted swaps: unexpected": planted["swaps"]["other_end_unexpected"], "as known": ends}))
+    both, met = met and ends, runs >= 5000 and planted["lets"]["late_driving_dead"] > 0 and much_later(c) <= 0.04 and c["late_driving_dead"] == 0 and much_later(planted["unfed"]) > 0.15 and much_later(planted["blind"]) > 0.15
     print(json.dumps({"bar": "5b", "runs": runs, "later by more than 2 frames or never (4%)": round(100 * much_later(c), 2), "with a straight move let through while dead (0)": c["late_driving_dead"],
                       **{f"planted {p} (15%)": round(100 * much_later(planted[p]), 1) for p in ("unfed", "blind")}, "planted lets: driving while dead (1)": planted["lets"]["late_driving_dead"],
                       "no bar: frames with a straight move let through while dead, and planted lets": [c["same_driving_dead"], planted["lets"]["same_driving_dead"]], "met": met}))

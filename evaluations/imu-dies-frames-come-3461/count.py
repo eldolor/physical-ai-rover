@@ -140,7 +140,7 @@ def bar2(repo, case, rng, few):
                 time.sleep(0.1)
             s.person.post("/safety/tilt/clear")
     try:
-        while now() - t0 < (25 if few else 300):
+        while out["rounds"] < (5 if few else 40):   # by rounds, not by time: a slow minute of the machine must not make one side's way shorter
             for v in (0.1, 0.2, 0.3, 0.4, 0.5):
                 for way in (1, -1):
                     x0, end = s.look()["x_m"], now() + min(3.0, 1.2 / v)
@@ -262,7 +262,13 @@ def bar8(repo, case, rng, few):
             while now() - died < 12:
                 says.append(m.why(s.wheels(0.05)))
                 time.sleep(0.04)
-            return {"asked": len(says), "free": sum(not is_dead(w) for w in says), "trips": s.look()["trips"]}
+            lived, held, run, got = 0, 0, {}, [f[1:] for f in s.person.get("/__att").json()["frames"]]      # the last 3 s as they arrived
+            for a, b in zip(got, got[1:]):
+                lived += a[:3] != b[:3] and a[3:] != b[3:]
+                for half in (slice(0, 3), slice(3, 6)):
+                    run[half.start] = run.get(half.start, 0) + 1 if a[half] == b[half] else 0
+                    held = max(held, run[half.start])
+            return {"asked": len(says), "free": sum(not is_dead(w) for w in says), "trips": s.look()["trips"], "lived_frames": lived, "held_frames": held}
         died = s.imu(death)
         if more == ["tipped"]:
             s.body.put("/__tip", json={"deg": 6})
@@ -283,9 +289,13 @@ def bar8(repo, case, rng, few):
                 return {"free_s": None, "error_deg": False, "true_pitch": r["true_pitch"], "tripped_when_back": tilt(s)[1]["last_trip"]}      # wrong, also while the guard still calls it dead: the run counts
             free = None if w else now()
             time.sleep(0.03)
+        again = []
+        while free and not more and now() - free < 0.5:          # a yes that stays yes
+            again.append(m.why(s.wheels(0.02)))
+            time.sleep(0.03)
         s.wheels(0.0)
         back = s.body.get("/__truth").json()["back"]
-        out = {"free_s": free and round(free - back, 3), "error_deg": r["pitch"] is not None and round(r["pitch"] - r["true_pitch"], 3), "true_pitch": r["true_pitch"]}
+        out = {"free_s": free and round(free - back, 3), "error_deg": r["pitch"] is not None and round(r["pitch"] - r["true_pitch"], 3), "true_pitch": r["true_pitch"], "refused_again": sum(map(bool, again))}
         if more:
             early, first = s.look()["trips"], m.why(s.wheels(0.10))
             trips = s.look()["trips"]
@@ -385,11 +395,23 @@ CASES = {                                        # bar: (the run, {case: runs}, 
 AT = {"built": None, "dev": BEFORE}
 
 
+def stamp():
+    """The commit of what a run depends on, so that a commit of rows or docs is not another build, and whether the tree differs from it."""
+    code = ["--", "robot", "sim", "world", "config", "bodies", "brain", "control", "tests/tilt_guard_reference.py", f"{HERE.relative_to(m.REPO)}/*.py"]
+
+    def git(*a):
+        return subprocess.run(["git", *a, *code], cwd=m.REPO, capture_output=True, text=True, check=True).stdout.strip()
+    return git("log", "-1", "--format=%h") + "-dirty" * bool(git("status", "--porcelain"))
+
+
 def one(job, dev, few):
     bar, case, side, i = job
     row = {"bar": bar, "case": case, "side": side, "seed": i, "at": AT[side]}
     try:
-        return {**row, **CASES[bar][0](dev if side == "dev" else None, case, random.Random(f"{bar} {case} {i}"), few)} if side == "built" or dev else {**row, "broke": "no --dev"}
+        if side == "dev" and not dev:
+            return {**row, "broke": "no --dev"}
+        row.update(CASES[bar][0](dev if side == "dev" else None, case, random.Random(f"{bar} {case} {i}"), few))
+        return row if stamp() == AT["built"] else {**row, "broke": "the code changed while it ran"}
     except Exception as e:  # noqa: BLE001 -- a run that broke is a row that says so
         return {**row, "broke": f"{type(e).__name__}: {e}"[:400]}
 
@@ -463,7 +485,7 @@ def judge(rows):
             say(bar, all(w is not None and w <= 0.60 for w in worst.values()) and not total(v, "dead_before") and soonest(good, "refused_s") and soonest(v, "told_s") and all(r["turned"] or r["trips"] for r in good), longest_s=max((w or 9 for w in worst.values())), by_case=worst,
                 turned=sum(r["turned"] for r in good), runs=len(good), **left_out(v), farthest_m=most(good, "gone_m"))
             last = most(v, "told_s")             # every death, in the runs that tripped falsely too
-            told.append(last is not None and last <= 0.60 and all(r["right_rule"] for r in v) and len(good) == 140 and not broke["3"])
+            told.append(last is not None and last <= 0.60 and soonest(v, "told_s") and all(r["right_rule"] for r in v) and len(good) == 140 and not broke["3"])
             print(json.dumps({"bar": "10, what is told", "met": told[-1], "longest_s": last, "right_rule": sum(r["right_rule"] for r in v), "runs": len(v)}))
         elif bar == "4":
             def over(x, where):
@@ -482,9 +504,10 @@ def judge(rows):
             good = [r for r in v if r["case"] in DEATHS and not r.get("false_trip")]
             tipped, blink = [r for r in v if r["case"] == "hold tipped"], [r for r in v if r["case"].endswith("blink")]
             free, err = [r["free_s"] for r in good], [abs(r["error_deg"]) for r in good if r["error_deg"] is not False]
-            say(bar, None not in free and min(free) >= 1.4 and max(free) <= 2.0 and len(err) == len(good) and max(err) <= 1.0 and all(r["tripped"] and r["free_s"] for r in tipped) and not total(blink, "free"),
+            say(bar, None not in free and min(free) >= 1.4 and max(free) <= 2.0 and len(err) == len(good) and max(err) <= 1.0 and all(r["tripped"] and r["free_s"] and abs(r["true_pitch"]) >= 5 for r in tipped)
+                and not total(good, "refused_again") and not total(blink, "free") and all(r["asked"] >= 200 and r["lived_frames"] >= 5 and r["held_frames"] >= 10 for r in blink),
                 free_s=[min(f or 99 for f in free), max(f or 99 for f in free)], error_deg=max(err, default=None), tipped_tripped=sum(r["tripped"] for r in tipped), tipped_true_pitch=sorted({round(r["true_pitch"]) for r in tipped}),
-                blink_asked=total(blink, "asked"), blink_free=total(blink, "free"), tripped_when_back=sum("tripped_when_back" in r for r in v), **left_out(v))
+                blink_asked=total(blink, "asked"), blink_free=total(blink, "free"), blink_lived=min((r["lived_frames"] for r in blink), default=0), blink_held=min((r["held_frames"] for r in blink), default=0), refused_again=total(good, "refused_again"), tripped_when_back=sum("tripped_when_back" in r for r in v), **left_out(v))
         elif bar == "9":
             say(bar, all(r["state"] == "no_imu" and r["dead"] is None and not r["unusable"] and not r["deaths"] and not r["refusals"] and r["went"] for r in v), states=collections.Counter(r["state"] for r in v),
                 dead=sum(r["dead"] is not None for r in v), deaths=total(v, "deaths"), refusals=total(v, "refusals"), went=sum(r["went"] for r in v))
@@ -524,11 +547,11 @@ if __name__ == "__main__":
         at = a.dev and subprocess.run(["git", "rev-parse", "HEAD"], cwd=a.dev, capture_output=True, text=True, check=True).stdout
         if at and not at.startswith(BEFORE):
             sys.exit(f"--dev is at {at[:9]}, not at {BEFORE}")
+        if at and subprocess.run(["git", "status", "--porcelain"], cwd=a.dev, capture_output=True, text=True, check=True).stdout:
+            sys.exit("--dev has changes that are not committed")
         if "NOISE" in os.environ:
             sys.exit("unset NOISE: the bars set it themselves")
-        code = ["--", "robot", "sim", "world", "config", "tests/tilt_guard_reference.py", f"{HERE.relative_to(m.REPO)}/*.py"]      # what a run depends on: a commit of rows or docs is not another build
-        AT["built"] = subprocess.run(["git", "log", "-1", "--format=%h", *code], cwd=m.REPO, capture_output=True, text=True, check=True).stdout.strip()
-        AT["built"] += "-dirty" * bool(subprocess.run(["git", "status", "--porcelain", *code], cwd=m.REPO, capture_output=True, text=True, check=True).stdout)
+        AT["built"] = stamp()
         run(a.args[0].split(","), a.args[1], a.dev and a.dev.resolve(), a.lanes, a.few)
     else:
         sys.exit(not judge([json.loads(line) for path in a.args for line in open(path)]))

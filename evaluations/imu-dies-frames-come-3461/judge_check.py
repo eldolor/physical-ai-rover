@@ -30,7 +30,7 @@ def good():
                      "3":dict(refused_s=.45,told_s=.44,rule="x",right_rule=True,says="",turned=True,trips=0,gone_m=.04,dead_before=0),
                      "4":dict(died_m=None if d=="ok" else .3 if case.endswith("far") else .03,over=False,ended=True,trips=int(d=="ok"),left_m=.1,closest_m=-.04,says=["tilt: x"],**({"same":dict(frames=200,angles_differ=0,answers_differ=0,limits=9,trips=int(d=="ok"),withheld=0,after_death=50)} if side=="built" else {})),
                      "7":dict(went=True,told_s=.5),
-                     "8":dict(asked=250,free=0,trips=0) if case.endswith("blink") else dict(free_s=1.6,error_deg=.1,true_pitch=0.,tripped=True),
+                     "8":dict(asked=250,free=0,trips=0,lived_frames=14,held_frames=20) if case.endswith("blink") else dict(free_s=1.6,error_deg=.1,true_pitch=-6. if case.endswith("tipped") else 0.,tripped=True,refused_again=0),
                      "9":dict(state="no_imu",dead=None,unusable=False,deaths=0,refusals=0,went=True),
                      "10c":dict(step_s=1.33,looked=True,died_into_s=None if case=="ok" else .5,told_s=None if case=="ok" else .5,right_rule=case!="ok",alerts=0),
                      "12":dict(refused_s=.45,dead_s=.45,false_trip=False,trip=0,backed_m=0.)}[bar])
@@ -62,7 +62,7 @@ plant("3","told late in a false trip",lambda r,rows:rows.append({**r,"false_trip
 plant("3","not told in a false trip",lambda r,rows:rows.append({**r,"false_trip":{},"told_s":None}),expect="10, what is told")
 plant("3","wrong rule",up(right_rule=False),expect="10, what is told")
 plant("8","tripped when back",up(free_s=None,error_deg=False,tripped_when_back={})); plant("8","error",up(error_deg=-1.1)); plant("8","no pitch",up(error_deg=False)); plant("8","free early",up(free_s=1.3))
-plant("8","tipped did not trip",up(tripped=False),case="hold tipped"); plant("8","blink free",up(free=1),case="hold blink")
+plant("8","tipped did not trip",up(tripped=False),case="hold tipped"); plant("8","refused again",up(refused_again=1)); plant("8","not tipped",up(true_pitch=0.),case="hold tipped"); plant("8","blink not asked",up(asked=0),case="hold blink"); plant("8","blink never lived",up(lived_frames=0),case="hold blink"); plant("8","blink never died",up(held_frames=1),case="gyro blink"); plant("8","blink free",up(free=1),case="hold blink")
 plant("4","near past the line",up(died_m=-.05),case="hold near"); plant("4","far too far",up(died_m=2.0),case="hold far",side="dev"); plant("4","never died",up(died_m=None),case="hold far")
 plant("4","over far",up(over=True),case="hold far"); plant("4","over near",up(over=True),case="hold near"); plant("4","control stopped short",up(closest_m=.3),case="ok -"); plant("4","stopped by another",up(says=["obstacle"]),case="hold far"); plant("4","said nothing",up(says=[]),case="hold far")
 for k in ("withheld","angles_differ","answers_differ"): plant("4",k,lambda r,rows,k=k:r["same"].update({k:1}),case="hold far",expect="6")
@@ -73,7 +73,7 @@ def many(r,rows):
     for x in [x for x in rows if x["bar"]=="12" and x["side"]=="built"][:41]: x["false_trip"]=True
 plant("12","10.25 points more",many)
 ONE="one build, committed, and no run twice"
-plant("3","told too soon",up(told_s=0.)); plant("3","refused too soon",up(refused_s=0.)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=0.)); plant("10c","too soon",up(told_s=0.))
+plant("3","told too soon",up(told_s=0.)); plant("3","told too soon",up(told_s=0.),expect="10, what is told"); plant("3","refused too soon",up(refused_s=0.)); plant("3","dead before",up(dead_before=1)); plant("12","too soon",up(dead_s=0.)); plant("10c","too soon",up(told_s=0.))
 plant("4","control went over",up(over=True),case="ok -")
 plant("1","another build",up(at="def"),expect=ONE); plant("1","the same run twice",lambda r,rows:next(x for x in rows if x is not r and x["bar"]=="1" and x["case"]==r["case"]).update(seed=r["seed"]),expect=ONE)
 for r in base: r.update(at="abc-dirty") if r["side"]=="built" else None
