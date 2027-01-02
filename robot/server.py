@@ -3031,9 +3031,22 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
         # (3.164). It records no reason, so this answer is one. Any other stop
         # (a person's, `driver_gone`) keeps its own.
         watchdog = state["watchdog_stop_from"] >= stops0
-        return refuse(STOPPED, f"{'the watchdog stopped' if watchdog else 'a stop ended'} "
-                               f"this {action} before it moved the robot", driver,
+        # 3.462: a person's STOP is asked first, so it is never called the
+        # watchdog's. The twin reads how these sentences begin (`refusalWhy()`).
+        who = ("a person's stop ended" if overtaken(driver)
+               else "the watchdog stopped" if watchdog else "a stop ended")
+        return refuse(STOPPED, f"{who} this {action} before it moved the robot", driver,
                       stopped_it=watchdog)
+
+    def landed_on_wheels(driver: str, stops0: int) -> str:
+        """3.462: who stopped a `/wheels` command between its stop count
+        (`stops0`) and its write, as `ended_unmoved()` says it. Words only,
+        made once the wheels have their zero."""
+        if overtaken(driver):
+            return "a person's stop landed while this command was applied"
+        if state["watchdog_stop_from"] >= stops0:
+            return "the watchdog stopped this command as it was applied"
+        return "a stop landed while this command was applied"
 
     def line_up_for(action: str, driver: str) -> bool:
         """3.248 (option A, the user's choice): a REVERSE short of room astern
@@ -3371,8 +3384,7 @@ def create_app(config_path: Optional[str] = None) -> FastAPI:
                 if not by_velocity and getattr(robot, "stop_count", 0) != stops0:
                     robot.set_wheel_velocity(0.0, 0.0)
                     stopped = ((brain and person_stop_refusal(driver, autonomy_latch()))
-                               or refuse(STOPPED, "a stop landed while this command was "
-                                         "applied", driver))
+                               or refuse(STOPPED, landed_on_wheels(driver, stops0), driver))
                     return lapse_refused_claim(driver, stopped, now) if brain else stopped
             except NotImplementedError as e:
                 return refuse("unsupported", str(e), driver)

@@ -1116,8 +1116,12 @@ at the next poll when it waited longer than the watchdog's second.
 `ended_unmoved()` answers a body move that a stop ended before any wheel command but
 zero ran: `executed: false`. The reason is `person_stop` for the brain under a person's
 Stop, the battery ladder's own while it refuses the driver, else `stopped`, whose detail
-says "the watchdog stopped this ..." (`state["watchdog_stop_from"]`) or "a stop ended
-this ...". "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
+says "a person's stop ended this ..." (`overtaken()`, asked first), "the watchdog stopped
+this ..." (`state["watchdog_stop_from"]`) or, of any other stop, "a stop ended this ...".
+A `/wheels` command that a stop overtook between its stop count and its write says the
+same three ways, composed once the wheels have their zero (`landed_on_wheels()`, 3.462).
+The twin reads how these sentences begin, so they are held in `SAID`
+(`tests/test_stopped_says_who.py`). "Ran" is `RosDriveRobot.wheel_drives`, compared across the verb. Any other
 writer's command raises it too, so the answer can only err toward what it said before,
 `executed: true` with `superseded`. `last_stop_reason` is this `stopped` only after a
 watchdog's stop, which writes none itself. After any other stop the answer leaves the

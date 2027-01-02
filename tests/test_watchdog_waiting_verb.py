@@ -167,7 +167,7 @@ def test_a_verb_a_stop_ended_before_it_moved_says_so(ros):
     answer = early(r, r.stop)
     assert r.pose() == before
     assert (answer["executed"], answer["reason"]) == (False, "stopped"), answer
-    assert answer["detail"] == "a stop ended this LEFT before it moved the robot"
+    assert answer["detail"] == "a person's stop ended this LEFT before it moved the robot"
 
 
 def test_the_reason_that_the_stop_wrote_is_kept(ros):
