@@ -140,8 +140,10 @@ def on_the_way(rows, way):
     ways = [(r[way], [c for c in r["charges"] if r[way]["goal"] and math.dist(c[2], r[way]["goal"]) <= RADIUS_M])
             for r in rows]
     charged = [[math.dist(c[1], w["goal"]) <= 0.05 for c in cs] for w, cs in ways if cs]
+    # The run's rows were written with this state's first wording, which claimed a reason.
+    said = {"its frontier had no place to stop": "its frontier was not on the list"}
     return {"state": dict(Counter("no frontier left" if not r["frontiers"] and "frontier" in r[way]["state"]
-                                  else r[way]["state"] for r in rows).most_common()),
+                                  else said.get(r[way]["state"], r[way]["state"]) for r in rows).most_common()),
             "a_cell_of_room_all_the_way": dict(Counter(str(w["room_all_the_way"]) for w, _ in ways).most_common()),
             "charges_for_its_own_goal": dict(Counter(f"{c[4]}, {c[5]} {c[6]}: {c[7]}" for w, cs in ways for c in cs
                                                      if math.dist(c[1], w["goal"]) <= 0.05).most_common()),
