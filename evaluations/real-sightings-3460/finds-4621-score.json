@@ -52,7 +52,36 @@
   "full_arm": [
    6393,
    0
-  ]
+  ],
+  "not_judged": {
+   "first_pairs_equal_contacts": [
+    60,
+    60
+   ]
+  }
+ },
+ "empty_arm": {
+  "reads": "not judged; the second finds of all three arms, over the same ones",
+  "finds": 0,
+  "complete": false,
+  "empty": {
+   "found": 0,
+   "median_s": null,
+   "mean_s": null
+  },
+  "sight": {
+   "found": 0,
+   "median_s": null,
+   "mean_s": null
+  },
+  "full": {
+   "found": 0,
+   "median_s": null,
+   "mean_s": null
+  },
+  "sight_only_found": 0,
+  "empty_only_found": 0,
+  "began_with_something": 0
  },
  "bar11": {
   "reported": 88,
@@ -116,10 +145,10 @@
   "first": {
    "of": 180,
    "causes": {
-    "never_sighted": 62,
+    "never_sighted": 57,
     "time_limit": 47,
     "other: exhausted": 31,
-    "other: failed": 4
+    "three_vision_failures": 9
    },
    "outcomes": {
     "out_of_budget, sighted": 47,
@@ -133,10 +162,10 @@
   "second_sight": {
    "of": 60,
    "causes": {
-    "never_sighted": 20,
+    "never_sighted": 19,
     "time_limit": 13,
     "other: exhausted": 9,
-    "other: failed": 1
+    "three_vision_failures": 2
    },
    "outcomes": {
     "exhausted, never sighted": 15,
@@ -150,10 +179,10 @@
   "second_full": {
    "of": 60,
    "causes": {
-    "never_sighted": 21,
+    "never_sighted": 20,
     "time_limit": 16,
     "other: exhausted": 7,
-    "other: failed": 3
+    "three_vision_failures": 4
    },
    "outcomes": {
     "out_of_budget, sighted": 16,
